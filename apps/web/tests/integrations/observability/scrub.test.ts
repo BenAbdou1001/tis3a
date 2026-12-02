@@ -44,6 +44,16 @@ describe('scrubValue', () => {
     expect(out).toBe('user [redacted] sent [redacted] and [redacted]')
   })
 
+  it('redacts the bound values of a failed database query', () => {
+    expect(
+      scrubValue(
+        'Failed query: insert into "tasks" ("title") values ($1)\nparams: Call the bank,36.75',
+      ),
+    ).toBe(
+      'Failed query: insert into "tasks" ("title") values ($1)\nparams: [redacted]',
+    )
+  })
+
   it('keeps scoped package paths and plain values, and does not mutate the input', () => {
     const input = {
       filename: '/app/node_modules/@sentry/node/build/index.js',

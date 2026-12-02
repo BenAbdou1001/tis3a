@@ -4,6 +4,8 @@ const SENSITIVE_KEY =
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const BEARER = /\bBearer\s+[\w.~+/=-]+/gi;
 const JWT = /\beyJ[\w-]+\.[\w-]+\.[\w-]*/g;
+// Database driver errors dump the bound values after 'params:' (titles, notes, coordinates).
+const QUERY_PARAMS = /\bparams:[\s\S]*/g;
 const REDACTED = '[redacted]';
 const MAX_DEPTH = 8;
 
@@ -13,7 +15,8 @@ export function scrubValue(value: unknown, depth = 0): unknown {
         return value
             .replace(EMAIL, REDACTED)
             .replace(BEARER, REDACTED)
-            .replace(JWT, REDACTED);
+            .replace(JWT, REDACTED)
+            .replace(QUERY_PARAMS, `params: ${REDACTED}`);
     }
     if (value === null || typeof value !== 'object') {
         return value;
