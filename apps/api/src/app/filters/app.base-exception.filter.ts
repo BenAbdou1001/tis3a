@@ -3,6 +3,10 @@ import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Response } from 'express';
 import { AppBaseException } from '@app/exceptions/app.base.exception';
 import type { IAppErrorResponse } from '@app/interfaces/app.interface';
+import {
+    captureServerError,
+    requestIdOf,
+} from '@common/observability/utils/observability.sentry.util';
 
 /** Maps every typed application error to the error envelope. */
 @Catch(AppBaseException)
@@ -12,6 +16,10 @@ export class AppBaseExceptionFilter implements ExceptionFilter {
     catch(exception: AppBaseException, host: ArgumentsHost): void {
         if (exception.httpStatus >= 500) {
             this.logger.error(exception.message, exception.rawError);
+            captureServerError(
+                exception.rawError ?? exception,
+                requestIdOf(host.switchToHttp().getResponse<Response>()),
+            );
         }
         const body: IAppErrorResponse = {
             statusCode: exception.statusCode,

@@ -5,6 +5,7 @@ export interface IAppConfig {
     env: 'development' | 'test' | 'production';
     http: { port: number; trustProxyHops: number };
     cors: { origin: string };
+    sentry: { dsn?: string };
 }
 
 export default registerAs('app', (): IAppConfig => {
@@ -14,5 +15,6 @@ export default registerAs('app', (): IAppConfig => {
         env: env.NODE_ENV,
         http: { port: env.PORT, trustProxyHops: env.TRUST_PROXY_HOPS },
         cors: { origin: env.WEB_ORIGIN },
+        sentry: { dsn: env.SENTRY_DSN },
     };
 });

@@ -7,13 +7,14 @@
 - Production requires real values for every secret (`SECRETS_ENCRYPTION_KEY`, `JWT_SECRET`, Google credentials, VAPID
   keys, Expo access token, SMTP) and refuses the development defaults.
 
-| Variable                                                                                               | Used by         | Issue  |
-| ------------------------------------------------------------------------------------------------------ | --------------- | ------ |
-| `NODE_ENV`, `PORT`, `DATABASE_URL`, `DATABASE_URL_TEST`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS`              | app             | exists |
-| `SECRETS_ENCRYPTION_KEY`, `WORKERS_ENABLED`, `EMAIL_*`                                                 | kits            | exists |
-| `API_ORIGIN`, `JWT_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`                                        | token kit, auth | A1.2   |
-| `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_SECRET`, `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID` | auth            | A1.4   |
-| `NOMINATIM_BASE_URL`, `NOMINATIM_USER_AGENT`                                                           | geocoding kit   | A1.7   |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `EXPO_ACCESS_TOKEN`                          | push kit        | A1.12  |
-| `SHARE_URL_SECRET`                                                                                     | closes          | A5.2   |
-| `SENTRY_DSN`                                                                                           | all             | C0.2   |
+| Variable                                                                                               | Used by            | Issue  |
+| ------------------------------------------------------------------------------------------------------ | ------------------ | ------ |
+| `NODE_ENV`, `PORT`, `DATABASE_URL`, `DATABASE_URL_TEST`, `WEB_ORIGIN`, `TRUST_PROXY_HOPS`              | app                | exists |
+| `SECRETS_ENCRYPTION_KEY`, `WORKERS_ENABLED`, `EMAIL_*`                                                 | kits               | exists |
+| `API_ORIGIN`, `JWT_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`                                        | token kit, auth    | A1.2   |
+| `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_SECRET`, `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID` | auth               | A1.4   |
+| `NOMINATIM_BASE_URL`, `NOMINATIM_USER_AGENT`                                                           | geocoding kit      | A1.7   |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `EXPO_ACCESS_TOKEN`                          | push kit           | A1.12  |
+| `SHARE_URL_SECRET`                                                                                     | closes             | A5.2   |
+| `SENTRY_DSN` (optional; unset = Sentry off)                                                            | api (`app.sentry`) | C0.2   |
+| `VITE_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_KEY`, `VITE_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN` (optional)  | web, mobile        | C0.2   |

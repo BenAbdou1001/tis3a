@@ -20,6 +20,12 @@ export const AppEnvSchema = z
         // Reverse-proxy hops to trust for the client IP (0 = none, 1 = one proxy in front)
         TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 
+        // Error reporting: unset = Sentry stays off and nothing is sent
+        SENTRY_DSN: z.preprocess(
+            value => (value === '' ? undefined : value),
+            z.url().optional(),
+        ),
+
         // Secrets encryption (AES-256-GCM key as 64 hex characters)
         SECRETS_ENCRYPTION_KEY: z
             .string()
