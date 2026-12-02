@@ -10,6 +10,7 @@ export function initAnalytics(): void {
     return
   }
   client = new PostHog(env.EXPO_PUBLIC_POSTHOG_KEY, {
+    host: 'https://eu.i.posthog.com', // EU data region
     captureAppLifecycleEvents: false,
     personProfiles: 'never',
   })

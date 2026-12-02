@@ -11,6 +11,7 @@ export function initAnalytics(): void {
   }
   started = true
   posthog.init(env.VITE_POSTHOG_KEY, {
+    api_host: 'https://eu.i.posthog.com', // EU data region
     autocapture: false,
     capture_pageview: false,
     capture_pageleave: false,
