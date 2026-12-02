@@ -17,6 +17,22 @@ describe('AppEnvSchema', () => {
         });
     });
 
+    it('treats SENTRY_DSN as optional, blank as unset, and rejects a non-URL', () => {
+        expect(AppEnvSchema.parse(validBase).SENTRY_DSN).toBeUndefined();
+        expect(
+            AppEnvSchema.parse({ ...validBase, SENTRY_DSN: '' }).SENTRY_DSN,
+        ).toBeUndefined();
+        expect(
+            AppEnvSchema.parse({
+                ...validBase,
+                SENTRY_DSN: 'https://key@o0.ingest.sentry.io/1',
+            }).SENTRY_DSN,
+        ).toBe('https://key@o0.ingest.sentry.io/1');
+        expect(() =>
+            AppEnvSchema.parse({ ...validBase, SENTRY_DSN: 'nope' }),
+        ).toThrow();
+    });
+
     it('treats blank optional variables like unset ones', () => {
         expect(
             AppEnvSchema.parse({ ...validBase, EMAIL_FROM: '' }).EMAIL_FROM,

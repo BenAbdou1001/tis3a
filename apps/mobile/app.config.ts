@@ -34,6 +34,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-font',
     'expo-localization',
+    // Source-map upload (organization, project) is configured with the deployment (C0.3).
+    '@sentry/react-native',
     [
       'expo-splash-screen',
       {

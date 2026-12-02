@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from '@app/app.module';
 import type { IAppConfig } from '@configs/app.config';
 import { setupTrustProxy } from '@configs/proxy.config';
+import { setupObservability } from '@configs/observability.config';
 import { setupSwagger } from '@configs/swagger.config';
 
 async function bootstrap(): Promise<void> {
@@ -14,6 +15,9 @@ async function bootstrap(): Promise<void> {
     const cors = configService.getOrThrow<IAppConfig['cors']>('app.cors');
     const env = configService.getOrThrow<IAppConfig['env']>('app.env');
 
+    const sentry = configService.getOrThrow<IAppConfig['sentry']>('app.sentry');
+
+    setupObservability(app, { sentryDsn: sentry.dsn, env });
     setupTrustProxy(app, http.trustProxyHops);
     app.enableVersioning({ type: VersioningType.URI });
     app.enableCors({ origin: cors.origin, credentials: true });

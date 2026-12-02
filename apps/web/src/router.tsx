@@ -3,8 +3,10 @@ import { routeTree } from './routeTree.gen'
 
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { getContext } from './integrations/tanstack-query/root-provider'
+import { initObservability } from './integrations/observability'
 
 export function getRouter() {
+  initObservability()
   const context = getContext()
 
   const router = createTanStackRouter({

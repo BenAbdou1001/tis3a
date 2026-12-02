@@ -13,7 +13,9 @@ import { useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useBrandColors } from '@/shared/lib/theme'
 import { QueryProvider } from '@/integrations/tanstack-query/provider'
+import { initObservability } from '@/integrations/observability'
 
+initObservability()
 void SplashScreen.preventAutoHideAsync()
 
 export default function RootLayout() {
