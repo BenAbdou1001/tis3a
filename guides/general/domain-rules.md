@@ -1,0 +1,101 @@
+# Domain rules
+
+The rules every app must agree on. The API implements them as pure functions (unit-tested with fixtures); web and
+mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbers in **bold** are fixed product values.
+
+## Time and dates
+
+- Every timestamp is stored in UTC. Every "day" is a **local date** in the user's IANA timezone, fixed at write time.
+- A week runs from the user's week-start day (default **Monday**) for 7 days. "This week" = the week containing today's
+  local date. The wrap-up day is the last day of the week (default Sunday).
+- Clock times are shown `HH:MM`, 24-hour, Latin digits, isolated LTR inside Arabic text.
+
+## Prayers and blocks
+
+- Five prayers: Fajr, Dhuhr, Asr, Maghrib, Isha. Times are computed from the user's latitude, longitude, timezone,
+  calculation method (default **ISNA**), Asr juristic method (default Shafi'i) and a high-latitude rule (default
+  "middle of the night", angle-based where valid). Fixtures: Algiers, London, Oslo (summer and winter).
+- A **prayer gap of 30 minutes** follows each adhan. No block runs inside it.
+- Ten named blocks per day, in order: `before_fajr`, `after_fajr`, `before_dhuhr`, `after_dhuhr`, `before_asr`,
+  `after_asr`, `before_maghrib`, `after_maghrib`, `before_isha`, `after_isha`.
+  - `before_fajr`: 00:00 → Fajr. `after_isha`: Isha + 30 min → 24:00.
+  - Between two prayers P and N: the window runs from P + 30 min to N. Its last
+    `before = min(60, round(0.4 × window))` minutes are `before_N`, the rest `after_P`. When `before < 30`, there is no
+    `before_N` block that day and `after_P` takes the whole window.
+- Each block is **Focus** or **Rest** per user. Default Rest: `before_fajr`, `before_asr`, `before_maghrib`,
+  `after_isha`; all others Focus. A change applies from today.
+- "Now" is in exactly one of: a block, a prayer gap ("{Prayer} · prayer time"), or after the last block.
+- A prayer warning shows **15 minutes** before the next prayer; a timer whose planned end passes the next prayer shows
+  "Ends HH:MM — after {Prayer}". Nothing is ever stopped automatically.
+
+## Areas, tasks, points
+
+- An area has a name, one of **8 swatches** (violet, slate, ochre, rose, forest, teal, brick, khaki), optional
+  sub-categories and a position. A new area gets the first unused swatch.
+- A task belongs to an area (and optionally a sub-category) with flags `thisWeek`, `goal`, `done`.
+  Derived state, in this order: **done** (marked done) → **parked** (its area has 0 points this week) → **in progress**
+  (has at least one session) → **pending**.
+- A week plan holds: a goal sentence (**≥ 10** characters), goal task IDs, exactly **9 points** (integers ≥ 0) across
+  areas, and a schedule mode: `arrange` ("Arrange it for me") or `own` ("Just my hours").
+- Planned hours per area = `round(points ÷ 9 × weeklyTarget × 2) ÷ 2` (target default **19 h**).
+- **Arrange**: for each day, focus blocks sorted longest first (ties: earlier start) are each given to the area with the
+  most remaining share of the day's focus minutes (share = points ÷ 9). 0-point areas get nothing; ties keep area order.
+- **Own**: blocks stay unassigned; Today offers areas with points, sorted by hours left this week.
+- **Rebalance**: a new 9-point set, different from the current one, applies from today to the week's end. Earlier days
+  keep the points they were planned with. Each rebalance is stored with its day, minute, before and after.
+  `pointsOnDay(day)` = the points in force that day.
+
+## Sessions and the timer
+
+- One active timer per user, stored on the server (start time, target length or open, paused time). Elapsed time is
+  always `now − startedAt − pausedSeconds`; client ticks never count time.
+- Durations offered: Open (counts up), 30 m, 1 h, 1 h 30 m, 2 h (count down, then "+MM:SS" over time).
+- Stop saves a session: real start, `round(seconds ÷ 60)` minutes, area, optional sub-category and task, and the block
+  it **started** in. Under **300 seconds** nothing is saved; the client offers Undo for 5 s (restarts the same timer).
+- A "this session only" change picks another area/task without touching the plan.
+- Manual log: today or an earlier day of the current week (max **7 days** back), preset or custom start–end. Rejected:
+  end ≤ start, end in the future, overlap with another session.
+- Recommendation for the current focus block: the block's area (arrange) and its next task: goal tasks first, then the
+  oldest open task (`thisWeek`, not done).
+
+## Habits
+
+- A habit has a name, a swatch, a block and a length of **30, 60 or 90** minutes. Window: in a `before_*` block it ends
+  at the prayer; otherwise it starts with the block. Length never exceeds the block.
+- Check-off is for today only; after the window end it is recorded **late** (still counts). Undo the same day.
+- Status today: upcoming → now → done / late → missed its time (after the window, not done). A habit that missed its time stays
+  doable for the rest of the day; checking it then records it late.
+- Forgiving streak: walking back from today, **one** missed day per week is forgiven (a "rest day"); a second miss in
+  the same week ends the streak at the first miss. Best streak = longest such run. Consistency = done days ÷ days since
+  the first check-off.
+- Slipping (P2): **3** or more late check-offs in the last 7 days.
+
+## Daily Close and wrap-up
+
+- The Daily Close is offered after Isha: sessions, focused hours, habits (undone ones can be ticked), unfinished tasks
+  worked on today and tomorrow's first focus block. Optional note (≤ 280 chars; on the share card only when < 80).
+- A close can be undone until it locks at the next Fajr.
+- Share image: Story 1080×1920 or Post 1080×1440, always light theme, signed URL valid **15 minutes**.
+- Wrap-up = Recap (per-area logged vs planned, priority gap) → Carry over (every open this-week task ticked by
+  default; unticked ones leave the week) → Next week (plan form prefilled with this week's points).
+- Goal verdict: achieved / partly / not. Hint when "achieved" has open goal tasks, or "not" has all goal tasks done.
+
+## Insights
+
+- Periods: this week, last week, last 30 days, custom range.
+- Focused time = sum of session minutes. Active day = elapsed day with ≥ 1 session. Average session = minutes ÷ count.
+- Planned time per area = for each day with a plan, `plannedHours(pointsOnDay) ÷ 7`, summed.
+- Six prayer periods (before Fajr … after Isha) from that day's prayer times; a session's minutes are split across the
+  periods it overlaps; it counts (sessions, average) in the period it started.
+- Habit rate = days done (on time or late) ÷ days on record.
+- A comparison with the previous period is shown only when both periods are fully on record.
+- Observations (rule-based, only above their threshold): one period ≥ 40 % of focus (≥ 3 sessions); plan gap ≥ 1 h
+  and ≥ 30 %; habit steady ≥ 85 %, weak < 60 %, late ≥ 3.
+
+## Prayer reminders
+
+- Per user: master switch, one toggle per prayer (all on by default), lead time **0, 5, 10, 15 or 30** min (default 15),
+  mute until next Fajr (P2).
+- Each enabled prayer gets at most one reminder per day, never after the prayer time has passed.
+- Delivery: Web Push (web), Expo push (mobile); an in-app banner when the app is open or permission is denied.
+  With a running timer the notification offers Pause and Stop.

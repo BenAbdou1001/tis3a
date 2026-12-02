@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  lightningcss: true
+  '@swc/core': true
+  '@scarf/scarf': false
+  msw: false
+  '@parcel/watcher': false
+minimumReleaseAgeExclude:
+  - '@testing-library/react-native@14.1.1'

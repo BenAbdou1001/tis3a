@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Tis3a — Mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand.css"><script src="brand.js"></script>
+<style>
+.grid{grid-template-columns:1.05fr 1.05fr 1fr 1fr;grid-template-rows:1fr 1fr}
+.phone{width:262px;height:540px;border-radius:44px;background:#0B0B0D;padding:9px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45),0 0 0 1px #2A2A2F inset}
+.scr{width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative}
+.sb{display:flex;justify-content:space-between;padding:14px 24px 0;font:600 12px 'Geist Mono';direction:ltr}
+.isl{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:84px;height:24px;border-radius:14px;background:#000}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.sw{width:9px;height:9px;border-radius:3px}
+.card{border-radius:10px;box-shadow:0 18px 30px -14px rgba(0,0,0,.35)}
+.stk{border-radius:50%;background:var(--paper);box-shadow:0 6px 14px -6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;position:absolute}
+</style></head><body>
+<div class="grid">
+
+<!-- 01 phone: app home -->
+<div class="p f c" style="grid-row:span 2">
+  <div class="phone"><div class="scr" style="background:var(--paper)">
+    <div class="isl"></div>
+    <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+    <div style="padding:22px 20px 0">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div class="k" style="font-size:10px">الأسبوع 49</div><div style="font-size:17px;font-weight:700">أسبوعك</div></div>
+        <svg class="mark" width="26" height="26"></svg>
+      </div>
+      <div class="c" style="margin:16px 0 10px;position:relative">
+        <svg id="week" width="170" height="170"></svg>
+        <div class="c" style="position:absolute;inset:0"><span class="mono" style="font-size:30px;font-weight:600">9<span style="color:var(--hint)">/9</span></span><span style="font-size:10px;color:var(--mute)">موزّعة</span></div>
+      </div>
+      <div class="row"><span class="sw" style="background:var(--lapis)"></span><span style="flex:1">العمل</span><span class="mono" style="font-weight:600">4</span></div>
+      <div class="row"><span class="sw" style="background:var(--ink)"></span><span style="flex:1">الدراسة</span><span class="mono" style="font-weight:600">3</span></div>
+      <div class="row"><span class="sw" style="background:#8A877F"></span><span style="flex:1">الرياضة</span><span class="mono" style="font-weight:600">2</span></div>
+      <div style="margin-top:12px;background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px">
+        <svg class="ring" width="24" height="24" data-on="#8D9BFF" data-off="#2A2A2F" data-fill="6" data-w="3.5" data-gap="12"></svg>
+        <div style="flex:1"><div style="font-size:12px;font-weight:600">جلسة: العمل</div><div style="font-size:10px;color:#8C8B90">حتى العصر · <span class="mono">32:10</span></div></div>
+        <span style="width:24px;height:24px;border-radius:50%;background:var(--lapis);display:flex;align-items:center;justify-content:center;font-size:9px">❚❚</span>
+      </div>
+    </div>
+  </div></div>
+  <div class="lab">التطبيق — الرئيسية</div><div class="num">01</div>
+</div>
+
+<!-- 02 lock screen -->
+<div class="p d c" style="grid-row:span 2;background:#08080A">
+  <div class="phone"><div class="scr" style="background:var(--lapis-d)">
+    <svg id="lockbg" width="100%" height="100%" style="position:absolute;inset:0"></svg>
+    <div class="isl"></div>
+    <div class="sb" style="color:#fff;position:relative"><span></span><span>●●● ▮</span></div>
+    <div style="position:relative;text-align:center;color:#fff;margin-top:24px">
+      <div style="font-size:13px;opacity:.75">الأحد، ١ ديسمبر</div>
+      <div class="mono" style="font-size:66px;font-weight:600;line-height:1.05">15:27</div>
+      <div style="display:flex;justify-content:center;gap:10px;margin-top:10px">
+        <div style="background:rgba(255,255,255,.14);border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px">
+          <svg class="ring" width="30" height="30" data-on="#fff" data-off="rgba(255,255,255,.25)" data-fill="6" data-w="4" data-gap="12"></svg>
+          <div style="text-align:start"><div class="mono" style="font-size:13px;font-weight:600">6/9</div><div style="font-size:9px;opacity:.7">هذا الأسبوع</div></div>
+        </div>
+        <div style="background:rgba(255,255,255,.14);border-radius:14px;padding:8px 12px;text-align:start"><div class="mono" style="font-size:13px;font-weight:600">15:42</div><div style="font-size:9px;opacity:.7">العصر</div></div>
+      </div>
+    </div>
+    <div style="position:absolute;bottom:70px;left:10px;right:10px">
+      <div style="background:rgba(243,241,236,.92);color:var(--ink);border-radius:18px;padding:11px 12px;display:flex;gap:10px;align-items:center">
+        <div style="width:30px;height:30px;border-radius:8px;background:var(--ink)" class="c"><svg class="mark" width="20" height="20" data-ink="#F3F1EC"></svg></div>
+        <div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:12px;font-weight:700">العصر بعد 15 دقيقة</span><span style="font-size:9px;color:var(--mute)">الآن</span></div><div style="font-size:10px;color:var(--mute)">الجلسة جارية · أوقِف مؤقتًا</div></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="lab">شاشة القفل — الأداة والتنبيه</div><div class="num">02</div>
+</div>
+
+<!-- 03 business cards -->
+<div class="p" style="grid-column:span 2;background:#CFCBC1">
+  <div class="card c" style="position:absolute;width:300px;height:172px;background:var(--ink);top:46px;inset-inline-end:60px;transform:rotate(-5deg)">
+    <svg class="mark" width="80" height="80" data-ink="#F3F1EC"></svg>
+  </div>
+  <div class="card" style="position:absolute;width:300px;height:172px;background:var(--paper);top:118px;inset-inline-start:70px;transform:rotate(4deg);padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div style="font-size:16px;font-weight:700">سارة المنصوري</div><div style="font-size:11px;color:var(--mute)">تصميم المنتج</div></div>
+      <svg class="mark" width="30" height="30"></svg>
+    </div>
+    <div class="mono" style="font-size:10px;color:var(--mute);line-height:1.7;text-align:right">sara@tis3a.app<br>tis3a.app</div>
+    <div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:var(--lapis);border-radius:0 0 10px 10px"></div>
+  </div>
+  <div class="lab">بطاقة العمل</div><div class="num">03</div>
+</div>
+
+<!-- 04 poster -->
+<div class="p f c">
+  <div class="card" style="width:230px;height:322px;background:var(--lapis);border-radius:4px;padding:16px;color:#fff;position:relative;overflow:hidden">
+    <svg id="posterRing" width="230" height="190" style="position:absolute;top:24px;left:0"></svg>
+    <div style="position:absolute;bottom:16px;inset-inline-start:16px">
+      <div style="font-size:26px;font-weight:800;line-height:1.25">لا أكثر.<br>لا أقل.</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:8px"><svg class="mark" width="14" height="14" data-ink="#fff" data-dot="#0E0E10"></svg><span style="font-size:10px;font-weight:700">تسعة</span></div>
+    </div>
+  </div>
+  <div class="lab">الملصق</div><div class="num">04</div>
+</div>
+
+<!-- 05 stickers -->
+<div class="p" style="background:#E7E4DC">
+  <div class="stk" style="width:120px;height:120px;top:70px;inset-inline-end:30px;background:var(--ink);transform:rotate(-8deg)"><svg class="mark" width="80" height="80" data-ink="#F3F1EC"></svg></div>
+  <div class="stk" style="width:96px;height:96px;top:150px;inset-inline-start:34px;transform:rotate(10deg)"><svg class="ring" width="58" height="58" data-fill="5" data-w="7"></svg></div>
+  <div class="stk" style="width:104px;height:104px;top:300px;inset-inline-end:40px;background:var(--lapis)"><svg class="ring" width="64" height="64" data-on="#fff" data-off="rgba(255,255,255,.25)" data-fill="9" data-w="7"></svg></div>
+  <div class="stk" style="width:120px;height:44px;border-radius:22px;top:400px;inset-inline-start:40px;transform:rotate(-6deg);gap:6px;font-size:14px;font-weight:700"><span class="mono">9/9</span>رسوخ</div>
+  <div class="lab">الملصقات — الرتب</div><div class="num">05</div>
+</div>
+
+</div>
+<script>
+function onReady(){
+  // week ring: 4 lapis, 3 ink, 2 stone
+  const cols=['#2F45E0','#2F45E0','#2F45E0','#2F45E0','#0E0E10','#0E0E10','#0E0E10','#8A877F','#8A877F'];
+  let s='';for(let i=0;i<9;i++){const a=i*40+3;s+=arc(85,85,70,a,a+34,cols[i],18)}
+  document.getElementById('week').innerHTML=s;
+  halftone(document.getElementById('lockbg'),8,'#2F45E0',(u,v)=>Math.max(0,1-Math.hypot(u-.5,(v-.32)*1.2)*1.6));
+  document.getElementById('posterRing').innerHTML=nine(115,92,68,20,'#fff','#fff',9,7)+`<circle cx="115" cy="92" r="15" fill="#0E0E10"/>`;
+}
+</script>
+</body></html>

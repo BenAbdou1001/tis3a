@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Tis3a Brand Kit</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0E0E10;--ink2:#18181B;--line-d:#2A2A2F;--paper:#F3F1EC;--fog:#DAD7CF;--line:#E3E0D8;--mute:#6B6A66;--hint:#9A9893;--lapis:#2F45E0;--lapis-l:#E4E7FC;--lapis-d:#1F2FA8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:1140px;background:#050506;font-family:Alexandria,sans-serif;color:var(--ink);padding:44px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1.15fr 1fr .9fr;gap:14px;height:100%}
+.p{position:relative;border-radius:16px;overflow:hidden;background:var(--paper);padding:28px}
+.d{background:var(--ink);color:var(--paper)}
+.l{background:var(--lapis);color:#fff}
+.s2{grid-column:span 2}
+.lab{position:absolute;inset-inline-start:24px;bottom:16px;font-size:11px;font-weight:500;color:var(--hint)}
+.num{position:absolute;inset-inline-end:24px;bottom:17px;font:500 10px 'Geist Mono';color:var(--hint)}
+.d .lab,.d .num{color:#5E5D62}.l .lab,.l .num{color:#AEB8F5}
+.mono{font-family:'Geist Mono',monospace;direction:ltr;unicode-bidi:isolate}
+.k{font-size:12px;font-weight:500;color:var(--hint)}
+.c{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:500}
+.btn{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font:500 14px 'Geist Mono'}
+</style></head><body>
+<div class="grid">
+
+<!-- 01 cover -->
+<div class="p s2" style="display:flex;align-items:center;gap:44px;padding:40px 56px">
+  <svg class="mark" width="210" height="210" data-ink="#0E0E10"></svg>
+  <div>
+    <div style="font-size:112px;font-weight:800;line-height:1;letter-spacing:-.01em">تسعة</div>
+    <div style="font-size:20px;font-weight:400;color:var(--mute);margin-top:18px">مُتّسَعٌ لما يهمّ.</div>
+    <div class="mono" style="font-size:11px;letter-spacing:.32em;color:var(--hint);margin-top:10px">TIS3A — MAKE ROOM FOR WHAT MATTERS</div>
+  </div>
+  <div class="lab">الشعار</div><div class="num">01</div>
+</div>
+
+<!-- 02 construction -->
+<div class="p" style="background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:20px 20px;background-position:center">
+  <div class="k" style="position:relative">البناء — ٩ و 9 شكلٌ واحد</div>
+  <div style="position:absolute;inset:0;top:36px" class="c"><svg id="cons" width="300" height="290"></svg></div>
+  <div class="lab">رأس الرقم = أسبوعك في ٩ شرائح</div><div class="num">02</div>
+</div>
+
+<!-- 03 essence -->
+<div class="p d" style="display:flex;flex-direction:column;justify-content:center">
+  <div style="font-size:15px;color:#8C8B90;margin-bottom:10px">لماذا تسعة؟</div>
+  <div style="font-size:28px;font-weight:700;line-height:1.4">لأنّ أسبوعك لا <span style="color:#8D9BFF">يتّسع</span><br>لكلّ شيء،<br>لكنّه يتّسع لما يهمّ.</div>
+  <div style="font-size:13px;color:#8C8B90;margin-top:14px">تسع نقاط كل أسبوع، قدّمها وأخّرها على راحتك.</div>
+  <div class="lab">جوهر العلامة</div><div class="num">03</div>
+</div>
+
+<!-- 04 product: points -->
+<div class="p s2" style="background:var(--fog);padding:20px">
+  <div style="background:var(--paper);border-radius:12px;height:100%;border:1px solid var(--line);padding:18px 22px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div><div class="k">الأسبوع 48 · خطّة</div><div style="font-size:20px;font-weight:700">وزّع نقاطك التسع</div></div>
+      <div style="display:flex;align-items:center;gap:10px"><span class="chip" style="background:var(--lapis-l);color:var(--lapis-d)">إعادة توازن · من اليوم</span><span class="mono" style="font-size:26px;font-weight:600">9<span style="color:var(--hint)">/9</span></span></div>
+    </div>
+    <div id="slots" style="display:flex;gap:5px;margin:14px 0 12px;height:14px"></div>
+    <div id="areas"></div>
+    <div style="font-size:11px;color:var(--hint);margin-top:10px">الحفظ عند <span class="mono">9</span> تمامًا — لا أكثر، لا أقل. النقاط لا تُكسَب، بل تُوزَّع.</div>
+  </div>
+  <div class="lab" style="bottom:5px">التطبيق — توزيع النقاط</div><div class="num" style="bottom:6px">04</div>
+</div>
+
+<!-- 05 rewards -->
+<div class="p s2 d">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:20px;font-weight:700">تسع رُتب</div><div style="font-size:12px;color:#8C8B90">رتبٌ تُكسَب ولا تُخسَر، ونقاطٌ لا تزيد ولا تنقص.</div></div>
+  <div id="ranks" style="display:flex;justify-content:space-between;margin-top:16px"></div>
+  <div style="display:flex;gap:10px;margin-top:20px">
+    <div style="flex:1;border:1px solid var(--line-d);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+      <span style="width:34px;height:34px;border-radius:50%;background:var(--lapis);display:inline-flex;align-items:center;justify-content:center;font-size:16px">✓</span>
+      <div><div style="font-size:14px;font-weight:600">القراءة — تخرّجت</div><div style="font-size:11px;color:#8C8B90">66 يومًا · 94% · صارت عادة، بلا تذكير.</div></div>
+    </div>
+    <div style="flex:1;border:1px dashed var(--line-d);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+      <span style="width:34px;height:34px;border-radius:50%;border:1.5px solid #5E5D62;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#8C8B90">خ</span>
+      <div><div style="font-size:14px;font-weight:600">ورد القرآن — خاص</div><div style="font-size:11px;color:#8C8B90">بينك وبين ربّك · بلا عدّاد ولا أوسمة.</div></div>
+    </div>
+  </div>
+  <div class="lab">المكافآت — الرتب والعادات المتخرّجة</div><div class="num">05</div>
+</div>
+
+<!-- 06 color -->
+<div class="p">
+  <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;height:150px">
+    <div style="background:var(--lapis);border-radius:8px;padding:8px;color:#fff;font-size:12px;font-weight:600;display:flex;flex-direction:column;justify-content:flex-end">لازورد<span class="mono" style="font-size:9px;font-weight:400;text-align:right">#2F45E0</span></div>
+    <div style="background:var(--ink);border-radius:8px;padding:8px;color:var(--paper);font-size:12px;font-weight:600;display:flex;flex-direction:column;justify-content:flex-end">حبر<span class="mono" style="font-size:9px;font-weight:400;text-align:right">#0E0E10</span></div>
+    <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;font-weight:600;display:flex;flex-direction:column;justify-content:flex-end">ورق<span class="mono" style="font-size:9px;font-weight:400;color:var(--mute);text-align:right">#F3F1EC</span></div>
+    <div style="background:var(--fog);border-radius:8px;padding:8px;font-size:12px;font-weight:600;display:flex;flex-direction:column;justify-content:flex-end">رماد<span class="mono" style="font-size:9px;font-weight:400;color:var(--mute);text-align:right">#DAD7CF</span></div>
+  </div>
+  <div style="font-size:11px;color:var(--mute);margin-top:10px">لونٌ واحد فقط — لازورد المصاحف.</div>
+  <div class="lab">الألوان</div><div class="num">06</div>
+</div>
+
+<!-- 07 type -->
+<div class="p">
+  <div class="k">ألكساندريا · Geist Mono</div>
+  <div style="font-size:80px;font-weight:800;line-height:1.2">٩ 9</div>
+  <div style="font-size:15px;font-weight:300;color:var(--mute)">اختر ما يستحق وقتك</div>
+  <div class="mono" style="font-size:24px;font-weight:500;margin-top:8px;text-align:right">4 · 3 · 2 = 9</div>
+  <div class="lab">الخطوط</div><div class="num">07</div>
+</div>
+
+<!-- 08 icon + notification -->
+<div class="p" style="background:var(--fog)" >
+  <div style="display:flex;gap:14px;align-items:center">
+    <div style="width:84px;height:84px;border-radius:22px;background:var(--ink);display:flex;align-items:center;justify-content:center"><svg class="mark" width="56" height="56" data-ink="#F3F1EC"></svg></div>
+    <div style="width:56px;height:56px;border-radius:15px;background:var(--lapis);display:flex;align-items:center;justify-content:center"><svg class="mark" width="36" height="36" data-ink="#FFFFFF" data-dot="#0E0E10"></svg></div>
+  </div>
+  <div style="margin-top:16px;background:rgba(255,255,255,.75);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center">
+    <div style="width:26px;height:26px;border-radius:7px;background:var(--ink);display:flex;align-items:center;justify-content:center"><svg class="mark" width="18" height="18" data-ink="#F3F1EC"></svg></div>
+    <div><div style="font-size:12px;font-weight:600">العصر بعد 15 دقيقة</div><div style="font-size:10px;color:var(--mute)">الجلسة جارية · أوقِف مؤقتًا</div></div>
+  </div>
+  <div class="lab">الأيقونة والتنبيه</div><div class="num">08</div>
+</div>
+
+<!-- 09 pattern -->
+<div class="p l" style="padding:0">
+  <svg id="pattern" width="100%" height="100%"></svg>
+  <div class="lab">النمط — الرتب التسع</div><div class="num">09</div>
+</div>
+
+</div>
+<script>
+const R=Math.PI/180,pt=(cx,cy,r,a)=>[cx+r*Math.sin(a*R),cy-r*Math.cos(a*R)];
+function arc(cx,cy,r,a0,a1,col,w){const s=pt(cx,cy,r,a0),e=pt(cx,cy,r,a1);return `<path d="M${s} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${e}" fill="none" stroke="${col}" stroke-width="${w}"/>`}
+// ring of 9 slices; `fill` slices coloured `on`, the rest `off`
+function nine(cx,cy,r,w,on,off,fill=9,gap=6){let s='';for(let i=0;i<9;i++){const a=i*40+gap/2;s+=arc(cx,cy,r,a,a+40-gap,i<fill?on:off,w)}return s}
+// Mark (100×100): ٩ / 9 — head = 9 slices of the week, stem = time going on, dot = one intention.
+function mark(ink,dot='#2F45E0'){const cx=44,cy=38,r=24,w=11;
+ return nine(cx,cy,r,w,ink,ink,9,5)+`<line x1="${cx+r}" y1="${cy+4}" x2="${cx+r}" y2="86" stroke="${ink}" stroke-width="${w}" stroke-linecap="round"/>`+`<circle cx="${cx}" cy="${cy}" r="6.5" fill="${dot}"/>`}
+document.querySelectorAll('svg.mark').forEach(el=>{el.setAttribute('viewBox','0 0 100 100');el.innerHTML=mark(el.dataset.ink,el.dataset.dot)});
+// construction
+(()=>{const c=document.getElementById('cons'),k=2.6,ox=150-50*k,oy=150-50*k;let s='';
+ const g='fill="none" stroke="#9A9893" stroke-dasharray="3 4"';
+ s+=`<circle cx="${ox+44*k}" cy="${oy+38*k}" r="${(24+12)*k}" ${g}/>`;
+ for(let i=0;i<9;i++){const [x1,y1]=pt(ox+44*k,oy+38*k,0,i*40),[x2,y2]=pt(ox+44*k,oy+38*k,40*k,i*40);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#C9C6BE" stroke-width=".8"/>`;
+  const [tx,ty]=pt(ox+44*k,oy+38*k,43*k,i*40+20);s+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" font-family="Geist Mono" font-size="11" fill="${i==0?'#2F45E0':'#6B6A66'}">${i+1}</text>`}
+ s+=`<g transform="translate(${ox} ${oy}) scale(${k})">${mark('#0E0E10')}</g>`;
+ s+=`<text x="${ox+14*k}" y="${oy+92*k}" text-anchor="middle" font-family="Geist Mono" font-size="10" fill="#6B6A66">9 × 40°</text>`;
+ c.innerHTML=s})();
+// points: areas
+const A=[['العمل','#2F45E0',4,4],['الدراسة','#0E0E10',3,2],['الرياضة','#8A877F',2,3]];
+document.getElementById('slots').innerHTML=A.flatMap(([n,c,p])=>Array(p).fill(`<div style="flex:1;border-radius:4px;background:${c}"></div>`)).join('');
+document.getElementById('areas').innerHTML=A.map(([n,c,p,was])=>`<div style="display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid #E3E0D8">
+ <span style="width:10px;height:10px;border-radius:3px;background:${c}"></span><span style="font-size:15px;font-weight:500;flex:1">${n}</span>
+ ${was!=p?`<span style="font-size:11px;color:#9A9893">كان <span class="mono">${was}</span></span>`:''}<span style="font-size:12px;color:#6B6A66"><span class="mono">${Math.round(p/9*19*2)/2}</span> س</span>
+ <span class="btn">−</span><span class="mono" style="width:18px;text-align:center;font-size:16px;font-weight:600">${p}</span><span class="btn">+</span></div>`).join('');
+// ranks
+const names=['بذرة','بداية','ثبات','إيقاع','عمق','وضوح','اتزان','رسوخ','تسعة'];
+document.getElementById('ranks').innerHTML=names.map((n,i)=>`<div style="text-align:center"><svg width="52" height="52">${nine(26,26,20,6,i==8?'#8D9BFF':'#F3F1EC','#2A2A2F',i+1,8)}</svg><div style="font-size:10px;color:${i<5?'#F3F1EC':'#5E5D62'};margin-top:4px">${n}</div></div>`).join('');
+// pattern
+(()=>{const c=document.getElementById('pattern'),{width:W,height:H}=c.getBoundingClientRect();let s='',i=0;
+ for(let y=36;y<H-50;y+=58)for(let x=30;x<W;x+=58){s+=nine(x,y,16,5,'#FFFFFF','rgba(255,255,255,.18)',(i*4)%9+1,10);i++}
+ c.innerHTML=s})();
+</script>
+</body></html>

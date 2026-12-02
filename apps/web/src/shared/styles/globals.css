@@ -1,0 +1,238 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/alexandria';
+@import '@fontsource-variable/geist-mono';
+
+@custom-variant dark (&:is(.dark *));
+@plugin "@tailwindcss/typography";
+
+@theme inline {
+  --shadow-xs: 0 1px 4px 0px hsl(0 0% 0% / 0.04);
+  --shadow-sm: 0 4px 12px -4px hsl(0 0% 0% / 0.08);
+  --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.1);
+  --shadow-xl: 0 16px 20px -5px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 20px 25px -5px hsl(0 0% 0% / 0.1);
+  --shadow-3xl: 0 25px 50px -12px hsl(0 0% 0% / 0.12);
+  --blur-sm: 2px;
+  --blur-md: 4px;
+  --blur-lg: 7px;
+  --blur-xl: 9px;
+  /* tis3a radii: 16px panels, 8px controls, pill chips (docs/brand). */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --color-neutral-black: var(--neutral-black);
+  --color-neutral-white: var(--neutral-white);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-white: var(--neutral-white);
+  --color-black: var(--neutral-black);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: var(--font-alexandria), Alexandria, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), 'Geist Mono', ui-monospace, monospace;
+  --spacing-drawer: 26.6875rem;
+  --spacing-drawer-nav: 4.5rem;
+  --spacing-drawer-item: 4.125rem;
+}
+
+/* tis3a dark: ink surfaces, paper text; lapis stays the one accent (docs/brand/brand.css).
+   :root.dark outranks the :root light block whatever the source order. */
+:root.dark {
+  --background: #0e0e10;
+  --foreground: #f3f1ec;
+  --primary: #2f45e0;
+  --primary-foreground: #ffffff;
+  --secondary: #18181b;
+  --secondary-foreground: #f3f1ec;
+  --accent: #8d9bff;
+  --accent-foreground: #0e0e10;
+  --card: #18181b;
+  --card-foreground: #f3f1ec;
+  --popover: #18181b;
+  --popover-foreground: #f3f1ec;
+  --muted: #2a2a2f;
+  --muted-foreground: #8c8b90;
+  --surface: #18181b;
+  --surface-foreground: #f3f1ec;
+  --success: #22c55e;
+  --success-foreground: #0e0e10;
+  --warning: #f59e0b;
+  --warning-foreground: #0e0e10;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --error: #ef4444;
+  --error-foreground: #ffffff;
+  --info: #8d9bff;
+  --info-foreground: #0e0e10;
+  --border: #2a2a2f;
+  --input: #18181b;
+  --ring: #8d9bff;
+  --chart-1: #2f45e0;
+  --chart-2: #8d9bff;
+  --chart-3: #f3f1ec;
+  --chart-4: #8c8b90;
+  --chart-5: #5e5d62;
+  --sidebar: #050506;
+  --sidebar-foreground: #f3f1ec;
+  --sidebar-primary: #2f45e0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #18181b;
+  --sidebar-accent-foreground: #f3f1ec;
+  --sidebar-border: #2a2a2f;
+  --sidebar-ring: #8d9bff;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+/* Numbers, codes and Latin labels inside Arabic text: Geist Mono, isolated LTR (brand rule). */
+@utility font-num {
+  font-family: var(--font-mono);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+@utility header-lg {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@utility header-md {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+@utility header-sm {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+@utility header-xs {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@utility paragraph-lg {
+  font-size: 18px;
+  line-height: 28px;
+}
+
+@utility paragraph-md {
+  font-size: 16px;
+  line-height: 26px;
+}
+
+@utility paragraph-sm {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+@utility paragraph-xs {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* tis3a light (docs/brand/brand.css): paper page, white cards, ink text, lapis is the only accent colour. */
+:root {
+  /* fontsource registers the variable families under these names */
+  --font-alexandria: 'Alexandria Variable';
+  --font-geist-mono: 'Geist Mono Variable';
+  --neutral-black: #0e0e10;
+  --neutral-white: #ffffff;
+  --background: #f3f1ec;
+  --foreground: #0e0e10;
+  --primary: #2f45e0;
+  --primary-foreground: #ffffff;
+  --secondary: #0e0e10;
+  --secondary-foreground: #f3f1ec;
+  --accent: #e4e7fc;
+  --accent-foreground: #1f2fa8;
+  --card: #ffffff;
+  --card-foreground: #0e0e10;
+  --popover: #ffffff;
+  --popover-foreground: #0e0e10;
+  --muted: #dad7cf;
+  --muted-foreground: #6b6a66;
+  --surface: #e3e0d8;
+  --surface-foreground: #0e0e10;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --destructive: #c81e1e;
+  --destructive-foreground: #ffffff;
+  --error: #c81e1e;
+  --error-foreground: #ffffff;
+  --info: #2f45e0;
+  --info-foreground: #ffffff;
+  --border: #e3e0d8;
+  --input: #ffffff;
+  --ring: #2f45e0;
+  --chart-1: #2f45e0;
+  --chart-2: #0e0e10;
+  --chart-3: #8c8b90;
+  --chart-4: #aeb8f5;
+  --chart-5: #dad7cf;
+  --sidebar: #0e0e10;
+  --sidebar-foreground: #f3f1ec;
+  --sidebar-primary: #2f45e0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #18181b;
+  --sidebar-accent-foreground: #f3f1ec;
+  --sidebar-border: #2a2a2f;
+  --sidebar-ring: #8d9bff;
+}

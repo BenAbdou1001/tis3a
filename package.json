@@ -1,0 +1,30 @@
+{
+  "name": "tis3a",
+  "private": true,
+  "description": "tis3a platform: one API serving a web dashboard and a mobile app",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@tis3a/api --filter=@tis3a/web",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:int": "turbo run test:int",
+    "typecheck": "turbo run typecheck",
+    "test:e2e": "turbo run test:e2e",
+    "clean": "turbo run clean && rm -rf .turbo node_modules",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check:ai": "node scripts/check-ai-environment.mjs",
+    "check:arch": "pnpm --filter @tis3a/api check:arch && pnpm --filter @tis3a/web check:arch && pnpm --filter @tis3a/mobile check:arch",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm check:ai && pnpm format:check && turbo run lint typecheck test test:int build"
+  },
+  "devDependencies": {
+    "@tanstack/intent": "^0.5.6",
+    "prettier": "^3.8.2",
+    "turbo": "^2.5.0"
+  }
+}

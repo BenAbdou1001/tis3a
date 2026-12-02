@@ -1,0 +1,103 @@
+import { z } from 'zod';
+
+/** An unset variable and an empty one (as compose passes it) mean the same. */
+const optionalText = z.preprocess(
+    value => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+);
+
+/**
+ * Validates the process environment.
+ * @public
+ */
+export const AppEnvSchema = z
+    .object({
+        NODE_ENV: z.enum(['development', 'test', 'production']),
+        PORT: z.coerce.number().int().positive().default(4000),
+        DATABASE_URL: z.string().min(1),
+        // Browser origin of apps/web (CORS)
+        WEB_ORIGIN: z.url().default('http://localhost:3000'),
+        // Reverse-proxy hops to trust for the client IP (0 = none, 1 = one proxy in front)
+        TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+
+        // Secrets encryption (AES-256-GCM key as 64 hex characters)
+        SECRETS_ENCRYPTION_KEY: z
+            .string()
+            .regex(
+                /^[0-9a-fA-F]{64}$/,
+                'SECRETS_ENCRYPTION_KEY must be a 64-character hex string',
+            )
+            .optional(),
+
+        // Background workers
+        WORKERS_ENABLED: z
+            .union([z.boolean(), z.string()])
+            .transform(v =>
+                typeof v === 'boolean' ? v : v !== 'false' && v !== '0',
+            )
+            .default(true),
+
+        // Email: EMAIL_PROVIDER picks one sender; each validates its own variables below.
+        EMAIL_PROVIDER: z.enum(['log', 'http', 'smtp']).default('log'),
+        EMAIL_FROM: optionalText,
+        EMAIL_HTTP_API_KEY: optionalText,
+        EMAIL_HTTP_BASE_URL: optionalText,
+        EMAIL_SMTP_HOST: optionalText,
+        EMAIL_SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+        EMAIL_SMTP_TLS: z.enum(['tls', 'starttls', 'none']).default('starttls'),
+        EMAIL_SMTP_USER: optionalText,
+        EMAIL_SMTP_PASSWORD: optionalText,
+    })
+    .superRefine((data, ctx) => {
+        const requireVars = (
+            names: (keyof typeof data)[],
+            why: string,
+        ): void => {
+            for (const name of names) {
+                if (!data[name]) {
+                    ctx.addIssue({
+                        code: 'custom',
+                        path: [name],
+                        message: `${String(name)} is required ${why}`,
+                    });
+                }
+            }
+        };
+        if (data.EMAIL_PROVIDER === 'http') {
+            requireVars(
+                ['EMAIL_HTTP_API_KEY', 'EMAIL_HTTP_BASE_URL', 'EMAIL_FROM'],
+                'when EMAIL_PROVIDER=http',
+            );
+        }
+        if (data.EMAIL_PROVIDER === 'smtp') {
+            requireVars(
+                ['EMAIL_SMTP_HOST', 'EMAIL_FROM'],
+                'when EMAIL_PROVIDER=smtp',
+            );
+            if (data.EMAIL_SMTP_USER && !data.EMAIL_SMTP_PASSWORD) {
+                requireVars(['EMAIL_SMTP_PASSWORD'], 'with EMAIL_SMTP_USER');
+            }
+            if (data.EMAIL_SMTP_PASSWORD && !data.EMAIL_SMTP_USER) {
+                requireVars(['EMAIL_SMTP_USER'], 'with EMAIL_SMTP_PASSWORD');
+            }
+        }
+        if (data.NODE_ENV === 'production') {
+            if (
+                data.EMAIL_PROVIDER === 'smtp' &&
+                data.EMAIL_SMTP_TLS === 'none'
+            ) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['EMAIL_SMTP_TLS'],
+                    message: 'EMAIL_SMTP_TLS=none is not allowed in production',
+                });
+            }
+            requireVars(['SECRETS_ENCRYPTION_KEY'], 'in production');
+        }
+    });
+
+/**
+ * Validated environment variables, inferred from `AppEnvSchema`.
+ * @public
+ */
+export type AppEnvDto = z.infer<typeof AppEnvSchema>;

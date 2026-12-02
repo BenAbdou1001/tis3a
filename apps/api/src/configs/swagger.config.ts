@@ -1,0 +1,51 @@
+import type { INestApplication } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { IAppConfig } from '@configs/app.config';
+import { EnumAppStatusCodeError } from '@app/enums/app.status-code.enum';
+import { EnumRequestStatusCodeError } from '@common/request/enums/request.status-code.enum';
+import { EnumSecretStatusCodeError } from '@common/secret/enums/secret.status-code.enum';
+
+/** Status-code enums by error-envelope `module`; a spec fails when an enum file is missing here. */
+export const SwaggerStatusCodeEnums: Record<string, object> = {
+    app: EnumAppStatusCodeError,
+    request: EnumRequestStatusCodeError,
+    secret: EnumSecretStatusCodeError,
+};
+
+const statusCodeTable = (): string =>
+    [
+        '| module | statusCode | statusCodeKey |',
+        '| --- | --- | --- |',
+        ...Object.entries(SwaggerStatusCodeEnums).flatMap(([module, codes]) =>
+            Object.entries(codes)
+                .filter(([, code]) => typeof code === 'number')
+                .map(([key, code]) => `| ${module} | ${code} | ${key} |`),
+        ),
+    ].join('\n');
+
+export function setupSwagger(
+    app: INestApplication,
+    env: IAppConfig['env'],
+): void {
+    if (env !== 'development') {
+        return;
+    }
+
+    const config = new DocumentBuilder()
+        .setTitle('tis3a API')
+        .setDescription(
+            'One API for the tis3a web dashboard and mobile app.\n\n' +
+                'Errors use one envelope (`statusCode`, `statusCodeKey`, `module`, `message`). ' +
+                'Clients key on `module` + `statusCodeKey`:\n\n' +
+                statusCodeTable(),
+        )
+        .setVersion('1.0.0')
+        .addBearerAuth()
+        .addCookieAuth('tis3a_at', { type: 'apiKey', in: 'cookie' }, 'tis3a_at')
+        .build();
+    const document = SwaggerModule.createDocument(app, config);
+
+    SwaggerModule.setup('docs', app, document, {
+        jsonDocumentUrl: 'openapi.json',
+    });
+}

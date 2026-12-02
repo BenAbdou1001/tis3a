@@ -1,0 +1,5 @@
+# Maestro smoke flow: the app launches and shows the brand home screen. Run: maestro test e2e/
+appId: app.tis3a
+---
+- launchApp
+- assertVisible: 'تسعة'

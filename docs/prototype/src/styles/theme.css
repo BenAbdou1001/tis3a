@@ -1,0 +1,266 @@
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+/* ── Miqat tokens ───────────────────────────────────────────────────────────
+   Single source of truth for color. ui.tsx `C` / `CAT_COLORS` point here.
+   Every text/fill pair is checked by `npm run check:contrast` (WCAG AA 4.5:1,
+   3:1 for control borders). Theme follows the OS; set
+   <html data-theme="light|dark"> to force one. A subtree with
+   data-theme="light" (e.g. the share-card preview) stays light in dark mode. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --mq-bg: #F8F5F2;
+  --mq-card: #FFFFFF;
+  --mq-sidebar: #F0E9E1;
+  --mq-sidebar-active: rgba(0, 0, 0, 0.06);
+  --mq-sidebar-border: rgba(0, 0, 0, 0.08);
+  --mq-hover: rgba(0, 0, 0, 0.04);
+  --mq-border: #E8E0D8;        /* decorative: dividers, tracks */
+  --mq-border-strong: #908275; /* control edges: inputs, unchecked boxes (3:1) */
+  --mq-text: #1A110A;
+  --mq-muted: #574A41;
+  --mq-hint: #6D6156;
+  --mq-primary: #E8773A;       /* brand orange: decoration only (dots, bars, now-line) */
+  --mq-primary-dark: #A14815;  /* brand orange as ink or as a fill under text */
+  --mq-on-fill: #FFFFFF;       /* text/icons on any solid accent fill */
+  --mq-routine: #4D6876;
+  --mq-dynamic: #695A94;
+  --mq-success: #426D51;
+  --mq-warning: #835930;
+  --mq-danger: #9E4747;
+  --mq-scrim: rgba(26, 17, 10, 0.45);
+  --mq-cat-bakeit: #695A94;
+  --mq-cat-work: #45678A;
+  --mq-cat-content: #835930;
+  --mq-cat-orgs: #895365;
+  --mq-cat-sport: #426D51;
+  --mq-cat-learning: #4D6876;
+  --mq-cat-reading: #855757;
+  --mq-cat-focus: #70613B;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --mq-bg: #1A1511;
+    --mq-card: #241D18;
+    --mq-sidebar: #120E0B;
+    --mq-sidebar-active: rgba(255, 255, 255, 0.06);
+    --mq-sidebar-border: rgba(255, 255, 255, 0.08);
+    --mq-hover: rgba(255, 255, 255, 0.05);
+    --mq-border: #3A3029;
+    --mq-border-strong: #7D7065;
+    --mq-text: #F2EBE3;
+    --mq-muted: #C4B8AD;
+    --mq-hint: #A5998D;
+    --mq-primary: #E8773A;
+    --mq-primary-dark: #E8864D;
+    --mq-on-fill: #1A110A;
+    --mq-routine: #87A3B1;
+    --mq-dynamic: #A49AC2;
+    --mq-success: #75AB87;
+    --mq-warning: #C79766;
+    --mq-danger: #CD9090;
+    --mq-scrim: rgba(0, 0, 0, 0.6);
+    --mq-cat-bakeit: #A49AC2;
+    --mq-cat-work: #83A2C1;
+    --mq-cat-content: #C79766;
+    --mq-cat-orgs: #BE94A2;
+    --mq-cat-sport: #75AB87;
+    --mq-cat-learning: #87A3B1;
+    --mq-cat-reading: #BB9797;
+    --mq-cat-focus: #B29E6C;
+  }
+}
+
+/* Forced dark — same values as the media block above */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mq-bg: #1A1511;
+  --mq-card: #241D18;
+  --mq-sidebar: #120E0B;
+  --mq-sidebar-active: rgba(255, 255, 255, 0.06);
+  --mq-sidebar-border: rgba(255, 255, 255, 0.08);
+  --mq-hover: rgba(255, 255, 255, 0.05);
+  --mq-border: #3A3029;
+  --mq-border-strong: #7D7065;
+  --mq-text: #F2EBE3;
+  --mq-muted: #C4B8AD;
+  --mq-hint: #A5998D;
+  --mq-primary: #E8773A;
+  --mq-primary-dark: #E8864D;
+  --mq-on-fill: #1A110A;
+  --mq-routine: #87A3B1;
+  --mq-dynamic: #A49AC2;
+  --mq-success: #75AB87;
+  --mq-warning: #C79766;
+  --mq-danger: #CD9090;
+  --mq-scrim: rgba(0, 0, 0, 0.6);
+  --mq-cat-bakeit: #A49AC2;
+  --mq-cat-work: #83A2C1;
+  --mq-cat-content: #C79766;
+  --mq-cat-orgs: #BE94A2;
+  --mq-cat-sport: #75AB87;
+  --mq-cat-learning: #87A3B1;
+  --mq-cat-reading: #BB9797;
+  --mq-cat-focus: #B29E6C;
+}
+
+/* Derived tokens + shadcn aliases. Declared on every themed element so they
+   re-resolve inside a data-theme island instead of inheriting :root's values. */
+:root,
+[data-theme] {
+  --mq-primary-light: color-mix(in srgb, var(--mq-primary) 14%, transparent);
+  --mq-routine-light: color-mix(in srgb, var(--mq-routine) 12%, transparent);
+  --mq-dynamic-light: color-mix(in srgb, var(--mq-dynamic) 12%, transparent);
+
+  --font-size: 16px;
+  --background: var(--mq-bg);
+  --foreground: var(--mq-text);
+  --card: var(--mq-card);
+  --card-foreground: var(--mq-text);
+  --popover: var(--mq-card);
+  --popover-foreground: var(--mq-text);
+  --primary: var(--mq-primary-dark);
+  --primary-foreground: var(--mq-on-fill);
+  --secondary: var(--mq-bg);
+  --secondary-foreground: var(--mq-text);
+  --muted: var(--mq-bg);
+  --muted-foreground: var(--mq-muted);
+  --accent: var(--mq-primary-light);
+  --accent-foreground: var(--mq-text);
+  --destructive: var(--mq-danger);
+  --destructive-foreground: var(--mq-on-fill);
+  --border: var(--mq-border);
+  --input: var(--mq-border-strong);
+  --input-background: var(--mq-bg);
+  --switch-background: var(--mq-border-strong);
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: var(--mq-primary-dark);
+  --chart-1: var(--mq-cat-bakeit);
+  --chart-2: var(--mq-cat-work);
+  --chart-3: var(--mq-cat-content);
+  --chart-4: var(--mq-cat-sport);
+  --chart-5: var(--mq-cat-orgs);
+  --radius: 0.625rem;
+  --sidebar: var(--mq-sidebar);
+  --sidebar-foreground: var(--mq-text);
+  --sidebar-primary: var(--mq-primary-dark);
+  --sidebar-primary-foreground: var(--mq-on-fill);
+  --sidebar-accent: var(--mq-sidebar-active);
+  --sidebar-accent-foreground: var(--mq-text);
+  --sidebar-border: var(--mq-sidebar-border);
+  --sidebar-ring: var(--mq-primary-dark);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  /**
+  * Default typography styles for HTML elements (h1-h4, p, label, button, input).
+  * These are in @layer base, so Tailwind utility classes (like text-sm, text-lg) automatically override them.
+  */
+
+  html {
+    font-size: var(--font-size);
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  h3 {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  h4 {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  label {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  button {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  input {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-normal);
+    line-height: 1.5;
+  }
+}
+
+/* Miqat polish: one icon stroke, tabular figures, a visible focus ring */
+@layer base {
+  body { font-variant-numeric: tabular-nums; }
+  svg.lucide { stroke-width: 1.5px; }
+  :focus-visible { outline-color: var(--mq-primary-dark); }
+}
+
+@keyframes miqatFade { from { opacity: 0; } to { opacity: 1; } }

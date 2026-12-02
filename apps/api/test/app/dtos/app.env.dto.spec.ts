@@ -1,0 +1,49 @@
+import { AppEnvSchema } from '@app/dtos/app.env.dto';
+
+describe('AppEnvSchema', () => {
+    const validBase = {
+        NODE_ENV: 'development' as const,
+        DATABASE_URL: 'postgres://user:pass@localhost:5432/tis3a',
+    };
+
+    it('rejects a missing NODE_ENV', () => {
+        expect(() => AppEnvSchema.parse({ DATABASE_URL: 'x' })).toThrow();
+    });
+
+    it('parses development with the documented defaults', () => {
+        expect(AppEnvSchema.parse(validBase)).toMatchObject({
+            PORT: 4000,
+            EMAIL_PROVIDER: 'log',
+        });
+    });
+
+    it('treats blank optional variables like unset ones', () => {
+        expect(
+            AppEnvSchema.parse({ ...validBase, EMAIL_FROM: '' }).EMAIL_FROM,
+        ).toBeUndefined();
+    });
+
+    it('requires SECRETS_ENCRYPTION_KEY in production', () => {
+        expect(() =>
+            AppEnvSchema.parse({ ...validBase, NODE_ENV: 'production' }),
+        ).toThrow('SECRETS_ENCRYPTION_KEY is required');
+    });
+
+    it('rejects a malformed SECRETS_ENCRYPTION_KEY', () => {
+        expect(() =>
+            AppEnvSchema.parse({
+                ...validBase,
+                SECRETS_ENCRYPTION_KEY: 'nothex',
+            }),
+        ).toThrow('64-character hex');
+    });
+
+    it('validates each email provider on its own variables', () => {
+        expect(() =>
+            AppEnvSchema.parse({ ...validBase, EMAIL_PROVIDER: 'http' }),
+        ).toThrow('EMAIL_HTTP_API_KEY is required');
+        expect(() =>
+            AppEnvSchema.parse({ ...validBase, EMAIL_PROVIDER: 'smtp' }),
+        ).toThrow('EMAIL_SMTP_HOST is required');
+    });
+});
