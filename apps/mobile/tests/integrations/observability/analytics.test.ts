@@ -34,6 +34,10 @@ describe('analytics', () => {
     initAnalytics()
     track('session_saved', { minutes: 30 })
 
+    expect(mockPostHog).toHaveBeenCalledWith(
+      'phc_test',
+      expect.objectContaining({ host: 'https://eu.i.posthog.com' }),
+    )
     expect(capture).toHaveBeenCalledWith('session_saved', { minutes: 30 })
   })
 

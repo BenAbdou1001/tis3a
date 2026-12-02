@@ -30,7 +30,10 @@ describe('analytics', () => {
 
     expect(posthog.init).toHaveBeenCalledWith(
       'phc_test',
-      expect.objectContaining({ autocapture: false }),
+      expect.objectContaining({
+        api_host: 'https://eu.i.posthog.com',
+        autocapture: false,
+      }),
     )
     expect(posthog.capture).toHaveBeenCalledWith('session_saved', {
       minutes: 30,
