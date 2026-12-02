@@ -76,22 +76,92 @@ for d in DIR.values():
     shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, d))
 
+DET = {}
+for f in ['detail_api.py', 'detail_web.py', 'detail_mobile.py']:
+    DET.update(runpy.run_path(os.path.join(here, f))['D'])
+missing = sorted(set(by) - set(DET), key=key)
+assert not missing, f'no template detail for {missing}'
+
+GUIDES = {
+    'C': [('principles', 'general/principles.md'), ('quality-gates', 'general/quality-gates.md'), ('contracts', 'contracts.md')],
+    'A': [('backend architecture', 'backend/architecture.md'), ('repository-pattern', 'backend/repository-pattern.md'),
+          ('exceptions-status-codes', 'backend/exceptions-status-codes.md'), ('api-endpoints', 'backend/api-endpoints.md'),
+          ('data-model', 'backend/data-model.md'), ('backend testing', 'backend/testing.md')],
+    'W': [('frontend architecture', 'frontend/architecture.md'), ('data-layer', 'frontend/data-layer.md'), ('react', 'frontend/react.md'),
+          ('ui-brand', 'frontend/ui-brand.md'), ('i18n-rtl', 'frontend/i18n-rtl.md'), ('frontend testing', 'frontend/testing.md')],
+    'M': [('mobile architecture', 'mobile/architecture.md'), ('react-native', 'mobile/react-native.md'), ('mobile ui', 'mobile/ui.md'),
+          ('mobile data-layer', 'mobile/data-layer.md'), ('ui-brand', 'frontend/ui-brand.md'), ('mobile testing', 'mobile/testing.md')],
+}
+COMMON_TR = {
+    'C': ['`pnpm check` passes; no protected file is changed without the owner (guides/general/quality-gates.md).'],
+    'A': ['Follow the module shape and layering (controller → HTTP service → domain → repository); `pnpm --filter @tis3a/api check:arch` passes.',
+          'Every repository call on user data is filtered by the signed-in user id (NFR-09).',
+          'Errors are typed exceptions with status codes from the module block; inputs validated with Zod at the edge.',
+          'Wire types change in `packages/contracts` together with every consumer.'],
+    'W': ['Built inside its feature (generator); routes stay thin; `pnpm --filter @tis3a/web check:arch` passes.',
+          'Server data only through the feature `api/` files and the single API client.',
+          'Layout and states follow the prototype; colours, type and graphics follow the tis3a brand tokens only; RTL logical classes; copy from `ar.ts`.',
+          'Accessible: labelled controls, visible focus, 44 px targets, works from 320 px in light and dark.'],
+    'M': ['Built inside its feature (generator); screens stay thin; `pnpm --filter @tis3a/mobile check:arch` passes.',
+          'Server data only through the feature `api/` files and the single API client; tokens only in SecureStore.',
+          'Layout and states follow the prototype adapted to the phone; brand tokens only; forced RTL; copy from `ar.ts`.',
+          'Accessible: labels and roles, 44 pt targets, Dynamic Type up to 200 %, light and dark.'],
+}
+COMMON_TESTS = {
+    'C': ['Regression: `pnpm check` passes'],
+    'A': ['Unit tests (Vitest) of the domain, utils and HTTP service mapping', 'Integration tests against PostgreSQL for stored data, including a second-user isolation test', 'Regression: `pnpm check` passes'],
+    'W': ['Component tests (Vitest + RTL + MSW) of every state and interaction', 'Manual verification against the prototype screen in RTL, light/dark, 320 px and desktop', 'Regression: `pnpm check` passes'],
+    'M': ['Component tests (jest-expo + RNTL + msw) of every state and interaction', 'Manual verification on iOS and Android against the prototype screen, light/dark', 'Regression: `pnpm check` passes'],
+}
+GENERIC_AC = {
+    'C': ['Existing functionality remains unaffected (`pnpm check` passes).'],
+    'A': ['Invalid inputs are refused with the documented status code and error key.', "Another user's data is never returned or changed.", 'Existing functionality remains unaffected (`pnpm check` passes).'],
+    'W': ['Pending, error (catalogue message + retry) and empty states render as specified.', 'Existing functionality remains unaffected (`pnpm check` passes).'],
+    'M': ['Pending, error (catalogue message + retry) and empty states render as specified.', 'Existing functionality remains unaffected (`pnpm check` passes).'],
+}
+
+def issue_lines(n, i, d, rel):
+    t = n[0]
+    scope = [s for s in i['scope'] if not s.startswith('UI reference')]
+    uiref = next((s for s in i['scope'] if s.startswith('UI reference')), None)
+    design = re.findall(r'`(docs/prototype/[^`]+)`', uiref or '')
+    deps = sorted(i['deps'], key=key)
+    cross = [x for x in deps if x[0] != t]
+    same = [x for x in deps if x[0] == t]
+    weeks = f"week {wk_s[n]}" + (f"–{wk_e[n]}" if wk_e[n] != wk_s[n] else '')
+    L = [f"# [{d['type']}] {n} — {i['title']}", '',
+         f"> {TRACKS[t]} · Phase {phase(n)} · {i['prio']} · Estimate {fmt_days(i['est'])} · Planned {weeks}", '',
+         '## Context', '', d['ctx'], '',
+         '## Problem Statement', '', '**Current behavior:**', d['cur'], '', '**Expected behavior:**', d['exp'], '',
+         '## Objective', '', d['obj'], '',
+         '## Scope', '', '### In Scope', *[f"- [ ] {x}" for x in d['ins']], '',
+         '### Out of Scope', *([f"- {x}" for x in i['out']] or ['- Anything not listed in In Scope; follow-ups get their own issue.']), '',
+         '## Requirements', '', '### Functional Requirements',
+         *[f"- **FR-{k:02d}:** {x}" for k, x in enumerate(scope, 1)], '',
+         '### Technical Requirements',
+         *[f"- **TR-{k:02d}:** {x}" for k, x in enumerate(COMMON_TR[t] + d['tr'], 1)], '',
+         '## Acceptance Criteria', '',
+         *[f"- [ ] {x}" for x in d['ac'] + GENERIC_AC[t]], '',
+         '## Implementation Notes', '',
+         *([f"- UI reference: {', '.join(f'`{x}`' for x in design)} (layout and states); look from `docs/brand`."] if design else []),
+         *[f"- {x}" for x in d['notes']],
+         f"- Rules: guides/general/domain-rules.md and the {dict(C='general', A='backend', W='frontend', M='mobile')[t]} guides listed under References.", '',
+         '## Testing Strategy', '',
+         *[f"- [ ] {x}" for x in d['tests'] + COMMON_TESTS[t]], '',
+         '## Dependencies', '',
+         '- Depends on: ' + (', '.join(link(x, rel) for x in cross) or 'none'),
+         '- Blocked by: ' + (', '.join(link(x, rel) for x in same) or 'none'),
+         '- Blocks: ' + (', '.join(link(x, rel) for x in sorted(blocks[n], key=key)) or 'none'),
+         '- Related to: ' + (', '.join(link(x, rel) for x in d['rel'] if x in by) or 'none'), '',
+         '## References', '',
+         '- Design: ' + (', '.join(f"[{x.split('/', 2)[-1]}]({rel}../{x.split(' ')[0]})" for x in design) if design else 'n/a'),
+         '- Documentation: ' + ', '.join(f"[{name}]({rel}../guides/{p})" for name, p in GUIDES[t]) + f", [domain-rules]({rel}../guides/general/domain-rules.md)",
+         f"- PRD: {i['prd']}",
+         f"- Related discussion: [timeline and blockers]({rel}README.md)", '']
+    return L
+
 for n, i in by.items():
-    rel = '../'
-    lines = [f"# {n} — {i['title']}", '',
-             f"| App | Phase | Priority | Estimate | Planned | PRD |", '| --- | --- | --- | --- | --- | --- |',
-             f"| {TRACKS[n[0]]} | {phase(n)} | {i['prio']} | {fmt_days(i['est'])} | week {wk_s[n]}" + (f"–{wk_e[n]}" if wk_e[n] != wk_s[n] else '') + f" | {i['prd']} |", '',
-             '**Blocked by:** ' + (', '.join(link(d, rel) for d in sorted(i['deps'], key=key)) or 'nothing — can start at once'), '',
-             '**Blocks:** ' + (', '.join(link(b, rel) for b in sorted(blocks[n], key=key)) or 'nothing'), '',
-             '## Scope', '', *[f"- {s}" for s in i['scope']], '',
-             '## Out of scope', '', *([f"- {s}" for s in i['out']] or ['- Anything not listed in Scope.']), '',
-             '## Acceptance criteria', '', *[f"- [ ] {s}" for s in i['ac']], '',
-             '## Definition of done', '',
-             '- [ ] Every acceptance criterion has a test; `pnpm check` passes.',
-             '- [ ] Built with the generator; architecture checker green.',
-             '- [ ] Contracts, mappers and MSW handlers updated together (if the wire changed).',
-             '- [ ] Guides read: ' + {'C': 'guides/general', 'A': 'guides/backend', 'W': 'guides/frontend', 'M': 'guides/mobile'}[n[0]] + ', guides/general/domain-rules.md.', '']
-    open(os.path.join(out, path_of(n)), 'w').write('\n'.join(lines))
+    open(os.path.join(out, path_of(n)), 'w').write('\n'.join(issue_lines(n, i, DET[n], '../')))
 
 # ── README ──
 R = ['# Issues', '',

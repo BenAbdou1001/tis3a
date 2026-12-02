@@ -18,13 +18,25 @@
 `<prefix><phase>.<n>`: the phase is the release slice (0 platform, 1 foundation, 2 plan and act, 3 review, 4 habits,
 5 close and insights, 6 hardening).
 
-## Issue sections (all required)
+## Issue template (all sections required)
 
-- **Scope**: what to build, precisely (endpoints, screens, rules, states, copy).
-- **Out of scope**: what a reader might expect but must not be done here, with the issue that does it.
-- **Acceptance criteria**: checkable statements; each one becomes at least one test.
-- **Blocked by / Blocks**: issue IDs. Never start an issue whose blockers are not merged.
-- **PRD refs**: stories (US-x.y) and requirements (FR-xx, NFR-xx) it implements.
+Every issue (in `issues/` and on GitHub) follows this structure, rendered from `issues/.plan` by `issues/.plan/render_issues.py`:
+
+| Section              | Holds                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Title                | `[Type] <ID> — <short title>`; types: Feature, Chore, Infra, Security, Performance, Accessibility, Test, Content |
+| Context              | what exists today, what triggered the work, why it matters                                                       |
+| Problem Statement    | **Current behavior** and **Expected behavior**                                                                   |
+| Objective            | the outcome, not the implementation                                                                              |
+| Scope                | **In Scope** checklist and **Out of Scope** (with the issue that does it)                                        |
+| Requirements         | **Functional** (`FR-01`…: the detailed behaviour) and **Technical** (`TR-01`…: conventions and constraints)      |
+| Acceptance Criteria  | `Given … when … then …` checks, each one becomes a test                                                          |
+| Implementation Notes | prototype screen to match, modules, edge cases                                                                   |
+| Testing Strategy     | unit, integration, manual and regression checks                                                                  |
+| Dependencies         | **Depends on** (other tracks), **Blocked by** (same track), **Blocks**, **Related to** (web/mobile twin)         |
+| References           | prototype design, guides, PRD stories and requirements, timeline                                                 |
+
+Blockers are also set as native GitHub "blocked by" relationships. Never start an issue whose blockers are not merged.
 
 ## Rules
 
