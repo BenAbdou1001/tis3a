@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import type { ApiErrorBody } from '@tis3a/contracts';
 import { setupSwagger } from '@configs/swagger.config';
 
 describe('App (boot, no database connection)', () => {
@@ -33,6 +34,27 @@ describe('App (boot, no database connection)', () => {
 
         expect(response.status).toBe(404);
         expect(response.body.statusCodeKey).toBe('http');
+    });
+
+    it('returns an error body whose keys are those of ApiErrorBody', async () => {
+        const response = await request(app.getHttpServer()).get('/nope');
+        const body = response.body as ApiErrorBody;
+        const keys: Record<keyof ApiErrorBody, true> = {
+            statusCode: true,
+            statusCodeKey: true,
+            module: true,
+            message: true,
+            metadata: true,
+            errors: true,
+        };
+
+        expect(Object.keys(body).every(key => key in keys)).toBe(true);
+        expect(body).toMatchObject({
+            statusCode: expect.any(Number),
+            statusCodeKey: 'http',
+            module: 'app',
+            message: expect.any(String),
+        });
     });
 
     it('serves the OpenAPI document in development', async () => {
