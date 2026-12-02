@@ -2,32 +2,32 @@
 
 The tis3a build, cut from the PRD into issues that each do one job. IDs: `A` api · `W` web · `M` mobile · `C` contracts/cross-app; `<prefix><phase>.<n>`. Rules: guides/general/scope-and-issues.md. Product rules: guides/general/domain-rules.md.
 
-**124 issues** — Cross-app / DevOps: 6 (13 d), Backend (apps/api): 45 (77.5 d), Web (apps/web): 36 (66.5 d), Mobile (apps/mobile): 37 (70 d).
+**125 issues** — Cross-app / DevOps: 6 (13 d), Backend (apps/api): 45 (77.5 d), Web (apps/web): 37 (68 d), Mobile (apps/mobile): 37 (70 d).
 
 ## Timeline
 
 Computed from each issue's estimate and blockers, assuming **one person per track** working 5 days a week and starting an issue only when all its blockers are merged. Total: **18 weeks**. Re-run the plan when estimates change.
 
-| Week | Cross-app / DevOps | Backend (apps/api)              | Web (apps/web)         | Mobile (apps/mobile)   |
-| ---- | ------------------ | ------------------------------- | ---------------------- | ---------------------- |
-| 1    | C0.1, C0.2, C0.3   | A0.2, A0.3, A0.4, A0.5          | W0.1, W0.2, W0.3, W0.4 | M0.1, M0.2, M0.3       |
-| 2    | C0.3               | A0.5, A1.1, A1.2, A1.3          | W0.4, W0.5             | M0.4, M0.5             |
-| 3    | —                  | A1.3, A1.4, A1.5                | W1.1                   | M1.1                   |
-| 4    | —                  | A1.5, A1.6, A1.7, A1.8          | W1.1, W1.2, W1.3       | M1.1, M1.2, M1.3       |
-| 5    | —                  | A1.8, A1.9, A1.10, A1.11, A1.12 | W1.4, W1.5, W1.6       | M1.4, M1.5, M1.6       |
-| 6    | —                  | A1.12, A1.13, A2.1              | W1.6, W1.7, W1.8       | M1.6, M1.7, M1.8       |
-| 7    | —                  | A2.1, A2.2, A2.3                | W2.1, W2.2             | M2.1, M2.2             |
-| 8    | —                  | A2.3, A2.4, A2.5                | W2.3                   | M2.3                   |
-| 9    | —                  | A2.5, A2.6, A2.7                | W2.3, W2.4, W2.8       | M2.3, M2.4, M2.8       |
-| 10   | —                  | A2.7, A2.8, A2.9, A3.1          | W2.5, W2.6, W2.8       | M2.5, M2.6, M2.8       |
-| 11   | —                  | A3.2, A3.3, A3.4                | W2.6, W2.7, W2.9, W3.1 | M2.6, M2.7, M2.9, M3.1 |
-| 12   | —                  | A3.4, A4.1, A4.2, A4.3          | W3.1, W3.2             | M3.1, M3.2, M3.3       |
-| 13   | —                  | A4.4, A4.5, A5.1, A5.2          | W3.3, W3.4, W4.1       | M3.3, M3.4, M4.1       |
-| 14   | —                  | A5.2, A5.3, A5.4                | W4.1, W4.2, W4.3, W5.1 | M4.1, M4.2, M4.3, M5.1 |
-| 15   | C6.2               | A5.4, A5.5, A6.1, A6.2, A6.3    | W5.1, W5.2, W5.3       | M5.1, M5.2, M5.3       |
-| 16   | C6.1, C6.2         | A6.4, A6.5                      | W5.3, W5.4, W6.1, W6.2 | M5.3, M5.4, M6.1, M6.2 |
-| 17   | C6.3               | —                               | W6.2, W6.3             | M6.2, M6.3, M6.4       |
-| 18   | C6.3               | —                               | —                      | —                      |
+| Week | Cross-app / DevOps | Backend (apps/api)              | Web (apps/web)               | Mobile (apps/mobile)   |
+| ---- | ------------------ | ------------------------------- | ---------------------------- | ---------------------- |
+| 1    | C0.1, C0.2, C0.3   | A0.2, A0.3, A0.4, A0.5          | W0.1, W0.2, W0.3, W0.4, W0.6 | M0.1, M0.2, M0.3       |
+| 2    | C0.3               | A0.5, A1.1, A1.2, A1.3          | W0.4, W0.5                   | M0.4, M0.5             |
+| 3    | —                  | A1.3, A1.4, A1.5                | W1.1                         | M1.1                   |
+| 4    | —                  | A1.5, A1.6, A1.7, A1.8          | W1.1, W1.2, W1.3             | M1.1, M1.2, M1.3       |
+| 5    | —                  | A1.8, A1.9, A1.10, A1.11, A1.12 | W1.4, W1.5, W1.6             | M1.4, M1.5, M1.6       |
+| 6    | —                  | A1.12, A1.13, A2.1              | W1.6, W1.7, W1.8             | M1.6, M1.7, M1.8       |
+| 7    | —                  | A2.1, A2.2, A2.3                | W2.1, W2.2                   | M2.1, M2.2             |
+| 8    | —                  | A2.3, A2.4, A2.5                | W2.3                         | M2.3                   |
+| 9    | —                  | A2.5, A2.6, A2.7                | W2.3, W2.4, W2.8             | M2.3, M2.4, M2.8       |
+| 10   | —                  | A2.7, A2.8, A2.9, A3.1          | W2.5, W2.6, W2.8             | M2.5, M2.6, M2.8       |
+| 11   | —                  | A3.2, A3.3, A3.4                | W2.6, W2.7, W2.9, W3.1       | M2.6, M2.7, M2.9, M3.1 |
+| 12   | —                  | A3.4, A4.1, A4.2, A4.3          | W3.1, W3.2                   | M3.1, M3.2, M3.3       |
+| 13   | —                  | A4.4, A4.5, A5.1, A5.2          | W3.3, W3.4, W4.1             | M3.3, M3.4, M4.1       |
+| 14   | —                  | A5.2, A5.3, A5.4                | W4.1, W4.2, W4.3, W5.1       | M4.1, M4.2, M4.3, M5.1 |
+| 15   | C6.2               | A5.4, A5.5, A6.1, A6.2, A6.3    | W5.1, W5.2, W5.3             | M5.1, M5.2, M5.3       |
+| 16   | C6.1, C6.2         | A6.4, A6.5                      | W5.3, W5.4, W6.1, W6.2       | M5.3, M5.4, M6.1, M6.2 |
+| 17   | C6.3               | —                               | W6.2, W6.3                   | M6.2, M6.3, M6.4       |
+| 18   | C6.3               | —                               | —                            | —                      |
 
 ## Critical path
 
@@ -49,6 +49,7 @@ C0.1 → A1.1 → A1.9 → A1.10 → A4.1 → A4.2 → A4.3 → A5.3 → M5.3 �
 | [W0.3](web/W0.3-shadcn-starter-set-and-brand-theme-check.md)                       | shadcn starter set and brand theme check                            | P0  | 1 d   | 1     | —          | W0.4             |
 | [W0.4](web/W0.4-toasts-with-undo-and-the-dirty-dialog-guard.md)                    | Toasts with Undo and the dirty-dialog guard                         | P0  | 1 d   | 1–2   | W0.3       | W2.1             |
 | [W0.5](web/W0.5-api-client-csrf-refresh-once-typed-errors.md)                      | API client: CSRF, refresh-once, typed errors                        | P0  | 1 d   | 2     | C0.1       | W1.1, W1.3       |
+| [W0.6](web/W0.6-landing-page.md)                                                   | Landing page                                                        | P1  | 1.5 d | 1     | —          | W1.1             |
 | [M0.1](mobile/M0.1-app-shell-three-tabs-header-with-timer-quick-add-and-avatar.md) | App shell: three tabs, header with timer, quick add and avatar menu | P0  | 2 d   | 1     | —          | M1.3, M2.5       |
 | [M0.2](mobile/M0.2-arabic-string-catalogue-and-formatting-helpers.md)              | Arabic string catalogue and formatting helpers                      | P0  | 1 d   | 1     | —          | M1.1             |
 | [M0.3](mobile/M0.3-react-native-reusables-primitives-and-brand-components.md)      | react-native-reusables primitives and brand components              | P0  | 2 d   | 1     | —          | M0.4             |
@@ -57,37 +58,37 @@ C0.1 → A1.1 → A1.9 → A1.10 → A4.1 → A4.2 → A4.3 → A5.3 → M5.3 �
 
 ## Phase 1 — Foundation and access (E1, E2, E14)
 
-| ID                                                                             | Title                                                        | Pri | Est   | Weeks | Blocked by       | Blocks                              |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------ | --- | ----- | ----- | ---------------- | ----------------------------------- |
-| [A1.1](api/A1.1-users-module-tables-repository-domain.md)                      | Users module (tables, repository, domain)                    | P0  | 1.5 d | 2     | C0.1             | A1.3, A1.9, A1.11, A2.1             |
-| [A1.2](api/A1.2-token-kit-and-authenticated-guard.md)                          | Token kit and authenticated guard                            | P0  | 1.5 d | 2     | A0.2             | A1.3, A1.7                          |
-| [A1.3](api/A1.3-email-password-sign-up-sign-in-refresh-rotation-logout.md)     | Email/password sign-up, sign-in, refresh rotation, logout    | P0  | 3 d   | 2–3   | A1.1, A1.2       | A1.4, A1.5, A1.6                    |
-| [A1.4](api/A1.4-google-sign-in-web-redirect-mobile-id-token.md)                | Google sign-in (web redirect + mobile ID token)              | P0  | 2 d   | 3     | A1.3             | M1.1, W1.1                          |
-| [A1.5](api/A1.5-password-reset-and-email-verification.md)                      | Password reset and email verification                        | P1  | 2 d   | 3–4   | A1.3             | M1.2, W1.2                          |
-| [A1.6](api/A1.6-me-endpoints-and-onboarding-state.md)                          | Me endpoints and onboarding state                            | P0  | 1 d   | 4     | A1.3             | A1.8, M1.3, W1.3                    |
-| [A1.7](api/A1.7-city-search-reverse-geocoding-and-location-preview.md)         | City search, reverse geocoding and location preview          | P0  | 2.5 d | 4     | A0.4, A1.2       | M1.4, W1.4                          |
-| [A1.8](api/A1.8-user-settings-location-method-week-start-weekly-target.md)     | User settings: location, method, week start, weekly target   | P0  | 1.5 d | 4–5   | A0.4, A1.6       | A1.10, M1.4, M1.6, W1.4, W1.6       |
-| [A1.9](api/A1.9-block-settings-focus-rest-per-block.md)                        | Block settings (focus / rest per block)                      | P0  | 1 d   | 5     | A0.5, A1.1       | A1.10                               |
-| [A1.10](api/A1.10-days-api-prayer-times-and-blocks-per-date.md)                | Days API: prayer times and blocks per date                   | P0  | 1.5 d | 5     | A1.8, A1.9       | A1.13, A2.3, A2.5, A4.1, M1.5, W1.5 |
-| [A1.11](api/A1.11-prayer-reminder-settings.md)                                 | Prayer reminder settings                                     | P0  | 1 d   | 5     | A1.1             | A1.12                               |
-| [A1.12](api/A1.12-push-kit-and-push-subscriptions.md)                          | Push kit and push subscriptions                              | P0  | 2 d   | 5–6   | A1.11            | A1.13, M1.7, W1.7                   |
-| [A1.13](api/A1.13-reminder-scheduler-and-delivery.md)                          | Reminder scheduler and delivery                              | P0  | 3 d   | 6     | A1.10, A1.12     | A2.9, A5.5, M1.8, W1.8              |
-| [W1.1](web/W1.1-welcome-sign-in-and-sign-up-pages.md)                          | Welcome, sign-in and sign-up pages                           | P0  | 2 d   | 3–4   | A1.4, W0.2, W0.5 | W1.2                                |
-| [W1.2](web/W1.2-forgot-password-reset-password-verify-email.md)                | Forgot password, reset password, verify email                | P1  | 1 d   | 4     | A1.5, W1.1       | —                                   |
-| [W1.3](web/W1.3-session-query-and-route-guards.md)                             | Session query and route guards                               | P0  | 1 d   | 4     | A1.6, W0.1, W0.5 | W1.4, W1.5                          |
-| [W1.4](web/W1.4-onboarding-flow-shell-and-step-2-location.md)                  | Onboarding flow shell and step 2: location                   | P0  | 2.5 d | 5     | A1.7, A1.8, W1.3 | W1.6, W2.4                          |
-| [W1.5](web/W1.5-settings-page-and-your-day-blocks.md)                          | Settings page and "Your day" (blocks)                        | P0  | 1 d   | 5     | A1.10, W1.3      | W1.6, W1.7                          |
-| [W1.6](web/W1.6-settings-location-prayer-method-week-start-weekly-target.md)   | Settings: location, prayer method, week start, weekly target | P0  | 1.5 d | 5–6   | A1.8, W1.4, W1.5 | W6.1                                |
-| [W1.7](web/W1.7-prayer-reminders-settings-permission-and-web-push.md)          | Prayer reminders: settings, permission and web push          | P0  | 3 d   | 6     | A1.12, W1.5      | W1.8, W2.9                          |
-| [W1.8](web/W1.8-in-app-prayer-banner.md)                                       | In-app prayer banner                                         | P1  | 1 d   | 6     | A1.13, W1.7      | —                                   |
-| [M1.1](mobile/M1.1-sign-in-with-google-and-email.md)                           | Sign-in with Google and email                                | P0  | 2.5 d | 3–4   | A1.4, M0.2, M0.5 | M1.2                                |
-| [M1.2](mobile/M1.2-register-and-forgot-password.md)                            | Register and forgot password                                 | P1  | 1 d   | 4     | A1.5, M1.1       | —                                   |
-| [M1.3](mobile/M1.3-session-store-and-navigation-guards.md)                     | Session store and navigation guards                          | P0  | 1 d   | 4     | A1.6, M0.1, M0.5 | M1.4, M1.5                          |
-| [M1.4](mobile/M1.4-onboarding-step-2-location.md)                              | Onboarding step 2: location                                  | P0  | 2.5 d | 5     | A1.7, A1.8, M1.3 | M1.6, M2.4                          |
-| [M1.5](mobile/M1.5-settings-screen-and-your-day-blocks.md)                     | Settings screen and "Your day" (blocks)                      | P0  | 1 d   | 5     | A1.10, M1.3      | M1.6, M1.7                          |
-| [M1.6](mobile/M1.6-settings-location-method-week-start-weekly-target-theme.md) | Settings: location, method, week start, weekly target, theme | P0  | 1.5 d | 5–6   | A1.8, M1.4, M1.5 | M6.1                                |
-| [M1.7](mobile/M1.7-prayer-reminders-settings-and-expo-push.md)                 | Prayer reminders: settings and Expo push                     | P0  | 2.5 d | 6     | A1.12, M1.5      | M1.8, M2.9                          |
-| [M1.8](mobile/M1.8-in-app-prayer-banner.md)                                    | In-app prayer banner                                         | P1  | 1 d   | 6     | A1.13, M1.7      | —                                   |
+| ID                                                                             | Title                                                        | Pri | Est   | Weeks | Blocked by             | Blocks                              |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------ | --- | ----- | ----- | ---------------------- | ----------------------------------- |
+| [A1.1](api/A1.1-users-module-tables-repository-domain.md)                      | Users module (tables, repository, domain)                    | P0  | 1.5 d | 2     | C0.1                   | A1.3, A1.9, A1.11, A2.1             |
+| [A1.2](api/A1.2-token-kit-and-authenticated-guard.md)                          | Token kit and authenticated guard                            | P0  | 1.5 d | 2     | A0.2                   | A1.3, A1.7                          |
+| [A1.3](api/A1.3-email-password-sign-up-sign-in-refresh-rotation-logout.md)     | Email/password sign-up, sign-in, refresh rotation, logout    | P0  | 3 d   | 2–3   | A1.1, A1.2             | A1.4, A1.5, A1.6                    |
+| [A1.4](api/A1.4-google-sign-in-web-redirect-mobile-id-token.md)                | Google sign-in (web redirect + mobile ID token)              | P0  | 2 d   | 3     | A1.3                   | M1.1, W1.1                          |
+| [A1.5](api/A1.5-password-reset-and-email-verification.md)                      | Password reset and email verification                        | P1  | 2 d   | 3–4   | A1.3                   | M1.2, W1.2                          |
+| [A1.6](api/A1.6-me-endpoints-and-onboarding-state.md)                          | Me endpoints and onboarding state                            | P0  | 1 d   | 4     | A1.3                   | A1.8, M1.3, W1.3                    |
+| [A1.7](api/A1.7-city-search-reverse-geocoding-and-location-preview.md)         | City search, reverse geocoding and location preview          | P0  | 2.5 d | 4     | A0.4, A1.2             | M1.4, W1.4                          |
+| [A1.8](api/A1.8-user-settings-location-method-week-start-weekly-target.md)     | User settings: location, method, week start, weekly target   | P0  | 1.5 d | 4–5   | A0.4, A1.6             | A1.10, M1.4, M1.6, W1.4, W1.6       |
+| [A1.9](api/A1.9-block-settings-focus-rest-per-block.md)                        | Block settings (focus / rest per block)                      | P0  | 1 d   | 5     | A0.5, A1.1             | A1.10                               |
+| [A1.10](api/A1.10-days-api-prayer-times-and-blocks-per-date.md)                | Days API: prayer times and blocks per date                   | P0  | 1.5 d | 5     | A1.8, A1.9             | A1.13, A2.3, A2.5, A4.1, M1.5, W1.5 |
+| [A1.11](api/A1.11-prayer-reminder-settings.md)                                 | Prayer reminder settings                                     | P0  | 1 d   | 5     | A1.1                   | A1.12                               |
+| [A1.12](api/A1.12-push-kit-and-push-subscriptions.md)                          | Push kit and push subscriptions                              | P0  | 2 d   | 5–6   | A1.11                  | A1.13, M1.7, W1.7                   |
+| [A1.13](api/A1.13-reminder-scheduler-and-delivery.md)                          | Reminder scheduler and delivery                              | P0  | 3 d   | 6     | A1.10, A1.12           | A2.9, A5.5, M1.8, W1.8              |
+| [W1.1](web/W1.1-welcome-sign-in-and-sign-up-pages.md)                          | Sign-in and sign-up pages                                    | P0  | 2 d   | 3–4   | A1.4, W0.2, W0.5, W0.6 | W1.2                                |
+| [W1.2](web/W1.2-forgot-password-reset-password-verify-email.md)                | Forgot password, reset password, verify email                | P1  | 1 d   | 4     | A1.5, W1.1             | —                                   |
+| [W1.3](web/W1.3-session-query-and-route-guards.md)                             | Session query and route guards                               | P0  | 1 d   | 4     | A1.6, W0.1, W0.5       | W1.4, W1.5                          |
+| [W1.4](web/W1.4-onboarding-flow-shell-and-step-2-location.md)                  | Onboarding flow shell and step 2: location                   | P0  | 2.5 d | 5     | A1.7, A1.8, W1.3       | W1.6, W2.4                          |
+| [W1.5](web/W1.5-settings-page-and-your-day-blocks.md)                          | Settings page and "Your day" (blocks)                        | P0  | 1 d   | 5     | A1.10, W1.3            | W1.6, W1.7                          |
+| [W1.6](web/W1.6-settings-location-prayer-method-week-start-weekly-target.md)   | Settings: location, prayer method, week start, weekly target | P0  | 1.5 d | 5–6   | A1.8, W1.4, W1.5       | W6.1                                |
+| [W1.7](web/W1.7-prayer-reminders-settings-permission-and-web-push.md)          | Prayer reminders: settings, permission and web push          | P0  | 3 d   | 6     | A1.12, W1.5            | W1.8, W2.9                          |
+| [W1.8](web/W1.8-in-app-prayer-banner.md)                                       | In-app prayer banner                                         | P1  | 1 d   | 6     | A1.13, W1.7            | —                                   |
+| [M1.1](mobile/M1.1-sign-in-with-google-and-email.md)                           | Sign-in with Google and email                                | P0  | 2.5 d | 3–4   | A1.4, M0.2, M0.5       | M1.2                                |
+| [M1.2](mobile/M1.2-register-and-forgot-password.md)                            | Register and forgot password                                 | P1  | 1 d   | 4     | A1.5, M1.1             | —                                   |
+| [M1.3](mobile/M1.3-session-store-and-navigation-guards.md)                     | Session store and navigation guards                          | P0  | 1 d   | 4     | A1.6, M0.1, M0.5       | M1.4, M1.5                          |
+| [M1.4](mobile/M1.4-onboarding-step-2-location.md)                              | Onboarding step 2: location                                  | P0  | 2.5 d | 5     | A1.7, A1.8, M1.3       | M1.6, M2.4                          |
+| [M1.5](mobile/M1.5-settings-screen-and-your-day-blocks.md)                     | Settings screen and "Your day" (blocks)                      | P0  | 1 d   | 5     | A1.10, M1.3            | M1.6, M1.7                          |
+| [M1.6](mobile/M1.6-settings-location-method-week-start-weekly-target-theme.md) | Settings: location, method, week start, weekly target, theme | P0  | 1.5 d | 5–6   | A1.8, M1.4, M1.5       | M6.1                                |
+| [M1.7](mobile/M1.7-prayer-reminders-settings-and-expo-push.md)                 | Prayer reminders: settings and Expo push                     | P0  | 2.5 d | 6     | A1.12, M1.5            | M1.8, M2.9                          |
+| [M1.8](mobile/M1.8-in-app-prayer-banner.md)                                    | In-app prayer banner                                         | P1  | 1 d   | 6     | A1.13, M1.7            | —                                   |
 
 ## Phase 2 — Plan and act (E3–E6)
 
