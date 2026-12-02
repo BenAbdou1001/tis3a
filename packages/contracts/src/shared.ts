@@ -78,3 +78,17 @@ export const MANUAL_LOG_MAX_DAYS_BACK = 7
 export const GOAL_MIN_LENGTH = 10
 export const CLOSE_NOTE_MAX = 280
 export const SHARE_NOTE_MAX = 79
+
+/** The only product-analytics events the clients may send (guides/general/quality-gates.md, NFR-12). */
+export const ANALYTICS_EVENTS = [
+  'signed_in',
+  'onboarding_completed',
+  'plan_saved',
+  'session_saved',
+  'day_closed',
+  'close_shared',
+  'week_wrapped',
+  'habit_checked',
+  'reminder_opened',
+] as const
+export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number]
