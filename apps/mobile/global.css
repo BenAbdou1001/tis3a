@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* tis3a tokens (docs/brand/brand.css) as RGB triplets for NativeWind. Lapis is the only accent. */
+:root {
+  --background: 243 241 236; /* paper #F3F1EC */
+  --foreground: 14 14 16; /* ink #0E0E10 */
+  --card: 255 255 255;
+  --card-foreground: 14 14 16;
+  --primary: 47 69 224; /* lapis #2F45E0 */
+  --primary-foreground: 255 255 255;
+  --secondary: 14 14 16;
+  --secondary-foreground: 243 241 236;
+  --muted: 218 215 207; /* fog #DAD7CF */
+  --muted-foreground: 107 106 102; /* mute #6B6A66 */
+  --accent: 228 231 252; /* lapis-l #E4E7FC */
+  --accent-foreground: 31 47 168; /* lapis-d #1F2FA8 */
+  --destructive: 200 30 30;
+  --destructive-foreground: 255 255 255;
+  --border: 227 224 216; /* line #E3E0D8 */
+  --input: 255 255 255;
+  --ring: 47 69 224;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: 14 14 16;
+    --foreground: 243 241 236;
+    --card: 24 24 27; /* ink2 #18181B */
+    --card-foreground: 243 241 236;
+    --primary: 47 69 224;
+    --primary-foreground: 255 255 255;
+    --secondary: 24 24 27;
+    --secondary-foreground: 243 241 236;
+    --muted: 42 42 47; /* line-d #2A2A2F */
+    --muted-foreground: 140 139 144;
+    --accent: 141 155 255; /* lapis-g #8D9BFF */
+    --accent-foreground: 14 14 16;
+    --destructive: 239 68 68;
+    --destructive-foreground: 255 255 255;
+    --border: 42 42 47;
+    --input: 24 24 27;
+    --ring: 141 155 255;
+  }
+}

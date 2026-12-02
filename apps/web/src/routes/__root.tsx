@@ -1,0 +1,62 @@
+import {
+  HeadContent,
+  Scripts,
+  createRootRouteWithContext,
+} from '@tanstack/react-router'
+import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
+import { TanStackDevtools } from '@tanstack/react-devtools'
+import type { QueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
+import { Toaster } from '@/shared/components/ui/sonner'
+import { THEME_INIT_SCRIPT } from '@/shared/lib/theme'
+import appCss from '@/shared/styles/globals.css?url'
+import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
+
+interface RouterContext {
+  queryClient: QueryClient
+}
+
+export const Route = createRootRouteWithContext<RouterContext>()({
+  head: () => ({
+    meta: [
+      { charSet: 'utf-8' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { title: 'تسعة · tis3a' },
+    ],
+    links: [
+      { rel: 'stylesheet', href: appCss },
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+    ],
+  }),
+  errorComponent: ErrorBoundary,
+  shellComponent: RootDocument,
+})
+
+// Arabic first: the whole app is RTL; Latin and numbers isolate themselves with `font-num`.
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <HeadContent />
+      </head>
+      <body className="bg-background text-foreground antialiased">
+        {children}
+        {/* The one place toasts show; features call `toast` from sonner. */}
+        <Toaster />
+        <TanStackDevtools
+          config={{ position: 'bottom-left' }}
+          plugins={[
+            {
+              name: 'Tanstack Router',
+              render: <TanStackRouterDevtoolsPanel />,
+            },
+            TanStackQueryDevtools,
+          ]}
+        />
+        <Scripts />
+      </body>
+    </html>
+  )
+}

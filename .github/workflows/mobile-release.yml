@@ -1,0 +1,28 @@
+name: Mobile release
+
+# Store builds only: push a tag `mobile-vX.Y.Z`. Requires the EXPO_TOKEN secret.
+on:
+  push:
+    tags: ['mobile-v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas build --profile production --platform all --non-interactive
+      - run: eas submit --profile production --platform all --latest --non-interactive

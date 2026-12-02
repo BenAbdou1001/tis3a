@@ -1,0 +1,79 @@
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/components/ui/alert-dialog'
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from '@/shared/components/ui/alert'
+import { Button } from '@/shared/components/ui/button'
+
+interface ConfirmDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  /** Names what will be lost, so the user knows what they confirm. */
+  description: string
+  confirmLabel: string
+  onConfirm: () => void
+  /** While true the action button waits; the caller closes the dialog once the action succeeded. */
+  isPending?: boolean
+  /** Why the last attempt failed; the dialog stays open so the user can retry or cancel. */
+  error?: string
+}
+
+// The confirmation every destructive action goes through.
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  isPending = false,
+  error,
+}: ConfirmDialogProps) {
+  return (
+    // No closing while the action runs: the caller's success handling (toast, focus) would be lost.
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isPending) {
+          onOpenChange(next)
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {error && (
+          <Alert variant="destructive">
+            <AlertTitle>لم تنجح العملية</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending} className="min-h-11">
+            إلغاء
+          </AlertDialogCancel>
+          <Button
+            variant="destructive"
+            disabled={isPending}
+            onClick={onConfirm}
+            className="min-h-11"
+          >
+            {isPending ? 'جارٍ التنفيذ…' : confirmLabel}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}

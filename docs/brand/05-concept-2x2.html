@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Tis3a — Logo Concept</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand.css"><script src="brand.js"></script>
+<style>.grid{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.big{font-size:40px;font-weight:800;line-height:1.25}.sub{font-size:15px;color:var(--mute);margin-top:10px;max-width:340px}
+.vis{position:absolute;inset-inline-end:44px;top:50%;transform:translateY(-50%)}
+.txt{position:absolute;inset-inline-start:44px;top:50%;transform:translateY(-50%)}</style></head><body>
+<div class="grid">
+<div class="p">
+  <div class="txt"><div class="k">١ — الرقم</div><div class="big">٩ و 9<br>شكلٌ واحد.</div><div class="sub">الرقم العربي والهندي يتطابقان في الرأس والساق — علامة تُقرأ بلغتين.</div></div>
+  <div class="vis" style="display:flex;gap:6px;align-items:flex-end"><span style="font-size:150px;font-weight:800;line-height:1">٩</span><span style="font-size:150px;font-weight:800;line-height:1;color:var(--hint)">9</span></div>
+  <div class="lab">المفهوم</div><div class="num">01</div>
+</div>
+<div class="p d">
+  <div class="txt"><div class="k" style="color:#8C8B90">٢ — الحلقة</div><div class="big">الرأس<br>أسبوعك.</div><div class="sub" style="color:#8C8B90">تسع شرائح بزاوية <span class="mono">40°</span> — كل شريحة نقطة تمنحها لما يهمّ.</div></div>
+  <svg class="vis" id="v2" width="230" height="230"></svg>
+  <div class="lab">المفهوم</div><div class="num">02</div>
+</div>
+<div class="p f">
+  <div class="txt"><div class="k">٣ — النقطة</div><div class="big">في المركز<br>نيّةٌ واحدة.</div><div class="sub">لون اللازورد في قلب الحلقة — ما تختاره قبل أن يبدأ الأسبوع.</div></div>
+  <svg class="vis" id="v3" width="230" height="230"></svg>
+  <div class="lab">المفهوم</div><div class="num">03</div>
+</div>
+<div class="p l">
+  <div class="txt"><div class="k" style="color:#CBD2FB">٤ — الساق</div><div class="big">والساق<br>وقتٌ يمضي.</div><div class="sub" style="color:#CBD2FB">خطّ واحد يهبط من الحلقة: الأسبوع يمضي، والنقاط لا تزيد.</div></div>
+  <svg class="vis mark" width="230" height="230" data-ink="#fff" data-dot="#0E0E10"></svg>
+  <div class="lab">المفهوم</div><div class="num">04</div>
+</div>
+</div>
+<script>
+function onReady(){
+ document.getElementById('v2').innerHTML=nine(115,115,82,30,'#F3F1EC','#F3F1EC',9,6);
+ document.getElementById('v3').innerHTML=nine(115,115,82,30,'#C2BEB4','#C2BEB4',9,6)+'<circle cx="115" cy="115" r="24" fill="#2F45E0"/>';
+}
+</script></body></html>
