@@ -8,5 +8,7 @@ allowBuilds:
   '@scarf/scarf': false
   msw: false
   '@parcel/watcher': false
+  core-js: false
+  '@sentry/cli': false
 minimumReleaseAgeExclude:
   - '@testing-library/react-native@14.1.1'
