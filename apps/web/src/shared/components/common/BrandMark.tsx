@@ -1,6 +1,6 @@
 // The tis3a mark (docs/brand/logo/tis3a-mark-ink.svg): nine ring segments = the week in nine slices, the stem makes
 // the Arabic ٩ and the Latin 9 one shape, and the lapis dot is the only colour. Ink follows the text colour.
-const SEGMENTS: readonly string[] = [
+export const MARK_SEGMENTS: readonly string[] = [
   'M45.04686529676806,14.022842682035414 A24 24 0 0 1 58.6102742962093,18.959519833010354',
   'M60.21416498277584,20.30534391655702 A24 24 0 0 1 67.4311041708784,32.80544926548553',
   'M67.79467667297145,34.86737138671876 A24 24 0 0 1 65.28825999627733,49.08196671764081',
@@ -27,7 +27,7 @@ export function BrandMark({ className, title }: BrandMarkProps) {
       aria-hidden={title ? undefined : true}
       aria-label={title}
     >
-      {SEGMENTS.map((d) => (
+      {MARK_SEGMENTS.map((d) => (
         <path
           key={d}
           d={d}
