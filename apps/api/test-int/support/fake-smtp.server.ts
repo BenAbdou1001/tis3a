@@ -18,6 +18,8 @@ interface IFakeSmtpOptions {
     auth?: { user: string; password: string };
     /** Answer RCPT TO with this code instead of 250. */
     rcptCode?: number;
+    /** Append these plaintext bytes right after the STARTTLS 220 reply (simulates a man-in-the-middle injection). */
+    injectAfterStarttls?: string;
 }
 
 /** Minimal in-process SMTP server: enough of RFC 5321 to receive one message. */
@@ -105,6 +107,12 @@ export class FakeSmtpServer {
                     lines.push('250 SIZE 10485760');
                     lines.forEach(reply);
                 } else if (upper === 'STARTTLS') {
+                    if (this.options.injectAfterStarttls) {
+                        socket.write(
+                            `220 2.0.0 Ready to start TLS\r\n${this.options.injectAfterStarttls}`,
+                        );
+                        return;
+                    }
                     reply('220 2.0.0 Ready to start TLS');
                     const secure = new TLSSocket(socket, {
                         isServer: true,

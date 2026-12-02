@@ -153,7 +153,16 @@ export class EmailSmtpService implements IEmailSender {
         session: ISmtpSession,
         smtp: ISmtpSettings,
     ): Promise<void> {
+        // Anything received after the plaintext 220 was injected before encryption (STARTTLS command injection,
+        // CVE-2011-0411 class): refuse, and never let plaintext bytes reach the TLS session.
+        if (session.buffer.length > 0) {
+            session.socket.destroy();
+            throw new Error(
+                'SMTP STARTTLS failed: unexpected data after the 220 reply',
+            );
+        }
         session.socket.removeAllListeners('data');
+        session.buffer = '';
         const secure = tlsConnect({
             socket: session.socket,
             servername: isIP(smtp.host) ? undefined : smtp.host,

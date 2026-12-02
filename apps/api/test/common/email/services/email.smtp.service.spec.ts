@@ -177,6 +177,28 @@ describe('EmailSmtpService', () => {
         expect(authIndex).toBeGreaterThan(startTlsIndex);
     });
 
+    it('refuses a STARTTLS reply with injected plaintext after it (no data crosses into TLS)', async () => {
+        const port = await start({
+            starttls: true,
+            auth: { user: 'mailer', password: 's3cret' },
+            injectAfterStarttls: '250-injected\r\n250 AUTH PLAIN\r\n',
+        });
+
+        await expect(
+            build(port, {
+                tls: 'starttls',
+                user: 'mailer',
+                password: 's3cret',
+                rejectUnauthorized: false,
+            }).send(options),
+        ).rejects.toThrow('unexpected data after the 220 reply');
+        expect(
+            server.commands.some((command: string) =>
+                command.startsWith('AUTH'),
+            ),
+        ).toBe(false);
+    });
+
     it('refuses to continue when STARTTLS is required but not offered', async () => {
         const port = await start();
 
