@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { EnumHealthStatusCodeError } from '@modules/health/enums/health.status-code.enum';
 import type { IAppConfig } from '@configs/app.config';
 import { EnumAppStatusCodeError } from '@app/enums/app.status-code.enum';
 import { EnumRequestStatusCodeError } from '@common/request/enums/request.status-code.enum';
@@ -10,6 +11,7 @@ export const SwaggerStatusCodeEnums: Record<string, object> = {
     app: EnumAppStatusCodeError,
     request: EnumRequestStatusCodeError,
     secret: EnumSecretStatusCodeError,
+    health: EnumHealthStatusCodeError,
 };
 
 const statusCodeTable = (): string =>

@@ -57,6 +57,38 @@ describe('App (boot, no database connection)', () => {
         });
     });
 
+    it('answers /v1/healthz with 200 without a token', async () => {
+        const response = await request(app.getHttpServer()).get('/v1/healthz');
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({ status: 'ok' });
+    });
+
+    it('answers /v1/readyz with 503 within ~1 s when the database is unreachable', async () => {
+        const start = Date.now();
+        const response = await request(app.getHttpServer()).get('/v1/readyz');
+
+        expect(Date.now() - start).toBeLessThan(1500);
+        expect(response.status).toBe(503);
+        expect(response.body).toMatchObject({
+            module: 'health',
+            statusCodeKey: 'notReady',
+        });
+    });
+
+    it('never throttles the probes', async () => {
+        const server = app.getHttpServer();
+        const statuses = await Promise.all(
+            Array.from({ length: 120 }, () =>
+                request(server)
+                    .get('/v1/healthz')
+                    .then(response => response.status),
+            ),
+        );
+
+        expect(statuses.every(status => status === 200)).toBe(true);
+    });
+
     it('serves the OpenAPI document in development', async () => {
         await request(app.getHttpServer()).get('/openapi.json').expect(200);
     });
