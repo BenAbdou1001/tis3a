@@ -17,4 +17,21 @@ describe('AppHttpFilter', () => {
             expect.objectContaining({ statusCodeKey: 'http', module: 'app' }),
         );
     });
+
+    it('puts the request id in metadata.requestId', () => {
+        const json = vi.fn();
+        const status = vi.fn().mockReturnValue({ json });
+        const response = { status, getHeader: () => 'req-12345678' };
+        const host = {
+            switchToHttp: () => ({ getResponse: () => response }),
+        } as unknown as ArgumentsHost;
+
+        new AppHttpFilter().catch(new NotFoundException(), host);
+
+        expect(json).toHaveBeenCalledWith(
+            expect.objectContaining({
+                metadata: { requestId: 'req-12345678' },
+            }),
+        );
+    });
 });

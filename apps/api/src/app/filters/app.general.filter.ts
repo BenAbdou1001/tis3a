@@ -6,6 +6,7 @@ import type { IAppErrorResponse } from '@app/interfaces/app.interface';
 import {
     captureServerError,
     requestIdOf,
+    withRequestId,
 } from '@common/observability/utils/observability.sentry.util';
 
 /** Fallback for anything no other filter caught. */
@@ -23,6 +24,7 @@ export class AppGeneralFilter implements ExceptionFilter {
             statusCodeKey: exception.statusCodeKey,
             module: exception.module,
             message: exception.message,
+            metadata: withRequestId(exception.metadata, response),
         };
         response.status(exception.httpStatus).json(body);
     }

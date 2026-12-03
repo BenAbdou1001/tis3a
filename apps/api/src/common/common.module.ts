@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { ClockModule } from '@common/clock/clock.module';
 import { DatabaseModule } from '@common/database/database.module';
 import { EmailModule } from '@common/email/email.module';
 import { PaginationModule } from '@common/pagination/pagination.module';
@@ -13,7 +14,14 @@ import { WorkerModule } from '@common/worker/worker.module';
         SecretModule,
         WorkerModule,
         EmailModule,
+        ClockModule,
     ],
-    exports: [PaginationModule, SecretModule, WorkerModule, EmailModule],
+    exports: [
+        PaginationModule,
+        SecretModule,
+        WorkerModule,
+        EmailModule,
+        ClockModule,
+    ],
 })
 export class CommonModule {}

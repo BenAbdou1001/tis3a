@@ -38,3 +38,11 @@ export function requestIdOf(response: {
     const id = response.getHeader?.('x-request-id');
     return typeof id === 'string' ? id : undefined;
 }
+
+/** Error metadata with the request id added, so a failed call can be traced to its log line. */
+export function withRequestId(
+    metadata: Record<string, unknown> | undefined,
+    response: { getHeader?: (name: string) => unknown },
+): Record<string, unknown> {
+    return { ...metadata, requestId: requestIdOf(response) };
+}
