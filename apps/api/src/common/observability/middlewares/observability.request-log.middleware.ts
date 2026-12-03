@@ -2,6 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
 const REQUEST_ID = /^[\w-]{8,64}$/;
+// Probes fire every few seconds; logging them would drown the real traffic.
+const UnloggedPaths = new Set(['/v1/healthz', '/v1/readyz']);
 
 /**
  * One JSON line per request: method, route template (never the raw URL, so ids do not leak), status, duration in ms,
@@ -15,6 +17,10 @@ export function createRequestLogMiddleware(write: (line: string) => void) {
                 ? incoming
                 : randomUUID();
         res.setHeader('x-request-id', requestId);
+        if (UnloggedPaths.has(req.path)) {
+            next();
+            return;
+        }
         const start = process.hrtime.bigint();
         res.on('finish', () => {
             const userId = (req as { user?: { id?: string } }).user?.id;
