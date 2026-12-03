@@ -1,10 +1,11 @@
 # Module map
 
-Modules in creation order (status-code blocks are assigned by the generator in that order). Arrows = "depends on
+Modules in creation order (status-code blocks are assigned by the generator in that order; `health` is created first but uses block 50800, below the generator's first block, so `users` keeps 51000). Arrows = "depends on
 the domain module of".
 
 | Module      | Owns tables                                                 | Depends on                           | Scope(s)                    | Issue(s)          |
 | ----------- | ----------------------------------------------------------- | ------------------------------------ | --------------------------- | ----------------- |
+| `health`    | —                                                           | —                                    | public                      | A0.3              |
 | `users`     | users, user_settings                                        | —                                    | user                        | A1.1, A1.8        |
 | `auth`      | refresh_tokens, auth_tokens                                 | users                                | public, user                | A1.3–A1.6         |
 | `locations` | geocode_cache                                               | —                                    | user                        | A1.7              |
