@@ -33,7 +33,7 @@ export function Hero() {
         aria-hidden="true"
         className="pointer-events-none relative h-64 overflow-hidden md:h-80 xl:absolute xl:inset-y-0 xl:end-0 xl:h-auto xl:w-1/2"
       >
-        <BrandMark className="absolute -end-24 -top-12 size-[28rem] text-foreground xl:-end-64 xl:top-8 xl:size-[51rem]" />
+        <BrandMark className="landing-mark absolute -end-24 -top-12 size-[28rem] text-foreground xl:-end-64 xl:top-8 xl:size-[51rem]" />
       </div>
     </section>
   )

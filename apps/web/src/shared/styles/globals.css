@@ -236,3 +236,82 @@
   --sidebar-border: #2a2a2f;
   --sidebar-ring: #8d9bff;
 }
+
+/* Landing motion (design/landing/MOTION.md). Parts assemble in reading order: the mark, the day, the week.
+   opacity/transform only, ease-out. Nothing runs under prefers-reduced-motion, and the resting state is the finished one;
+   the scroll-linked parts need animation-timeline (Chromium, Safari 26) and stay static elsewhere. */
+@keyframes landing-mark-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes landing-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+@keyframes landing-ring-in {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* Position of each ring segment (the nine paths come first in the mark / ring svg). */
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(2) {
+  --i: 1;
+}
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(3) {
+  --i: 2;
+}
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(4) {
+  --i: 3;
+}
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(5) {
+  --i: 4;
+}
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(6) {
+  --i: 5;
+}
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(7) {
+  --i: 6;
+}
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(8) {
+  --i: 7;
+}
+:is(.landing-mark, .landing-ring > svg) > path:nth-child(9) {
+  --i: 8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* M1: the hero mark builds slice by slice on load, about 0.9 s. */
+  .landing-mark > path {
+    animation: landing-mark-in 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(150ms + var(--i, 0) * 60ms);
+  }
+
+  @supports (animation-timeline: view()) {
+    /* M2: the day's blocks settle in as the strip scrolls into view. */
+    .landing-strip {
+      view-timeline: --landing-strip block;
+    }
+    .landing-strip-block {
+      animation: landing-block-in 1ms cubic-bezier(0.23, 1, 0.32, 1) both;
+      animation-timeline: --landing-strip;
+      animation-range: entry calc(var(--i, 0) * 4%) entry
+        calc(40% + var(--i, 0) * 4%);
+    }
+
+    /* M3: the week's nine segments fill in as the ring scrolls into view. The ring must not sit inside an overflow-hidden
+       ancestor (that becomes its scroller and the timeline never runs); the section uses overflow-clip. */
+    .landing-ring {
+      view-timeline: --landing-ring block;
+    }
+    .landing-ring > svg > path {
+      animation: landing-ring-in 1ms cubic-bezier(0.23, 1, 0.32, 1) both;
+      animation-timeline: --landing-ring;
+      animation-range: entry calc(var(--i, 0) * 5%) entry
+        calc(45% + var(--i, 0) * 5%);
+    }
+  }
+}

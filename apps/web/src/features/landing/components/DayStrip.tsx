@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { toMarks, toStrip } from '../api/mappers'
 import { copy } from '../copy'
 import { EXAMPLE_DAY, EXAMPLE_PRAYERS } from '../lib/example-day'
@@ -19,7 +20,7 @@ const summary = `${copy.day.summary} ${marks
 // One example day: ten blocks and five prayer gaps. The figure carries the text alternative; its drawing is hidden.
 export function DayStrip() {
   return (
-    <figure aria-label={summary} className="mt-10 md:mt-14">
+    <figure aria-label={summary} className="landing-strip mt-10 md:mt-14">
       {/* Wide screens (lg): names and times sit above the gaps they belong to. */}
       <div aria-hidden="true" className="relative hidden h-[4.5rem] lg:block">
         {marks.map((mark) => (
@@ -39,11 +40,11 @@ export function DayStrip() {
         ))}
       </div>
       <div aria-hidden="true" className="flex h-20 gap-0.5 md:h-28">
-        {segments.map((segment) => (
+        {segments.map((segment, index) => (
           <div
             key={segment.start}
-            style={{ flexGrow: segment.grow }}
-            className={`min-w-0 basis-0 rounded-sm ${SEGMENT_CLASS[segment.kind]}`}
+            style={{ flexGrow: segment.grow, '--i': index } as CSSProperties}
+            className={`landing-strip-block min-w-0 basis-0 rounded-sm ${SEGMENT_CLASS[segment.kind]}`}
           />
         ))}
       </div>

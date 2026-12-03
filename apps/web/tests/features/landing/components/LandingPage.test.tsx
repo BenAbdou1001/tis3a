@@ -3,8 +3,19 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LandingPage } from '@/features/landing'
 
+const scrollIntoView = vi.fn()
+const stubMotionPreference = (reduce: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduce && query.includes('prefers-reduced-motion'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+
 describe('LandingPage', () => {
   beforeEach(() => {
+    scrollIntoView.mockClear()
+    window.HTMLElement.prototype.scrollIntoView = scrollIntoView
     vi.stubGlobal('localStorage', {
       getItem: () => null,
       setItem: () => {},
@@ -77,6 +88,25 @@ describe('LandingPage', () => {
     links[1].focus()
     await user.keyboard('{Enter}')
     expect(note).toHaveFocus()
+  })
+
+  it('glides to the note, and jumps instead when the visitor prefers reduced motion', async () => {
+    const user = userEvent.setup()
+    render(<LandingPage />)
+    const [link] = screen.getAllByRole('link', { name: 'ابدأ الآن' })
+
+    await user.click(link)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: 'smooth',
+      block: 'center',
+    })
+
+    stubMotionPreference(true)
+    await user.click(link)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: 'auto',
+      block: 'center',
+    })
   })
 
   it('links to no page that does not exist', () => {

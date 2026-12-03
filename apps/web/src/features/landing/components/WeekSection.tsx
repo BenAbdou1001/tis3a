@@ -38,7 +38,7 @@ export function WeekSection() {
   return (
     <section
       aria-labelledby="week-title"
-      className="relative overflow-hidden bg-primary text-primary-foreground"
+      className="relative overflow-clip bg-primary text-primary-foreground"
     >
       <div aria-hidden="true" className={`absolute inset-0 ${HALFTONE}`} />
       <Container className="relative py-16 md:py-28">
@@ -55,7 +55,7 @@ export function WeekSection() {
             </p>
           </div>
           <div className="flex items-center gap-8 md:gap-10">
-            <div className="relative size-40 shrink-0 md:size-52">
+            <div className="landing-ring relative size-40 shrink-0 md:size-52">
               <NineRing
                 value={9}
                 label={copy.week.ringLabel}
@@ -99,7 +99,7 @@ export function WeekSection() {
               <p
                 id={SOON_ID}
                 tabIndex={-1}
-                className="inline-flex min-h-8 items-center rounded-full bg-accent px-3.5 text-[0.9375rem] font-medium text-accent-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-primary-foreground"
+                className="inline-flex min-h-8 items-center rounded-full bg-accent px-3.5 text-[0.9375rem] font-medium text-accent-foreground outline-none focus:ring-[3px] focus:ring-primary-foreground"
               >
                 {copy.close.soon}
               </p>
