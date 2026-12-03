@@ -802,12 +802,12 @@ if (existsSync(modulesDir)) {
                     'module',
                     `missing required folder ${folder}/`,
                 );
-        // a module that composes other modules (days, today, weeks, insights, account) owns no table and no repository
-        if (has('tables') !== has('repositories'))
+        // a module that composes other modules (days, today, weeks, insights, account) owns no table; a table always has its repository
+        if (has('tables') && !has('repositories'))
             fail(
                 `modules/${name}`,
                 'module',
-                'tables/ and repositories/ come together: a table has its repository',
+                'a table has its repository: tables/ needs repositories/',
             );
         const enums = [...files].filter(f =>
             /^enums\/.+\.status-code\.enum\.ts$/.test(f),

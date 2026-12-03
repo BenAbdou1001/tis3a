@@ -12,7 +12,15 @@ class ItemsController {
     }
 }
 
-@Module({ controllers: [ItemsController] })
+@Controller('v1')
+class ProbeController {
+    @Get('healthz')
+    live(): { status: 'ok' } {
+        return { status: 'ok' };
+    }
+}
+
+@Module({ controllers: [ItemsController, ProbeController] })
 class ItemsModule {}
 
 async function build(lines: string[]): Promise<NestExpressApplication> {
@@ -50,6 +58,17 @@ describe('createRequestLogMiddleware', () => {
         expect(line.durationMs).toEqual(expect.any(Number));
         expect(lines[0]).not.toContain('secret-id');
         expect(lines[0]).not.toContain('token');
+        await app.close();
+    });
+
+    it('does not log the health probes', async () => {
+        const lines: string[] = [];
+        const app = await build(lines);
+
+        await request(app.getHttpServer()).get('/v1/healthz').expect(200);
+        await settle();
+
+        expect(lines).toHaveLength(0);
         await app.close();
     });
 

@@ -67,6 +67,7 @@ never thrown by feature code. Unknown errors become `app.unknown` (500), logged 
 | 50500 | `geocoding` kit | `unavailable`, `rateLimited`                                                                                                   |
 | 50600 | `push` kit      | `misconfigured`                                                                                                                |
 | 50700 | `render` kit    | `failed`                                                                                                                       |
+| 50800 | `health`        | `notReady`                                                                                                                     |
 | 51000 | `users`         | `notFound`, `emailTaken`, `googleEmailUnverified`, `settingsIncomplete`                                                        |
 | 51100 | `auth`          | `invalidCredentials`, `refreshInvalid`, `refreshReused`, `googleStateMismatch`, `tokenInvalid`, `useGoogle`, `tooManyAttempts` |
 | 51200 | `locations`     | `notFound`                                                                                                                     |
