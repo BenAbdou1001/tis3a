@@ -21,4 +21,23 @@ describe('AppBaseExceptionFilter', () => {
             }),
         );
     });
+
+    it('puts the request id in metadata.requestId', () => {
+        const json = vi.fn();
+        const status = vi.fn().mockReturnValue({ json });
+        const response = { status, getHeader: () => 'req-12345678' };
+        const host = {
+            switchToHttp: () => ({ getResponse: () => response }),
+        } as unknown as ArgumentsHost;
+
+        new AppBaseExceptionFilter().catch(new AppForbiddenException(), host);
+
+        expect(json).toHaveBeenCalledWith(
+            expect.objectContaining({
+                metadata: expect.objectContaining({
+                    requestId: 'req-12345678',
+                }),
+            }),
+        );
+    });
 });

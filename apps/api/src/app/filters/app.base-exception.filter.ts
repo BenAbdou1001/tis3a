@@ -6,6 +6,7 @@ import type { IAppErrorResponse } from '@app/interfaces/app.interface';
 import {
     captureServerError,
     requestIdOf,
+    withRequestId,
 } from '@common/observability/utils/observability.sentry.util';
 
 /** Maps every typed application error to the error envelope. */
@@ -14,11 +15,12 @@ export class AppBaseExceptionFilter implements ExceptionFilter {
     private readonly logger = new Logger(AppBaseExceptionFilter.name);
 
     catch(exception: AppBaseException, host: ArgumentsHost): void {
+        const response = host.switchToHttp().getResponse<Response>();
         if (exception.httpStatus >= 500) {
             this.logger.error(exception.message, exception.rawError);
             captureServerError(
                 exception.rawError ?? exception,
-                requestIdOf(host.switchToHttp().getResponse<Response>()),
+                requestIdOf(response),
             );
         }
         const body: IAppErrorResponse = {
@@ -26,11 +28,8 @@ export class AppBaseExceptionFilter implements ExceptionFilter {
             statusCodeKey: exception.statusCodeKey,
             module: exception.module,
             message: exception.message,
-            metadata: exception.metadata,
+            metadata: withRequestId(exception.metadata, response),
         };
-        host.switchToHttp()
-            .getResponse<Response>()
-            .status(exception.httpStatus)
-            .json(body);
+        response.status(exception.httpStatus).json(body);
     }
 }
