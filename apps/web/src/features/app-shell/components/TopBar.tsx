@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
+import { Button } from '@/shared/components/ui/button'
+import { BrandMark } from '@/shared/components/common/BrandMark'
+import { copy } from '../copy'
+import { AccountMenu } from './AccountMenu'
+import { NavTabs } from './NavTabs'
+
+interface TopBarProps {
+  /** The live timer. It belongs to the sessions feature, so the route fills this slot (features never import each other). */
+  timer?: ReactNode
+}
+
+// Start: lockup · centre: tabs · end: timer, quick add, account. Source order is the tab order (RTL mirrors the layout).
+export function TopBar({ timer }: TopBarProps) {
+  return (
+    <header className="grid min-h-14 grid-cols-[auto_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
+      <Link
+        to="/today"
+        aria-label={copy.brand.home}
+        className="flex h-11 items-center gap-2.5 justify-self-start rounded-full sm:pe-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <BrandMark className="size-10" />
+        <span className="hidden text-xl leading-none font-bold sm:inline">
+          {copy.brand.name}
+        </span>
+      </Link>
+      <div className="justify-self-center">
+        <NavTabs />
+      </div>
+      <div className="flex items-center gap-1 justify-self-end sm:gap-2">
+        {timer}
+        {/* TODO(W2.2): opens the quick-add dialog. */}
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label={copy.quickAdd}
+          className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted hover:text-foreground dark:hover:bg-muted"
+        >
+          <Plus className="size-5" aria-hidden="true" />
+        </Button>
+        <AccountMenu />
+      </div>
+    </header>
+  )
+}

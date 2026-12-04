@@ -51,5 +51,5 @@ writeFileSync(
   `import { describe, expect, it } from 'vitest'\nimport { to${pascal} } from '@/features/${name}/api/mappers'\n\ndescribe('to${pascal}', () => {\n  it('maps the wire shape to the UI type', () => {\n    expect(to${pascal}({ id: 'a' })).toEqual({ id: 'a' })\n  })\n})\n`,
 )
 console.log(
-  `Created src/features/${name}. Next: add the route in src/routes/dashboard/, keep it thin.`,
+  `Created src/features/${name}. Next: add the route in src/routes/_app/, keep it thin.`,
 )
