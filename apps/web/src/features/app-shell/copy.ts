@@ -9,6 +9,12 @@ export const copy = {
   },
   quickAdd: 'إضافة مهمة',
   account: { label: 'قائمة الحساب', settings: 'الإعدادات' },
+  theme: {
+    label: 'المظهر',
+    light: 'فاتح',
+    dark: 'داكن',
+    auto: 'حسب الجهاز',
+  },
   pages: {
     today: 'اليوم',
     week: 'الأسبوع',

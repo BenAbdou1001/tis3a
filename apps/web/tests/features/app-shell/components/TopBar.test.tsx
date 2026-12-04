@@ -1,7 +1,15 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  restoreBrowserGlobals,
+  stubBrowserGlobals,
+} from '../../../mocks/browser-globals'
 import { renderAppShell } from '../../../mocks/render-app-shell'
+
+// The account menu reads the theme (storage and matchMedia).
+beforeEach(stubBrowserGlobals)
+afterEach(restoreBrowserGlobals)
 
 describe('top bar', () => {
   it('shows exactly Today, Week and Insights, the current one marked', async () => {

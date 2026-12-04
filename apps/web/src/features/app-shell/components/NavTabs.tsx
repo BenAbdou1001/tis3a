@@ -18,6 +18,7 @@ export function NavTabs() {
         <Link
           key={to}
           to={to}
+          title={label}
           className="flex h-11 items-center justify-center gap-2.5 rounded-full px-3 text-muted-foreground transition-colors not-data-[status=active]:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-5 data-[status=active]:bg-card data-[status=active]:text-foreground data-[status=active]:shadow-sm"
         >
           {({ isActive }) => (
