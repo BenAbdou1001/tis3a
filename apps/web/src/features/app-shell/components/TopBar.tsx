@@ -36,7 +36,7 @@ export function TopBar({ timer }: TopBarProps) {
           variant="ghost"
           size="icon-lg"
           aria-label={copy.quickAdd}
-          className="relative rounded-full after:absolute after:-inset-0.5"
+          className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted hover:text-foreground dark:hover:bg-muted"
         >
           <Plus className="size-5" aria-hidden="true" />
         </Button>

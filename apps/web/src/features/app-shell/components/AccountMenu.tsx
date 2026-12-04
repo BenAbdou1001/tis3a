@@ -35,7 +35,7 @@ export function AccountMenu() {
           variant="outline"
           size="icon-lg"
           aria-label={copy.account.label}
-          className="size-11 shrink-0 rounded-full bg-card"
+          className="size-11 shrink-0 rounded-full bg-card hover:bg-muted hover:text-foreground dark:hover:bg-muted"
         >
           <User className="size-5" aria-hidden="true" />
         </Button>
