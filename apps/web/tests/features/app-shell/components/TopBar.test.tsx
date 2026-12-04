@@ -30,7 +30,7 @@ describe('top bar', () => {
     expect(screen.getByRole('link', { name: 'رؤى' })).toBeVisible()
     // Inactive: label hidden visually below 640 px; active: only below 380 px.
     expect(week.querySelector('span')).toHaveClass('sr-only', 'sm:not-sr-only')
-    expect(today.querySelector('span')).toHaveClass('max-[379px]:sr-only')
+    expect(today.querySelector('span')).toHaveClass('max-[380px]:sr-only')
     expect(today.querySelector('span')).not.toHaveClass('sr-only')
   })
 

@@ -26,7 +26,7 @@ export function NavTabs() {
               <span
                 className={cn(
                   'paragraph-sm font-medium',
-                  isActive ? 'max-[379px]:sr-only' : 'sr-only sm:not-sr-only',
+                  isActive ? 'max-[380px]:sr-only' : 'sr-only sm:not-sr-only',
                 )}
               >
                 {label}
