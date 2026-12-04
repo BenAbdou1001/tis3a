@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
@@ -6,8 +7,13 @@ import { copy } from '../copy'
 import { AccountMenu } from './AccountMenu'
 import { NavTabs } from './NavTabs'
 
+interface TopBarProps {
+  /** The live timer. It belongs to the sessions feature, so the route fills this slot (features never import each other). */
+  timer?: ReactNode
+}
+
 // Start: lockup · centre: tabs · end: timer, quick add, account. Source order is the tab order (RTL mirrors the layout).
-export function TopBar() {
+export function TopBar({ timer }: TopBarProps) {
   return (
     <header className="grid min-h-14 grid-cols-[auto_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
       <Link
@@ -24,7 +30,7 @@ export function TopBar() {
         <NavTabs />
       </div>
       <div className="flex items-center gap-1 justify-self-end sm:gap-2">
-        {/* TODO(W2.7): the live timer slot goes first here. */}
+        {timer}
         {/* TODO(W2.2): opens the quick-add dialog. */}
         <Button
           variant="ghost"

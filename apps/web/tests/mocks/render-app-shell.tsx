@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { render } from '@testing-library/react'
 import {
   RouterProvider,
@@ -12,12 +13,12 @@ import type { ShellPage } from '@/features/app-shell'
 const PAGES: readonly ShellPage[] = ['today', 'week', 'insights', 'settings']
 
 // The `_app` layout with its pages, mounted at `path` (the real route files need the full Start document).
-export async function renderAppShell(path: string) {
+export async function renderAppShell(path: string, timer?: ReactNode) {
   const root = createRootRoute()
   const layout = createRoute({
     getParentRoute: () => root,
     id: '_app',
-    component: AppLayout,
+    component: () => <AppLayout timer={timer} />,
   })
   const pages = PAGES.map((page) =>
     createRoute({

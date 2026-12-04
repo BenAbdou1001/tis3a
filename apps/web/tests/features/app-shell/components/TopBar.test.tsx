@@ -36,7 +36,7 @@ describe('top bar', () => {
 
   it('tabs from the lockup through the tabs and quick add to the account', async () => {
     const user = userEvent.setup()
-    await renderAppShell('/today')
+    await renderAppShell('/today', <button type="button">جلسة جارية</button>)
     await screen.findByRole('link', { name: 'اليوم' })
 
     const order = [
@@ -44,17 +44,14 @@ describe('top bar', () => {
       'اليوم',
       'الأسبوع',
       'رؤى',
+      'جلسة جارية',
       'إضافة مهمة',
       'قائمة الحساب',
     ]
     for (const name of order) {
       await user.tab()
-      expect(document.activeElement).toBe(
-        screen.getByRole(
-          name === 'إضافة مهمة' || name === 'قائمة الحساب' ? 'button' : 'link',
-          { name },
-        ),
-      )
+      const focused = document.activeElement as HTMLElement
+      expect(focused).toHaveAccessibleName(name)
     }
   })
 
