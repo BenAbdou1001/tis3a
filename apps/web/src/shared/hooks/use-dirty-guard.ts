@@ -52,6 +52,8 @@ export function useDirtyGuard(dirty: boolean, onClose: () => void) {
       title: t('common.dirty.title'),
       description: t('common.dirty.description'),
       confirmLabel: t('common.dirty.confirm'),
+      // Discarding edits is not a delete: no red button.
+      tone: 'neutral' as const,
       onConfirm: () => {
         setAsking(false)
         onClose()

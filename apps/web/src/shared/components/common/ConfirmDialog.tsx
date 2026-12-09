@@ -22,6 +22,8 @@ interface ConfirmDialogProps {
   /** Names what will be lost, so the user knows what they confirm. */
   description: string
   confirmLabel: string
+  /** `destructive` (red) only when the action deletes something; anything else is `neutral` (ui-brand §6). */
+  tone?: 'destructive' | 'neutral'
   onConfirm: () => void
   /** While true the action button waits; the caller closes the dialog once the action succeeded. */
   isPending?: boolean
@@ -36,6 +38,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  tone = 'destructive',
   onConfirm,
   isPending = false,
   error,
@@ -66,7 +69,7 @@ export function ConfirmDialog({
             {t('common.cancel')}
           </AlertDialogCancel>
           <Button
-            variant="destructive"
+            variant={tone === 'destructive' ? 'destructive' : 'default'}
             disabled={isPending}
             onClick={onConfirm}
             className="min-h-11"

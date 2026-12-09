@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 
-function renderDialog(props: { isPending?: boolean; error?: string } = {}) {
+function renderDialog(
+  props: { isPending?: boolean; error?: string; tone?: 'neutral' } = {},
+) {
   const onConfirm = vi.fn()
   const onOpenChange = vi.fn()
   render(
@@ -54,5 +56,21 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('button', { name: 'إلغاء' })).toBeDisabled()
     await userEvent.keyboard('{Escape}')
     expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('is red only when it deletes', () => {
+    renderDialog()
+    expect(screen.getByRole('button', { name: 'Archive' })).toHaveAttribute(
+      'data-variant',
+      'destructive',
+    )
+  })
+
+  it('uses the primary button for a neutral confirmation', () => {
+    renderDialog({ tone: 'neutral' })
+    expect(screen.getByRole('button', { name: 'Archive' })).toHaveAttribute(
+      'data-variant',
+      'default',
+    )
   })
 })

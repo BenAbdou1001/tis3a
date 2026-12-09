@@ -152,6 +152,24 @@
   }
 }
 
+/* Dialogs, confirmations and sheets are cards (ui-brand §2 and §4): card surface, 16 px corners, close on the start side.
+   The shadcn primitives are CLI-only, so the theme corrects them here; unlayered, so it beats their utility classes. */
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'] {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border-radius: 1rem;
+}
+[data-slot='sheet-content'] {
+  background-color: var(--card);
+  color: var(--card-foreground);
+}
+[data-slot='dialog-content'] > [data-slot='dialog-close'],
+[data-slot='sheet-content'] > button[class*='right-4'] {
+  right: auto;
+  inset-inline-end: 1rem;
+}
+
 /* Numbers, codes and Latin labels inside Arabic text: Geist Mono, isolated LTR (brand rule). */
 @utility font-num {
   font-family: var(--font-mono);
