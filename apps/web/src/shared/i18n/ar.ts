@@ -1,0 +1,145 @@
+// Every visible Arabic string of the web app, and the only file allowed to hold Arabic text (a test enforces it).
+// Keys are `<feature>.<area>.<name>`; read them with `t()` from './t'. A plural entry lists the CLDR forms of
+// Arabic (zero, one, two, few, many, other) and receives `{count}`; `other` is required.
+
+export type PluralForms = { readonly other: string } & {
+  readonly [form in Exclude<Intl.LDMLPluralRule, 'other'>]?: string
+}
+
+interface Dictionary {
+  readonly [key: string]: string | PluralForms | Dictionary
+}
+
+export const ar = {
+  brand: { name: 'تسعة' },
+  prayers: {
+    fajr: 'الفجر',
+    dhuhr: 'الظهر',
+    asr: 'العصر',
+    maghrib: 'المغرب',
+    isha: 'العشاء',
+  },
+  time: {
+    hourUnit: 'س',
+    minuteUnit: 'د',
+    inMinutes: {
+      zero: 'الآن',
+      one: 'بعد دقيقة',
+      two: 'بعد دقيقتين',
+      few: 'بعد {count} دقائق',
+      many: 'بعد {count} دقيقة',
+      other: 'بعد {count} دقيقة',
+    },
+  },
+  common: {
+    cancel: 'إلغاء',
+    retry: 'إعادة المحاولة',
+    pending: 'جارٍ التنفيذ…',
+    listSeparator: '، ',
+    failed: 'لم تنجح العملية',
+    ringLabel: '{filled} من 9',
+    unexpected: {
+      title: 'حدث خطأ غير متوقع',
+      description: 'حاول مرة أخرى بعد لحظات.',
+    },
+  },
+  // `errors.<module>.<statusCodeKey>` mirrors the API envelope; anything unknown shows `errors.generic`.
+  errors: {
+    generic: 'تعذّر إكمال العملية. حاول مرة أخرى.',
+    app: {
+      unauthorized: 'انتهت جلستك. سجّل الدخول من جديد.',
+      forbidden: 'ليست لديك صلاحية لهذا الإجراء.',
+    },
+    request: {
+      validation: 'تحقّق من البيانات المُدخلة وحاول مرة أخرى.',
+    },
+  },
+  shell: {
+    brand: { home: 'تسعة، الانتقال إلى اليوم' },
+    nav: {
+      label: 'التنقّل الرئيسي',
+      today: 'اليوم',
+      week: 'الأسبوع',
+      insights: 'رؤى',
+    },
+    quickAdd: 'إضافة مهمة',
+    account: { label: 'قائمة الحساب', settings: 'الإعدادات' },
+    theme: {
+      label: 'المظهر',
+      light: 'فاتح',
+      dark: 'داكن',
+      auto: 'حسب الجهاز',
+    },
+    pages: {
+      today: 'اليوم',
+      week: 'الأسبوع',
+      insights: 'رؤى',
+      settings: 'الإعدادات',
+      wrapup: 'مراجعة الأسبوع',
+    },
+    empty: {
+      title: 'لا شيء هنا بعد',
+      description: 'يظهر محتوى هذه الصفحة قريبًا.',
+    },
+  },
+  landing: {
+    brand: {
+      tagline: 'مُتّسَعٌ لما يهمّ',
+      latin: 'TIS3A — MAKE ROOM FOR WHAT MATTERS',
+    },
+    hero: {
+      sentence:
+        'مخطّط أسبوعي للتركيز، يقسّم يومك عند الصلوات الخمس، ويمنح أسبوعك تسع نقاط فقط.',
+    },
+    cta: 'ابدأ الآن',
+    day: {
+      title: 'يومُك يتقسّم عند الصلوات الخمس.',
+      body: 'عشر فترات، كلٌّ منها تركيز أو راحة، وبعد كل أذان 30 دقيقة بلا عمل.',
+      summary:
+        'مثال ليوم واحد: عشر فترات بين الصلوات الخمس، ست منها تركيز وأربع راحة، وبعد كل أذان فجوة من 30 دقيقة.',
+      example: 'مثال توضيحي',
+      legend: {
+        focus: 'تركيز',
+        rest: 'راحة',
+        gap: '30 دقيقة بعد كل أذان',
+      },
+    },
+    week: {
+      title: 'وأسبوعُك له تسع نقاط.',
+      body: 'توزّعها على مجالاتك، وتعيد التوازن متى احتجت.',
+      areas: { work: 'العمل', study: 'الدراسة', sport: 'الرياضة' },
+    },
+    close: {
+      title: 'وبعد العشاء تُغلق يومك.',
+      body: 'ختام قصير لما أنجزتَه، ثم أول فترة تركيز غدًا.',
+      soon: 'قريبًا · التسجيل لم يُفتح بعد',
+      moments: { close: 'ختام اليوم', next: 'أول فترة تركيز' },
+    },
+    principles: {
+      title: 'وما يجعله هادئًا',
+      habits: {
+        title: 'عادات لا تُعاقبك',
+        body: 'يوم راحة واحد في الأسبوع لا يكسر سلسلتك.',
+      },
+      wrapup: {
+        title: 'مراجعة الأسبوع',
+        body: 'ما أنجزتَه مقابل ما خطّطتَ له، ثم خطّة الأسبوع القادم.',
+      },
+      reminder: {
+        title: 'تذكير قبل الصلاة',
+        body: 'تختار أنت كم دقيقة قبل الأذان يصلك التنبيه.',
+      },
+      private: {
+        title: 'خاص بك',
+        body: 'بلا إعلانات، ولا نبيع بياناتك.',
+      },
+    },
+    footer: { line: 'تسعة · مُتّسَعٌ لما يهمّ' },
+    meta: {
+      title: 'تسعة · مُتّسَعٌ لما يهمّ',
+      description:
+        'تسعة مخطّط أسبوعي للتركيز: يقسّم يومك عند الصلوات الخمس ويمنح أسبوعك تسع نقاط.',
+      imageAlt: 'تسعة · مُتّسَعٌ لما يهمّ',
+    },
+  },
+} as const satisfies Dictionary

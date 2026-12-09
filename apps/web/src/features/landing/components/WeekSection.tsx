@@ -1,5 +1,5 @@
 import { NineRing } from '@/shared/components/common/NineRing'
-import { copy } from '../copy'
+import { t } from '@/shared/i18n/t'
 import { SOON_ID } from '../lib/anchors'
 import { EXAMPLE_PRAYERS } from '../lib/example-day'
 import { Container } from './Container'
@@ -21,15 +21,22 @@ const DOT_CLASS = [
 const timeOf = (id: 'isha' | 'fajr') =>
   EXAMPLE_PRAYERS.find((prayer) => prayer.id === id)?.time
 
+// The three example areas and their points (they total the nine of the ring).
+const AREAS = [
+  { id: 'work', points: 4 },
+  { id: 'study', points: 3 },
+  { id: 'sport', points: 2 },
+] as const
+
 const MOMENTS = [
   {
-    prayer: copy.prayers.isha,
-    note: copy.close.moments.close,
+    prayer: t('prayers.isha'),
+    note: t('landing.close.moments.close'),
     time: timeOf('isha'),
   },
   {
-    prayer: copy.prayers.fajr,
-    note: copy.close.moments.next,
+    prayer: t('prayers.fajr'),
+    note: t('landing.close.moments.next'),
     time: timeOf('fajr'),
   },
 ] as const
@@ -48,17 +55,17 @@ export function WeekSection() {
               id="week-title"
               className="text-[2rem] leading-[1.4] font-bold text-balance md:text-[4.25rem] md:leading-[1.35]"
             >
-              {copy.week.title}
+              {t('landing.week.title')}
             </h2>
             <p className="mt-5 text-lg leading-loose text-pretty md:text-xl">
-              {copy.week.body}
+              {t('landing.week.body')}
             </p>
           </div>
           <div className="flex items-center gap-8 md:gap-10">
             <div className="landing-ring relative size-40 shrink-0 md:size-52">
               <NineRing
                 value={9}
-                label={copy.week.ringLabel}
+                label={t('common.ringLabel', { filled: 9 })}
                 className="size-full"
               />
               <span
@@ -69,16 +76,18 @@ export function WeekSection() {
               </span>
             </div>
             <ul className="flex min-w-36 flex-1 flex-col">
-              {copy.week.areas.map((area, index) => (
+              {AREAS.map((area, index) => (
                 <li
-                  key={area.name}
+                  key={area.id}
                   className="flex h-14 items-center gap-3 border-b border-primary-foreground/30 text-lg last:border-b-0"
                 >
                   <span
                     aria-hidden="true"
                     className={`size-3 rounded-full ${DOT_CLASS[index]}`}
                   />
-                  <span className="flex-1">{area.name}</span>
+                  <span className="flex-1">
+                    {t(`landing.week.areas.${area.id}`)}
+                  </span>
                   <span>{area.points}</span>
                 </li>
               ))}
@@ -89,10 +98,10 @@ export function WeekSection() {
         <div className="mt-16 flex flex-col gap-12 border-t border-primary-foreground/40 pt-12 md:mt-24 md:pt-16 lg:flex-row lg:items-center lg:justify-between lg:gap-24">
           <div className="flex flex-col items-start gap-5">
             <h2 className="max-w-[48rem] text-[2rem] leading-[1.4] font-bold text-balance md:text-[4.25rem] md:leading-[1.35]">
-              {copy.close.title}
+              {t('landing.close.title')}
             </h2>
             <p className="max-w-[34rem] text-lg leading-loose text-pretty md:text-xl">
-              {copy.close.body}
+              {t('landing.close.body')}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-5">
               <StartLink onLapis />
@@ -101,7 +110,7 @@ export function WeekSection() {
                 tabIndex={-1}
                 className="inline-flex min-h-8 items-center rounded-full bg-accent px-3.5 text-[0.9375rem] font-medium text-accent-foreground outline-none focus:ring-[3px] focus:ring-primary-foreground"
               >
-                {copy.close.soon}
+                {t('landing.close.soon')}
               </p>
             </div>
           </div>
@@ -125,7 +134,7 @@ export function WeekSection() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-sm">{copy.day.example}</p>
+            <p className="mt-3 text-sm">{t('landing.day.example')}</p>
           </div>
         </div>
       </Container>

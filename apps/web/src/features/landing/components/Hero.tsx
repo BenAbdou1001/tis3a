@@ -1,5 +1,5 @@
 import { BrandMark } from '@/shared/components/common/BrandMark'
-import { copy } from '../copy'
+import { t } from '@/shared/i18n/t'
 import { Container } from './Container'
 import { StartLink } from './StartLink'
 
@@ -15,16 +15,16 @@ export function Hero() {
             id="landing-title"
             className="text-[3.5rem] leading-[1.3] font-extrabold tracking-tight text-balance md:text-[5.5rem] lg:text-[clamp(4.5rem,15vh,8.5rem)] lg:leading-[1.25]"
           >
-            {copy.brand.tagline}
+            {t('landing.brand.tagline')}
           </h1>
           <p className="text-xl leading-relaxed font-light text-foreground/80 md:text-3xl md:leading-relaxed">
-            {copy.hero.sentence}
+            {t('landing.hero.sentence')}
           </p>
           <div>
             <StartLink />
           </div>
           <p className="font-num text-xs tracking-[0.3em] text-balance text-muted-foreground">
-            {copy.brand.latin}
+            {t('landing.brand.latin')}
           </p>
         </div>
       </Container>

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { toMarks, toStrip } from '../api/mappers'
-import { copy } from '../copy'
+import { t } from '@/shared/i18n/t'
 import { EXAMPLE_DAY, EXAMPLE_PRAYERS } from '../lib/example-day'
 import type { DayKind } from '../types'
 
@@ -13,9 +13,9 @@ const SEGMENT_CLASS: Record<DayKind, string> = {
   gap: 'bg-transparent',
 }
 
-const summary = `${copy.day.summary} ${marks
-  .map((mark) => `${copy.prayers[mark.id]} ${mark.time}`)
-  .join('، ')}.`
+const summary = `${t('landing.day.summary')} ${marks
+  .map((mark) => `${t(`prayers.${mark.id}`)} ${mark.time}`)
+  .join(t('common.listSeparator'))}.`
 
 // One example day: ten blocks and five prayer gaps. The figure carries the text alternative; its drawing is hidden.
 export function DayStrip() {
@@ -30,7 +30,7 @@ export function DayStrip() {
             className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-0.5 rtl:translate-x-1/2"
           >
             <span className="text-[0.9375rem] font-semibold">
-              {copy.prayers[mark.id]}
+              {t(`prayers.${mark.id}`)}
             </span>
             <span className="font-num text-sm text-muted-foreground">
               {mark.time}
@@ -56,7 +56,7 @@ export function DayStrip() {
         {marks.map((mark) => (
           <li key={mark.id} className="flex flex-col items-center gap-0.5">
             <span className="text-[0.8125rem] font-semibold">
-              {copy.prayers[mark.id]}
+              {t(`prayers.${mark.id}`)}
             </span>
             <span className="font-num text-xs text-muted-foreground">
               {mark.time}
@@ -70,17 +70,17 @@ export function DayStrip() {
       >
         <span className="flex items-center gap-2">
           <span className="size-3.5 rounded-sm bg-primary" />
-          {copy.day.legend.focus}
+          {t('landing.day.legend.focus')}
         </span>
         <span className="flex items-center gap-2">
           <span className="size-3.5 rounded-sm bg-muted" />
-          {copy.day.legend.rest}
+          {t('landing.day.legend.rest')}
         </span>
         <span className="flex items-center gap-2">
           <span className="size-3.5 rounded-sm border border-dashed border-muted-foreground" />
-          {copy.day.legend.gap}
+          {t('landing.day.legend.gap')}
         </span>
-        <span>{copy.day.example}</span>
+        <span>{t('landing.day.example')}</span>
       </figcaption>
     </figure>
   )

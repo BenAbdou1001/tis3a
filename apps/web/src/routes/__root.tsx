@@ -9,6 +9,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
 import { Toaster } from '@/shared/components/ui/sonner'
+import { t } from '@/shared/i18n/t'
 import { THEME_INIT_SCRIPT } from '@/shared/lib/theme'
 import appCss from '@/shared/styles/globals.css?url'
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
@@ -22,7 +23,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'تسعة · tis3a' },
+      { title: `${t('brand.name')} · tis3a` },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },

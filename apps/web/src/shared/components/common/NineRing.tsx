@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n/t'
 import { MARK_SEGMENTS } from './BrandMark'
 
 interface NineRingProps {
@@ -17,7 +18,7 @@ export function NineRing({ value, className, label }: NineRingProps) {
       viewBox="13 7 62 62"
       className={className}
       role="img"
-      aria-label={label ?? `${filled} من 9`}
+      aria-label={label ?? t('common.ringLabel', { filled })}
     >
       {MARK_SEGMENTS.map((d, index) => (
         <path

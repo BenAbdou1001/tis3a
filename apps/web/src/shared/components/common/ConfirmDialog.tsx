@@ -13,6 +13,7 @@ import {
   AlertTitle,
 } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
+import { t } from '@/shared/i18n/t'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -56,13 +57,13 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {error && (
           <Alert variant="destructive">
-            <AlertTitle>لم تنجح العملية</AlertTitle>
+            <AlertTitle>{t('common.failed')}</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending} className="min-h-11">
-            إلغاء
+            {t('common.cancel')}
           </AlertDialogCancel>
           <Button
             variant="destructive"
@@ -70,7 +71,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className="min-h-11"
           >
-            {isPending ? 'جارٍ التنفيذ…' : confirmLabel}
+            {isPending ? t('common.pending') : confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
