@@ -45,7 +45,14 @@ export function AppToaster() {
       visibleToasts={1}
       toastOptions={{
         style: { pointerEvents: 'auto' },
-        classNames: { actionButton: 'min-h-11 min-w-11' },
+        // The prototype's toast: ink on paper (inverted in dark), 12 px corners, a neutral shadow, and a flat underlined
+        // action with an 8 px radius and a 44 px target. `!` beats sonner's own stylesheet.
+        classNames: {
+          toast:
+            'rounded-xl! border-transparent! bg-foreground! text-background! shadow-lg!',
+          actionButton:
+            'min-h-11 min-w-11 rounded-lg! bg-transparent! font-medium text-background! underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2',
+        },
       }}
     />
   )
