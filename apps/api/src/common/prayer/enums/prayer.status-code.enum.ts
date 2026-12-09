@@ -5,4 +5,5 @@
 export enum EnumPrayerStatusCodeError {
     locationMissing = 50400,
     calculationFailed = 50401,
+    dateInvalid = 50402,
 }

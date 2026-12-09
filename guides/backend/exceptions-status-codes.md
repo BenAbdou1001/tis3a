@@ -63,7 +63,7 @@ never thrown by feature code. Unknown errors become `app.unknown` (500), logged 
 | 50100 | `request`       | `validation`                                                                                                                   |
 | 50200 | `secret`        | `tampered`                                                                                                                     |
 | 50300 | `token` kit     | `invalid`, `googleUnavailable`                                                                                                 |
-| 50400 | `prayer` kit    | `locationMissing`, `calculationFailed`                                                                                         |
+| 50400 | `prayer` kit    | `locationMissing`, `calculationFailed`, `dateInvalid`                                                                          |
 | 50500 | `geocoding` kit | `unavailable`, `rateLimited`                                                                                                   |
 | 50600 | `push` kit      | `misconfigured`                                                                                                                |
 | 50700 | `render` kit    | `failed`                                                                                                                       |
