@@ -1,13 +1,59 @@
 import axios from 'axios'
+import type { AxiosError } from 'axios'
 import { createIsomorphicFn } from '@tanstack/react-start'
-import { getRequestHeader } from '@tanstack/react-start/server'
+import {
+  appendResponseHeader,
+  getRequest,
+  getRequestHeader,
+} from '@tanstack/react-start/server'
+import { redirect } from '@tanstack/react-router'
 import { env } from './env'
+import { mergeCookies, readCookie } from './cookies'
 import { ApiError } from '../types'
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Set on the one retry after a refresh, so a second 401 is not refreshed again. */
+    _retried?: boolean
+  }
+}
+
+const CSRF_COOKIE = 'tis3a_csrf'
+const MUTATIONS = new Set(['post', 'put', 'patch', 'delete'])
+const LOGIN_EXPIRED = '/login?expired=1'
 
 // During SSR the browser's cookie is not attached automatically, so forward it.
 const getServerCookie = createIsomorphicFn()
   .server(() => getRequestHeader('cookie'))
   .client(() => undefined)
+
+// A refresh made during SSR answers the web server, not the browser: pass its cookies on in our own response.
+const forwardSetCookies = createIsomorphicFn()
+  .server((setCookies: readonly string[]) => {
+    for (const cookie of setCookies) {
+      appendResponseHeader('set-cookie', cookie)
+    }
+  })
+  .client(() => {})
+
+// What "the same session" means for sharing a refresh: the tab in the browser, one incoming request on the server
+// (a module-level promise there would hand one user's refresh to another).
+const browserScope = {}
+const refreshScope = createIsomorphicFn()
+  .server((): object => getRequest())
+  .client((): object => browserScope)
+
+let leaving = false // browser only: the first failed refresh navigates, the rest must not.
+function goToLogin(): void {
+  if (typeof window === 'undefined') {
+    throw redirect({ href: LOGIN_EXPIRED })
+  }
+  if (leaving) {
+    return
+  }
+  leaving = true
+  window.location.assign(LOGIN_EXPIRED)
+}
 
 // The one axios instance. Never call axios/fetch anywhere else: configure here, use everywhere.
 export const apiClient = axios.create({
@@ -17,9 +63,23 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
-  const cookie = getServerCookie()
-  if (cookie) {
-    config.headers.set('Cookie', cookie)
+  // A retry after a server-side refresh already carries the refreshed cookie; otherwise forward the incoming one.
+  if (!config.headers.has('Cookie')) {
+    const cookie = getServerCookie()
+    if (cookie) {
+      config.headers.set('Cookie', cookie)
+    }
+  }
+  if (MUTATIONS.has(config.method?.toLowerCase() ?? '')) {
+    const cookies = config.headers.has('Cookie')
+      ? String(config.headers.get('Cookie'))
+      : typeof document === 'undefined'
+        ? undefined
+        : document.cookie
+    const csrf = readCookie(cookies, CSRF_COOKIE)
+    if (csrf) {
+      config.headers.set('x-csrf-token', csrf)
+    }
   }
   // Multipart uploads: the browser writes the boundary itself, so the JSON default must not be sent.
   if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
@@ -28,11 +88,27 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-apiClient.interceptors.response.use(undefined, (error: unknown) => {
-  if (!axios.isAxiosError(error)) {
-    return Promise.reject(error)
+const refreshes = new WeakMap<object, Promise<readonly string[]>>()
+
+/** One refresh per scope; concurrent 401s await the same promise. Resolves to the `Set-Cookie` values (server only). */
+function refresh(): Promise<readonly string[]> {
+  const scope = refreshScope()
+  let pending = refreshes.get(scope)
+  if (!pending) {
+    pending = apiClient
+      .post('/v1/auth/refresh', { client: 'web' })
+      .then((response) => {
+        const setCookies = (response.headers['set-cookie'] ?? []) as string[]
+        forwardSetCookies(setCookies)
+        return setCookies
+      })
+      .finally(() => refreshes.delete(scope))
+    refreshes.set(scope, pending)
   }
-  const status = error.response?.status ?? 0
+  return pending
+}
+
+function toApiError(error: AxiosError): ApiError {
   const body: unknown = error.response?.data
   const message =
     typeof body === 'object' &&
@@ -41,5 +117,35 @@ apiClient.interceptors.response.use(undefined, (error: unknown) => {
     typeof body.message === 'string'
       ? body.message
       : error.message
-  return Promise.reject(new ApiError(status, message, body))
+  return new ApiError(error.response?.status ?? 0, message, body)
+}
+
+apiClient.interceptors.response.use(undefined, async (error: unknown) => {
+  if (!axios.isAxiosError(error)) {
+    throw error
+  }
+  const config = error.config
+  if (
+    error.response?.status !== 401 ||
+    !config ||
+    config._retried ||
+    config.url?.startsWith('/v1/auth/')
+  ) {
+    throw toApiError(error)
+  }
+
+  let setCookies: readonly string[]
+  try {
+    setCookies = await refresh()
+  } catch {
+    goToLogin()
+    throw toApiError(error)
+  }
+  if (setCookies.length > 0) {
+    config.headers.set(
+      'Cookie',
+      mergeCookies(String(config.headers.get('Cookie') ?? ''), setCookies),
+    )
+  }
+  return apiClient.request({ ...config, _retried: true })
 })
