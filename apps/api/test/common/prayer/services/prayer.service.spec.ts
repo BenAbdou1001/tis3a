@@ -58,6 +58,32 @@ const FIXTURES = [
         times: ['03:10', '13:19', '18:00', '22:44', '23:28'],
         adjusted: true,
     },
+    {
+        name: 'London, MWL, 2026-12-21',
+        input: {
+            ...base,
+            lat: 51.5072,
+            lng: -0.1276,
+            date: '2026-12-21',
+            timezone: 'Europe/London',
+            method: 'mwl',
+        },
+        times: ['05:59', '11:59', '13:38', '15:53', '17:51'],
+        adjusted: false,
+    },
+    {
+        name: 'Oslo, MWL, 2026-12-21',
+        input: {
+            ...base,
+            lat: 59.9139,
+            lng: 10.7522,
+            date: '2026-12-21',
+            timezone: 'Europe/Oslo',
+            method: 'mwl',
+        },
+        times: ['06:32', '12:15', '13:07', '15:12', '17:49'],
+        adjusted: false,
+    },
 ] satisfies {
     name: string;
     input: IPrayerTimesInput;
@@ -118,7 +144,11 @@ describe('PrayerService.times', () => {
         try {
             expect(service.times(base)).toEqual(expected);
         } finally {
-            process.env.TZ = before;
+            if (before === undefined) {
+                delete process.env.TZ;
+            } else {
+                process.env.TZ = before;
+            }
         }
     });
 

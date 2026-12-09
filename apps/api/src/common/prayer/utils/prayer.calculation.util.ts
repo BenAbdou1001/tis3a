@@ -10,7 +10,7 @@ import { PRAYERS } from '@tis3a/contracts';
 import type {
     CalcMethod,
     HighLatRule,
-    Madhab as IMadhab,
+    Madhab as ContractMadhab,
 } from '@tis3a/contracts';
 import { localMinute } from '@common/clock/utils/clock.util';
 import type { IPrayerMap } from '@common/prayer/interfaces/prayer.interface';
@@ -36,7 +36,10 @@ const METHODS: Record<CalcMethod, () => CalculationParameters> = {
     },
 };
 
-const MADHABS: Record<IMadhab, typeof Madhab.Shafi | typeof Madhab.Hanafi> = {
+const MADHABS: Record<
+    ContractMadhab,
+    typeof Madhab.Shafi | typeof Madhab.Hanafi
+> = {
     shafi: Madhab.Shafi,
     hanafi: Madhab.Hanafi,
 };
@@ -55,7 +58,7 @@ const HIGH_LAT_RULES: Record<
 /** The adhan parameters of a stored calculation method, Asr method and high-latitude rule. */
 export function calculationParameters(
     method: CalcMethod,
-    madhab: IMadhab,
+    madhab: ContractMadhab,
     highLatRule: HighLatRule,
 ): CalculationParameters {
     const params = METHODS[method]();
