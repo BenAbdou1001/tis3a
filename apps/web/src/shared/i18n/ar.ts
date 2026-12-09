@@ -38,6 +38,17 @@ export const ar = {
     listSeparator: '، ',
     failed: 'لم تنجح العملية',
     ringLabel: '{filled} من 9',
+    stepper: { decrease: 'إنقاص', increase: 'زيادة' },
+    swatches: {
+      violet: 'بنفسجي',
+      slate: 'أزرق رمادي',
+      ochre: 'أصفر ترابي',
+      rose: 'وردي',
+      forest: 'أخضر داكن',
+      teal: 'أخضر مزرق',
+      brick: 'قرميدي',
+      khaki: 'كاكي',
+    },
     unexpected: {
       title: 'حدث خطأ غير متوقع',
       description: 'حاول مرة أخرى بعد لحظات.',

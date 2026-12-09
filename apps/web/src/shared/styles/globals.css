@@ -69,6 +69,14 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-swatch-violet: var(--swatch-violet);
+  --color-swatch-slate: var(--swatch-slate);
+  --color-swatch-ochre: var(--swatch-ochre);
+  --color-swatch-rose: var(--swatch-rose);
+  --color-swatch-forest: var(--swatch-forest);
+  --color-swatch-teal: var(--swatch-teal);
+  --color-swatch-brick: var(--swatch-brick);
+  --color-swatch-khaki: var(--swatch-khaki);
   --font-sans: var(--font-alexandria), Alexandria, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), 'Geist Mono', ui-monospace, monospace;
   --spacing-drawer: 26.6875rem;
@@ -100,9 +108,9 @@
   --warning: #f59e0b;
   --warning-foreground: #0e0e10;
   --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
+  --destructive-foreground: #0e0e10;
   --error: #ef4444;
-  --error-foreground: #ffffff;
+  --error-foreground: #0e0e10;
   --info: #8d9bff;
   --info-foreground: #0e0e10;
   --border: #2a2a2f;
@@ -121,6 +129,15 @@
   --sidebar-accent-foreground: #f3f1ec;
   --sidebar-border: #2a2a2f;
   --sidebar-ring: #8d9bff;
+  /* Area and habit colours (dots, bars, time-log blocks): never text or chrome. */
+  --swatch-violet: #b48bd8;
+  --swatch-slate: #8fa5ba;
+  --swatch-ochre: #e0a03a;
+  --swatch-rose: #e08aa3;
+  --swatch-forest: #6fb382;
+  --swatch-teal: #5cbac2;
+  --swatch-brick: #e0866a;
+  --swatch-khaki: #b8b062;
 }
 
 @layer base {
@@ -235,6 +252,15 @@
   --sidebar-accent-foreground: #f3f1ec;
   --sidebar-border: #2a2a2f;
   --sidebar-ring: #8d9bff;
+  /* Area and habit colours (dots, bars, time-log blocks): never text or chrome. */
+  --swatch-violet: #7b5ea7;
+  --swatch-slate: #5a6b94;
+  --swatch-ochre: #a8741a;
+  --swatch-rose: #b5546f;
+  --swatch-forest: #3f7a4f;
+  --swatch-teal: #2a8077;
+  --swatch-brick: #b0553a;
+  --swatch-khaki: #8a7a3a;
 }
 
 /* Landing motion (design/landing/MOTION.md). Parts assemble in reading order: the mark, the day, the week.
