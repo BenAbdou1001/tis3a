@@ -3,6 +3,7 @@ import { ClockModule } from '@common/clock/clock.module';
 import { DatabaseModule } from '@common/database/database.module';
 import { EmailModule } from '@common/email/email.module';
 import { PaginationModule } from '@common/pagination/pagination.module';
+import { PrayerModule } from '@common/prayer/prayer.module';
 import { SecretModule } from '@common/secret/secret.module';
 import { WorkerModule } from '@common/worker/worker.module';
 
@@ -15,6 +16,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         WorkerModule,
         EmailModule,
         ClockModule,
+        PrayerModule,
     ],
     exports: [
         PaginationModule,
@@ -22,6 +24,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         WorkerModule,
         EmailModule,
         ClockModule,
+        PrayerModule,
     ],
 })
 export class CommonModule {}

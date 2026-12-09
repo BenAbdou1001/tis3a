@@ -1,0 +1,63 @@
+import { Injectable } from '@nestjs/common';
+import type { HighLatRule } from '@tis3a/contracts';
+import { PrayerCalculationFailedException } from '@common/prayer/exceptions/prayer.calculation-failed.exception';
+import { PrayerLocationMissingException } from '@common/prayer/exceptions/prayer.location-missing.exception';
+import type {
+    IPrayerTimes,
+    IPrayerTimesInput,
+} from '@common/prayer/interfaces/prayer.interface';
+import {
+    calculateInstants,
+    calculationParameters,
+    calendarDay,
+    isValidCoordinates,
+    isValidTimezone,
+    usableMinutes,
+} from '@common/prayer/utils/prayer.calculation.util';
+
+const FALLBACK_RULE: HighLatRule = 'seventh_of_the_night';
+
+/** Offline, deterministic prayer times (decision D-04). The only place that calls `adhan`. */
+@Injectable()
+export class PrayerService {
+    /**
+     * The five prayers of a local date, as UTC instants and local minutes of the day.
+     * Applies the user's high-latitude rule; when it gives no usable day, falls back to `seventh_of_the_night`.
+     */
+    times(input: IPrayerTimesInput): IPrayerTimes {
+        const { lat, lng, date, timezone } = input;
+        if (lat == null || lng == null) {
+            throw new PrayerLocationMissingException();
+        }
+        const day = calendarDay(date);
+        if (
+            !day ||
+            !isValidCoordinates(lat, lng) ||
+            !isValidTimezone(timezone)
+        ) {
+            throw new PrayerCalculationFailedException();
+        }
+
+        const attempt = (rule: HighLatRule) => {
+            const params = calculationParameters(
+                input.method,
+                input.madhab,
+                rule,
+            );
+            const instants = calculateInstants(lat, lng, day, params);
+            const minutes = usableMinutes(instants, timezone);
+            return minutes && { instants, minutes };
+        };
+
+        const primary = attempt(input.highLatRule);
+        if (primary) {
+            return { ...primary, adjusted: false };
+        }
+        const fallback =
+            input.highLatRule === FALLBACK_RULE ? null : attempt(FALLBACK_RULE);
+        if (fallback) {
+            return { ...fallback, adjusted: true };
+        }
+        throw new PrayerCalculationFailedException();
+    }
+}
