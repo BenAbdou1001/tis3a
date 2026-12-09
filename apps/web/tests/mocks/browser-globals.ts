@@ -21,8 +21,13 @@ export function stubBrowserGlobals() {
     addEventListener: () => {},
     removeEventListener: () => {},
   }))
+  // sonner captures the pointer on a toast to track a swipe; jsdom has no pointer capture.
+  Element.prototype.setPointerCapture = () => {}
+  Element.prototype.releasePointerCapture = () => {}
 }
 
 export function restoreBrowserGlobals() {
   vi.unstubAllGlobals()
+  Reflect.deleteProperty(Element.prototype, 'setPointerCapture')
+  Reflect.deleteProperty(Element.prototype, 'releasePointerCapture')
 }

@@ -7,8 +7,8 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { AppToaster } from '@/shared/components/common/AppToaster'
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
-import { Toaster } from '@/shared/components/ui/sonner'
 import { t } from '@/shared/i18n/t'
 import { THEME_INIT_SCRIPT } from '@/shared/lib/theme'
 import appCss from '@/shared/styles/globals.css?url'
@@ -44,8 +44,8 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body className="bg-background text-foreground antialiased">
         {children}
-        {/* The one place toasts show; features call `toast` from sonner. */}
-        <Toaster />
+        {/* The one place toasts show; features call `toast` from the toast store. */}
+        <AppToaster />
         <TanStackDevtools
           config={{ position: 'bottom-left' }}
           plugins={[
