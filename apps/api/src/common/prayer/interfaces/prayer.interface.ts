@@ -1,4 +1,11 @@
-import type { CalcMethod, HighLatRule, Madhab, Prayer } from '@tis3a/contracts';
+import type {
+    Block,
+    BlockType,
+    CalcMethod,
+    HighLatRule,
+    Madhab,
+    Prayer,
+} from '@tis3a/contracts';
 
 export type IPrayerMap<T> = Record<Prayer, T>;
 
@@ -23,3 +30,30 @@ export interface IPrayerTimes {
     /** The user's high-latitude rule gave no usable day, so `seventh_of_the_night` was used instead. */
     adjusted: boolean;
 }
+
+export interface IPrayerBlock {
+    name: Block;
+    /** Minutes since local midnight (0…1440). */
+    startMinute: number;
+    endMinute: number;
+    durationMinutes: number;
+    type: BlockType;
+    /** `false` for a block dropped that day (a before-block under 30 minutes, or no room before midnight). */
+    exists: boolean;
+}
+
+export interface IPrayerNext {
+    prayer: Prayer;
+    /** Minutes since local midnight. */
+    minute: number;
+}
+
+export type IPrayerNow = {
+    /** `null` after Isha: tomorrow's Fajr is another day's times. */
+    nextPrayer: IPrayerNext | null;
+    minutesToNextPrayer: number | null;
+} & (
+    | { kind: 'block'; block: IPrayerBlock }
+    | { kind: 'prayer'; prayer: Prayer; nextBlock: IPrayerBlock | null }
+    | { kind: 'night' }
+);
