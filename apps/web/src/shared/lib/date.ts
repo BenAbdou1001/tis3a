@@ -1,24 +1,71 @@
-// Fixed locale and time zone: the server render and the browser must print the same text (no hydration
-// mismatch), and club events happen in Algiers whatever the viewer's device says.
-const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Africa/Algiers',
-})
+import { t } from '@/shared/i18n/t'
 
-/** "5 Dec 2026, 10:00" in Algiers time. */
-export function formatDateTime(date: Date): string {
-  return dateTimeFormat.format(date)
+// The one place that formats clock times, durations and dates (guides/frontend/i18n-rtl.md §2). Components never call
+// `toLocaleString` or `Intl` themselves. Fixed locale and Latin digits: the server render and the browser print the
+// same text, and times match the brand board.
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** A minute of the day (0–1440) as "HH:MM", 24-hour, Latin digits. 1440 is "24:00", the end of the day. */
+export function hm(minute: number): string {
+  const total = Math.round(minute)
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
 }
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', {
+/** A length in minutes as "1 س 30 د": Latin digits, Arabic unit letters, a zero part left out ("2 س", "45 د"). */
+export function duration(minutes: number): string {
+  const total = Math.round(minutes)
+  const hours = Math.floor(total / 60)
+  const rest = total % 60
+  const parts: string[] = []
+  if (hours > 0) {
+    parts.push(`${hours} ${t('time.hourUnit')}`)
+  }
+  if (rest > 0 || hours === 0) {
+    parts.push(`${rest} ${t('time.minuteUnit')}`)
+  }
+  return parts.join(' ')
+}
+
+// Calendar days are local dates ("2026-12-09", domain-rules). They parse as UTC midnight, so format them in UTC: the
+// day then never shifts with the machine's time zone.
+const dayOptions = { numberingSystem: 'latn', timeZone: 'UTC' } as const
+const weekdayFormat = new Intl.DateTimeFormat('ar', {
+  ...dayOptions,
+  weekday: 'long',
+})
+const dayMonthFormat = new Intl.DateTimeFormat('ar', {
+  ...dayOptions,
   day: 'numeric',
-  month: 'short',
+  month: 'long',
+})
+const fullDateFormat = new Intl.DateTimeFormat('ar', {
+  ...dayOptions,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
   year: 'numeric',
-  timeZone: 'Africa/Algiers',
 })
 
-/** "12–13 Dec 2026", or one day when both fall on it ("12 Dec 2026"), in Algiers time. */
-export function formatDateRange(start: Date, end: Date): string {
-  return dayFormat.formatRange(start, end)
+/** A local date ("2026-12-09") or a `Date` at UTC midnight. */
+export type CalendarDay = Date | string
+
+/** "الأربعاء" */
+export function weekdayName(day: CalendarDay): string {
+  return weekdayFormat.format(new Date(day))
+}
+
+/** "9 ديسمبر" */
+export function dayMonth(day: CalendarDay): string {
+  return dayMonthFormat.format(new Date(day))
+}
+
+/** "الأربعاء، 9 ديسمبر 2026" */
+export function fullDate(day: CalendarDay): string {
+  return fullDateFormat.format(new Date(day))
+}
+
+/** "بعد 5 دقائق" (Latin digits, the Arabic plural form); 0 reads "الآن". */
+export function relativeMinutes(count: number): string {
+  return t('time.inMinutes', { count })
 }
