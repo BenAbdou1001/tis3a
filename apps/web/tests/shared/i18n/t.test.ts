@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/shared/i18n/ar'
 import { errorMessage, t } from '@/shared/i18n/t'
+import { ApiError } from '@/shared/types'
 
 describe('t', () => {
   it('returns the text of a nested key', () => {
@@ -33,16 +34,22 @@ describe('t', () => {
 })
 
 describe('errorMessage', () => {
+  const apiError = (module?: string, statusCodeKey?: string) =>
+    new ApiError(422, 'x', { module, statusCodeKey })
+
   it('returns the message for module.statusCodeKey', () => {
-    expect(errorMessage('app', 'forbidden')).toBe(ar.errors.app.forbidden)
+    expect(errorMessage(apiError('app', 'forbidden'))).toBe(
+      ar.errors.app.forbidden,
+    )
   })
 
   it.each([
-    ['an unknown key of a known module', 'app', 'nope'],
-    ['an unknown module', 'plans', 'pointsNotNine'],
-    ['a prototype member', 'constructor', 'name'],
-    ['nothing at all', undefined, undefined],
-  ])('falls back to the generic message for %s', (_name, module, key) => {
-    expect(errorMessage(module, key)).toBe(ar.errors.generic)
+    ['an unknown key of a known module', apiError('app', 'nope')],
+    ['an unknown module', apiError('plans', 'pointsNotNine')],
+    ['a prototype member', apiError('constructor', 'name')],
+    ['an error without an envelope', new ApiError(500, 'x')],
+    ['something that is not an ApiError', new Error('x')],
+  ])('falls back to the generic message for %s', (_name, error) => {
+    expect(errorMessage(error)).toBe(ar.errors.generic)
   })
 })
