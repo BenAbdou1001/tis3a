@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { CALC_METHODS, PRAYERS } from '@tis3a/contracts';
 import type { IPrayerTimesInput } from '@common/prayer/interfaces/prayer.interface';
 import { PrayerCalculationFailedException } from '@common/prayer/exceptions/prayer.calculation-failed.exception';
+import { PrayerDateInvalidException } from '@common/prayer/exceptions/prayer.date-invalid.exception';
 import { PrayerLocationMissingException } from '@common/prayer/exceptions/prayer.location-missing.exception';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 
@@ -233,6 +234,31 @@ describe('PrayerService.times', () => {
             expect(() =>
                 service.times({ ...base, ...patch } as IPrayerTimesInput),
             ).toThrow(PrayerCalculationFailedException);
+        });
+    });
+
+    describe('week helpers', () => {
+        it('align a date to the week start and list its seven dates', () => {
+            expect(service.weekStartOf('2026-12-09', 0)).toBe('2026-12-07');
+            expect(service.weekDates('2026-12-07')).toHaveLength(7);
+        });
+
+        it('refuse text that is not a real date', () => {
+            expect(() => service.weekStartOf('2026-02-30', 0)).toThrow(
+                PrayerDateInvalidException,
+            );
+            expect(() => service.weekDates('nope')).toThrow(
+                PrayerDateInvalidException,
+            );
+        });
+
+        it('document the status code of the date exception', () => {
+            expect(new PrayerDateInvalidException()).toMatchObject({
+                module: 'prayer',
+                statusCode: 50402,
+                statusCodeKey: 'dateInvalid',
+                httpStatus: HttpStatus.UNPROCESSABLE_ENTITY,
+            });
         });
     });
 
