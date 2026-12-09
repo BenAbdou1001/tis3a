@@ -1,19 +1,19 @@
 import { Link } from '@tanstack/react-router'
 import { Calendar, ChartColumn, Sun } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { copy } from '../copy'
+import { t } from '@/shared/i18n/t'
 
 const TABS = [
-  { to: '/today', label: copy.nav.today, icon: Sun },
-  { to: '/week', label: copy.nav.week, icon: Calendar },
-  { to: '/insights', label: copy.nav.insights, icon: ChartColumn },
+  { to: '/today', label: t('shell.nav.today'), icon: Sun },
+  { to: '/week', label: t('shell.nav.week'), icon: Calendar },
+  { to: '/insights', label: t('shell.nav.insights'), icon: ChartColumn },
 ] as const
 
 // Three places, active one a card pill. On phones inactive tabs shrink to their icon (all of them under 380 px);
 // the label stays in the DOM as the accessible name.
 export function NavTabs() {
   return (
-    <nav aria-label={copy.nav.label} className="flex items-center gap-1">
+    <nav aria-label={t('shell.nav.label')} className="flex items-center gap-1">
       {TABS.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}

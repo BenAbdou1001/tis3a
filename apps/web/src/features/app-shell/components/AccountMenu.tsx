@@ -12,12 +12,12 @@ import {
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import { setThemeMode } from '@/shared/lib/theme'
 import type { ThemeMode } from '@/shared/lib/theme'
-import { copy } from '../copy'
+import { t } from '@/shared/i18n/t'
 
 const THEMES = [
-  { mode: 'light', label: copy.theme.light, icon: Sun },
-  { mode: 'dark', label: copy.theme.dark, icon: Moon },
-  { mode: 'auto', label: copy.theme.auto, icon: SunMoon },
+  { mode: 'light', label: t('shell.theme.light'), icon: Sun },
+  { mode: 'dark', label: t('shell.theme.dark'), icon: Moon },
+  { mode: 'auto', label: t('shell.theme.auto'), icon: SunMoon },
 ] as const satisfies readonly {
   mode: ThemeMode
   label: string
@@ -34,7 +34,7 @@ export function AccountMenu() {
         <Button
           variant="outline"
           size="icon-lg"
-          aria-label={copy.account.label}
+          aria-label={t('shell.account.label')}
           className="size-11 shrink-0 rounded-full bg-card hover:bg-muted hover:text-foreground dark:hover:bg-muted"
         >
           <User className="size-5" aria-hidden="true" />
@@ -44,11 +44,11 @@ export function AccountMenu() {
         <DropdownMenuItem asChild className="min-h-11 gap-2.5">
           <Link to="/settings">
             <Settings className="size-[18px]" aria-hidden="true" />
-            {copy.account.settings}
+            {t('shell.account.settings')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>{copy.theme.label}</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('shell.theme.label')}</DropdownMenuLabel>
         {THEMES.map(({ mode, label, icon: Icon }) => (
           <DropdownMenuItem
             key={mode}

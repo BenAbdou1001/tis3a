@@ -1,6 +1,7 @@
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { captureError } from '@/integrations/observability'
+import { t } from '@/shared/i18n/t'
 import { Button } from '@/shared/components/ui/button'
 import { EmptyState } from './EmptyState'
 
@@ -11,9 +12,9 @@ export function ErrorBoundary({ error, reset }: ErrorComponentProps) {
   }, [error])
   return (
     <EmptyState
-      title="حدث خطأ غير متوقع"
-      description="حاول مرة أخرى بعد لحظات."
-      action={<Button onClick={reset}>إعادة المحاولة</Button>}
+      title={t('common.unexpected.title')}
+      description={t('common.unexpected.description')}
+      action={<Button onClick={reset}>{t('common.retry')}</Button>}
     />
   )
 }

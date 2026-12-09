@@ -1,3 +1,5 @@
+import { t } from '@/shared/i18n/t'
+
 // The tis3a mark (docs/brand/logo/tis3a-mark-ink.svg): nine ring segments = the week in nine slices, the stem makes
 // the Arabic ٩ and the Latin 9 one shape, and the lapis dot is the only colour. Ink follows the text colour.
 export const MARK_SEGMENTS: readonly string[] = [
@@ -55,7 +57,7 @@ export function BrandLockup({ className }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className ?? ''}`}>
       <BrandMark className="size-8" />
-      <span className="text-xl font-bold leading-none">تسعة</span>
+      <span className="text-xl font-bold leading-none">{t('brand.name')}</span>
     </span>
   )
 }

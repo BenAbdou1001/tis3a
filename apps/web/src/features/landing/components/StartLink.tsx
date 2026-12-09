@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 import { Button } from '@/shared/components/ui/button'
-import { copy } from '../copy'
+import { t } from '@/shared/i18n/t'
 import { SOON_ID } from '../lib/anchors'
 
 // Until sign-in exists (W1.1) the button is a real link to the "قريبًا" note; it also moves focus there.
@@ -32,7 +32,7 @@ export function StartLink({ onLapis = false }: { onLapis?: boolean }) {
       }`}
     >
       <a href={`#${SOON_ID}`} onClick={goToSoonNote}>
-        {copy.cta}
+        {t('landing.cta')}
       </a>
     </Button>
   )

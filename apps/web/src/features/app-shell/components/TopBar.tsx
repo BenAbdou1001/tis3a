@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { BrandMark } from '@/shared/components/common/BrandMark'
-import { copy } from '../copy'
+import { t } from '@/shared/i18n/t'
 import { AccountMenu } from './AccountMenu'
 import { NavTabs } from './NavTabs'
 
@@ -18,12 +18,12 @@ export function TopBar({ timer }: TopBarProps) {
     <header className="grid min-h-14 grid-cols-[auto_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
       <Link
         to="/today"
-        aria-label={copy.brand.home}
+        aria-label={t('shell.brand.home')}
         className="flex h-11 items-center gap-2.5 justify-self-start rounded-full sm:pe-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <BrandMark className="size-10" />
         <span className="hidden text-xl leading-none font-bold sm:inline">
-          {copy.brand.name}
+          {t('brand.name')}
         </span>
       </Link>
       <div className="justify-self-center">
@@ -35,7 +35,7 @@ export function TopBar({ timer }: TopBarProps) {
         <Button
           variant="ghost"
           size="icon-lg"
-          aria-label={copy.quickAdd}
+          aria-label={t('shell.quickAdd')}
           className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted hover:text-foreground dark:hover:bg-muted"
         >
           <Plus className="size-5" aria-hidden="true" />
