@@ -45,7 +45,7 @@ export function Segmented<Value extends string>({
         <ToggleGroupItem
           key={option.value}
           value={option.value}
-          className="min-h-11 flex-1 rounded-full px-4"
+          className="min-h-11 shrink basis-0 flex-1 rounded-full px-2 hover:bg-background/60 focus-visible:ring-ring sm:px-4"
         >
           {option.label}
         </ToggleGroupItem>

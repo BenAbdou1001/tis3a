@@ -78,6 +78,7 @@ function failures(source: string): string[] {
     }
     for (const swatch of SWATCHES) {
       check(`swatch-${swatch}`, 'card', 3)
+      check(`swatch-${swatch}`, 'background', 3)
     }
   }
   return found

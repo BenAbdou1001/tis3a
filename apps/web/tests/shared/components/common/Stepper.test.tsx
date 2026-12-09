@@ -19,16 +19,25 @@ describe('Stepper', () => {
     expect(onChange).toHaveBeenNthCalledWith(2, 5)
   })
 
-  it('disables the button that would pass min or max', () => {
+  it('marks the button at min or max, keeps it focusable and ignores its click', async () => {
+    const onChange = vi.fn()
     const { rerender } = render(
-      <Stepper value={0} min={0} max={9} onChange={vi.fn()} label="نقاط" />,
+      <Stepper value={0} min={0} max={9} onChange={onChange} label="نقاط" />,
     )
-    expect(screen.getByRole('button', { name: 'إنقاص' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'زيادة' })).toBeEnabled()
+    const decrease = screen.getByRole('button', { name: 'إنقاص' })
+    expect(decrease).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('button', { name: 'زيادة' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+    decrease.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(decrease).toHaveFocus()
     rerender(
-      <Stepper value={9} min={0} max={9} onChange={vi.fn()} label="نقاط" />,
+      <Stepper value={9} min={0} max={9} onChange={onChange} label="نقاط" />,
     )
-    expect(screen.getByRole('button', { name: 'زيادة' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'زيادة' }))
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it('gives both buttons a 44 px target', () => {

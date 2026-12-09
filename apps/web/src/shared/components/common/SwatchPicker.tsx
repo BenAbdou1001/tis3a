@@ -31,7 +31,7 @@ export function SwatchPicker({
       {SWATCHES.map((swatch) => (
         <label
           key={swatch}
-          className="relative flex size-11 cursor-pointer items-center justify-center rounded-full has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+          className="relative flex size-11 cursor-pointer items-center justify-center rounded-full has-focus-visible:ring-[3px] has-focus-visible:ring-ring"
         >
           <input
             type="radio"

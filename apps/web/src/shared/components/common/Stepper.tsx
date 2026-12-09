@@ -14,7 +14,7 @@ interface StepperProps {
   className?: string
 }
 
-// "− value +" with 44 px targets. Fixed left-to-right like the digits it edits: minus on the left, plus on the right.
+// "− value +" with 44 px targets. At a limit the button stays focusable (aria-disabled), so keyboard focus is not lost. Fixed left-to-right like the digits it edits: minus on the left, plus on the right.
 export function Stepper({
   value,
   onChange,
@@ -37,10 +37,10 @@ export function Stepper({
         type="button"
         variant="outline"
         size="icon"
-        className="size-11"
+        className="size-11 aria-disabled:opacity-50"
         aria-label={t('common.stepper.decrease')}
-        disabled={value <= min}
-        onClick={() => onChange(Math.max(min, value - step))}
+        aria-disabled={value <= min}
+        onClick={() => value > min && onChange(Math.max(min, value - step))}
       >
         <Minus aria-hidden="true" />
       </Button>
@@ -51,10 +51,10 @@ export function Stepper({
         type="button"
         variant="outline"
         size="icon"
-        className="size-11"
+        className="size-11 aria-disabled:opacity-50"
         aria-label={t('common.stepper.increase')}
-        disabled={value >= max}
-        onClick={() => onChange(Math.min(max, value + step))}
+        aria-disabled={value >= max}
+        onClick={() => value < max && onChange(Math.min(max, value + step))}
       >
         <Plus aria-hidden="true" />
       </Button>
