@@ -91,7 +91,7 @@ describe('theme contrast', () => {
 
   it('fails when a swatch token becomes pale', () => {
     const pale = css.replace(
-      '--swatch-khaki: #70613b',
+      '--swatch-khaki: #8a7a3a',
       '--swatch-khaki: #e8e0c8',
     )
     expect(

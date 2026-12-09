@@ -130,14 +130,14 @@
   --sidebar-border: #2a2a2f;
   --sidebar-ring: #8d9bff;
   /* Area and habit colours (dots, bars, time-log blocks): never text or chrome. */
-  --swatch-violet: #a49ac2;
-  --swatch-slate: #83a2c1;
-  --swatch-ochre: #c79766;
-  --swatch-rose: #be94a2;
-  --swatch-forest: #75ab87;
-  --swatch-teal: #87a3b1;
-  --swatch-brick: #bb9797;
-  --swatch-khaki: #b29e6c;
+  --swatch-violet: #b48bd8;
+  --swatch-slate: #8fa5ba;
+  --swatch-ochre: #e0a03a;
+  --swatch-rose: #e08aa3;
+  --swatch-forest: #6fb382;
+  --swatch-teal: #5cbac2;
+  --swatch-brick: #e0866a;
+  --swatch-khaki: #b8b062;
 }
 
 @layer base {
@@ -253,14 +253,14 @@
   --sidebar-border: #2a2a2f;
   --sidebar-ring: #8d9bff;
   /* Area and habit colours (dots, bars, time-log blocks): never text or chrome. */
-  --swatch-violet: #695a94;
-  --swatch-slate: #45678a;
-  --swatch-ochre: #835930;
-  --swatch-rose: #895365;
-  --swatch-forest: #426d51;
-  --swatch-teal: #4d6876;
-  --swatch-brick: #855757;
-  --swatch-khaki: #70613b;
+  --swatch-violet: #7b5ea7;
+  --swatch-slate: #5a6b94;
+  --swatch-ochre: #a8741a;
+  --swatch-rose: #b5546f;
+  --swatch-forest: #3f7a4f;
+  --swatch-teal: #2a8077;
+  --swatch-brick: #b0553a;
+  --swatch-khaki: #8a7a3a;
 }
 
 /* Landing motion (design/landing/MOTION.md). Parts assemble in reading order: the mark, the day, the week.
