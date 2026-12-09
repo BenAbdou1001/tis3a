@@ -37,6 +37,12 @@ export const ar = {
     pending: 'جارٍ التنفيذ…',
     listSeparator: '، ',
     failed: 'لم تنجح العملية',
+    undo: 'تراجع',
+    dirty: {
+      title: 'تجاهل التغييرات؟',
+      description: 'التعديلات التي لم تحفظها ستضيع.',
+      confirm: 'تجاهل',
+    },
     ringLabel: '{filled} من 9',
     stepper: { decrease: 'إنقاص', increase: 'زيادة' },
     swatches: {
