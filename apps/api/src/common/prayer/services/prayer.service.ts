@@ -11,6 +11,7 @@ import {
     calculationParameters,
     calendarDay,
     isValidCoordinates,
+    isValidSettings,
     isValidTimezone,
     usableMinutes,
 } from '@common/prayer/utils/prayer.calculation.util';
@@ -33,7 +34,8 @@ export class PrayerService {
         if (
             !day ||
             !isValidCoordinates(lat, lng) ||
-            !isValidTimezone(timezone)
+            !isValidTimezone(timezone) ||
+            !isValidSettings(input.method, input.madhab, input.highLatRule)
         ) {
             throw new PrayerCalculationFailedException();
         }

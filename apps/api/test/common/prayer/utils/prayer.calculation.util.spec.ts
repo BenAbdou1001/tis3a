@@ -3,6 +3,7 @@ import {
     calculationParameters,
     calendarDay,
     isValidCoordinates,
+    isValidSettings,
     isValidTimezone,
     usableMinutes,
 } from '@common/prayer/utils/prayer.calculation.util';
@@ -135,5 +136,22 @@ describe('usableMinutes', () => {
     it('refuses a Fajr on the evening before', () => {
         const fajr = new Date('2026-06-20T22:30:00Z');
         expect(usableMinutes({ ...day, fajr }, 'UTC')).toBeNull();
+    });
+});
+
+describe('isValidSettings', () => {
+    it('accepts stored values', () => {
+        expect(isValidSettings('isna', 'shafi', 'middle_of_the_night')).toBe(
+            true,
+        );
+    });
+
+    it.each([
+        ['nope', 'shafi', 'middle_of_the_night'],
+        ['isna', 'nope', 'middle_of_the_night'],
+        ['isna', 'shafi', 'nope'],
+        ['toString', 'shafi', 'middle_of_the_night'],
+    ])('refuses (%s, %s, %s)', (method, madhab, rule) => {
+        expect(isValidSettings(method, madhab, rule)).toBe(false);
     });
 });

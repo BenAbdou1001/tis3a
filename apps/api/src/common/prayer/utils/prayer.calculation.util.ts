@@ -6,7 +6,12 @@ import {
     PrayerTimes,
 } from 'adhan';
 import type { CalculationParameters } from 'adhan';
-import { PRAYERS } from '@tis3a/contracts';
+import {
+    CALC_METHODS,
+    HIGH_LAT_RULES,
+    MADHABS as CONTRACT_MADHABS,
+    PRAYERS,
+} from '@tis3a/contracts';
 import type {
     CalcMethod,
     HighLatRule,
@@ -44,7 +49,7 @@ const MADHABS: Record<
     hanafi: Madhab.Hanafi,
 };
 
-const HIGH_LAT_RULES: Record<
+const ADHAN_HIGH_LAT_RULES: Record<
     HighLatRule,
     | typeof HighLatitudeRule.MiddleOfTheNight
     | typeof HighLatitudeRule.SeventhOfTheNight
@@ -55,6 +60,19 @@ const HIGH_LAT_RULES: Record<
     twilight_angle: HighLatitudeRule.TwilightAngle,
 };
 
+/** Whether the three stored values belong to the contract enums (callers may pass unchecked database or client values). */
+export function isValidSettings(
+    method: string,
+    madhab: string,
+    highLatRule: string,
+): boolean {
+    return (
+        (CALC_METHODS as readonly string[]).includes(method) &&
+        (CONTRACT_MADHABS as readonly string[]).includes(madhab) &&
+        (HIGH_LAT_RULES as readonly string[]).includes(highLatRule)
+    );
+}
+
 /** The adhan parameters of a stored calculation method, Asr method and high-latitude rule. */
 export function calculationParameters(
     method: CalcMethod,
@@ -63,7 +81,7 @@ export function calculationParameters(
 ): CalculationParameters {
     const params = METHODS[method]();
     params.madhab = MADHABS[madhab];
-    params.highLatitudeRule = HIGH_LAT_RULES[highLatRule];
+    params.highLatitudeRule = ADHAN_HIGH_LAT_RULES[highLatRule];
     return params;
 }
 

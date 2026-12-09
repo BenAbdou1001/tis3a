@@ -205,6 +205,9 @@ describe('PrayerService.times', () => {
             ['a latitude above 90', { lat: 91 }],
             ['a longitude below -180', { lng: -181 }],
             ['a non-finite latitude', { lat: Number.NaN }],
+            ['an unknown method', { method: 'nope' }],
+            ['an unknown madhab', { madhab: 'nope' }],
+            ['an unknown high-latitude rule', { highLatRule: 'nope' }],
             ['an unknown time zone', { timezone: 'Mars/Base' }],
             ['an impossible date', { date: '2026-02-30' }],
             ['a malformed date', { date: '21/06/2026' }],
@@ -227,9 +230,9 @@ describe('PrayerService.times', () => {
                 },
             ],
         ])('%s with PrayerCalculationFailedException', (_name, patch) => {
-            expect(() => service.times({ ...base, ...patch })).toThrow(
-                PrayerCalculationFailedException,
-            );
+            expect(() =>
+                service.times({ ...base, ...patch } as IPrayerTimesInput),
+            ).toThrow(PrayerCalculationFailedException);
         });
     });
 
