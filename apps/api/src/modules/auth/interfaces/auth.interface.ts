@@ -1,6 +1,7 @@
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import type { AuthClient } from '@tis3a/contracts';
 import type { IUsersWithSettings } from '@modules/users/interfaces/users.interface';
+import type { authTokensTable } from '@modules/auth/tables/auth.auth-tokens.table';
 import type { refreshTokensTable } from '@modules/auth/tables/auth.refresh-tokens.table';
 
 export type IAuthRefreshToken = InferSelectModel<typeof refreshTokensTable>;
@@ -8,6 +9,20 @@ export type IAuthRefreshTokenCreate = Omit<
     InferInsertModel<typeof refreshTokensTable>,
     'id' | 'createdAt' | 'revokedAt' | 'clientKind'
 > & { clientKind: AuthClient };
+
+export type IAuthToken = InferSelectModel<typeof authTokensTable>;
+export type IAuthTokenCreate = Omit<
+    InferInsertModel<typeof authTokensTable>,
+    'id' | 'createdAt' | 'usedAt'
+>;
+export type IAuthTokenPurpose = IAuthToken['purpose'];
+
+/** A ready-to-send email: subject, plain text and simple HTML. */
+export interface IAuthEmail {
+    subject: string;
+    text: string;
+    html: string;
+}
 
 /** A user with the tokens just issued for them. */
 export interface IAuthSession {
