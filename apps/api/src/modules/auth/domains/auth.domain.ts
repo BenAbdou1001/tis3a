@@ -111,8 +111,11 @@ export class AuthDomain {
         if (retryAfter > 0) {
             throw new AuthTooManyAttemptsException(retryAfter);
         }
+        // reserved before the async hash, in the same tick as the check: parallel guesses cannot all slip past the lock
+        this.recordFailure(body.email);
         const found = await this.usersDomain.findOneByEmail(body.email);
         if (found && found.user.passwordHash === null) {
+            this.failures.delete(body.email);
             throw new AuthUseGoogleException();
         }
         // an unknown email still pays for one hash, so timing does not tell it apart
@@ -121,7 +124,6 @@ export class AuthDomain {
             found?.user.passwordHash,
         );
         if (!found || !valid) {
-            this.recordFailure(body.email);
             throw new AuthInvalidCredentialsException();
         }
         this.failures.delete(body.email);

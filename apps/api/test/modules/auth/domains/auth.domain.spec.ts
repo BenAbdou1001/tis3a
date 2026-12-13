@@ -157,6 +157,24 @@ describe('AuthDomain', () => {
             await expect(login('correct-password')).resolves.toBeDefined();
         });
 
+        it('lets at most 10 of many parallel guesses reach the password check', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(hash));
+            const results = await Promise.all(
+                Array.from({ length: 25 }, () =>
+                    login('wrong-password').catch(e => e),
+                ),
+            );
+
+            expect(
+                results.filter(
+                    e => e instanceof AuthInvalidCredentialsException,
+                ),
+            ).toHaveLength(AuthLoginMaxFailures);
+            expect(
+                results.filter(e => e instanceof AuthTooManyAttemptsException),
+            ).toHaveLength(25 - AuthLoginMaxFailures);
+        });
+
         it('forgets earlier failures after a success', async () => {
             users.findOneByEmail.mockResolvedValue(userRow(hash));
             for (let i = 0; i < AuthLoginMaxFailures - 1; i += 1) {
