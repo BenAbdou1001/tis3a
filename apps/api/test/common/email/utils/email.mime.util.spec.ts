@@ -42,6 +42,19 @@ describe('EmailMimeUtil', () => {
     });
 
     describe('build', () => {
+        it('adds the plain text as the first alternative of the html', () => {
+            const message = util.build({ ...base, text: 'مرحبا' });
+
+            expect(header(message, 'Content-Type')).toMatch(
+                /^multipart\/alternative; boundary=/,
+            );
+            const plain = message.indexOf('text/plain');
+            const rich = message.indexOf('text/html');
+            expect(plain).toBeGreaterThan(-1);
+            expect(plain).toBeLessThan(rich);
+            expect(message).toContain(Buffer.from('مرحبا').toString('base64'));
+        });
+
         it('writes the standard headers and a base64 html body', () => {
             const message = util.build(base);
 

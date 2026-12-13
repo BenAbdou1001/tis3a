@@ -10,6 +10,8 @@ export interface IEmailSendOptions {
     to: string;
     subject: string;
     html: string;
+    /** Plain-text alternative; mail clients without HTML show it. */
+    text?: string;
     attachments?: IEmailAttachment[];
     idempotencyKey?: string;
 }
