@@ -1,0 +1,44 @@
+import { Injectable } from '@nestjs/common';
+import type {
+    CalcMethod,
+    HighLatRule,
+    Madhab,
+    MeDto,
+    Theme,
+    Weekday,
+} from '@tis3a/contracts';
+import type {
+    IUsers,
+    IUsersSettings,
+} from '@modules/users/interfaces/users.interface';
+
+@Injectable()
+export class UsersUtil {
+    /** Never exposes `passwordHash` or `googleSub`, only whether they are set. */
+    mapMe(user: IUsers, settings: IUsersSettings): MeDto {
+        return {
+            id: user.id,
+            email: user.email,
+            emailVerified: user.emailVerifiedAt !== null,
+            displayName: user.displayName,
+            avatarUrl: user.avatarUrl,
+            locale: user.locale,
+            onboarded: user.onboardedAt !== null,
+            hasPassword: user.passwordHash !== null,
+            hasGoogle: user.googleSub !== null,
+            settings: {
+                lat: settings.lat,
+                lng: settings.lng,
+                city: settings.city,
+                countryCode: settings.countryCode,
+                timezone: settings.timezone,
+                calcMethod: settings.calcMethod as CalcMethod,
+                madhab: settings.madhab as Madhab,
+                highLatRule: settings.highLatRule as HighLatRule,
+                weekStartDow: settings.weekStartDow as Weekday,
+                weeklyTargetMinutes: settings.weeklyTargetMinutes,
+                theme: settings.theme as Theme,
+            },
+        };
+    }
+}
