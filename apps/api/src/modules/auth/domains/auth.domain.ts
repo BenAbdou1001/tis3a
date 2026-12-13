@@ -32,6 +32,8 @@ export class AuthDomain {
     private readonly logger = new Logger(AuthDomain.name);
     // ponytail: per process; a restart or a second instance resets the counters. Move to a table if the API scales out.
     private readonly failures = new Map<string, IAuthLoginFailures>();
+    // email → the normalized IP of its last successful login, which the per-email cap does not lock out
+    private readonly lastGoodIp = new Map<string, string>();
 
     constructor(
         private readonly authRepository: AuthRepository,
@@ -56,6 +58,18 @@ export class AuthDomain {
             key,
             this.authUtil.registerFailure(this.failures.get(key), nowMs),
         );
+    }
+
+    private rememberGoodIp(email: string, ip: string): void {
+        // re-inserted so the Map's order is least recently used first, and the oldest entry is the one dropped
+        this.lastGoodIp.delete(email);
+        this.lastGoodIp.set(email, ip);
+        if (this.lastGoodIp.size > AuthLoginTrackedMax) {
+            const oldest = this.lastGoodIp.keys().next().value;
+            if (oldest !== undefined) {
+                this.lastGoodIp.delete(oldest);
+            }
+        }
     }
 
     private async startSession(
@@ -111,14 +125,18 @@ export class AuthDomain {
         const nowMs = this.clockService.now().getTime();
         // per (email, IP) so a stranger elsewhere cannot lock the owner out; per email, looser, so many IPs still hit a cap
         // normalizeIp: IPv4-mapped to IPv4, IPv6 grouped by /64, so one host cannot rotate addresses inside its own subnet
-        const ipKey = `${body.email}|${normalizeIp(ip)}`;
+        const clientIp = normalizeIp(ip);
+        const ipKey = `${body.email}|${clientIp}`;
+        const knownIp = this.lastGoodIp.get(body.email) === clientIp;
         const retryAfter = Math.max(
             this.authUtil.retryAfterSeconds(this.failures.get(ipKey), nowMs),
-            this.authUtil.retryAfterSeconds(
-                this.failures.get(body.email),
-                nowMs,
-                AuthLoginMaxFailuresPerEmail,
-            ),
+            knownIp
+                ? 0
+                : this.authUtil.retryAfterSeconds(
+                      this.failures.get(body.email),
+                      nowMs,
+                      AuthLoginMaxFailuresPerEmail,
+                  ),
         );
         if (retryAfter > 0) {
             throw new AuthTooManyAttemptsException(retryAfter);
@@ -139,6 +157,7 @@ export class AuthDomain {
             throw new AuthInvalidCredentialsException();
         }
         this.failures.delete(ipKey);
+        this.rememberGoodIp(body.email, clientIp);
 
         return this.startSession(found, clientKind, userAgent);
     }

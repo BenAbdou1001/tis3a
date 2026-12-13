@@ -196,6 +196,28 @@ describe('AuthDomain', () => {
             await expect(login('correct-password')).resolves.toBeDefined();
         });
 
+        it('lets the IP of the last successful login past the per-email cap, not past its own counter', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(hash));
+            await login('correct-password');
+            for (let i = 0; i < AuthLoginMaxFailuresPerEmail; i += 1) {
+                await login('wrong-password', `198.51.100.${i}`).catch(
+                    () => undefined,
+                );
+            }
+
+            await expect(
+                login('correct-password', '192.0.2.7'),
+            ).rejects.toThrow(AuthTooManyAttemptsException);
+            await expect(login('correct-password')).resolves.toBeDefined();
+
+            for (let i = 0; i < AuthLoginMaxFailures; i += 1) {
+                await login('wrong-password').catch(() => undefined);
+            }
+            await expect(login('correct-password')).rejects.toThrow(
+                AuthTooManyAttemptsException,
+            );
+        });
+
         it('counts one IPv6 /64 as one IP', async () => {
             users.findOneByEmail.mockResolvedValue(userRow(hash));
             for (let i = 0; i < AuthLoginMaxFailures; i += 1) {
