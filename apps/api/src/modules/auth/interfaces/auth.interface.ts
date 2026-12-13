@@ -1,0 +1,46 @@
+import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+import type { AuthClient } from '@tis3a/contracts';
+import type { IUsersWithSettings } from '@modules/users/interfaces/users.interface';
+import type { refreshTokensTable } from '@modules/auth/tables/auth.refresh-tokens.table';
+
+export type IAuthRefreshToken = InferSelectModel<typeof refreshTokensTable>;
+export type IAuthRefreshTokenCreate = Omit<
+    InferInsertModel<typeof refreshTokensTable>,
+    'id' | 'createdAt' | 'revokedAt' | 'clientKind'
+> & { clientKind: AuthClient };
+
+/** A user with the tokens just issued for them. */
+export interface IAuthSession {
+    user: IUsersWithSettings;
+    accessToken: string;
+    refreshToken: string;
+}
+
+/** Failure counter of one email inside the current window. */
+export interface IAuthLoginFailures {
+    count: number;
+    windowStart: number;
+}
+
+export interface IAuthCookieOptions {
+    httpOnly: boolean;
+    secure: boolean;
+    sameSite: 'lax';
+    path: string;
+}
+
+export interface IAuthCookie {
+    name: string;
+    value: string;
+    options: IAuthCookieOptions & { maxAge: number };
+}
+
+/** The part of the Express response the HTTP service writes cookies with. */
+export interface IAuthCookieWriter {
+    cookie(
+        name: string,
+        value: string,
+        options: IAuthCookie['options'],
+    ): unknown;
+    clearCookie(name: string, options: IAuthCookieOptions): unknown;
+}

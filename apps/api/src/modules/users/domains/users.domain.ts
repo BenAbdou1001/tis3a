@@ -44,6 +44,10 @@ export class UsersDomain {
         return found;
     }
 
+    async findOneByEmail(email: string): Promise<IUsersWithSettings | null> {
+        return this.usersRepository.findOneByEmail(email);
+    }
+
     /** One email per account, whatever its case. */
     async createWithPassword(
         values: IUsersCreate & { passwordHash: string },
