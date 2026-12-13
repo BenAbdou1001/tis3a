@@ -17,6 +17,8 @@ export const AppEnvSchema = z
         DATABASE_URL: z.string().min(1),
         // Browser origin of apps/web (CORS)
         WEB_ORIGIN: z.url().default('http://localhost:3000'),
+        // Public origin of this API (Google redirect URI)
+        API_ORIGIN: z.url().default('http://localhost:4000'),
         // Reverse-proxy hops to trust for the client IP (0 = none, 1 = one proxy in front)
         TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 
@@ -34,6 +36,20 @@ export const AppEnvSchema = z
                 'SECRETS_ENCRYPTION_KEY must be a 64-character hex string',
             )
             .optional(),
+
+        // Tokens: HS256 secret (required in production), lifetimes in seconds
+        JWT_SECRET: z.preprocess(
+            value => (value === '' ? undefined : value),
+            z.string().min(32).optional(),
+        ),
+        JWT_ACCESS_TTL: z.coerce.number().int().positive().default(900),
+        JWT_REFRESH_TTL: z.coerce.number().int().positive().default(2592000),
+
+        // Google sign-in: every configured client id is an accepted audience
+        GOOGLE_WEB_CLIENT_ID: optionalText,
+        GOOGLE_WEB_CLIENT_SECRET: optionalText,
+        GOOGLE_IOS_CLIENT_ID: optionalText,
+        GOOGLE_ANDROID_CLIENT_ID: optionalText,
 
         // Background workers
         WORKERS_ENABLED: z
@@ -86,6 +102,9 @@ export const AppEnvSchema = z
             if (data.EMAIL_SMTP_PASSWORD && !data.EMAIL_SMTP_USER) {
                 requireVars(['EMAIL_SMTP_USER'], 'with EMAIL_SMTP_PASSWORD');
             }
+        }
+        if (data.NODE_ENV !== 'development') {
+            requireVars(['JWT_SECRET'], 'outside development');
         }
         if (data.NODE_ENV === 'production') {
             if (

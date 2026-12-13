@@ -5,6 +5,7 @@ import { EmailModule } from '@common/email/email.module';
 import { PaginationModule } from '@common/pagination/pagination.module';
 import { PrayerModule } from '@common/prayer/prayer.module';
 import { SecretModule } from '@common/secret/secret.module';
+import { TokenModule } from '@common/token/token.module';
 import { WorkerModule } from '@common/worker/worker.module';
 
 @Global()
@@ -17,6 +18,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         EmailModule,
         ClockModule,
         PrayerModule,
+        TokenModule,
     ],
     exports: [
         PaginationModule,
@@ -25,6 +27,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         EmailModule,
         ClockModule,
         PrayerModule,
+        TokenModule,
     ],
 })
 export class CommonModule {}

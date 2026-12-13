@@ -7,12 +7,14 @@ import { EnumAppStatusCodeError } from '@app/enums/app.status-code.enum';
 import { EnumPrayerStatusCodeError } from '@common/prayer/enums/prayer.status-code.enum';
 import { EnumRequestStatusCodeError } from '@common/request/enums/request.status-code.enum';
 import { EnumSecretStatusCodeError } from '@common/secret/enums/secret.status-code.enum';
+import { EnumTokenStatusCodeError } from '@common/token/enums/token.status-code.enum';
 
 /** Status-code enums by error-envelope `module`; a spec fails when an enum file is missing here. */
 export const SwaggerStatusCodeEnums: Record<string, object> = {
     app: EnumAppStatusCodeError,
     request: EnumRequestStatusCodeError,
     secret: EnumSecretStatusCodeError,
+    token: EnumTokenStatusCodeError,
     prayer: EnumPrayerStatusCodeError,
     health: EnumHealthStatusCodeError,
     users: EnumUsersStatusCodeError,
