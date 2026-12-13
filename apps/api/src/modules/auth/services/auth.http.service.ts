@@ -13,12 +13,15 @@ import {
     AuthRefreshCookiePath,
 } from '@modules/auth/constants/auth.constant';
 import { AuthDomain } from '@modules/auth/domains/auth.domain';
+import type { AuthForgotPasswordRequestDto } from '@modules/auth/dtos/request/auth.forgot-password.request.dto';
 import type { AuthGoogleCallbackRequestDto } from '@modules/auth/dtos/request/auth.google-callback.request.dto';
 import type { AuthGoogleTokenRequestDto } from '@modules/auth/dtos/request/auth.google-token.request.dto';
 import type { AuthLoginRequestDto } from '@modules/auth/dtos/request/auth.login.request.dto';
 import type { AuthLogoutRequestDto } from '@modules/auth/dtos/request/auth.logout.request.dto';
 import type { AuthRefreshRequestDto } from '@modules/auth/dtos/request/auth.refresh.request.dto';
 import type { AuthRegisterRequestDto } from '@modules/auth/dtos/request/auth.register.request.dto';
+import type { AuthResetPasswordRequestDto } from '@modules/auth/dtos/request/auth.reset-password.request.dto';
+import type { AuthVerifyEmailRequestDto } from '@modules/auth/dtos/request/auth.verify-email.request.dto';
 import type { AuthSessionResponseDto } from '@modules/auth/dtos/response/auth.session.response.dto';
 import type {
     IAuthCookieWriter,
@@ -212,5 +215,27 @@ export class AuthHttpService {
         );
 
         return this.mapSession(session, 'mobile');
+    }
+
+    async forgotPassword(body: AuthForgotPasswordRequestDto): Promise<void> {
+        await this.authDomain.forgotPassword(body.email);
+    }
+
+    async resetPassword(
+        body: AuthResetPasswordRequestDto,
+        userAgent: string | undefined,
+        response: IAuthCookieWriter,
+    ): Promise<IResponseReturn<AuthSessionResponseDto>> {
+        const { client } = body;
+        const session = await this.authDomain.resetPassword(
+            body,
+            userAgent ?? null,
+        );
+
+        return this.answer(session, client, response);
+    }
+
+    async verifyEmail(body: AuthVerifyEmailRequestDto): Promise<void> {
+        await this.authDomain.verifyEmail(body.token);
     }
 }

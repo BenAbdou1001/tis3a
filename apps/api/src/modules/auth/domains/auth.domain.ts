@@ -1,29 +1,41 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { normalizeIp } from '@nestjs/throttler';
 import type { AuthClient } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { DatabaseService } from '@common/database/services/database.service';
+import { EMAIL_SENDER_TOKEN } from '@common/email/interfaces/email.interface';
+import type { IEmailSender } from '@common/email/interfaces/email.interface';
 import { TokenGoogleService } from '@common/token/services/token.google.service';
 import { TokenService } from '@common/token/services/token.service';
 import { TokenPasswordUtil } from '@common/token/utils/token.password.util';
 import {
+    AuthForgotMaxPerEmail,
+    AuthForgotWindowMs,
     AuthLoginMaxFailuresPerEmail,
     AuthLoginTrackedMax,
+    AuthLoginWindowMs,
+    AuthResetTtlSeconds,
+    AuthVerifyTtlSeconds,
 } from '@modules/auth/constants/auth.constant';
 import type { AuthLoginRequestDto } from '@modules/auth/dtos/request/auth.login.request.dto';
 import type { AuthRegisterRequestDto } from '@modules/auth/dtos/request/auth.register.request.dto';
+import type { AuthResetPasswordRequestDto } from '@modules/auth/dtos/request/auth.reset-password.request.dto';
 import { AuthInvalidCredentialsException } from '@modules/auth/exceptions/auth.invalid-credentials.exception';
 import { AuthRefreshInvalidException } from '@modules/auth/exceptions/auth.refresh-invalid.exception';
 import { AuthRefreshReusedException } from '@modules/auth/exceptions/auth.refresh-reused.exception';
+import { AuthTokenInvalidException } from '@modules/auth/exceptions/auth.token-invalid.exception';
 import { AuthTooManyAttemptsException } from '@modules/auth/exceptions/auth.too-many-attempts.exception';
 import { AuthUseGoogleException } from '@modules/auth/exceptions/auth.use-google.exception';
 import type {
+    IAuthEmail,
     IAuthGoogleStart,
     IAuthLoginFailures,
     IAuthSession,
+    IAuthTokenPurpose,
 } from '@modules/auth/interfaces/auth.interface';
 import { AuthRepository } from '@modules/auth/repositories/auth.repository';
+import { AuthEmailUtil } from '@modules/auth/utils/auth.email.util';
 import { AuthUtil } from '@modules/auth/utils/auth.util';
 import { UsersDomain } from '@modules/users/domains/users.domain';
 import { UsersEmailTakenException } from '@modules/users/exceptions/users.email-taken.exception';
@@ -36,31 +48,104 @@ export class AuthDomain {
     private readonly failures = new Map<string, IAuthLoginFailures>();
     // email → the normalized IP of its last successful login, which the per-email cap does not lock out
     private readonly lastGoodIp = new Map<string, string>();
+    // ponytail: per process, like the login counters above. Move to a table if the API scales out.
+    private readonly forgots = new Map<string, IAuthLoginFailures>();
 
     constructor(
         private readonly authRepository: AuthRepository,
         private readonly authUtil: AuthUtil,
+        private readonly authEmailUtil: AuthEmailUtil,
         private readonly usersDomain: UsersDomain,
         private readonly tokenService: TokenService,
         private readonly tokenGoogleService: TokenGoogleService,
         private readonly tokenPasswordUtil: TokenPasswordUtil,
         private readonly clockService: ClockService,
         private readonly databaseService: DatabaseService,
+        @Inject(EMAIL_SENDER_TOKEN)
+        private readonly emailSender: IEmailSender,
     ) {}
 
-    private recordFailure(key: string): void {
+    private recordFailure(
+        key: string,
+        counters = this.failures,
+        windowMs = AuthLoginWindowMs,
+    ): void {
         const nowMs = this.clockService.now().getTime();
-        if (this.failures.size >= AuthLoginTrackedMax) {
-            for (const [key, entry] of this.failures) {
-                if (this.authUtil.isExpired(entry, nowMs)) {
-                    this.failures.delete(key);
+        if (counters.size >= AuthLoginTrackedMax) {
+            for (const [key, entry] of counters) {
+                if (this.authUtil.isExpired(entry, nowMs, windowMs)) {
+                    counters.delete(key);
                 }
             }
         }
-        this.failures.set(
+        counters.set(
             key,
-            this.authUtil.registerFailure(this.failures.get(key), nowMs),
+            this.authUtil.registerFailure(counters.get(key), nowMs, windowMs),
         );
+    }
+
+    /** A fresh single-use token; the ones still open for the same purpose stop working. Returns the raw value for the link. */
+    private async issueToken(
+        userId: string,
+        purpose: IAuthTokenPurpose,
+        ttlSeconds: number,
+    ): Promise<string> {
+        const minted = this.tokenService.mintToken(ttlSeconds);
+        const now = this.clockService.now();
+        await this.databaseService.withTransaction(async tx => {
+            await this.authRepository.voidOpenAuthTokens(
+                userId,
+                purpose,
+                now,
+                tx,
+            );
+            await this.authRepository.insertAuthToken(
+                {
+                    userId,
+                    purpose,
+                    tokenHash: minted.hash,
+                    expiresAt: minted.expiresAt,
+                },
+                tx,
+            );
+        });
+
+        return minted.token;
+    }
+
+    private async sendEmail(to: string, email: IAuthEmail): Promise<void> {
+        const { success } = await this.emailSender.send({ to, ...email });
+        if (!success) {
+            throw new Error('The email provider did not accept the message');
+        }
+    }
+
+    private async sendVerification(
+        userId: string,
+        email: string,
+    ): Promise<void> {
+        const token = await this.issueToken(
+            userId,
+            'email_verification',
+            AuthVerifyTtlSeconds,
+        );
+        await this.sendEmail(
+            email,
+            this.authEmailUtil.emailVerification(token),
+        );
+    }
+
+    private async sendPasswordReset(email: string): Promise<void> {
+        const found = await this.usersDomain.findOneByEmail(email);
+        if (!found) {
+            return;
+        }
+        const token = await this.issueToken(
+            found.user.id,
+            'password_reset',
+            AuthResetTtlSeconds,
+        );
+        await this.sendEmail(email, this.authEmailUtil.passwordReset(token));
     }
 
     private rememberGoodIp(email: string, ip: string): void {
@@ -126,8 +211,14 @@ export class AuthDomain {
             displayName: body.displayName,
             passwordHash: await this.tokenPasswordUtil.hash(body.password),
         });
-        // ponytail: the verification email is sent by A1.5; until then only this line is logged
-        this.logger.log(`Verification email pending for user ${user.user.id}`);
+        try {
+            await this.sendVerification(user.user.id, user.user.email);
+        } catch (error) {
+            // the account exists; a lost email must not fail the sign-up
+            this.logger.warn(
+                `Verification email failed for user ${user.user.id}: ${error instanceof Error ? error.name : 'unknown error'}`,
+            );
+        }
 
         return this.startSession(user, clientKind, userAgent);
     }
@@ -176,6 +267,102 @@ export class AuthDomain {
         this.rememberGoodIp(body.email, clientIp);
 
         return this.startSession(found, clientKind, userAgent);
+    }
+
+    /**
+     * Counts every address the same, known or not, and sends nothing for an unknown one.
+     * The send is not awaited: an unknown email must cost the same time as a known one.
+     */
+    async forgotPassword(email: string): Promise<void> {
+        const nowMs = this.clockService.now().getTime();
+        const retryAfter = this.authUtil.retryAfterSeconds(
+            this.forgots.get(email),
+            nowMs,
+            AuthForgotMaxPerEmail,
+            AuthForgotWindowMs,
+        );
+        if (retryAfter > 0) {
+            throw new AuthTooManyAttemptsException(
+                retryAfter,
+                'Too many password reset requests',
+            );
+        }
+        this.recordFailure(email, this.forgots, AuthForgotWindowMs);
+        void this.sendPasswordReset(email).catch((error: unknown) => {
+            this.logger.warn(
+                `Password reset email failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+            );
+        });
+    }
+
+    /**
+     * Uses the token once, sets the password, ends every session of the user and signs them in.
+     * A reset link proves the inbox, so it also verifies the email.
+     */
+    async resetPassword(
+        body: AuthResetPasswordRequestDto,
+        userAgent: string | null,
+    ): Promise<IAuthSession> {
+        const { client: clientKind } = body;
+        const tokenHash = this.tokenService.hashToken(body.token);
+        const now = this.clockService.now();
+        const userId = await this.databaseService.withTransaction(async tx => {
+            const used = await this.authRepository.consumeAuthToken(
+                tokenHash,
+                'password_reset',
+                now,
+                tx,
+            );
+            if (!used) {
+                return null;
+            }
+            // hashed only for a valid token: a guessed token costs no scrypt
+            const passwordHash = await this.tokenPasswordUtil.hash(
+                body.password,
+            );
+            await this.usersDomain.setPassword(used.userId, passwordHash, tx);
+            await this.usersDomain.markEmailVerified(used.userId, tx);
+            await this.authRepository.revokeAllRefreshTokens(
+                used.userId,
+                now,
+                tx,
+            );
+
+            return used.userId;
+        });
+        if (!userId) {
+            throw new AuthTokenInvalidException();
+        }
+
+        return this.startSession(
+            await this.usersDomain.getOneById(userId),
+            clientKind,
+            userAgent,
+        );
+    }
+
+    async verifyEmail(token: string): Promise<void> {
+        const tokenHash = this.tokenService.hashToken(token);
+        const now = this.clockService.now();
+        const verified = await this.databaseService.withTransaction(
+            async tx => {
+                const used = await this.authRepository.consumeAuthToken(
+                    tokenHash,
+                    'email_verification',
+                    now,
+                    tx,
+                );
+                if (!used) {
+                    return false;
+                }
+                await this.usersDomain.markEmailVerified(used.userId, tx);
+
+                return true;
+            },
+        );
+        if (!verified) {
+            throw new AuthTokenInvalidException();
+        }
     }
 
     /** Rotates inside the family; a revoked token (reuse or a lost race) revokes the whole family. */

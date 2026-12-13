@@ -1,9 +1,12 @@
+import type { ConfigService } from '@nestjs/config';
 import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import type { TokenGoogleService } from '@common/token/services/token.google.service';
 import { TokenService } from '@common/token/services/token.service';
 import type { TokenPasswordUtil } from '@common/token/utils/token.password.util';
 import {
+    AuthForgotMaxPerEmail,
+    AuthForgotWindowMs,
     AuthLoginMaxFailures,
     AuthLoginMaxFailuresPerEmail,
 } from '@modules/auth/constants/auth.constant';
@@ -11,9 +14,11 @@ import { AuthDomain } from '@modules/auth/domains/auth.domain';
 import { AuthInvalidCredentialsException } from '@modules/auth/exceptions/auth.invalid-credentials.exception';
 import { AuthRefreshInvalidException } from '@modules/auth/exceptions/auth.refresh-invalid.exception';
 import { AuthRefreshReusedException } from '@modules/auth/exceptions/auth.refresh-reused.exception';
+import { AuthTokenInvalidException } from '@modules/auth/exceptions/auth.token-invalid.exception';
 import { AuthTooManyAttemptsException } from '@modules/auth/exceptions/auth.too-many-attempts.exception';
 import { AuthUseGoogleException } from '@modules/auth/exceptions/auth.use-google.exception';
 import type { AuthRepository } from '@modules/auth/repositories/auth.repository';
+import { AuthEmailUtil } from '@modules/auth/utils/auth.email.util';
 import { AuthUtil } from '@modules/auth/utils/auth.util';
 import { TokenInvalidException } from '@common/token/exceptions/token.invalid.exception';
 import { TokenGoogleUnavailableException } from '@common/token/exceptions/token.google-unavailable.exception';
@@ -26,13 +31,23 @@ describe('AuthDomain', () => {
         revokeActiveRefreshToken: vi.fn(),
         findOneRefreshTokenByHash: vi.fn(),
         revokeFamily: vi.fn(),
+        revokeAllRefreshTokens: vi.fn(),
+        insertAuthToken: vi.fn(),
+        voidOpenAuthTokens: vi.fn(),
+        consumeAuthToken: vi.fn(),
     };
     const users = {
         findOneByEmail: vi.fn(),
         createWithPassword: vi.fn(),
         resolveGoogleUser: vi.fn(),
         getOneById: vi.fn(),
+        setPassword: vi.fn(),
+        markEmailVerified: vi.fn(),
     };
+    const email = { send: vi.fn() };
+    const emailUtil = new AuthEmailUtil({
+        getOrThrow: () => ({ origin: 'https://tis3a.test' }),
+    } as unknown as ConfigService);
     const clock = { now: vi.fn() };
     // scrypt itself is covered by the token kit spec; here it only has to match
     const passwords = {
@@ -42,6 +57,7 @@ describe('AuthDomain', () => {
     };
     const tokens = {
         mintRefreshToken: vi.fn(),
+        mintToken: vi.fn(),
         hashToken: (t: string) => `h:${t}`,
         signAccessToken: vi.fn(),
     };
@@ -59,12 +75,14 @@ describe('AuthDomain', () => {
         new AuthDomain(
             repo as unknown as AuthRepository,
             new AuthUtil(),
+            emailUtil,
             users as unknown as UsersDomain,
             tokens as unknown as TokenService,
             google as unknown as TokenGoogleService,
             passwords as unknown as TokenPasswordUtil,
             clock as unknown as ClockService,
             database as unknown as DatabaseService,
+            email,
         );
     let domain: AuthDomain;
     const now = new Date('2026-12-02T10:00:00Z');
@@ -90,6 +108,12 @@ describe('AuthDomain', () => {
             expiresAt: new Date('2027-01-01'),
         });
         tokens.signAccessToken.mockResolvedValue('access');
+        tokens.mintToken.mockReturnValue({
+            token: 'raw',
+            hash: 'h:raw',
+            expiresAt: new Date('2026-12-02T11:00:00Z'),
+        });
+        email.send.mockResolvedValue({ success: true });
     });
 
     describe('register', () => {
@@ -118,6 +142,42 @@ describe('AuthDomain', () => {
                 tokenHash: 'h:new',
                 userAgent: 'agent',
             });
+        });
+
+        it('sends the verification email with a 24 h single-use link', async () => {
+            users.findOneByEmail.mockResolvedValue(null);
+            users.createWithPassword.mockResolvedValue(userRow('x'));
+
+            await domain.register(body, null);
+
+            expect(tokens.mintToken).toHaveBeenCalledWith(24 * 60 * 60);
+            expect(repo.voidOpenAuthTokens).toHaveBeenCalledWith(
+                'u1',
+                'email_verification',
+                now,
+                {},
+            );
+            expect(repo.insertAuthToken.mock.calls[0]?.[0]).toMatchObject({
+                userId: 'u1',
+                purpose: 'email_verification',
+                tokenHash: 'h:raw',
+            });
+            const sent = email.send.mock.calls[0]?.[0];
+            expect(sent.to).toBe('a@example.com');
+            expect(sent.text).toContain(
+                'https://tis3a.test/verify-email?token=raw',
+            );
+            expect(sent.html).toContain('dir="rtl"');
+        });
+
+        it('still signs up when the verification email cannot be sent', async () => {
+            users.findOneByEmail.mockResolvedValue(null);
+            users.createWithPassword.mockResolvedValue(userRow('x'));
+            email.send.mockRejectedValue(new Error('smtp down'));
+
+            const session = await domain.register(body, null);
+
+            expect(session.accessToken).toBe('access');
         });
 
         it('refuses a taken email, and tells a Google-only account to use Google', async () => {
@@ -267,6 +327,172 @@ describe('AuthDomain', () => {
                     AuthInvalidCredentialsException,
                 );
             }
+        });
+    });
+
+    describe('forgotPassword', () => {
+        const flush = () => new Promise(resolve => setImmediate(resolve));
+
+        it('sends a one-hour reset link to a known email and voids the older links', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(hash));
+
+            await domain.forgotPassword('a@example.com');
+            await flush();
+
+            expect(tokens.mintToken).toHaveBeenCalledWith(60 * 60);
+            expect(repo.voidOpenAuthTokens).toHaveBeenCalledWith(
+                'u1',
+                'password_reset',
+                now,
+                {},
+            );
+            expect(repo.insertAuthToken.mock.calls[0]?.[0]).toMatchObject({
+                userId: 'u1',
+                purpose: 'password_reset',
+                tokenHash: 'h:raw',
+            });
+            expect(email.send.mock.calls[0]?.[0].text).toContain(
+                'https://tis3a.test/reset-password?token=raw',
+            );
+        });
+
+        it('also serves a Google-only account, so it can add a password', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(null));
+
+            await domain.forgotPassword('a@example.com');
+            await flush();
+
+            expect(email.send).toHaveBeenCalledOnce();
+        });
+
+        it('answers an unknown email the same way and sends nothing', async () => {
+            users.findOneByEmail.mockResolvedValue(null);
+
+            await expect(
+                domain.forgotPassword('nobody@example.com'),
+            ).resolves.toBeUndefined();
+            await flush();
+
+            expect(email.send).not.toHaveBeenCalled();
+            expect(repo.insertAuthToken).not.toHaveBeenCalled();
+        });
+
+        it('does not fail when the email cannot be sent', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(hash));
+            email.send.mockRejectedValue(new Error('smtp down'));
+
+            await expect(
+                domain.forgotPassword('a@example.com'),
+            ).resolves.toBeUndefined();
+            await flush();
+        });
+
+        it('allows 5 requests per email per hour, known or not, then answers 429', async () => {
+            users.findOneByEmail.mockResolvedValue(null);
+            for (let i = 0; i < AuthForgotMaxPerEmail; i++) {
+                await domain.forgotPassword('a@example.com');
+            }
+
+            const error = await domain
+                .forgotPassword('a@example.com')
+                .catch((caught: unknown) => caught);
+
+            expect(error).toBeInstanceOf(AuthTooManyAttemptsException);
+            expect((error as AuthTooManyAttemptsException).metadata).toEqual({
+                retryAfterSeconds: 3600,
+            });
+            // another address has its own budget
+            await expect(
+                domain.forgotPassword('b@example.com'),
+            ).resolves.toBeUndefined();
+
+            clock.now.mockReturnValue(
+                new Date(now.getTime() + AuthForgotWindowMs),
+            );
+            await expect(
+                domain.forgotPassword('a@example.com'),
+            ).resolves.toBeUndefined();
+        });
+    });
+
+    describe('resetPassword', () => {
+        const body = {
+            token: 'raw',
+            password: 'brand-new-password',
+            client: 'mobile' as const,
+        };
+
+        it('uses the token, sets the password, verifies the email, revokes every session and signs in', async () => {
+            repo.consumeAuthToken.mockResolvedValue({ userId: 'u1' });
+            users.getOneById.mockResolvedValue(
+                userRow('hash:brand-new-password'),
+            );
+
+            const session = await domain.resetPassword(body, 'agent');
+
+            expect(repo.consumeAuthToken).toHaveBeenCalledWith(
+                'h:raw',
+                'password_reset',
+                now,
+                {},
+            );
+            expect(users.setPassword).toHaveBeenCalledWith(
+                'u1',
+                'hash:brand-new-password',
+                {},
+            );
+            expect(users.markEmailVerified).toHaveBeenCalledWith('u1', {});
+            expect(repo.revokeAllRefreshTokens).toHaveBeenCalledWith(
+                'u1',
+                now,
+                {},
+            );
+            expect(session).toMatchObject({
+                accessToken: 'access',
+                refreshToken: 'new',
+            });
+            expect(repo.insertRefreshToken.mock.calls[0]?.[0]).toMatchObject({
+                userId: 'u1',
+                clientKind: 'mobile',
+                userAgent: 'agent',
+            });
+        });
+
+        it('refuses a used, expired or unknown token and changes nothing', async () => {
+            repo.consumeAuthToken.mockResolvedValue(null);
+
+            await expect(domain.resetPassword(body, null)).rejects.toThrow(
+                AuthTokenInvalidException,
+            );
+
+            expect(users.setPassword).not.toHaveBeenCalled();
+            expect(repo.revokeAllRefreshTokens).not.toHaveBeenCalled();
+            expect(repo.insertRefreshToken).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('verifyEmail', () => {
+        it('uses the token and marks the email verified', async () => {
+            repo.consumeAuthToken.mockResolvedValue({ userId: 'u1' });
+
+            await domain.verifyEmail('raw');
+
+            expect(repo.consumeAuthToken).toHaveBeenCalledWith(
+                'h:raw',
+                'email_verification',
+                now,
+                {},
+            );
+            expect(users.markEmailVerified).toHaveBeenCalledWith('u1', {});
+        });
+
+        it('refuses a used, expired or unknown token', async () => {
+            repo.consumeAuthToken.mockResolvedValue(null);
+
+            await expect(domain.verifyEmail('raw')).rejects.toThrow(
+                AuthTokenInvalidException,
+            );
+            expect(users.markEmailVerified).not.toHaveBeenCalled();
         });
     });
 

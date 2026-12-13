@@ -30,8 +30,9 @@ export class AuthUtil {
     registerFailure(
         current: IAuthLoginFailures | undefined,
         nowMs: number,
+        windowMs = AuthLoginWindowMs,
     ): IAuthLoginFailures {
-        if (!current || nowMs - current.windowStart >= AuthLoginWindowMs) {
+        if (!current || nowMs - current.windowStart >= windowMs) {
             return { count: 1, windowStart: nowMs };
         }
 
@@ -43,18 +44,23 @@ export class AuthUtil {
         current: IAuthLoginFailures | undefined,
         nowMs: number,
         max = AuthLoginMaxFailures,
+        windowMs = AuthLoginWindowMs,
     ): number {
         if (!current || current.count < max) {
             return 0;
         }
-        const remaining = current.windowStart + AuthLoginWindowMs - nowMs;
+        const remaining = current.windowStart + windowMs - nowMs;
 
         return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
     }
 
     /** True once the window of a counter has ended. */
-    isExpired(current: IAuthLoginFailures, nowMs: number): boolean {
-        return nowMs - current.windowStart >= AuthLoginWindowMs;
+    isExpired(
+        current: IAuthLoginFailures,
+        nowMs: number,
+        windowMs = AuthLoginWindowMs,
+    ): boolean {
+        return nowMs - current.windowStart >= windowMs;
     }
 
     /** Web gets cookies and no tokens in the body; mobile gets tokens and no cookies. */

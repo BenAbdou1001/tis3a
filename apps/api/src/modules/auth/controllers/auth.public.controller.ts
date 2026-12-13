@@ -15,6 +15,12 @@ import {
 } from '@app/decorators/app.swagger.decorator';
 import { Body, Query } from '@common/request/decorators/request.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { AuthForgotPasswordRequestSchema } from '@modules/auth/dtos/request/auth.forgot-password.request.dto';
+import type { AuthForgotPasswordRequestDto } from '@modules/auth/dtos/request/auth.forgot-password.request.dto';
+import { AuthResetPasswordRequestSchema } from '@modules/auth/dtos/request/auth.reset-password.request.dto';
+import type { AuthResetPasswordRequestDto } from '@modules/auth/dtos/request/auth.reset-password.request.dto';
+import { AuthVerifyEmailRequestSchema } from '@modules/auth/dtos/request/auth.verify-email.request.dto';
+import type { AuthVerifyEmailRequestDto } from '@modules/auth/dtos/request/auth.verify-email.request.dto';
 import { AuthGoogleCallbackRequestSchema } from '@modules/auth/dtos/request/auth.google-callback.request.dto';
 import type { AuthGoogleCallbackRequestDto } from '@modules/auth/dtos/request/auth.google-callback.request.dto';
 import { AuthGoogleTokenRequestSchema } from '@modules/auth/dtos/request/auth.google-token.request.dto';
@@ -149,5 +155,47 @@ export class AuthPublicController {
         @Headers('user-agent') userAgent: string | undefined,
     ): Promise<IResponseReturn<AuthSessionResponseDto>> {
         return this.authHttpService.googleToken(body, userAgent);
+    }
+
+    @Post('/password/forgot')
+    @HttpCode(202)
+    @AppPublic({ reason: 'A signed-out user asks for a reset email' })
+    @ApiNoContentResponse(
+        'Send a reset email; the answer is the same for every address',
+        202,
+    )
+    async forgotPassword(
+        @Body({ schema: AuthForgotPasswordRequestSchema })
+        body: AuthForgotPasswordRequestDto,
+    ): Promise<void> {
+        return this.authHttpService.forgotPassword(body);
+    }
+
+    @Post('/password/reset')
+    @HttpCode(200)
+    @AppPublic({ reason: 'The emailed link proves who is resetting' })
+    @ApiSuccessResponse(
+        'Set a new password with a reset token and sign in',
+        AuthSessionResponseSchema,
+        200,
+    )
+    async resetPassword(
+        @Body({ schema: AuthResetPasswordRequestSchema })
+        body: AuthResetPasswordRequestDto,
+        @Headers('user-agent') userAgent: string | undefined,
+        @Res({ passthrough: true }) response: IAuthCookieWriter,
+    ): Promise<IResponseReturn<AuthSessionResponseDto>> {
+        return this.authHttpService.resetPassword(body, userAgent, response);
+    }
+
+    @Post('/email/verify')
+    @HttpCode(204)
+    @AppPublic({ reason: 'The emailed link proves who is verifying' })
+    @ApiNoContentResponse('Verify the email with a token', 204)
+    async verifyEmail(
+        @Body({ schema: AuthVerifyEmailRequestSchema })
+        body: AuthVerifyEmailRequestDto,
+    ): Promise<void> {
+        return this.authHttpService.verifyEmail(body);
     }
 }

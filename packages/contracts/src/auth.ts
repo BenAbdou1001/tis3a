@@ -37,6 +37,26 @@ export interface AuthGoogleTokenRequest {
   idToken: string
 }
 
+/** Body of POST /v1/auth/password/forgot. Always answered 202, whether the email exists or not. */
+export interface AuthForgotPasswordRequest {
+  email: string
+}
+
+/** Body of POST /v1/auth/password/reset. Answered like login: the user is signed in. */
+export interface AuthResetPasswordRequest {
+  /** The `token` of the emailed link. */
+  token: string
+  /** 10–128 characters. */
+  password: string
+  client: AuthClient
+}
+
+/** Body of POST /v1/auth/email/verify. Answered 204. */
+export interface AuthVerifyEmailRequest {
+  /** The `token` of the emailed link. */
+  token: string
+}
+
 /** Tokens returned in the body for the mobile client only. */
 export interface AuthTokensDto {
   accessToken: string

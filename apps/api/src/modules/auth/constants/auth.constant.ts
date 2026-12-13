@@ -45,3 +45,27 @@ export const AuthOauthCookiePath = '/v1/auth/google';
  * @public
  */
 export const AuthOauthTtlMs = 10 * 60 * 1000;
+
+/**
+ * Lifetime of a password reset link in seconds.
+ * @public
+ */
+export const AuthResetTtlSeconds = 60 * 60;
+
+/**
+ * Lifetime of an email verification link in seconds.
+ * @public
+ */
+export const AuthVerifyTtlSeconds = 24 * 60 * 60;
+
+/**
+ * Reset emails one address can ask for inside the window, whether or not it has an account.
+ * @public
+ */
+export const AuthForgotMaxPerEmail = 5;
+
+/**
+ * Length of the forgot-password window in milliseconds.
+ * @public
+ */
+export const AuthForgotWindowMs = 60 * 60 * 1000;
