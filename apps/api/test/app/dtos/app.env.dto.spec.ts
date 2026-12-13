@@ -45,6 +45,27 @@ describe('AppEnvSchema', () => {
         ).toThrow('SECRETS_ENCRYPTION_KEY is required');
     });
 
+    it('requires JWT_SECRET in production and defaults the token settings', () => {
+        expect(() =>
+            AppEnvSchema.parse({
+                ...validBase,
+                NODE_ENV: 'production',
+                SECRETS_ENCRYPTION_KEY: 'a'.repeat(64),
+            }),
+        ).toThrow('JWT_SECRET is required');
+        const env = AppEnvSchema.parse(validBase);
+
+        expect(env.JWT_ACCESS_TTL).toBe(900);
+        expect(env.JWT_REFRESH_TTL).toBe(2592000);
+        expect(env.API_ORIGIN).toBe('http://localhost:4000');
+    });
+
+    it('rejects a short JWT_SECRET', () => {
+        expect(() =>
+            AppEnvSchema.parse({ ...validBase, JWT_SECRET: 'short' }),
+        ).toThrow();
+    });
+
     it('rejects a malformed SECRETS_ENCRYPTION_KEY', () => {
         expect(() =>
             AppEnvSchema.parse({

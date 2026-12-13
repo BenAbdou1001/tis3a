@@ -13,6 +13,7 @@ describe('AppModule in production', () => {
             DATABASE_URL: 'postgres://test:test@127.0.0.1:5999/test',
             SECRETS_ENCRYPTION_KEY:
                 'abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd',
+            JWT_SECRET: 'prod_jwt_secret_0123456789abcdef0123456789abcdef',
             EMAIL_PROVIDER: 'log',
         });
         const { AppModule } = await import('@app/app.module');
