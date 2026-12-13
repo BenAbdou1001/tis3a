@@ -3,6 +3,7 @@
 // Layout: one file per API module (areas.ts, plans.ts, …) re-exported below, plus shared.ts for the enums and
 // constants several modules use. A module's wire types are added in the same PR as its endpoint.
 export * from './shared.js'
+export * from './auth.js'
 export * from './users.js'
 
 export interface ApiResponse<T> {
