@@ -63,11 +63,6 @@ describe('UsersRepository (PostgreSQL)', () => {
 
             await repository.linkGoogle(first.user.id, 'g1');
             await repository.setPassword(first.user.id, 'new');
-            expect(
-                (await repository.setPassword(second.user.id, null))
-                    ?.passwordHash,
-            ).toBeNull();
-            await repository.setPassword(second.user.id, 'h');
             await repository.markEmailVerified(first.user.id, new Date());
             await repository.updateProfile(first.user.id, {
                 displayName: 'Changed',

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
 import { DatabaseService } from '@common/database/services/database.service';
 import { UsersEmailTakenException } from '@modules/users/exceptions/users.email-taken.exception';
+import { UsersEmailUnverifiedException } from '@modules/users/exceptions/users.email-unverified.exception';
 import { UsersGoogleEmailUnverifiedException } from '@modules/users/exceptions/users.google-email-unverified.exception';
 import { UsersNotFoundException } from '@modules/users/exceptions/users.not-found.exception';
 import { UsersSettingsIncompleteException } from '@modules/users/exceptions/users.settings-incomplete.exception';
@@ -81,25 +82,15 @@ export class UsersDomain {
             throw new UsersEmailTakenException();
         }
 
-        return this.databaseService.withTransaction(async tx => {
-            const { id } = byEmail.user;
-            await this.usersRepository.linkGoogle(id, profile.sub, tx);
-            if (!byEmail.user.emailVerifiedAt) {
-                // nobody ever proved owning this email, so its password may be a squatter's (pre-hijacking): drop it
-                await this.usersRepository.setPassword(id, null, tx);
-                await this.usersRepository.markEmailVerified(
-                    id,
-                    this.clockService.now(),
-                    tx,
-                );
-            }
-            const linked = await this.usersRepository.findOneById(id, tx);
-            if (!linked) {
-                throw new UsersNotFoundException();
-            }
+        if (byEmail.user.emailVerifiedAt === null) {
+            // nobody proved owning this email, so its password may be a squatter's (pre-hijacking):
+            // the owner signs in with the password and verifies the email before Google can be linked
+            throw new UsersEmailUnverifiedException();
+        }
+        const { id } = byEmail.user;
+        await this.usersRepository.linkGoogle(id, profile.sub);
 
-            return linked;
-        });
+        return this.getOneById(id);
     }
 
     async requireLocation(userId: string): Promise<IUsersLocation> {

@@ -2,6 +2,7 @@ import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { UsersDomain } from '@modules/users/domains/users.domain';
 import { UsersEmailTakenException } from '@modules/users/exceptions/users.email-taken.exception';
+import { UsersEmailUnverifiedException } from '@modules/users/exceptions/users.email-unverified.exception';
 import { UsersGoogleEmailUnverifiedException } from '@modules/users/exceptions/users.google-email-unverified.exception';
 import { UsersNotFoundException } from '@modules/users/exceptions/users.not-found.exception';
 import { UsersSettingsIncompleteException } from '@modules/users/exceptions/users.settings-incomplete.exception';
@@ -117,47 +118,7 @@ describe('UsersDomain', () => {
         expect(repo.findOneByEmail).not.toHaveBeenCalled();
     });
 
-    it('resolveGoogleUser links Google to the account with the same email and verifies it', async () => {
-        repo.findOneByGoogleSub.mockResolvedValue(null);
-        repo.findOneByEmail.mockResolvedValue(aggregate());
-        repo.findOneById.mockResolvedValue(
-            aggregate({ googleSub: 'g1', emailVerifiedAt: now }),
-        );
-
-        const result = await domain.resolveGoogleUser(google);
-
-        expect(result.user.id).toBe('u1');
-        expect(repo.linkGoogle).toHaveBeenCalledWith(
-            'u1',
-            'g1',
-            expect.anything(),
-        );
-        expect(repo.markEmailVerified).toHaveBeenCalledWith(
-            'u1',
-            now,
-            expect.anything(),
-        );
-        expect(repo.create).not.toHaveBeenCalled();
-    });
-    it('resolveGoogleUser drops the password of an unverified account it takes over', async () => {
-        repo.findOneByGoogleSub.mockResolvedValue(null);
-        repo.findOneByEmail.mockResolvedValue(
-            aggregate({ passwordHash: 'squatter' }),
-        );
-        repo.findOneById.mockResolvedValue(
-            aggregate({ googleSub: 'g1', emailVerifiedAt: now }),
-        );
-
-        await domain.resolveGoogleUser(google);
-
-        expect(repo.setPassword).toHaveBeenCalledWith(
-            'u1',
-            null,
-            expect.anything(),
-        );
-    });
-
-    it('resolveGoogleUser keeps the password of a verified account', async () => {
+    it('resolveGoogleUser links Google to the verified account with the same email', async () => {
         repo.findOneByGoogleSub.mockResolvedValue(null);
         repo.findOneByEmail.mockResolvedValue(
             aggregate({ passwordHash: 'h', emailVerifiedAt: now }),
@@ -166,9 +127,25 @@ describe('UsersDomain', () => {
             aggregate({ googleSub: 'g1', emailVerifiedAt: now }),
         );
 
-        await domain.resolveGoogleUser(google);
+        const result = await domain.resolveGoogleUser(google);
 
-        expect(repo.linkGoogle).toHaveBeenCalledOnce();
+        expect(result.user.id).toBe('u1');
+        expect(repo.linkGoogle).toHaveBeenCalledWith('u1', 'g1');
+        expect(repo.setPassword).not.toHaveBeenCalled();
+        expect(repo.markEmailVerified).not.toHaveBeenCalled();
+        expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('resolveGoogleUser refuses to link an account whose email is not verified (pre-hijacking)', async () => {
+        repo.findOneByGoogleSub.mockResolvedValue(null);
+        repo.findOneByEmail.mockResolvedValue(
+            aggregate({ passwordHash: 'squatter' }),
+        );
+
+        await expect(domain.resolveGoogleUser(google)).rejects.toThrow(
+            UsersEmailUnverifiedException,
+        );
+        expect(repo.linkGoogle).not.toHaveBeenCalled();
         expect(repo.setPassword).not.toHaveBeenCalled();
         expect(repo.markEmailVerified).not.toHaveBeenCalled();
     });

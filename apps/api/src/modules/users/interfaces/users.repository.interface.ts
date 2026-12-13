@@ -31,10 +31,9 @@ export interface IUsersRepository {
         googleSub: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null>;
-    /** null removes the password (the account becomes Google-only). */
     setPassword(
         userId: string,
-        passwordHash: string | null,
+        passwordHash: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null>;
     markEmailVerified(

@@ -103,7 +103,7 @@ export class UsersRepository implements IUsersRepository {
 
     async setPassword(
         userId: string,
-        passwordHash: string | null,
+        passwordHash: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null> {
         return this.updateUser(userId, { passwordHash }, tx);

@@ -7,4 +7,5 @@ export enum EnumUsersStatusCodeError {
     emailTaken = 51001,
     googleEmailUnverified = 51002,
     settingsIncomplete = 51003,
+    emailUnverified = 51004,
 }
