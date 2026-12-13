@@ -35,6 +35,18 @@ export interface IAuthCookie {
     options: IAuthCookieOptions & { maxAge: number };
 }
 
+/** The part of the Express response that redirects a browser. */
+export interface IAuthRedirectWriter extends IAuthCookieWriter {
+    redirect(status: number, url: string): unknown;
+}
+
+/** What the Google redirect needs from the browser and gives back. */
+export interface IAuthGoogleStart {
+    url: string;
+    /** `state.verifier`, for the short-lived `tis3a_oauth` cookie. */
+    cookie: string;
+}
+
 /** The part of the Express response the HTTP service writes cookies with. */
 export interface IAuthCookieWriter {
     cookie(

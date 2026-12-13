@@ -1,7 +1,10 @@
 import type { Mock } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { AuthDomain } from '@modules/auth/domains/auth.domain';
-import type { IAuthCookieWriter } from '@modules/auth/interfaces/auth.interface';
+import type {
+    IAuthCookieWriter,
+    IAuthRedirectWriter,
+} from '@modules/auth/interfaces/auth.interface';
 import { AuthHttpService } from '@modules/auth/services/auth.http.service';
 import { AuthUtil } from '@modules/auth/utils/auth.util';
 import { UsersUtil } from '@modules/users/utils/users.util';
@@ -12,6 +15,9 @@ describe('AuthHttpService', () => {
         login: vi.fn(),
         refresh: vi.fn(),
         logout: vi.fn(),
+        googleAuthorization: vi.fn(),
+        googleCallback: vi.fn(),
+        googleToken: vi.fn(),
     };
     const config = {
         apiOrigin: 'https://api.example.com',
@@ -19,7 +25,12 @@ describe('AuthHttpService', () => {
         refreshTtl: 2592000,
     };
     const service = new AuthHttpService(
-        { getOrThrow: () => config } as unknown as ConfigService,
+        {
+            getOrThrow: (key: string) =>
+                key === 'app.cors'
+                    ? { origin: 'https://app.example.com' }
+                    : config,
+        } as unknown as ConfigService,
         authDomain as unknown as AuthDomain,
         new AuthUtil(),
         new UsersUtil(),
@@ -147,5 +158,106 @@ describe('AuthHttpService', () => {
             ['tis3a_csrf', '/'],
         ]);
         expect(mobile.clearCookie).not.toHaveBeenCalled();
+    });
+
+    describe('google', () => {
+        const redirecting = (): IAuthRedirectWriter & {
+            cookie: Mock;
+            clearCookie: Mock;
+            redirect: Mock;
+        } =>
+            ({
+                cookie: vi.fn(),
+                clearCookie: vi.fn(),
+                redirect: vi.fn(),
+            }) as never;
+        const onboarded = (at: Date | null) => ({
+            ...session,
+            user: {
+                ...session.user,
+                user: { ...session.user.user, onboardedAt: at },
+            },
+        });
+
+        it('start: sets the 10-minute oauth cookie and redirects to Google', () => {
+            authDomain.googleAuthorization.mockReturnValue({
+                url: 'https://google/auth',
+                cookie: 'st.ver',
+            });
+            const response = redirecting();
+
+            service.googleStart(response);
+
+            expect(response.cookie).toHaveBeenCalledWith(
+                'tis3a_oauth',
+                'st.ver',
+                expect.objectContaining({
+                    httpOnly: true,
+                    path: '/v1/auth/google',
+                    maxAge: 600_000,
+                }),
+            );
+            expect(response.redirect).toHaveBeenCalledWith(
+                302,
+                'https://google/auth',
+            );
+        });
+
+        it.each([
+            ['a new user', null, 'https://app.example.com/onboarding'],
+            ['an onboarded user', new Date(), 'https://app.example.com/today'],
+        ])(
+            'callback: %s gets cookies and goes to %s',
+            async (_name, at, target) => {
+                authDomain.googleCallback.mockResolvedValue(onboarded(at));
+                const response = redirecting();
+
+                await service.googleCallback(
+                    { code: 'c', state: 's' },
+                    'tis3a_oauth=st.ver; other=1',
+                    'agent',
+                    response,
+                );
+
+                expect(authDomain.googleCallback).toHaveBeenCalledWith(
+                    { code: 'c', state: 's' },
+                    'st.ver',
+                    'agent',
+                );
+                expect(response.cookie.mock.calls.map(call => call[0])).toEqual(
+                    ['tis3a_at', 'tis3a_rt', 'tis3a_csrf'],
+                );
+                expect(response.clearCookie.mock.calls[0]?.[0]).toBe(
+                    'tis3a_oauth',
+                );
+                expect(response.redirect).toHaveBeenCalledWith(302, target);
+            },
+        );
+
+        it('callback: any failure clears the oauth cookie, sets no session and goes to the login page', async () => {
+            authDomain.googleCallback.mockResolvedValue(null);
+            const response = redirecting();
+
+            await service.googleCallback({}, undefined, undefined, response);
+
+            expect(response.clearCookie.mock.calls[0]?.[0]).toBe('tis3a_oauth');
+            expect(response.cookie).not.toHaveBeenCalled();
+            expect(response.redirect).toHaveBeenCalledWith(
+                302,
+                'https://app.example.com/login?error=google',
+            );
+        });
+
+        it('token: returns the tokens in the body for mobile', async () => {
+            authDomain.googleToken.mockResolvedValue(session);
+
+            const result = await service.googleToken({ idToken: 'x' }, 'agent');
+
+            expect(authDomain.googleToken).toHaveBeenCalledWith('x', 'agent');
+            expect(result.data.tokens).toEqual({
+                accessToken: 'access',
+                refreshToken: 'refresh',
+            });
+        });
     });
 });

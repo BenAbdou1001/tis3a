@@ -4,6 +4,7 @@ import { normalizeIp } from '@nestjs/throttler';
 import type { AuthClient } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { DatabaseService } from '@common/database/services/database.service';
+import { TokenGoogleService } from '@common/token/services/token.google.service';
 import { TokenService } from '@common/token/services/token.service';
 import { TokenPasswordUtil } from '@common/token/utils/token.password.util';
 import {
@@ -18,6 +19,7 @@ import { AuthRefreshReusedException } from '@modules/auth/exceptions/auth.refres
 import { AuthTooManyAttemptsException } from '@modules/auth/exceptions/auth.too-many-attempts.exception';
 import { AuthUseGoogleException } from '@modules/auth/exceptions/auth.use-google.exception';
 import type {
+    IAuthGoogleStart,
     IAuthLoginFailures,
     IAuthSession,
 } from '@modules/auth/interfaces/auth.interface';
@@ -40,6 +42,7 @@ export class AuthDomain {
         private readonly authUtil: AuthUtil,
         private readonly usersDomain: UsersDomain,
         private readonly tokenService: TokenService,
+        private readonly tokenGoogleService: TokenGoogleService,
         private readonly tokenPasswordUtil: TokenPasswordUtil,
         private readonly clockService: ClockService,
         private readonly databaseService: DatabaseService,
@@ -70,6 +73,19 @@ export class AuthDomain {
                 this.lastGoodIp.delete(oldest);
             }
         }
+    }
+
+    private async signInWithGoogle(
+        idToken: string,
+        clientKind: AuthClient,
+        userAgent: string | null,
+    ): Promise<IAuthSession> {
+        const profile = await this.tokenGoogleService.verifyIdToken(idToken);
+        const user = await this.usersDomain.resolveGoogleUser(
+            this.authUtil.googleProfile(profile),
+        );
+
+        return this.startSession(user, clientKind, userAgent);
     }
 
     private async startSession(
@@ -237,5 +253,59 @@ export class AuthDomain {
                 this.clockService.now(),
             );
         }
+    }
+
+    /** Fresh state and PKCE pair for the redirect; Google not configured is a 503. */
+    googleAuthorization(): IAuthGoogleStart {
+        const state = this.tokenGoogleService.createState();
+        const { verifier, challenge } =
+            this.tokenGoogleService.createPkcePair();
+
+        return {
+            url: this.tokenGoogleService.buildAuthorizationUrl(
+                state,
+                challenge,
+            ),
+            cookie: `${state}.${verifier}`,
+        };
+    }
+
+    /** Null for any failure (the browser goes back to the login page); a state mismatch never reaches Google. */
+    async googleCallback(
+        query: { code?: string; state?: string; error?: string },
+        oauthCookie: string | undefined,
+        userAgent: string | null,
+    ): Promise<IAuthSession | null> {
+        const pair = this.authUtil.parseOauthCookie(oauthCookie);
+        if (
+            query.error ||
+            !query.code ||
+            !pair ||
+            !this.authUtil.stateMatches(query.state, pair.state)
+        ) {
+            return null;
+        }
+        try {
+            const idToken = await this.tokenGoogleService.exchangeCode(
+                query.code,
+                pair.verifier,
+            );
+
+            return await this.signInWithGoogle(idToken, 'web', userAgent);
+        } catch (error) {
+            this.logger.warn(
+                `Google sign-in failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+            );
+
+            return null;
+        }
+    }
+
+    /** Mobile: the app already holds a Google ID token. */
+    async googleToken(
+        idToken: string,
+        userAgent: string | null,
+    ): Promise<IAuthSession> {
+        return this.signInWithGoogle(idToken, 'mobile', userAgent);
     }
 }

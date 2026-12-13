@@ -27,3 +27,21 @@ export const AuthLoginTrackedMax = 10_000;
  * @public
  */
 export const AuthRefreshCookiePath = '/v1/auth';
+
+/**
+ * Cookie holding `state.verifier` during the Google redirect.
+ * @public
+ */
+export const AuthOauthCookie = 'tis3a_oauth';
+
+/**
+ * Cookie path of the Google redirect state.
+ * @public
+ */
+export const AuthOauthCookiePath = '/v1/auth/google';
+
+/**
+ * Lifetime of the Google redirect state in milliseconds.
+ * @public
+ */
+export const AuthOauthTtlMs = 10 * 60 * 1000;
