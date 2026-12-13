@@ -1,4 +1,4 @@
-import { Controller, Headers, HttpCode, Post, Res } from '@nestjs/common';
+import { Controller, Headers, HttpCode, Ip, Post, Res } from '@nestjs/common';
 import { AppPublic } from '@app/decorators/app.decorator';
 import {
     ApiNoContentResponse,
@@ -50,9 +50,10 @@ export class AuthPublicController {
     async login(
         @Body({ schema: AuthLoginRequestSchema }) body: AuthLoginRequestDto,
         @Headers('user-agent') userAgent: string | undefined,
+        @Ip() ip: string,
         @Res({ passthrough: true }) response: IAuthCookieWriter,
     ): Promise<IResponseReturn<AuthSessionResponseDto>> {
-        return this.authHttpService.login(body, userAgent, response);
+        return this.authHttpService.login(body, userAgent, ip, response);
     }
 
     @Post('/refresh')

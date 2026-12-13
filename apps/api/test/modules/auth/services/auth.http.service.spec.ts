@@ -71,6 +71,7 @@ describe('AuthHttpService', () => {
         const result = await service.login(
             { ...login, client: 'web' },
             'agent',
+            '203.0.113.1',
             response,
         );
 
@@ -89,6 +90,7 @@ describe('AuthHttpService', () => {
         const result = await service.login(
             { ...login, client: 'mobile' },
             undefined,
+            '203.0.113.1',
             response,
         );
 
@@ -100,6 +102,7 @@ describe('AuthHttpService', () => {
         expect(authDomain.login).toHaveBeenCalledWith(
             { ...login, client: 'mobile' },
             null,
+            '203.0.113.1',
         );
     });
 

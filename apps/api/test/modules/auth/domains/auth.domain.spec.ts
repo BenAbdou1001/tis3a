@@ -2,7 +2,10 @@ import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { TokenService } from '@common/token/services/token.service';
 import type { TokenPasswordUtil } from '@common/token/utils/token.password.util';
-import { AuthLoginMaxFailures } from '@modules/auth/constants/auth.constant';
+import {
+    AuthLoginMaxFailures,
+    AuthLoginMaxFailuresPerEmail,
+} from '@modules/auth/constants/auth.constant';
 import { AuthDomain } from '@modules/auth/domains/auth.domain';
 import { AuthInvalidCredentialsException } from '@modules/auth/exceptions/auth.invalid-credentials.exception';
 import { AuthRefreshInvalidException } from '@modules/auth/exceptions/auth.refresh-invalid.exception';
@@ -57,8 +60,12 @@ describe('AuthDomain', () => {
         user: { id: 'u1', email: 'a@example.com', passwordHash },
         settings: {},
     });
-    const login = (password: string) =>
-        domain.login({ email: 'a@example.com', password, client: 'web' }, null);
+    const login = (password: string, ip = '203.0.113.1') =>
+        domain.login(
+            { email: 'a@example.com', password, client: 'web' },
+            null,
+            ip,
+        );
     const hash = 'hash:correct-password';
 
     beforeEach(() => {
@@ -173,6 +180,33 @@ describe('AuthDomain', () => {
             expect(
                 results.filter(e => e instanceof AuthTooManyAttemptsException),
             ).toHaveLength(25 - AuthLoginMaxFailures);
+        });
+
+        it('does not lock the owner out from another IP', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(hash));
+            for (let i = 0; i < AuthLoginMaxFailures; i += 1) {
+                await login('wrong-password', '198.51.100.9').catch(
+                    () => undefined,
+                );
+            }
+
+            await expect(
+                login('correct-password', '198.51.100.9'),
+            ).rejects.toThrow(AuthTooManyAttemptsException);
+            await expect(login('correct-password')).resolves.toBeDefined();
+        });
+
+        it('locks the email for every IP once all IPs together fail 50 times', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(hash));
+            for (let i = 0; i < AuthLoginMaxFailuresPerEmail; i += 1) {
+                await expect(
+                    login('wrong-password', `198.51.100.${i}`),
+                ).rejects.toThrow(AuthInvalidCredentialsException);
+            }
+
+            await expect(login('correct-password')).rejects.toThrow(
+                AuthTooManyAttemptsException,
+            );
         });
 
         it('forgets earlier failures after a success', async () => {

@@ -84,10 +84,15 @@ export class AuthHttpService {
     async login(
         body: AuthLoginRequestDto,
         userAgent: string | undefined,
+        ip: string,
         response: IAuthCookieWriter,
     ): Promise<IResponseReturn<AuthSessionResponseDto>> {
         const { client } = body;
-        const session = await this.authDomain.login(body, userAgent ?? null);
+        const session = await this.authDomain.login(
+            body,
+            userAgent ?? null,
+            ip,
+        );
 
         return this.answer(session, client, response);
     }

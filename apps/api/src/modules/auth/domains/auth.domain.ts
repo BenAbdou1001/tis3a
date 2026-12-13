@@ -5,7 +5,10 @@ import { ClockService } from '@common/clock/services/clock.service';
 import { DatabaseService } from '@common/database/services/database.service';
 import { TokenService } from '@common/token/services/token.service';
 import { TokenPasswordUtil } from '@common/token/utils/token.password.util';
-import { AuthLoginTrackedMax } from '@modules/auth/constants/auth.constant';
+import {
+    AuthLoginMaxFailuresPerEmail,
+    AuthLoginTrackedMax,
+} from '@modules/auth/constants/auth.constant';
 import type { AuthLoginRequestDto } from '@modules/auth/dtos/request/auth.login.request.dto';
 import type { AuthRegisterRequestDto } from '@modules/auth/dtos/request/auth.register.request.dto';
 import { AuthInvalidCredentialsException } from '@modules/auth/exceptions/auth.invalid-credentials.exception';
@@ -39,7 +42,7 @@ export class AuthDomain {
         private readonly databaseService: DatabaseService,
     ) {}
 
-    private recordFailure(email: string): void {
+    private recordFailure(key: string): void {
         const nowMs = this.clockService.now().getTime();
         if (this.failures.size >= AuthLoginTrackedMax) {
             for (const [key, entry] of this.failures) {
@@ -49,8 +52,8 @@ export class AuthDomain {
             }
         }
         this.failures.set(
-            email,
-            this.authUtil.registerFailure(this.failures.get(email), nowMs),
+            key,
+            this.authUtil.registerFailure(this.failures.get(key), nowMs),
         );
     }
 
@@ -101,21 +104,28 @@ export class AuthDomain {
     async login(
         body: AuthLoginRequestDto,
         userAgent: string | null,
+        ip: string,
     ): Promise<IAuthSession> {
         const { client: clientKind } = body;
         const nowMs = this.clockService.now().getTime();
-        const retryAfter = this.authUtil.retryAfterSeconds(
-            this.failures.get(body.email),
-            nowMs,
+        // per (email, IP) so a stranger elsewhere cannot lock the owner out; per email, looser, so many IPs still hit a cap
+        const ipKey = `${body.email}|${ip}`;
+        const retryAfter = Math.max(
+            this.authUtil.retryAfterSeconds(this.failures.get(ipKey), nowMs),
+            this.authUtil.retryAfterSeconds(
+                this.failures.get(body.email),
+                nowMs,
+                AuthLoginMaxFailuresPerEmail,
+            ),
         );
         if (retryAfter > 0) {
             throw new AuthTooManyAttemptsException(retryAfter);
         }
         // reserved before the async hash, in the same tick as the check: parallel guesses cannot all slip past the lock
+        this.recordFailure(ipKey);
         this.recordFailure(body.email);
         const found = await this.usersDomain.findOneByEmail(body.email);
         if (found && found.user.passwordHash === null) {
-            this.failures.delete(body.email);
             throw new AuthUseGoogleException();
         }
         // an unknown email still pays for one hash, so timing does not tell it apart
@@ -126,7 +136,7 @@ export class AuthDomain {
         if (!found || !valid) {
             throw new AuthInvalidCredentialsException();
         }
-        this.failures.delete(body.email);
+        this.failures.delete(ipKey);
 
         return this.startSession(found, clientKind, userAgent);
     }

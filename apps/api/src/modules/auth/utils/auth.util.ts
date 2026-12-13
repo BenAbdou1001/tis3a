@@ -33,12 +33,13 @@ export class AuthUtil {
         return { count: current.count + 1, windowStart: current.windowStart };
     }
 
-    /** Seconds until the email may try again; 0 when it is not locked. */
+    /** Seconds until the counter allows another try; 0 when it is under `max`. */
     retryAfterSeconds(
         current: IAuthLoginFailures | undefined,
         nowMs: number,
+        max = AuthLoginMaxFailures,
     ): number {
-        if (!current || current.count < AuthLoginMaxFailures) {
+        if (!current || current.count < max) {
             return 0;
         }
         const remaining = current.windowStart + AuthLoginWindowMs - nowMs;

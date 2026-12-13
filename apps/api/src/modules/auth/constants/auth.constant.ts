@@ -1,8 +1,14 @@
 /**
- * Failed logins per email before the account is locked for the window.
+ * Failed logins per email from one IP before that IP is locked out of the email for the window.
  * @public
  */
 export const AuthLoginMaxFailures = 10;
+
+/**
+ * Failed logins per email from every IP together before the email is locked for the window.
+ * @public
+ */
+export const AuthLoginMaxFailuresPerEmail = 50;
 
 /**
  * Length of the failed-login window in milliseconds.
