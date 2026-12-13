@@ -57,6 +57,8 @@ describe('TokenGoogleService', () => {
         expect(url.searchParams.get('code_challenge_method')).toBe('S256');
         expect(url.searchParams.get('code_challenge')).toBe(challenge);
         expect(url.searchParams.get('state')).toBe('st');
+        expect(url.searchParams.get('scope')).toBe('openid email profile');
+        expect(url.searchParams.get('prompt')).toBe('select_account');
         expect(url.searchParams.get('redirect_uri')).toBe(
             'http://localhost:4000/v1/auth/google/callback',
         );
