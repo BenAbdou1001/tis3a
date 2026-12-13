@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { normalizeIp } from '@nestjs/throttler';
 import type { AuthClient } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { DatabaseService } from '@common/database/services/database.service';
@@ -109,7 +110,8 @@ export class AuthDomain {
         const { client: clientKind } = body;
         const nowMs = this.clockService.now().getTime();
         // per (email, IP) so a stranger elsewhere cannot lock the owner out; per email, looser, so many IPs still hit a cap
-        const ipKey = `${body.email}|${ip}`;
+        // normalizeIp: IPv4-mapped to IPv4, IPv6 grouped by /64, so one host cannot rotate addresses inside its own subnet
+        const ipKey = `${body.email}|${normalizeIp(ip)}`;
         const retryAfter = Math.max(
             this.authUtil.retryAfterSeconds(this.failures.get(ipKey), nowMs),
             this.authUtil.retryAfterSeconds(

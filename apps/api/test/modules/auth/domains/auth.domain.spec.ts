@@ -196,6 +196,19 @@ describe('AuthDomain', () => {
             await expect(login('correct-password')).resolves.toBeDefined();
         });
 
+        it('counts one IPv6 /64 as one IP', async () => {
+            users.findOneByEmail.mockResolvedValue(userRow(hash));
+            for (let i = 0; i < AuthLoginMaxFailures; i += 1) {
+                await login('wrong-password', `2001:db8:1:2::${i + 1}`).catch(
+                    () => undefined,
+                );
+            }
+
+            await expect(
+                login('correct-password', '2001:db8:1:2:ffff::1'),
+            ).rejects.toThrow(AuthTooManyAttemptsException);
+        });
+
         it('locks the email for every IP once all IPs together fail 50 times', async () => {
             users.findOneByEmail.mockResolvedValue(userRow(hash));
             for (let i = 0; i < AuthLoginMaxFailuresPerEmail; i += 1) {
