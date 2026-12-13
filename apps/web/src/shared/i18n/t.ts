@@ -1,5 +1,6 @@
 import { ar } from './ar'
 import type { PluralForms } from './ar'
+import { ApiError } from '../types'
 
 type Join<Prefix extends string, Key extends string> = Prefix extends ''
   ? Key
@@ -53,7 +54,12 @@ export function t(key: MessageKey, params: Params = {}): string {
 }
 
 /** The message for an API error (`module` + `statusCodeKey`), or `errors.generic` when the catalogue has none. */
-export function errorMessage(module = '', statusCodeKey = ''): string {
-  const entry = lookup(`errors.${module}.${statusCodeKey}`)
+export function errorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return ar.errors.generic
+  }
+  const entry = lookup(
+    `errors.${error.module ?? ''}.${error.statusCodeKey ?? ''}`,
+  )
   return typeof entry === 'string' ? entry : ar.errors.generic
 }

@@ -5,8 +5,12 @@ import { toast } from 'sonner'
 import { server } from './mocks/server'
 
 // There is no Start request context in unit tests, so no cookie to forward.
+const request = vi.hoisted(() => ({}))
 vi.mock('@tanstack/react-start/server', () => ({
-  getRequestHeader: () => undefined,
+  getRequestHeader: vi.fn((): string | undefined => undefined),
+  // One stable object stands for the request; the refresh of a request is keyed on it.
+  getRequest: vi.fn(() => request),
+  appendResponseHeader: vi.fn(),
 }))
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
