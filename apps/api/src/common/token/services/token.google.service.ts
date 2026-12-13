@@ -63,6 +63,7 @@ export class TokenGoogleService {
             redirect_uri: this.redirectUri(),
             response_type: 'code',
             scope: 'openid email profile',
+            prompt: 'select_account',
             state,
             code_challenge: challenge,
             code_challenge_method: 'S256',

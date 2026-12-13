@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import { safeEqual } from '@app/utils/app.request.util';
+import type { ITokenGoogleProfile } from '@common/token/interfaces/token.interface';
 import type { AuthClient, AuthSessionResponse, MeDto } from '@tis3a/contracts';
 import {
     AuthLoginMaxFailures,
     AuthLoginWindowMs,
+    AuthOauthCookiePath,
+    AuthOauthTtlMs,
     AuthRefreshCookiePath,
 } from '@modules/auth/constants/auth.constant';
+import type { IUsersGoogleProfile } from '@modules/users/interfaces/users.interface';
 import type {
     IAuthCookie,
     IAuthCookieOptions,
@@ -108,5 +113,49 @@ export class AuthUtil {
                 },
             },
         ];
+    }
+
+    /** `state.verifier` from the oauth cookie; null when it is missing or malformed. */
+    parseOauthCookie(
+        value: string | undefined,
+    ): { state: string; verifier: string } | null {
+        const dot = value?.indexOf('.') ?? -1;
+        if (!value || dot < 1 || dot === value.length - 1) {
+            return null;
+        }
+
+        return { state: value.slice(0, dot), verifier: value.slice(dot + 1) };
+    }
+
+    /** Constant-time; an empty or missing state never matches. */
+    stateMatches(received: string | undefined, expected: string): boolean {
+        return safeEqual(received, expected);
+    }
+
+    oauthCookie(value: string, secure: boolean): IAuthCookie {
+        return {
+            name: 'tis3a_oauth',
+            value,
+            options: {
+                ...this.cookieOptions(secure, AuthOauthCookiePath),
+                maxAge: AuthOauthTtlMs,
+            },
+        };
+    }
+
+    /** Google's profile as the users module wants it; the name falls back to the email's local part. */
+    googleProfile(profile: ITokenGoogleProfile): IUsersGoogleProfile {
+        const name = profile.name?.trim();
+
+        return {
+            sub: profile.sub,
+            email: profile.email,
+            emailVerified: profile.emailVerified,
+            displayName: (name || profile.email.split('@')[0] || 'tis3a').slice(
+                0,
+                80,
+            ),
+            avatarUrl: profile.picture ?? null,
+        };
     }
 }

@@ -1,5 +1,6 @@
 import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
+import type { TokenGoogleService } from '@common/token/services/token.google.service';
 import { TokenService } from '@common/token/services/token.service';
 import type { TokenPasswordUtil } from '@common/token/utils/token.password.util';
 import {
@@ -14,6 +15,8 @@ import { AuthTooManyAttemptsException } from '@modules/auth/exceptions/auth.too-
 import { AuthUseGoogleException } from '@modules/auth/exceptions/auth.use-google.exception';
 import type { AuthRepository } from '@modules/auth/repositories/auth.repository';
 import { AuthUtil } from '@modules/auth/utils/auth.util';
+import { TokenInvalidException } from '@common/token/exceptions/token.invalid.exception';
+import { TokenGoogleUnavailableException } from '@common/token/exceptions/token.google-unavailable.exception';
 import type { UsersDomain } from '@modules/users/domains/users.domain';
 import { UsersEmailTakenException } from '@modules/users/exceptions/users.email-taken.exception';
 
@@ -27,6 +30,7 @@ describe('AuthDomain', () => {
     const users = {
         findOneByEmail: vi.fn(),
         createWithPassword: vi.fn(),
+        resolveGoogleUser: vi.fn(),
         getOneById: vi.fn(),
     };
     const clock = { now: vi.fn() };
@@ -41,6 +45,13 @@ describe('AuthDomain', () => {
         hashToken: (t: string) => `h:${t}`,
         signAccessToken: vi.fn(),
     };
+    const google = {
+        createState: vi.fn(),
+        createPkcePair: vi.fn(),
+        buildAuthorizationUrl: vi.fn(),
+        exchangeCode: vi.fn(),
+        verifyIdToken: vi.fn(),
+    };
     const database = {
         withTransaction: (cb: (tx: object) => unknown) => cb({}),
     };
@@ -50,6 +61,7 @@ describe('AuthDomain', () => {
             new AuthUtil(),
             users as unknown as UsersDomain,
             tokens as unknown as TokenService,
+            google as unknown as TokenGoogleService,
             passwords as unknown as TokenPasswordUtil,
             clock as unknown as ClockService,
             database as unknown as DatabaseService,
@@ -328,6 +340,165 @@ describe('AuthDomain', () => {
             await domain.logout('t');
             await domain.logout(undefined);
             expect(repo.revokeFamily).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('google', () => {
+        const profile = {
+            sub: 'g-1',
+            email: 'G@Example.com',
+            emailVerified: true,
+            name: 'Ghada',
+            picture: 'https://img.example/g.png',
+        };
+        const cookie = 'the-state.the-verifier';
+        const callback = (state: string | undefined = 'the-state') =>
+            domain.googleCallback({ code: 'code', state }, cookie, 'agent');
+
+        beforeEach(() => {
+            google.exchangeCode.mockResolvedValue('id-token');
+            google.verifyIdToken.mockResolvedValue(profile);
+            users.resolveGoogleUser.mockResolvedValue(userRow(null));
+        });
+
+        it('starts with fresh state and a PKCE pair, kept in the cookie value', () => {
+            google.createState.mockReturnValue('st');
+            google.createPkcePair.mockReturnValue({
+                verifier: 'ver',
+                challenge: 'chal',
+            });
+            google.buildAuthorizationUrl.mockReturnValue('https://google/auth');
+
+            expect(domain.googleAuthorization()).toEqual({
+                url: 'https://google/auth',
+                cookie: 'st.ver',
+            });
+            expect(google.buildAuthorizationUrl).toHaveBeenCalledWith(
+                'st',
+                'chal',
+            );
+        });
+
+        it('lets "Google is not configured" through as the kit raises it', () => {
+            google.createPkcePair.mockReturnValue({
+                verifier: 'v',
+                challenge: 'c',
+            });
+            google.buildAuthorizationUrl.mockImplementation(() => {
+                throw new TokenGoogleUnavailableException();
+            });
+
+            expect(() => domain.googleAuthorization()).toThrow(
+                TokenGoogleUnavailableException,
+            );
+        });
+
+        it('signs in a web user: exchange with the verifier, resolve, session cookies material', async () => {
+            const session = await callback();
+
+            expect(google.exchangeCode).toHaveBeenCalledWith(
+                'code',
+                'the-verifier',
+            );
+            expect(users.resolveGoogleUser).toHaveBeenCalledWith({
+                sub: 'g-1',
+                email: 'G@Example.com',
+                emailVerified: true,
+                displayName: 'Ghada',
+                avatarUrl: 'https://img.example/g.png',
+            });
+            expect(session).toMatchObject({
+                accessToken: 'access',
+                refreshToken: 'new',
+            });
+            expect(repo.insertRefreshToken.mock.calls[0]?.[0]).toMatchObject({
+                clientKind: 'web',
+                userAgent: 'agent',
+            });
+        });
+
+        it.each([
+            [
+                'a state that does not match',
+                { code: 'c', state: 'other' },
+                cookie,
+            ],
+            ['no state', { code: 'c' }, cookie],
+            ['no code', { state: 'the-state' }, cookie],
+            [
+                'an error from Google',
+                { error: 'access_denied', state: 'the-state', code: 'c' },
+                cookie,
+            ],
+            ['no oauth cookie', { code: 'c', state: 'the-state' }, undefined],
+            [
+                'a malformed oauth cookie',
+                { code: 'c', state: 'the-state' },
+                'nodot',
+            ],
+        ])(
+            'answers null and never calls Google for %s',
+            async (_name, query, oauth) => {
+                await expect(
+                    domain.googleCallback(query, oauth, null),
+                ).resolves.toBeNull();
+                expect(google.exchangeCode).not.toHaveBeenCalled();
+                expect(google.verifyIdToken).not.toHaveBeenCalled();
+            },
+        );
+
+        it.each([
+            [
+                'Google refuses the code',
+                () =>
+                    google.exchangeCode.mockRejectedValue(
+                        new TokenInvalidException(),
+                    ),
+            ],
+            [
+                'Google is down',
+                () =>
+                    google.exchangeCode.mockRejectedValue(
+                        new TokenGoogleUnavailableException(),
+                    ),
+            ],
+            [
+                'the ID token is invalid',
+                () =>
+                    google.verifyIdToken.mockRejectedValue(
+                        new TokenInvalidException(),
+                    ),
+            ],
+            [
+                'the account cannot be resolved',
+                () =>
+                    users.resolveGoogleUser.mockRejectedValue(
+                        new UsersEmailTakenException(),
+                    ),
+            ],
+        ])('answers null when %s', async (_name, arrange) => {
+            arrange();
+            await expect(callback()).resolves.toBeNull();
+            expect(repo.insertRefreshToken).not.toHaveBeenCalled();
+        });
+
+        it('mobile: verifies the ID token, resolves the user and opens a mobile session', async () => {
+            const session = await domain.googleToken('id-token', 'agent');
+
+            expect(google.verifyIdToken).toHaveBeenCalledWith('id-token');
+            expect(session.refreshToken).toBe('new');
+            expect(repo.insertRefreshToken.mock.calls[0]?.[0]).toMatchObject({
+                clientKind: 'mobile',
+            });
+        });
+
+        it('mobile: lets an invalid token and an unlisted audience through as the kit raises them', async () => {
+            google.verifyIdToken.mockRejectedValue(new TokenInvalidException());
+
+            await expect(domain.googleToken('x', null)).rejects.toThrow(
+                TokenInvalidException,
+            );
+            expect(users.resolveGoogleUser).not.toHaveBeenCalled();
         });
     });
 });

@@ -32,6 +32,11 @@ export interface AuthLogoutRequest {
   refreshToken?: string
 }
 
+/** Body of POST /v1/auth/google/token: the Google ID token the mobile app obtained. */
+export interface AuthGoogleTokenRequest {
+  idToken: string
+}
+
 /** Tokens returned in the body for the mobile client only. */
 export interface AuthTokensDto {
   accessToken: string

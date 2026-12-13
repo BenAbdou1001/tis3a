@@ -93,4 +93,70 @@ describe('AuthUtil', () => {
             expect(cookies[2]?.value).toBe('csrf-value');
         });
     });
+
+    describe('google redirect', () => {
+        it('splits state and verifier at the first dot', () => {
+            expect(util.parseOauthCookie('st.ver.with.dots')).toEqual({
+                state: 'st',
+                verifier: 'ver.with.dots',
+            });
+        });
+
+        it.each([undefined, '', 'nodot', '.verifier', 'state.'])(
+            'reads %j as no state',
+            value => {
+                expect(util.parseOauthCookie(value)).toBeNull();
+            },
+        );
+
+        it('matches the state exactly and never an empty one', () => {
+            expect(util.stateMatches('abc', 'abc')).toBe(true);
+            expect(util.stateMatches('abd', 'abc')).toBe(false);
+            expect(util.stateMatches('ab', 'abc')).toBe(false);
+            expect(util.stateMatches(undefined, 'abc')).toBe(false);
+            expect(util.stateMatches('', '')).toBe(false);
+        });
+
+        it('keeps the oauth cookie HttpOnly, Lax, 10 minutes, on the google path', () => {
+            const cookie = util.oauthCookie('st.ver', true);
+
+            expect(cookie.name).toBe('tis3a_oauth');
+            expect(cookie.options).toEqual({
+                httpOnly: true,
+                secure: true,
+                sameSite: 'lax',
+                path: '/v1/auth/google',
+                maxAge: 600_000,
+            });
+        });
+    });
+
+    describe('googleProfile', () => {
+        const base = {
+            sub: 'g',
+            email: 'ghada@example.com',
+            emailVerified: true,
+        };
+
+        it('maps the profile', () => {
+            expect(
+                util.googleProfile({ ...base, name: ' Ghada ', picture: 'p' }),
+            ).toEqual({
+                sub: 'g',
+                email: 'ghada@example.com',
+                emailVerified: true,
+                displayName: 'Ghada',
+                avatarUrl: 'p',
+            });
+        });
+
+        it('falls back to the email local part and caps the name at 80', () => {
+            expect(util.googleProfile(base).displayName).toBe('ghada');
+            expect(util.googleProfile(base).avatarUrl).toBeNull();
+            expect(
+                util.googleProfile({ ...base, name: 'x'.repeat(200) })
+                    .displayName,
+            ).toHaveLength(80);
+        });
+    });
 });
