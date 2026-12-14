@@ -30,11 +30,11 @@ export function LoginPage({ googleFailed, expired }: LoginPageProps) {
       <GoogleButton />
       <AuthDivider />
       <LoginForm />
-      <div className="flex flex-col gap-2 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">
         {/* W1.2 builds /forgot-password; until then it is a plain link. */}
         <a
           href="/forgot-password"
-          className="inline-flex min-h-11 items-center self-start font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
         >
           {t('auth.login.forgot')}
         </a>
