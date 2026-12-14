@@ -1,0 +1,42 @@
+import { Injectable } from '@nestjs/common';
+import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { UsersDomain } from '@modules/users/domains/users.domain';
+import type { UsersMeUpdateRequestDto } from '@modules/users/dtos/request/users.me-update.request.dto';
+import type { UsersMeResponseDto } from '@modules/users/dtos/response/users.me.response.dto';
+import { UsersUtil } from '@modules/users/utils/users.util';
+
+@Injectable()
+export class UsersHttpService {
+    constructor(
+        private readonly usersDomain: UsersDomain,
+        private readonly usersUtil: UsersUtil,
+    ) {}
+
+    /** Only ever the signed-in user: the id comes from the access token, never from the request. */
+    async getMe(userId: string): Promise<IResponseReturn<UsersMeResponseDto>> {
+        const { user, settings } = await this.usersDomain.getOneById(userId);
+
+        return { data: this.usersUtil.mapMe(user, settings) };
+    }
+
+    async updateMe(
+        userId: string,
+        body: UsersMeUpdateRequestDto,
+    ): Promise<IResponseReturn<UsersMeResponseDto>> {
+        const { user, settings } = await this.usersDomain.updateMe(
+            userId,
+            body,
+        );
+
+        return { data: this.usersUtil.mapMe(user, settings) };
+    }
+
+    async completeOnboarding(
+        userId: string,
+    ): Promise<IResponseReturn<UsersMeResponseDto>> {
+        const { user, settings } =
+            await this.usersDomain.completeOnboarding(userId);
+
+        return { data: this.usersUtil.mapMe(user, settings) };
+    }
+}

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Theme } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
@@ -119,6 +120,43 @@ export class UsersDomain {
         await this.usersRepository.linkGoogle(id, profile.sub);
 
         return this.getOneById(id);
+    }
+
+    /** Profile fields and the theme change together or not at all; an empty change reads and returns the user. */
+    async updateMe(
+        userId: string,
+        changes: { displayName?: string; locale?: string; theme?: Theme },
+    ): Promise<IUsersWithSettings> {
+        const { theme, ...profile } = changes;
+        await this.databaseService.withTransaction(async tx => {
+            if (Object.keys(profile).length > 0) {
+                await this.usersRepository.updateProfile(userId, profile, tx);
+            }
+            if (theme !== undefined) {
+                await this.usersRepository.updateSettings(
+                    userId,
+                    { theme },
+                    tx,
+                );
+            }
+        });
+
+        return this.getOneById(userId);
+    }
+
+    /** Needs a location (the first plan joins the check with A2.3). Repeating it keeps the first completion time. */
+    async completeOnboarding(userId: string): Promise<IUsersWithSettings> {
+        const found = await this.getOneById(userId);
+        if (found.user.onboardedAt !== null) {
+            return found;
+        }
+        await this.requireLocation(userId);
+        await this.usersRepository.markOnboarded(
+            userId,
+            this.clockService.now(),
+        );
+
+        return this.getOneById(userId);
     }
 
     async requireLocation(userId: string): Promise<IUsersLocation> {
