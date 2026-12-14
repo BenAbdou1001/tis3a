@@ -42,6 +42,9 @@ describe('UsersDomain', () => {
         linkGoogle: vi.fn(),
         setPassword: vi.fn(),
         markEmailVerified: vi.fn(),
+        updateProfile: vi.fn(),
+        updateSettings: vi.fn(),
+        markOnboarded: vi.fn(),
     };
     const database = {
         withTransaction: vi.fn((cb: (tx: object) => unknown) => cb({})),
@@ -206,6 +209,85 @@ describe('UsersDomain', () => {
             timezone: 'Africa/Algiers',
             city: 'Algiers',
             countryCode: 'DZ',
+        });
+    });
+
+    describe('updateMe', () => {
+        it('writes the profile fields and the theme together, then reads the user back', async () => {
+            repo.findOneById.mockResolvedValue(aggregate());
+
+            await domain.updateMe('u1', {
+                displayName: 'B',
+                locale: 'ar',
+                theme: 'dark',
+            });
+
+            expect(repo.updateProfile).toHaveBeenCalledWith(
+                'u1',
+                { displayName: 'B', locale: 'ar' },
+                expect.anything(),
+            );
+            expect(repo.updateSettings).toHaveBeenCalledWith(
+                'u1',
+                { theme: 'dark' },
+                expect.anything(),
+            );
+        });
+
+        it('writes nothing for an empty change', async () => {
+            repo.findOneById.mockResolvedValue(aggregate());
+
+            await domain.updateMe('u1', {});
+
+            expect(repo.updateProfile).not.toHaveBeenCalled();
+            expect(repo.updateSettings).not.toHaveBeenCalled();
+        });
+
+        it('skips the settings write when only the name changes', async () => {
+            repo.findOneById.mockResolvedValue(aggregate());
+
+            await domain.updateMe('u1', { displayName: 'B' });
+
+            expect(repo.updateSettings).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('completeOnboarding', () => {
+        const located = {
+            lat: 36.7,
+            lng: 3.0,
+            timezone: 'Africa/Algiers',
+        };
+
+        it('refuses without a location and marks nothing', async () => {
+            repo.findOneById.mockResolvedValue(
+                aggregate({ onboardedAt: null }),
+            );
+
+            await expect(domain.completeOnboarding('u1')).rejects.toThrow(
+                UsersSettingsIncompleteException,
+            );
+            expect(repo.markOnboarded).not.toHaveBeenCalled();
+        });
+
+        it('marks the time of the clock once a location is set', async () => {
+            repo.findOneById.mockResolvedValue(
+                aggregate({ onboardedAt: null }, located),
+            );
+
+            await domain.completeOnboarding('u1');
+
+            expect(repo.markOnboarded).toHaveBeenCalledWith('u1', now);
+        });
+
+        it('keeps the first completion time when repeated', async () => {
+            repo.findOneById.mockResolvedValue(
+                aggregate({ onboardedAt: new Date('2026-01-01') }, located),
+            );
+
+            await domain.completeOnboarding('u1');
+
+            expect(repo.markOnboarded).not.toHaveBeenCalled();
         });
     });
 });
