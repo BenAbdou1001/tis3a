@@ -15,6 +15,13 @@
       "when": 1797199230469,
       "tag": "0001_clever_tony_stark",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797205784763,
+      "tag": "0002_thick_yellowjacket",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,9 @@ describe('AuthHttpService', () => {
         googleAuthorization: vi.fn(),
         googleCallback: vi.fn(),
         googleToken: vi.fn(),
+        forgotPassword: vi.fn(),
+        resetPassword: vi.fn(),
+        verifyEmail: vi.fn(),
     };
     const config = {
         apiOrigin: 'https://api.example.com',
@@ -259,5 +262,44 @@ describe('AuthHttpService', () => {
                 refreshToken: 'refresh',
             });
         });
+    });
+
+    it('forgot passes only the email to the domain and returns nothing', async () => {
+        await expect(
+            service.forgotPassword({ email: 'a@example.com' }),
+        ).resolves.toBeUndefined();
+
+        expect(authDomain.forgotPassword).toHaveBeenCalledWith('a@example.com');
+    });
+
+    it('reset signs in like login: web gets cookies, mobile gets tokens', async () => {
+        authDomain.resetPassword.mockResolvedValue(session);
+        const web = writer();
+        const webResult = await service.resetPassword(
+            { token: 't', password: 'brand-new-password', client: 'web' },
+            'agent',
+            web,
+        );
+        const mobile = writer();
+        const mobileResult = await service.resetPassword(
+            { token: 't', password: 'brand-new-password', client: 'mobile' },
+            undefined,
+            mobile,
+        );
+
+        expect(webResult.data.tokens).toBeNull();
+        expect(web.cookie).toHaveBeenCalledTimes(3);
+        expect(mobileResult.data.tokens).toEqual({
+            accessToken: 'access',
+            refreshToken: 'refresh',
+        });
+        expect(mobile.cookie).not.toHaveBeenCalled();
+        expect(authDomain.resetPassword.mock.calls[1]?.[1]).toBeNull();
+    });
+
+    it('verify passes the token to the domain', async () => {
+        await service.verifyEmail({ token: 'raw' });
+
+        expect(authDomain.verifyEmail).toHaveBeenCalledWith('raw');
     });
 });

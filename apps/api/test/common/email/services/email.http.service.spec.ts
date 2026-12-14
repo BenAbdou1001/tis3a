@@ -72,6 +72,18 @@ describe('EmailHttpService', () => {
         });
     });
 
+    it('sends the plain text next to the html when given', async () => {
+        accept({ message_id: 'm-3', accepted: ['person@example.com'] });
+
+        await build().send({ ...options, text: 'Hi' });
+
+        const body = JSON.parse(
+            (fetchMock.mock.calls[0] as [string, RequestInit])[1]
+                .body as string,
+        ) as Record<string, unknown>;
+        expect(body.text).toBe('Hi');
+    });
+
     it('omits the idempotency key when none is given', async () => {
         accept({
             message_id: 'm-2',

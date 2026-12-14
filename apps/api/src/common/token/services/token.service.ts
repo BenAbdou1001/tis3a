@@ -58,17 +58,22 @@ export class TokenService {
         }
     }
 
-    /** Mints an opaque 32-byte refresh token; only its hash is stored. */
-    mintRefreshToken(): ITokenRefresh {
+    /** Mints an opaque 32-byte token that lives `ttlSeconds`; only its hash is stored. */
+    mintToken(ttlSeconds: number): ITokenRefresh {
         const token = randomBytes(32).toString('base64url');
 
         return {
             token,
             hash: this.hashToken(token),
             expiresAt: new Date(
-                this.clockService.now().getTime() + this.refreshTtl * 1000,
+                this.clockService.now().getTime() + ttlSeconds * 1000,
             ),
         };
+    }
+
+    /** Mints an opaque refresh token. */
+    mintRefreshToken(): ITokenRefresh {
+        return this.mintToken(this.refreshTtl);
     }
 
     /** sha256 hex of an opaque token (refresh, reset, verification). */

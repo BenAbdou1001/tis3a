@@ -54,6 +54,7 @@ export class EmailHttpService implements IEmailSender {
             to: [options.to],
             subject: options.subject,
             html: options.html,
+            ...(options.text ? { text: options.text } : {}),
             category: 'transactional',
             ...(options.idempotencyKey
                 ? { idempotency_key: options.idempotencyKey }

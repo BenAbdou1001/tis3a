@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import { UsersEmailTakenException } from '@modules/users/exceptions/users.email-taken.exception';
 import { UsersEmailUnverifiedException } from '@modules/users/exceptions/users.email-unverified.exception';
@@ -53,6 +54,29 @@ export class UsersDomain {
         values: IUsersCreate & { passwordHash: string },
     ): Promise<IUsersWithSettings> {
         return this.createOrThrow(values);
+    }
+
+    async setPassword(
+        userId: string,
+        passwordHash: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await this.usersRepository.setPassword(userId, passwordHash, tx);
+    }
+
+    /** Keeps the first verification time when the email is already verified. */
+    async markEmailVerified(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        const found = await this.usersRepository.findOneById(userId, tx);
+        if (found && found.user.emailVerifiedAt === null) {
+            await this.usersRepository.markEmailVerified(
+                userId,
+                this.clockService.now(),
+                tx,
+            );
+        }
     }
 
     /** The same verified email is one user: an existing account gets Google linked instead of a second one. */

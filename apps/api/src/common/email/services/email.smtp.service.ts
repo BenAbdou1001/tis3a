@@ -280,6 +280,7 @@ export class EmailSmtpService implements IEmailSender {
             to: options.to,
             subject: options.subject,
             html: options.html,
+            text: options.text,
             attachments: options.attachments ?? [],
             messageId,
             date: new Date(),

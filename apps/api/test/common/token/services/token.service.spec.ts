@@ -89,4 +89,15 @@ describe('TokenService', () => {
         expect(a.hash).toMatch(/^[0-9a-f]{64}$/);
         expect(a.expiresAt.toISOString()).toBe('2026-12-02T11:00:00.000Z');
     });
+
+    it('mints an opaque token with the given lifetime', () => {
+        const a = service.mintToken(3600);
+
+        expect(Buffer.from(a.token, 'base64url')).toHaveLength(32);
+        expect(a.hash).toBe(service.hashToken(a.token));
+        expect(a.expiresAt.toISOString()).toBe('2026-12-02T11:00:00.000Z');
+        expect(service.mintToken(86400).expiresAt.toISOString()).toBe(
+            '2026-12-03T10:00:00.000Z',
+        );
+    });
 });

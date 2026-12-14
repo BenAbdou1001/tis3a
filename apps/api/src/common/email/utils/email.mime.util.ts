@@ -7,6 +7,7 @@ export interface IMimeMessage {
     to: string;
     subject: string;
     html: string;
+    text?: string;
     attachments: IEmailAttachment[];
     messageId: string;
     date: Date;
@@ -129,15 +130,28 @@ export class EmailMimeUtil {
             ],
             body: this.wrapBase64(Buffer.from(message.html, 'utf8')),
         };
+        const textPart: IMimePart | null = message.text
+            ? {
+                  headers: [
+                      'Content-Type: text/plain; charset=utf-8',
+                      'Content-Transfer-Encoding: base64',
+                  ],
+                  body: this.wrapBase64(Buffer.from(message.text, 'utf8')),
+              }
+            : null;
         const inline = message.attachments.filter(item => item.contentId);
         const files = message.attachments.filter(item => !item.contentId);
 
-        const related = inline.length
+        const richPart = inline.length
             ? this.multipart('related', [
                   htmlPart,
                   ...inline.map(item => this.attachmentPart(item)),
               ])
             : htmlPart;
+        // the plain text comes first: mail clients show the last alternative they can render
+        const related = textPart
+            ? this.multipart('alternative', [textPart, richPart])
+            : richPart;
         const root = files.length
             ? this.multipart('mixed', [
                   related,
