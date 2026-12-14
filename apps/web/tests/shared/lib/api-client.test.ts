@@ -227,6 +227,24 @@ describe('apiClient refresh', () => {
     )
   })
 
+  it('with quietAuth, hands the 401 back instead of leaving for /login when the refresh fails', async () => {
+    server.use(
+      http.get(`${apiUrl}/v1/quiet`, () =>
+        HttpResponse.json({ message: 'no' }, { status: 401 }),
+      ),
+      http.post(`${apiUrl}/v1/auth/refresh`, () =>
+        HttpResponse.json({ message: 'x' }, { status: 401 }),
+      ),
+    )
+
+    const failure = await apiClient
+      .get('/v1/quiet', { quietAuth: true })
+      .catch((e: unknown) => e)
+
+    expect(failure).toBeInstanceOf(ApiError)
+    expect(failure).toMatchObject({ status: 401 })
+  })
+
   // Last: the redirect guard is module state, one navigation per page load.
   it('redirects once to /login?expired=1 when the refresh fails', async () => {
     const assign = vi.fn()

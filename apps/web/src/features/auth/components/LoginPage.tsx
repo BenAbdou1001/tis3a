@@ -10,9 +10,11 @@ interface LoginPageProps {
   googleFailed?: boolean
   /** `?expired=1`: the session ran out and a refresh did not help. */
   expired?: boolean
+  /** `?next=`: a local path to return to after signing in. */
+  next?: string
 }
 
-export function LoginPage({ googleFailed, expired }: LoginPageProps) {
+export function LoginPage({ googleFailed, expired, next }: LoginPageProps) {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
@@ -29,7 +31,7 @@ export function LoginPage({ googleFailed, expired }: LoginPageProps) {
       ) : null}
       <GoogleButton />
       <AuthDivider />
-      <LoginForm />
+      <LoginForm next={next} />
       <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">
         <Link
           to="/forgot-password"

@@ -15,6 +15,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     /** Set on the one retry after a refresh, so a second 401 is not refreshed again. */
     _retried?: boolean
+    /** A failed refresh is the answer ("not signed in"), not a reason to leave the page: the caller decides. */
+    quietAuth?: boolean
   }
 }
 
@@ -138,7 +140,9 @@ apiClient.interceptors.response.use(undefined, async (error: unknown) => {
   try {
     setCookies = await refresh()
   } catch {
-    goToLogin()
+    if (!config.quietAuth) {
+      goToLogin()
+    }
     throw toApiError(error)
   }
   if (setCookies.length > 0) {

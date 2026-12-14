@@ -1,9 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AppLayout, AppPending } from '@/features/app-shell'
+import { requireOnboardedUser, useAccount } from '@/features/auth'
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
 
 export const Route = createFileRoute('/_app')({
-  component: () => <AppLayout />,
+  beforeLoad: ({ context, location }) =>
+    requireOnboardedUser(context.queryClient, location.href),
+  component: AppRoute,
   pendingComponent: AppPending,
   errorComponent: ErrorBoundary,
 })
+
+function AppRoute() {
+  return <AppLayout account={useAccount()} />
+}

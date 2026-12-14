@@ -11,7 +11,12 @@ import { t } from '@/shared/i18n/t'
 import { FormAlert } from './FormAlert'
 import { PasswordField } from './PasswordField'
 
-export function LoginForm() {
+interface LoginFormProps {
+  /** Where an onboarded user goes after signing in (the page the guard turned away). */
+  next?: string
+}
+
+export function LoginForm({ next }: LoginFormProps) {
   const login = useLogin()
   const navigate = useNavigate()
   const [failure, setFailure] = useState<string | null>(null)
@@ -30,7 +35,7 @@ export function LoginForm() {
         setFailure(toFormFailure(error).message)
         return
       }
-      await navigate({ href: toDestination(user) })
+      await navigate({ href: toDestination(user, next) })
     },
   })
 

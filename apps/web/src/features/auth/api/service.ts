@@ -2,6 +2,7 @@ import type {
   ApiResponse,
   AuthForgotPasswordRequest,
   AuthLoginRequest,
+  AuthLogoutRequest,
   AuthRegisterRequest,
   AuthResetPasswordRequest,
   AuthSessionResponse,
@@ -9,6 +10,7 @@ import type {
   MeDto,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
+import { ApiError } from '@/shared/types'
 
 export const authService = {
   login: (body: AuthLoginRequest) =>
@@ -27,6 +29,21 @@ export const authService = {
       .then((res) => res.data.data),
   verifyEmail: (body: AuthVerifyEmailRequest) =>
     apiClient.post('/v1/auth/email/verify', body).then(() => undefined),
+  logout: (body: AuthLogoutRequest) =>
+    apiClient.post('/v1/auth/logout', body).then(() => undefined),
+  /** The signed-in user, or `null` when there is none: no session (401 after the one refresh), or a session whose account is gone (404). */
   me: () =>
-    apiClient.get<ApiResponse<MeDto>>('/v1/me').then((res) => res.data.data),
+    apiClient
+      .get<ApiResponse<MeDto>>('/v1/me', { quietAuth: true })
+      .then((res) => res.data.data)
+      .catch((error: unknown) => {
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 ||
+            (error.module === 'users' && error.statusCodeKey === 'notFound'))
+        ) {
+          return null
+        }
+        throw error
+      }),
 }

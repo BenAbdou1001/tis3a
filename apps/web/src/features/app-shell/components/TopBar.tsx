@@ -4,16 +4,18 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { BrandMark } from '@/shared/components/common/BrandMark'
 import { t } from '@/shared/i18n/t'
+import type { AccountSession } from '../types'
 import { AccountMenu } from './AccountMenu'
 import { NavTabs } from './NavTabs'
 
 interface TopBarProps {
   /** The live timer. It belongs to the sessions feature, so the route fills this slot (features never import each other). */
   timer?: ReactNode
+  account?: AccountSession
 }
 
 // Start: lockup · centre: tabs · end: timer, quick add, account. Source order is the tab order (RTL mirrors the layout).
-export function TopBar({ timer }: TopBarProps) {
+export function TopBar({ timer, account }: TopBarProps) {
   return (
     <header className="grid min-h-14 grid-cols-[auto_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
       <Link
@@ -40,7 +42,7 @@ export function TopBar({ timer }: TopBarProps) {
         >
           <Plus className="size-5" aria-hidden="true" />
         </Button>
-        <AccountMenu />
+        <AccountMenu account={account} />
       </div>
     </header>
   )
