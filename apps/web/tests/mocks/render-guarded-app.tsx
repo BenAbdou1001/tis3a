@@ -19,7 +19,7 @@ import {
 } from '@/features/auth'
 
 // The real guards on the real shape of the route tree (the route files need the full Start document):
-// `/` and `/login` for the signed-out, the `_app` layout with `/week` and `/today` behind the session.
+// `/` and the `_auth` layout (`/login`, `/verify-email`) for the signed-out, the `_app` layout with `/week` and `/today` behind the session.
 export async function renderGuardedApp(path: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -31,16 +31,25 @@ export async function renderGuardedApp(path: string) {
     beforeLoad: ({ context }) => redirectSignedIn(context.queryClient),
     component: () => <p>landing</p>,
   })
-  const login = createRoute({
+  const auth = createRoute({
     getParentRoute: () => root,
+    id: '_auth',
+    beforeLoad: ({ context }) => redirectSignedIn(context.queryClient),
+  })
+  const login = createRoute({
+    getParentRoute: () => auth,
     path: '/login',
     validateSearch: z.object({
       next: z.string().refine(isLocalPath).optional().catch(undefined),
     }),
-    beforeLoad: ({ context }) => redirectSignedIn(context.queryClient),
     component: function LoginRoute() {
       return <LoginPage next={useSearch({ strict: false }).next} />
     },
+  })
+  const verifyEmail = createRoute({
+    getParentRoute: () => auth,
+    path: '/verify-email',
+    component: () => <p>verify email</p>,
   })
   const app = createRoute({
     getParentRoute: () => root,
@@ -67,7 +76,7 @@ export async function renderGuardedApp(path: string) {
   const router = createRouter({
     routeTree: root.addChildren([
       index,
-      login,
+      auth.addChildren([login, verifyEmail]),
       onboarding,
       app.addChildren(pages),
     ]),

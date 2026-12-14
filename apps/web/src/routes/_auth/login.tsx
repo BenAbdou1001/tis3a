@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { LoginPage, isLocalPath, redirectSignedIn } from '@/features/auth'
+import { LoginPage, isLocalPath } from '@/features/auth'
 
 // `next` is where the guard turned the visitor away; anything but a path on this site is dropped.
 // The API sends `?error=google` after a failed Google round trip; the api client sends `?expired=1`.
@@ -12,7 +12,6 @@ const loginSearch = z.object({
 
 export const Route = createFileRoute('/_auth/login')({
   validateSearch: loginSearch,
-  beforeLoad: ({ context }) => redirectSignedIn(context.queryClient),
   component: LoginRoute,
 })
 

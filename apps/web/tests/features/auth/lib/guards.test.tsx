@@ -89,7 +89,7 @@ describe('session guards', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/week'))
   })
 
-  it('sends a signed-in, onboarded user from / and /login to Today', async () => {
+  it('sends a signed-in, onboarded user from / and every _auth page to Today', async () => {
     signedIn(true)
     const home = await renderGuardedApp('/')
     expect(home.router.state.location.pathname).toBe('/today')
