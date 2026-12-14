@@ -25,3 +25,13 @@ export function localDate(instant: Date, timezone: string): string {
 export function localMinute(instant: Date, timezone: string): number {
     return localParts(instant, timezone).minute;
 }
+
+/** Whether a string names an IANA zone this runtime knows. */
+export function isTimezone(value: string): boolean {
+    try {
+        new Intl.DateTimeFormat('en-US', { timeZone: value });
+        return true;
+    } catch {
+        return false;
+    }
+}

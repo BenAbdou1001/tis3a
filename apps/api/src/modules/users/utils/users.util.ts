@@ -4,12 +4,14 @@ import type {
     HighLatRule,
     Madhab,
     MeDto,
+    MeSettingsUpdateResponse,
     Theme,
     Weekday,
 } from '@tis3a/contracts';
 import type {
     IUsers,
     IUsersSettings,
+    IUsersSettingsUpdated,
 } from '@modules/users/interfaces/users.interface';
 
 @Injectable()
@@ -40,5 +42,13 @@ export class UsersUtil {
                 theme: settings.theme as Theme,
             },
         };
+    }
+
+    mapSettingsUpdate({
+        user,
+        settings,
+        refetch,
+    }: IUsersSettingsUpdated): MeSettingsUpdateResponse {
+        return { ...this.mapMe(user, settings), refetch };
     }
 }

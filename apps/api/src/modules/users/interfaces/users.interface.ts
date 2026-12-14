@@ -30,6 +30,32 @@ export type IUsersSettingsUpdate = Partial<
     Omit<IUsersSettings, 'userId' | 'updatedAt'>
 >;
 
+/** What PUT /v1/me/settings may change; the location fields come together. */
+export type IUsersSettingsChange = Partial<
+    Pick<
+        IUsersSettings,
+        | 'calcMethod'
+        | 'madhab'
+        | 'highLatRule'
+        | 'weekStartDow'
+        | 'weeklyTargetMinutes'
+        | 'theme'
+    >
+> & { location?: IUsersLocationInput };
+
+export type IUsersLocationInput = {
+    lat: number;
+    lng: number;
+    city: string;
+    countryCode: string;
+    timezone: string;
+};
+
+/** The user after a settings change, with the queries a client reloads. */
+export interface IUsersSettingsUpdated extends IUsersWithSettings {
+    refetch: ('today' | 'days')[];
+}
+
 /** Location every prayer calculation needs. */
 export interface IUsersLocation {
     lat: number;

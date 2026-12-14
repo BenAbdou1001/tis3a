@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { UsersDomain } from '@modules/users/domains/users.domain';
 import type { UsersMeUpdateRequestDto } from '@modules/users/dtos/request/users.me-update.request.dto';
+import type { UsersSettingsUpdateRequestDto } from '@modules/users/dtos/request/users.settings-update.request.dto';
 import type { UsersMeResponseDto } from '@modules/users/dtos/response/users.me.response.dto';
+import type { UsersSettingsUpdateResponseDto } from '@modules/users/dtos/response/users.settings-update.response.dto';
 import { UsersUtil } from '@modules/users/utils/users.util';
 
 @Injectable()
@@ -29,6 +31,15 @@ export class UsersHttpService {
         );
 
         return { data: this.usersUtil.mapMe(user, settings) };
+    }
+
+    async updateSettings(
+        userId: string,
+        body: UsersSettingsUpdateRequestDto,
+    ): Promise<IResponseReturn<UsersSettingsUpdateResponseDto>> {
+        const updated = await this.usersDomain.updateSettings(userId, body);
+
+        return { data: this.usersUtil.mapSettingsUpdate(updated) };
     }
 
     async completeOnboarding(

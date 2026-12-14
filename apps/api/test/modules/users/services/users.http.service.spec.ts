@@ -40,6 +40,7 @@ describe('UsersHttpService', () => {
     const usersDomain = {
         getOneById: vi.fn(),
         updateMe: vi.fn(),
+        updateSettings: vi.fn(),
         completeOnboarding: vi.fn(),
     };
     const service = new UsersHttpService(
@@ -91,6 +92,28 @@ describe('UsersHttpService', () => {
             displayName: 'B',
             settings: { theme: 'dark' },
         });
+    });
+
+    it('answers the wire shape and the refetch hint after a settings change', async () => {
+        usersDomain.updateSettings.mockResolvedValue({
+            user,
+            settings: { ...settings, calcMethod: 'mwl' },
+            refetch: ['today', 'days'],
+        });
+
+        const answer = await service.updateSettings(user.id, {
+            calcMethod: 'mwl',
+        });
+
+        expect(usersDomain.updateSettings).toHaveBeenCalledWith(user.id, {
+            calcMethod: 'mwl',
+        });
+        expect(answer.data).toMatchObject({
+            id: user.id,
+            settings: { calcMethod: 'mwl' },
+            refetch: ['today', 'days'],
+        });
+        expect(JSON.stringify(answer)).not.toContain('scrypt');
     });
 
     it('answers the wire shape once onboarding is complete', async () => {
