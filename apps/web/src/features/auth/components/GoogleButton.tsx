@@ -6,7 +6,11 @@ import { env } from '@/shared/lib/env'
 export function GoogleButton() {
   return (
     <Button asChild variant="outline" className="h-11 w-full text-base">
-      <a href={`${env.VITE_API_URL}/v1/auth/google`}>{t('auth.google')}</a>
+      <a href={`${env.VITE_API_URL}/v1/auth/google`}>
+        {/* Google's mark keeps its own colours (Google sign-in branding), so it is a static file, not tokens. */}
+        <img src="/google-g.svg" alt="" aria-hidden className="size-5" />
+        {t('auth.google')}
+      </a>
     </Button>
   )
 }
