@@ -12,6 +12,8 @@ import type {
     IUsersCreate,
     IUsersGoogleProfile,
     IUsersLocation,
+    IUsersSettingsChange,
+    IUsersSettingsUpdated,
     IUsersWithSettings,
 } from '@modules/users/interfaces/users.interface';
 import { UsersRepository } from '@modules/users/repositories/users.repository';
@@ -142,6 +144,31 @@ export class UsersDomain {
         });
 
         return this.getOneById(userId);
+    }
+
+    /**
+     * Writes the given settings in one statement and flattens `location` into its columns. `refetch` names what a
+     * client reloads: prayer times and blocks depend on the location, method, madhab and high-latitude rule only.
+     */
+    async updateSettings(
+        userId: string,
+        changes: IUsersSettingsChange,
+    ): Promise<IUsersSettingsUpdated> {
+        const { location, ...rest } = changes;
+        const values = { ...rest, ...location };
+        if (Object.keys(values).length > 0) {
+            await this.usersRepository.updateSettings(userId, values);
+        }
+        const refetch = [
+            'location',
+            'calcMethod',
+            'madhab',
+            'highLatRule',
+        ].some(key => key in changes)
+            ? (['today', 'days'] as const)
+            : [];
+
+        return { ...(await this.getOneById(userId)), refetch: [...refetch] };
     }
 
     /** Needs a location (the first plan joins the check with A2.3). Repeating it keeps the first completion time. */

@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { localDate, localMinute } from '@common/clock/utils/clock.util';
+import {
+    isTimezone,
+    localDate,
+    localMinute,
+} from '@common/clock/utils/clock.util';
 
 const src = join(import.meta.dirname, '../../../../src');
 const ruleFile = /\/(domains|utils)\/[^/]+\.ts$/;
@@ -44,5 +48,12 @@ describe('clock util', () => {
             .filter(f => ruleFile.test(f))
             .filter(f => direct.test(readFileSync(join(src, f), 'utf8')));
         expect(offenders).toEqual([]);
+    });
+
+    it('isTimezone tells IANA zones from anything else', () => {
+        expect(isTimezone('Africa/Algiers')).toBe(true);
+        expect(isTimezone('UTC')).toBe(true);
+        expect(isTimezone('Mars/Base')).toBe(false);
+        expect(isTimezone('')).toBe(false);
     });
 });

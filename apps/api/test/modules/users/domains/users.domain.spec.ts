@@ -252,6 +252,82 @@ describe('UsersDomain', () => {
         });
     });
 
+    describe('updateSettings', () => {
+        it('flattens the location into columns and asks clients to reload', async () => {
+            repo.findOneById.mockResolvedValue(aggregate());
+            const location = {
+                lat: 36.7,
+                lng: 3,
+                city: 'Algiers',
+                countryCode: 'DZ',
+                timezone: 'Africa/Algiers',
+            };
+
+            const answer = await domain.updateSettings('u1', {
+                location,
+                weeklyTargetMinutes: 600,
+            });
+
+            expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                ...location,
+                weeklyTargetMinutes: 600,
+            });
+            expect(answer.refetch).toEqual(['today', 'days']);
+        });
+
+        it.each(['calcMethod', 'madhab', 'highLatRule'] as const)(
+            'asks clients to reload after a %s change',
+            async key => {
+                repo.findOneById.mockResolvedValue(aggregate());
+                const value = {
+                    calcMethod: 'mwl',
+                    madhab: 'hanafi',
+                    highLatRule: 'twilight_angle',
+                }[key];
+
+                const answer = await domain.updateSettings('u1', {
+                    [key]: value,
+                });
+
+                expect(answer.refetch).toEqual(['today', 'days']);
+            },
+        );
+
+        it('asks for no reload when only week start, target or theme change', async () => {
+            repo.findOneById.mockResolvedValue(aggregate());
+
+            const answer = await domain.updateSettings('u1', {
+                weekStartDow: 5,
+                weeklyTargetMinutes: 900,
+                theme: 'dark',
+            });
+
+            expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                weekStartDow: 5,
+                weeklyTargetMinutes: 900,
+                theme: 'dark',
+            });
+            expect(answer.refetch).toEqual([]);
+        });
+
+        it('writes nothing for an empty change', async () => {
+            repo.findOneById.mockResolvedValue(aggregate());
+
+            const answer = await domain.updateSettings('u1', {});
+
+            expect(repo.updateSettings).not.toHaveBeenCalled();
+            expect(answer.refetch).toEqual([]);
+        });
+
+        it('throws when the user is missing', async () => {
+            repo.findOneById.mockResolvedValue(null);
+
+            await expect(
+                domain.updateSettings('x', { theme: 'dark' }),
+            ).rejects.toThrow(UsersNotFoundException);
+        });
+    });
+
     describe('completeOnboarding', () => {
         const located = {
             lat: 36.7,

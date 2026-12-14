@@ -1,15 +1,7 @@
 import { CALC_METHODS } from '@tis3a/contracts';
 import { z } from 'zod';
+import { isTimezone } from '@common/clock/utils/clock.util';
 import { LocationsCoordinatesRequestSchema } from '@modules/locations/dtos/request/locations.coordinates.request.dto';
-
-const isTimezone = (value: string): boolean => {
-    try {
-        new Intl.DateTimeFormat('en-US', { timeZone: value });
-        return true;
-    } catch {
-        return false;
-    }
-};
 
 /**
  * Validates the query of GET /v1/locations/preview. The method defaults to ISNA, as in the settings.

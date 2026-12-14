@@ -3,7 +3,6 @@ import { VersioningType } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { UsersRepository } from '@modules/users/repositories/users.repository';
 import { readDatabaseUrl } from '@testint/support/database-url';
 
 describe('GET /v1/me (HTTP + PostgreSQL)', () => {
@@ -82,6 +81,13 @@ describe('GET /v1/me (HTTP + PostgreSQL)', () => {
         expect(JSON.stringify(mine.body)).not.toMatch(/passwordHash|googleSub/);
     });
 
+    const algiers = {
+        lat: 36.7,
+        lng: 3.0,
+        timezone: 'Africa/Algiers',
+        city: 'Algiers',
+        countryCode: 'DZ',
+    };
     const authed = (token: string) => ({ authorization: `Bearer ${token}` });
 
     it('PATCH changes name, locale and theme, only for the caller', async () => {
@@ -140,7 +146,7 @@ describe('GET /v1/me (HTTP + PostgreSQL)', () => {
     });
 
     it('onboarding is refused without a location, then completes once one is set', async () => {
-        const { id, token } = await signUp('First');
+        const { token } = await signUp('First');
 
         const refused = await request(server())
             .post('/v1/me/onboarding/complete')
@@ -151,14 +157,11 @@ describe('GET /v1/me (HTTP + PostgreSQL)', () => {
             statusCodeKey: 'settingsIncomplete',
         });
 
-        // the settings endpoint is A1.8; until it exists the location is written through the repository
-        await app.get(UsersRepository, { strict: false }).updateSettings(id, {
-            lat: 36.7,
-            lng: 3.0,
-            timezone: 'Africa/Algiers',
-            city: 'Algiers',
-            countryCode: 'DZ',
-        });
+        const located = await request(server())
+            .put('/v1/me/settings')
+            .set(authed(token))
+            .send({ location: algiers });
+        expect(located.status).toBe(200);
 
         const done = await request(server())
             .post('/v1/me/onboarding/complete')
@@ -170,5 +173,113 @@ describe('GET /v1/me (HTTP + PostgreSQL)', () => {
             .set(authed(token));
         expect(again.status).toBe(200);
         expect(again.body.data.onboarded).toBe(true);
+    });
+
+    describe('PUT /v1/me/settings', () => {
+        const put = (token: string, body: object) =>
+            request(server())
+                .put('/v1/me/settings')
+                .set(authed(token))
+                .send(body);
+
+        it('answers 401 without a token', async () => {
+            expect(
+                (await request(server()).put('/v1/me/settings').send({}))
+                    .status,
+            ).toBe(401);
+        });
+
+        it('stores the location (rounded) and asks clients to reload, only for the caller', async () => {
+            const first = await signUp('First');
+            const second = await signUp('Second');
+
+            const response = await put(first.token, {
+                location: { ...algiers, lat: 36.7538299, lng: 3.0588451 },
+            });
+            const other = await request(server())
+                .get('/v1/me')
+                .set(authed(second.token));
+
+            expect(response.status).toBe(200);
+            expect(response.body.data).toMatchObject({
+                id: first.id,
+                settings: {
+                    lat: 36.75383,
+                    lng: 3.05885,
+                    city: 'Algiers',
+                    countryCode: 'DZ',
+                    timezone: 'Africa/Algiers',
+                },
+                refetch: ['today', 'days'],
+            });
+            expect(other.body.data.settings).toMatchObject({
+                lat: null,
+                timezone: null,
+            });
+        });
+
+        it('changes the method, madhab and high-latitude rule and asks for a reload', async () => {
+            const { token } = await signUp('First');
+
+            const response = await put(token, {
+                calcMethod: 'mwl',
+                madhab: 'hanafi',
+                highLatRule: 'twilight_angle',
+            });
+
+            expect(response.body.data.settings).toMatchObject({
+                calcMethod: 'mwl',
+                madhab: 'hanafi',
+                highLatRule: 'twilight_angle',
+            });
+            expect(response.body.data.refetch).toEqual(['today', 'days']);
+        });
+
+        it('changes week start, target and theme without a reload, keeping the rest', async () => {
+            const { token } = await signUp('First');
+            await put(token, { calcMethod: 'mwl' });
+
+            const response = await put(token, {
+                weekStartDow: 5,
+                weeklyTargetMinutes: 600,
+                theme: 'dark',
+            });
+
+            expect(response.body.data.settings).toMatchObject({
+                weekStartDow: 5,
+                weeklyTargetMinutes: 600,
+                theme: 'dark',
+                calcMethod: 'mwl',
+            });
+            expect(response.body.data.refetch).toEqual([]);
+        });
+
+        it('refuses invalid input with request.validation and changes nothing', async () => {
+            const { token } = await signUp('First');
+
+            for (const body of [
+                { location: { ...algiers, timezone: 'Mars/Base' } },
+                { location: { lat: 1, lng: 1 } },
+                { weekStartDow: 7 },
+                { weeklyTargetMinutes: 50 },
+                { weeklyTargetMinutes: 4230 },
+                { weeklyTargetMinutes: 100 },
+                { calcMethod: 'nope' },
+                { onboarded: true },
+            ]) {
+                const response = await put(token, body);
+                expect(response.status).toBe(422);
+                expect(response.body).toMatchObject({
+                    module: 'request',
+                    statusCodeKey: 'validation',
+                });
+            }
+            const me = await request(server()).get('/v1/me').set(authed(token));
+            expect(me.body.data.settings).toMatchObject({
+                lat: null,
+                weekStartDow: 0,
+                weeklyTargetMinutes: 1140,
+            });
+        });
     });
 });

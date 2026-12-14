@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
 import { AppUser } from '@app/decorators/app.decorator';
 import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import type { IAppRequestUser } from '@app/interfaces/app.interface';
@@ -6,8 +6,12 @@ import { Body } from '@common/request/decorators/request.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { UsersMeUpdateRequestSchema } from '@modules/users/dtos/request/users.me-update.request.dto';
 import type { UsersMeUpdateRequestDto } from '@modules/users/dtos/request/users.me-update.request.dto';
+import { UsersSettingsUpdateRequestSchema } from '@modules/users/dtos/request/users.settings-update.request.dto';
+import type { UsersSettingsUpdateRequestDto } from '@modules/users/dtos/request/users.settings-update.request.dto';
 import { UsersMeResponseSchema } from '@modules/users/dtos/response/users.me.response.dto';
 import type { UsersMeResponseDto } from '@modules/users/dtos/response/users.me.response.dto';
+import { UsersSettingsUpdateResponseSchema } from '@modules/users/dtos/response/users.settings-update.response.dto';
+import type { UsersSettingsUpdateResponseDto } from '@modules/users/dtos/response/users.settings-update.response.dto';
 import { UsersHttpService } from '@modules/users/services/users.http.service';
 
 @Controller({ version: '1', path: '/me' })
@@ -38,6 +42,20 @@ export class UsersUserController {
         body: UsersMeUpdateRequestDto,
     ): Promise<IResponseReturn<UsersMeResponseDto>> {
         return this.usersHttpService.updateMe(user.id, body);
+    }
+
+    @Put('/settings')
+    @ApiSuccessResponse(
+        'Change location, method, madhab, high-latitude rule, week start or weekly target',
+        UsersSettingsUpdateResponseSchema,
+        200,
+    )
+    async updateSettings(
+        @AppUser() user: IAppRequestUser,
+        @Body({ schema: UsersSettingsUpdateRequestSchema })
+        body: UsersSettingsUpdateRequestDto,
+    ): Promise<IResponseReturn<UsersSettingsUpdateResponseDto>> {
+        return this.usersHttpService.updateSettings(user.id, body);
     }
 
     @Post('/onboarding/complete')
