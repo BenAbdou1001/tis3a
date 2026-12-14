@@ -48,10 +48,10 @@ export function AccountMenu({ account }: AccountMenuProps) {
       <DropdownMenuContent align="end" className="min-w-56">
         {account ? (
           <>
-            <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
+            <DropdownMenuLabel className="flex flex-col items-start gap-0.5 font-normal">
               <span
                 title={account.name}
-                className="truncate text-sm font-medium text-foreground"
+                className="max-w-full truncate text-sm font-medium text-foreground"
               >
                 {account.name}
               </span>
@@ -59,7 +59,7 @@ export function AccountMenu({ account }: AccountMenuProps) {
               <bdi
                 dir="ltr"
                 title={account.email}
-                className="truncate text-start text-xs text-muted-foreground"
+                className="max-w-full truncate text-xs text-muted-foreground"
               >
                 {account.email}
               </bdi>
