@@ -31,13 +31,17 @@ export const authService = {
     apiClient.post('/v1/auth/email/verify', body).then(() => undefined),
   logout: (body: AuthLogoutRequest) =>
     apiClient.post('/v1/auth/logout', body).then(() => undefined),
-  /** The signed-in user, or `null` when there is no session (a 401 after the one refresh). */
+  /** The signed-in user, or `null` when there is none: no session (401 after the one refresh), or a session whose account is gone (404). */
   me: () =>
     apiClient
       .get<ApiResponse<MeDto>>('/v1/me', { quietAuth: true })
       .then((res) => res.data.data)
       .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 401) {
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 ||
+            (error.module === 'users' && error.statusCodeKey === 'notFound'))
+        ) {
           return null
         }
         throw error

@@ -54,6 +54,18 @@ describe('session guards', () => {
     expect(await screen.findByLabelText('البريد الإلكتروني')).toBeVisible()
   })
 
+  it('treats a session whose account is gone as signed out', async () => {
+    server.use(
+      http.get(meUrl, () =>
+        HttpResponse.json(errorFixture('users', 'notFound'), { status: 404 }),
+      ),
+    )
+    const { router } = await renderGuardedApp('/today')
+
+    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.search).toEqual({ next: '/today' })
+  })
+
   it('sends a first-run user to onboarding', async () => {
     signedIn(false)
     const { router } = await renderGuardedApp('/today')
@@ -97,6 +109,10 @@ describe('session guards', () => {
 
     const login = await renderGuardedApp('/login')
     expect(login.router.state.location.pathname).toBe('/today')
+    login.unmount()
+
+    const recovery = await renderGuardedApp('/verify-email')
+    expect(recovery.router.state.location.pathname).toBe('/today')
   })
 
   it('leaves / and /login to a first-run user and to a failed lookup', async () => {
