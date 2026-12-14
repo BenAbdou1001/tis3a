@@ -1,0 +1,53 @@
+import { Link } from '@tanstack/react-router'
+import { t } from '@/shared/i18n/t'
+import { AuthDivider } from './AuthDivider'
+import { FormAlert } from './FormAlert'
+import { GoogleButton } from './GoogleButton'
+import { LoginForm } from './LoginForm'
+
+interface LoginPageProps {
+  /** `?error=google`: the Google round trip failed. */
+  googleFailed?: boolean
+  /** `?expired=1`: the session ran out and a refresh did not help. */
+  expired?: boolean
+}
+
+export function LoginPage({ googleFailed, expired }: LoginPageProps) {
+  return (
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-[1.75rem] leading-9 font-medium">
+          {t('auth.login.title')}
+        </h1>
+        <p className="text-muted-foreground">{t('auth.login.subtitle')}</p>
+      </header>
+      {googleFailed ? (
+        <FormAlert message={t('auth.login.googleFailed')} />
+      ) : null}
+      {expired ? (
+        <FormAlert tone="info" message={t('auth.login.expired')} />
+      ) : null}
+      <GoogleButton />
+      <AuthDivider />
+      <LoginForm />
+      <div className="flex flex-col gap-2 text-sm">
+        {/* W1.2 builds /forgot-password; until then it is a plain link. */}
+        <a
+          href="/forgot-password"
+          className="inline-flex min-h-11 items-center self-start font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('auth.login.forgot')}
+        </a>
+        <p className="text-muted-foreground">
+          {t('auth.login.noAccount')}{' '}
+          <Link
+            to="/register"
+            className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('auth.login.toRegister')}
+          </Link>
+        </p>
+      </div>
+    </div>
+  )
+}

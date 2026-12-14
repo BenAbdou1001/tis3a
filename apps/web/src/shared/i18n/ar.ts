@@ -70,6 +70,72 @@ export const ar = {
     request: {
       validation: 'تحقّق من البيانات المُدخلة وحاول مرة أخرى.',
     },
+    auth: {
+      invalidCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+      useGoogle: 'هذا الحساب مرتبط بـ Google. ادخل بزر Google.',
+      // `{count}` is the minutes left before the next try.
+      tooManyAttempts: {
+        zero: 'محاولات كثيرة. جرّب بعد قليل.',
+        one: 'محاولات كثيرة. جرّب بعد دقيقة.',
+        two: 'محاولات كثيرة. جرّب بعد دقيقتين.',
+        few: 'محاولات كثيرة. جرّب بعد {count} دقائق.',
+        many: 'محاولات كثيرة. جرّب بعد {count} دقيقة.',
+        other: 'محاولات كثيرة. جرّب بعد {count} دقيقة.',
+      },
+    },
+    users: {
+      emailTaken: 'هذا البريد مسجّل بالفعل.',
+    },
+  },
+  auth: {
+    layout: { home: 'تسعة، الصفحة الرئيسية' },
+    google: 'المتابعة باستخدام Google',
+    divider: 'أو بالبريد الإلكتروني',
+    fields: {
+      name: 'الاسم',
+      email: 'البريد الإلكتروني',
+      password: 'كلمة المرور',
+      showPassword: 'إظهار كلمة المرور',
+      hidePassword: 'إخفاء كلمة المرور',
+    },
+    validation: {
+      nameRequired: 'أدخل اسمك.',
+      nameTooLong: 'الاسم أطول من 80 حرفًا.',
+      emailRequired: 'أدخل بريدك الإلكتروني.',
+      emailInvalid: 'صيغة البريد الإلكتروني غير صحيحة.',
+      passwordRequired: 'أدخل كلمة المرور.',
+      passwordTooShort: 'كلمة المرور أقصر من 10 أحرف.',
+      passwordTooLong: 'كلمة المرور أطول من 128 حرفًا.',
+    },
+    login: {
+      title: 'أهلًا بعودتك',
+      subtitle: 'سجّل دخولك لتتابع أسبوعك.',
+      submit: 'تسجيل الدخول',
+      forgot: 'نسيت كلمة المرور؟',
+      noAccount: 'ليس لديك حساب؟',
+      toRegister: 'أنشئ حسابًا',
+      googleFailed:
+        'تعذّر الدخول عبر Google. جرّب مرة أخرى أو ادخل ببريدك الإلكتروني.',
+      expired: 'انتهت جلستك. سجّل الدخول من جديد.',
+    },
+    register: {
+      title: 'أنشئ حسابك',
+      subtitle: 'حساب واحد، وأسبوع بتسع نقاط.',
+      submit: 'إنشاء الحساب',
+      hasAccount: 'لديك حساب بالفعل؟',
+      toLogin: 'سجّل الدخول',
+      emailTakenLogin: 'سجّل دخولك',
+      passwordHint: 'عشرة أحرف على الأقل.',
+      passwordOk: 'كلمة مرور مناسبة.',
+      // `{count}` is how many characters are still missing.
+      passwordRemaining: {
+        one: 'يبقى حرف واحد.',
+        two: 'يبقى حرفان.',
+        few: 'تبقّت {count} أحرف.',
+        many: 'تبقّى {count} حرفًا.',
+        other: 'تبقّى {count} حرفًا.',
+      },
+    },
   },
   shell: {
     brand: { home: 'تسعة، الانتقال إلى اليوم' },
@@ -129,7 +195,6 @@ export const ar = {
     close: {
       title: 'وبعد العشاء تُغلق يومك.',
       body: 'ختام قصير لما أنجزتَه، ثم أول فترة تركيز غدًا.',
-      soon: 'قريبًا · التسجيل لم يُفتح بعد',
       moments: { close: 'ختام اليوم', next: 'أول فترة تركيز' },
     },
     principles: {
