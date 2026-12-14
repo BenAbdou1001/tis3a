@@ -1,33 +1,39 @@
 import type { LocationsDomain } from '@modules/locations/domains/locations.domain';
 import { LocationsHttpService } from '@modules/locations/services/locations.http.service';
 import { LocationsUtil } from '@modules/locations/utils/locations.util';
+import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('LocationsHttpService', () => {
     const domain = { search: vi.fn(), reverse: vi.fn(), preview: vi.fn() };
+    const users = { getOneById: vi.fn() };
     const service = new LocationsHttpService(
         domain as unknown as LocationsDomain,
         new LocationsUtil(),
+        users as unknown as UsersDomain,
     );
 
     beforeEach(() => {
         vi.resetAllMocks();
     });
 
-    it('searches in the language of Accept-Language', async () => {
+    it("searches in the user's saved language", async () => {
+        users.getOneById.mockResolvedValue({ user: { locale: 'fr' } });
         domain.search.mockResolvedValue([]);
 
-        expect(await service.search({ q: 'oran' }, 'fr-FR,fr;q=0.8')).toEqual({
+        expect(await service.search('u1', { q: 'oran' })).toEqual({
             data: [],
         });
+        expect(users.getOneById).toHaveBeenCalledWith('u1');
         expect(domain.search).toHaveBeenCalledWith('oran', 'fr');
     });
 
-    it('reverses with the default language when the header is absent', async () => {
+    it('reverses in Arabic when the saved language is unsupported', async () => {
+        users.getOneById.mockResolvedValue({ user: { locale: 'de' } });
         domain.reverse.mockResolvedValue({ city: 'Oran' });
 
-        expect(
-            await service.reverse({ lat: 35.7, lng: -0.6 }, undefined),
-        ).toEqual({ data: { city: 'Oran' } });
+        expect(await service.reverse('u1', { lat: 35.7, lng: -0.6 })).toEqual({
+            data: { city: 'Oran' },
+        });
         expect(domain.reverse).toHaveBeenCalledWith(35.7, -0.6, 'ar');
     });
 

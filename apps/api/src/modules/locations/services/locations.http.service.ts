@@ -7,28 +7,36 @@ import type { LocationsSearchRequestDto } from '@modules/locations/dtos/request/
 import type { LocationsPlaceResponseDto } from '@modules/locations/dtos/response/locations.place.response.dto';
 import type { LocationsPreviewResponseDto } from '@modules/locations/dtos/response/locations.preview.response.dto';
 import { LocationsUtil } from '@modules/locations/utils/locations.util';
+import { UsersDomain } from '@modules/users/domains/users.domain';
 
 @Injectable()
 export class LocationsHttpService {
     constructor(
         private readonly locationsDomain: LocationsDomain,
         private readonly locationsUtil: LocationsUtil,
+        private readonly usersDomain: UsersDomain,
     ) {}
 
+    private async localeOf(userId: string): Promise<string> {
+        const { user } = await this.usersDomain.getOneById(userId);
+
+        return this.locationsUtil.localeOf(user.locale);
+    }
+
     async search(
+        userId: string,
         { q }: LocationsSearchRequestDto,
-        acceptLanguage: string | undefined,
     ): Promise<IResponseReturn<LocationsPlaceResponseDto[]>> {
-        const locale = this.locationsUtil.localeOf(acceptLanguage);
+        const locale = await this.localeOf(userId);
 
         return { data: await this.locationsDomain.search(q, locale) };
     }
 
     async reverse(
+        userId: string,
         { lat, lng }: LocationsCoordinatesRequestDto,
-        acceptLanguage: string | undefined,
     ): Promise<IResponseReturn<LocationsPlaceResponseDto>> {
-        const locale = this.locationsUtil.localeOf(acceptLanguage);
+        const locale = await this.localeOf(userId);
 
         return { data: await this.locationsDomain.reverse(lat, lng, locale) };
     }

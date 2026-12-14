@@ -41,14 +41,9 @@ export class LocationsUtil {
         return `${this.roundCoordinate(lat)},${this.roundCoordinate(lng)}`;
     }
 
-    /** The primary language of an `Accept-Language` header (`ar`, `fr`, `en`); `ar` otherwise. */
-    localeOf(header: string | undefined): string {
-        const first = header
-            ?.split(',')[0]
-            ?.split(';')[0]
-            ?.trim()
-            .toLowerCase();
-        const language = first?.split('-')[0];
+    /** The Nominatim language for a saved locale (`ar`, `fr`, `en`, region dropped); `ar` otherwise. */
+    localeOf(locale: string): string {
+        const language = locale.trim().toLowerCase().split('-')[0];
 
         return language && Locales.has(language) ? language : DefaultLocale;
     }

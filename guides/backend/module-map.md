@@ -8,7 +8,7 @@ the domain module of".
 | `health`    | —                                                           | —                                    | public                      | A0.3              |
 | `users`     | users, user_settings                                        | —                                    | user                        | A1.1, A1.8        |
 | `auth`      | refresh_tokens, auth_tokens                                 | users                                | public, user                | A1.3–A1.6         |
-| `locations` | geocode_cache                                               | —                                    | user                        | A1.7              |
+| `locations` | geocode_cache                                               | users                                | user                        | A1.7              |
 | `blocks`    | block_settings                                              | —                                    | user                        | A1.9              |
 | `days`      | —                                                           | users, blocks                        | user                        | A1.10             |
 | `reminders` | reminder_settings, push_subscriptions, reminder_deliveries  | users, days                          | user                        | A1.11–A1.13, A5.5 |

@@ -12,11 +12,11 @@ describe('LocationsUtil', () => {
         expect(util.reverseKey(-0.0001, 0)).toBe('0,0');
     });
 
-    it('reads the primary language of Accept-Language', () => {
-        expect(util.localeOf('fr-CH, fr;q=0.9, en;q=0.8')).toBe('fr');
+    it('maps a saved locale to a supported language', () => {
+        expect(util.localeOf('fr-DZ')).toBe('fr');
         expect(util.localeOf('AR')).toBe('ar');
-        expect(util.localeOf(undefined)).toBe('ar');
-        expect(util.localeOf('*')).toBe('ar');
+        expect(util.localeOf('en')).toBe('en');
+        expect(util.localeOf('')).toBe('ar');
         expect(util.localeOf('de-DE')).toBe('ar');
     });
 

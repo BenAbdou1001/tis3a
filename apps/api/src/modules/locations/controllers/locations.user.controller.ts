@@ -1,5 +1,7 @@
-import { Controller, Get, Headers } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
+import { AppUser } from '@app/decorators/app.decorator';
 import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
+import type { IAppRequestUser } from '@app/interfaces/app.interface';
 import { Query } from '@common/request/decorators/request.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { LocationsCoordinatesRequestSchema } from '@modules/locations/dtos/request/locations.coordinates.request.dto';
@@ -26,11 +28,11 @@ export class LocationsUserController {
         'list',
     )
     async search(
+        @AppUser() user: IAppRequestUser,
         @Query({ schema: LocationsSearchRequestSchema })
         query: LocationsSearchRequestDto,
-        @Headers('accept-language') acceptLanguage: string | undefined,
     ): Promise<IResponseReturn<LocationsPlaceResponseDto[]>> {
-        return this.locationsHttpService.search(query, acceptLanguage);
+        return this.locationsHttpService.search(user.id, query);
     }
 
     @Get('/reverse')
@@ -40,11 +42,11 @@ export class LocationsUserController {
         200,
     )
     async reverse(
+        @AppUser() user: IAppRequestUser,
         @Query({ schema: LocationsCoordinatesRequestSchema })
         query: LocationsCoordinatesRequestDto,
-        @Headers('accept-language') acceptLanguage: string | undefined,
     ): Promise<IResponseReturn<LocationsPlaceResponseDto>> {
-        return this.locationsHttpService.reverse(query, acceptLanguage);
+        return this.locationsHttpService.reverse(user.id, query);
     }
 
     @Get('/preview')
