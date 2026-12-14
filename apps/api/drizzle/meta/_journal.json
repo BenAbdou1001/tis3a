@@ -29,6 +29,13 @@
       "when": 1797263149554,
       "tag": "0003_shallow_mandroid",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797290837754,
+      "tag": "0004_fantastic_warbound",
+      "breakpoints": true
     }
   ]
 }
