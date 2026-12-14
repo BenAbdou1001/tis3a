@@ -1,6 +1,5 @@
 import { NineRing } from '@/shared/components/common/NineRing'
 import { t } from '@/shared/i18n/t'
-import { SOON_ID } from '../lib/anchors'
 import { EXAMPLE_PRAYERS } from '../lib/example-day'
 import { Container } from './Container'
 import { StartLink } from './StartLink'
@@ -103,15 +102,8 @@ export function WeekSection() {
             <p className="max-w-[34rem] text-lg leading-loose text-pretty md:text-xl">
               {t('landing.close.body')}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-5">
+            <div className="mt-2">
               <StartLink onLapis />
-              <p
-                id={SOON_ID}
-                tabIndex={-1}
-                className="inline-flex min-h-8 items-center rounded-full bg-accent px-3.5 text-[0.9375rem] font-medium text-accent-foreground outline-none focus:ring-[3px] focus:ring-primary-foreground"
-              >
-                {t('landing.close.soon')}
-              </p>
             </div>
           </div>
           {/* Echo of the example day's last and first prayer; decoration, the strip above carries the same times. */}
