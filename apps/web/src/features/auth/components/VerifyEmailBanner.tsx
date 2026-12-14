@@ -17,10 +17,13 @@ export function VerifyEmailBanner() {
     <Alert>
       <AlertTitle>{t('auth.verify.banner')}</AlertTitle>
       <AlertDescription>
-        {before}
-        {/* The address reads left to right inside the Arabic sentence. */}
-        <bdi dir="ltr">{me.email}</bdi>
-        {after}
+        {/* One paragraph: the description is a grid, which would stack loose text nodes. */}
+        <p>
+          {before}
+          {/* The address reads left to right inside the Arabic sentence. */}
+          <bdi dir="ltr">{me.email}</bdi>
+          {after}
+        </p>
       </AlertDescription>
     </Alert>
   )
