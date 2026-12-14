@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type {
   AuthLoginRequest,
   AuthRegisterRequest,
+  AuthResetPasswordRequest,
   AuthSessionResponse,
 } from '@tis3a/contracts'
 import { authKeys } from './keys'
@@ -27,3 +28,20 @@ export const useRegister = () =>
   useSessionMutation((values: Omit<AuthRegisterRequest, 'client'>) =>
     authService.register({ ...values, client: 'web' }),
   )
+
+export const useResetPassword = (token: string) =>
+  useSessionMutation((values: Pick<AuthResetPasswordRequest, 'password'>) =>
+    authService.resetPassword({ ...values, token, client: 'web' }),
+  )
+
+export const useForgotPassword = () =>
+  useMutation({ mutationFn: authService.forgotPassword })
+
+export const useVerifyEmail = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => authService.verifyEmail({ token }),
+    // Drops the cached user so the Settings banner reads the verified state.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.me }),
+  })
+}

@@ -28,3 +28,20 @@ export const registerSchema = z.object({
     .min(PASSWORD_MIN, 'auth.validation.passwordTooShort')
     .max(PASSWORD_MAX, 'auth.validation.passwordTooLong'),
 })
+
+export const forgotSchema = z.object({ email })
+
+const newPassword = z
+  .string()
+  .min(PASSWORD_MIN, 'auth.validation.passwordTooShort')
+  .max(PASSWORD_MAX, 'auth.validation.passwordTooLong')
+
+export const resetSchema = z
+  .object({
+    password: newPassword,
+    confirm: z.string().min(1, 'auth.validation.confirmRequired'),
+  })
+  .refine((value) => value.password === value.confirm, {
+    path: ['confirm'],
+    message: 'auth.validation.passwordMismatch',
+  })

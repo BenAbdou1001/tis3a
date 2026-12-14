@@ -7,6 +7,12 @@ export const toDestination = (
   user: Pick<MeDto, 'onboarded'>,
 ): SignedInDestination => (user.onboarded ? '/today' : '/onboarding')
 
+/** The emailed link is unknown, expired or already used. */
+export const isTokenInvalid = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.module === 'auth' &&
+  error.statusCodeKey === 'tokenInvalid'
+
 /** The API error as the message to show: field-level for a taken email, the minutes left when throttled. */
 export function toFormFailure(error: unknown): FormFailure {
   if (error instanceof ApiError) {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { fieldError } from '@/features/auth/lib/field-error'
-import { loginSchema, registerSchema } from '@/features/auth/lib/schemas'
+import {
+  forgotSchema,
+  loginSchema,
+  registerSchema,
+  resetSchema,
+} from '@/features/auth/lib/schemas'
 
 const messages = (result: { error?: { issues: { message: string }[] } }) =>
   result.error?.issues.map((issue) => issue.message)
@@ -81,5 +86,29 @@ describe('fieldError', () => {
   it('stays quiet while typing before the first submit, and without errors', () => {
     expect(fieldError(field(false, 0, errors))).toBeUndefined()
     expect(fieldError(field(true, 1, []))).toBeUndefined()
+  })
+})
+
+describe('resetSchema', () => {
+  it('accepts matching passwords and flags a mismatch on the confirm field', () => {
+    expect(
+      resetSchema.safeParse({ password: '0123456789', confirm: '0123456789' })
+        .success,
+    ).toBe(true)
+    const result = resetSchema.safeParse({
+      password: '0123456789',
+      confirm: '0123456780',
+    })
+    expect(messages(result)).toEqual(['auth.validation.passwordMismatch'])
+    expect(result.error?.issues[0]?.path).toEqual(['confirm'])
+  })
+})
+
+describe('forgotSchema', () => {
+  it('needs a valid email', () => {
+    expect(forgotSchema.safeParse({ email: 'a@b.co' }).success).toBe(true)
+    expect(messages(forgotSchema.safeParse({ email: '' }))).toContain(
+      'auth.validation.emailRequired',
+    )
   })
 })
