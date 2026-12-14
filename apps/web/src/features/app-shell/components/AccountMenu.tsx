@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Check, Moon, Settings, Sun, SunMoon, User } from 'lucide-react'
+import { Check, LogOut, Moon, Settings, Sun, SunMoon, User } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import { setThemeMode } from '@/shared/lib/theme'
 import type { ThemeMode } from '@/shared/lib/theme'
 import { t } from '@/shared/i18n/t'
+import type { AccountSession } from '../types'
 
 const THEMES = [
   { mode: 'light', label: t('shell.theme.light'), icon: Sun },
@@ -24,8 +25,12 @@ const THEMES = [
   icon: typeof Sun
 }[]
 
-// Settings and the theme are not tabs: they live here. TODO(W1.3): the profile (name, email) and sign out join this menu.
-export function AccountMenu() {
+interface AccountMenuProps {
+  account?: AccountSession
+}
+
+// Settings and the theme are not tabs: they live here, with who is signed in and the way out.
+export function AccountMenu({ account }: AccountMenuProps) {
   const theme = useThemeMode()
   return (
     // Radix menus default to ltr; the app is Arabic-only (D-06).
@@ -40,7 +45,28 @@ export function AccountMenu() {
           <User className="size-5" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end" className="min-w-56">
+        {account ? (
+          <>
+            <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
+              <span
+                title={account.name}
+                className="truncate text-sm font-medium text-foreground"
+              >
+                {account.name}
+              </span>
+              {/* The address reads left to right inside the Arabic menu. */}
+              <bdi
+                dir="ltr"
+                title={account.email}
+                className="truncate text-start text-xs text-muted-foreground"
+              >
+                {account.email}
+              </bdi>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         <DropdownMenuItem asChild className="min-h-11 gap-2.5">
           <Link to="/settings">
             <Settings className="size-[18px]" aria-hidden="true" />
@@ -63,6 +89,19 @@ export function AccountMenu() {
             )}
           </DropdownMenuItem>
         ))}
+        {account ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={account.signingOut}
+              onSelect={account.onSignOut}
+              className="min-h-11 gap-2.5"
+            >
+              <LogOut className="size-[18px]" aria-hidden="true" />
+              {t('shell.account.signOut')}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

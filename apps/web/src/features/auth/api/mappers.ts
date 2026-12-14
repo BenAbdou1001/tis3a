@@ -5,7 +5,8 @@ import type { FormFailure, SignedInDestination } from '../types'
 
 export const toDestination = (
   user: Pick<MeDto, 'onboarded'>,
-): SignedInDestination => (user.onboarded ? '/today' : '/onboarding')
+  next?: string,
+): SignedInDestination => (user.onboarded ? (next ?? '/today') : '/onboarding')
 
 /** The emailed link is unknown, expired or already used. */
 export const isTokenInvalid = (error: unknown): boolean =>

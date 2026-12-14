@@ -18,6 +18,11 @@ describe('toDestination', () => {
     expect(toDestination({ onboarded: false })).toBe('/onboarding')
     expect(toDestination({ onboarded: true })).toBe('/today')
   })
+
+  it('returns an onboarded user to where they were going, a first-run user to onboarding anyway', () => {
+    expect(toDestination({ onboarded: true }, '/week')).toBe('/week')
+    expect(toDestination({ onboarded: false }, '/week')).toBe('/onboarding')
+  })
 })
 
 describe('toFormFailure', () => {

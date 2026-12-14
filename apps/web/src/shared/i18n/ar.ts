@@ -175,7 +175,11 @@ export const ar = {
       insights: 'رؤى',
     },
     quickAdd: 'إضافة مهمة',
-    account: { label: 'قائمة الحساب', settings: 'الإعدادات' },
+    account: {
+      label: 'قائمة الحساب',
+      settings: 'الإعدادات',
+      signOut: 'تسجيل الخروج',
+    },
     theme: {
       label: 'المظهر',
       light: 'فاتح',
