@@ -51,6 +51,12 @@ export const AppEnvSchema = z
         GOOGLE_IOS_CLIENT_ID: optionalText,
         GOOGLE_ANDROID_CLIENT_ID: optionalText,
 
+        // Geocoding (Nominatim). Its usage policy needs a User-Agent that identifies the app and a contact.
+        NOMINATIM_BASE_URL: z
+            .url()
+            .default('https://nominatim.openstreetmap.org'),
+        NOMINATIM_USER_AGENT: optionalText,
+
         // Background workers
         WORKERS_ENABLED: z
             .union([z.boolean(), z.string()])
@@ -117,7 +123,10 @@ export const AppEnvSchema = z
                     message: 'EMAIL_SMTP_TLS=none is not allowed in production',
                 });
             }
-            requireVars(['SECRETS_ENCRYPTION_KEY'], 'in production');
+            requireVars(
+                ['SECRETS_ENCRYPTION_KEY', 'NOMINATIM_USER_AGENT'],
+                'in production',
+            );
         }
     });
 

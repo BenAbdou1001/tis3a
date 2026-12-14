@@ -14,6 +14,7 @@ describe('AppModule in production', () => {
             SECRETS_ENCRYPTION_KEY:
                 'abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd',
             JWT_SECRET: 'prod_jwt_secret_0123456789abcdef0123456789abcdef',
+            NOMINATIM_USER_AGENT: 'tis3a-test/1.0 (test@example.com)',
             EMAIL_PROVIDER: 'log',
         });
         const { AppModule } = await import('@app/app.module');
