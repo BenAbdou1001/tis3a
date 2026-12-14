@@ -31,3 +31,12 @@ export interface MeDto {
   hasGoogle: boolean
   settings: MeSettingsDto
 }
+
+/** Body of PATCH /v1/me. Send only what changes; an empty body changes nothing. */
+export interface MeUpdateRequest {
+  /** 1–80 characters. */
+  displayName?: string
+  /** A language tag such as `ar`. */
+  locale?: string
+  theme?: Theme
+}
