@@ -1,10 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { EnumLocationsStatusCodeError } from '@modules/locations/enums/locations.status-code.enum';
 import { EnumAuthStatusCodeError } from '@modules/auth/enums/auth.status-code.enum';
 import { EnumUsersStatusCodeError } from '@modules/users/enums/users.status-code.enum';
 import { EnumHealthStatusCodeError } from '@modules/health/enums/health.status-code.enum';
 import type { IAppConfig } from '@configs/app.config';
 import { EnumAppStatusCodeError } from '@app/enums/app.status-code.enum';
+import { EnumGeocodingStatusCodeError } from '@common/geocoding/enums/geocoding.status-code.enum';
 import { EnumPrayerStatusCodeError } from '@common/prayer/enums/prayer.status-code.enum';
 import { EnumRequestStatusCodeError } from '@common/request/enums/request.status-code.enum';
 import { EnumSecretStatusCodeError } from '@common/secret/enums/secret.status-code.enum';
@@ -17,9 +19,11 @@ export const SwaggerStatusCodeEnums: Record<string, object> = {
     secret: EnumSecretStatusCodeError,
     token: EnumTokenStatusCodeError,
     prayer: EnumPrayerStatusCodeError,
+    geocoding: EnumGeocodingStatusCodeError,
     health: EnumHealthStatusCodeError,
     users: EnumUsersStatusCodeError,
     auth: EnumAuthStatusCodeError,
+    locations: EnumLocationsStatusCodeError,
 };
 
 const statusCodeTable = (): string =>

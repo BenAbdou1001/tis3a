@@ -5,6 +5,7 @@
 export * from './shared.js'
 export * from './auth.js'
 export * from './users.js'
+export * from './locations.js'
 
 export interface ApiResponse<T> {
   data: T
