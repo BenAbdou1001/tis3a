@@ -73,6 +73,7 @@ export const ar = {
     auth: {
       invalidCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
       useGoogle: 'هذا الحساب مرتبط بـ Google. ادخل بزر Google.',
+      tokenInvalid: 'هذا الرابط غير صالح أو انتهت صلاحيته.',
       // `{count}` is the minutes left before the next try.
       tooManyAttempts: {
         zero: 'محاولات كثيرة. جرّب بعد قليل.',
@@ -95,6 +96,8 @@ export const ar = {
       name: 'الاسم',
       email: 'البريد الإلكتروني',
       password: 'كلمة المرور',
+      newPassword: 'كلمة المرور الجديدة',
+      confirmPassword: 'تأكيد كلمة المرور',
       showPassword: 'إظهار كلمة المرور',
       hidePassword: 'إخفاء كلمة المرور',
     },
@@ -106,6 +109,32 @@ export const ar = {
       passwordRequired: 'أدخل كلمة المرور.',
       passwordTooShort: 'كلمة المرور أقصر من 10 أحرف.',
       passwordTooLong: 'كلمة المرور أطول من 128 حرفًا.',
+      confirmRequired: 'أعد كتابة كلمة المرور.',
+      passwordMismatch: 'كلمتا المرور غير متطابقتين.',
+    },
+    forgot: {
+      title: 'استعادة كلمة المرور',
+      subtitle: 'أدخل بريدك الإلكتروني ونرسل لك رابط إعادة التعيين.',
+      submit: 'إرسال الرابط',
+      sent: 'إن كان البريد مسجلًا فستصلك رسالة.',
+      back: 'العودة إلى تسجيل الدخول',
+    },
+    reset: {
+      title: 'كلمة مرور جديدة',
+      subtitle: 'اختر كلمة مرور جديدة لحسابك.',
+      submit: 'حفظ كلمة المرور',
+      invalidTitle: 'الرابط غير صالح',
+      requestNew: 'اطلب رابطًا جديدًا',
+    },
+    verify: {
+      pendingTitle: 'جارٍ التحقق من بريدك…',
+      successTitle: 'تم التحقق من بريدك',
+      successBody: 'شكرًا لك، بريدك الإلكتروني مؤكَّد الآن.',
+      toToday: 'الانتقال إلى اليوم',
+      failedTitle: 'تعذّر التحقق',
+      toLogin: 'تسجيل الدخول',
+      banner: 'تحقق من بريدك',
+      bannerBody: 'أرسلنا رابط التحقق إلى {email}. افتحه لتأكيد حسابك.',
     },
     login: {
       title: 'أهلًا بعودتك',

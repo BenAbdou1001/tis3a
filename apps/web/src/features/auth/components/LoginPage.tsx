@@ -31,13 +31,12 @@ export function LoginPage({ googleFailed, expired }: LoginPageProps) {
       <AuthDivider />
       <LoginForm />
       <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">
-        {/* W1.2 builds /forgot-password; until then it is a plain link. */}
-        <a
-          href="/forgot-password"
+        <Link
+          to="/forgot-password"
           className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
         >
           {t('auth.login.forgot')}
-        </a>
+        </Link>
         <p className="text-muted-foreground">
           {t('auth.login.noAccount')}{' '}
           <Link

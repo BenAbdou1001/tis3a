@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { toDestination, toFormFailure } from '@/features/auth/api/mappers'
+import {
+  isTokenInvalid,
+  toDestination,
+  toFormFailure,
+} from '@/features/auth/api/mappers'
 import { ApiError } from '@/shared/types'
 
 const apiError = (
@@ -58,5 +62,15 @@ describe('toFormFailure', () => {
     expect(toFormFailure(new Error('network')).message).toBe(
       'تعذّر إكمال العملية. حاول مرة أخرى.',
     )
+  })
+})
+
+describe('isTokenInvalid', () => {
+  it('is true only for the auth tokenInvalid error', () => {
+    expect(isTokenInvalid(apiError(401, 'auth', 'tokenInvalid'))).toBe(true)
+    expect(isTokenInvalid(apiError(401, 'auth', 'invalidCredentials'))).toBe(
+      false,
+    )
+    expect(isTokenInvalid(new Error('x'))).toBe(false)
   })
 })
