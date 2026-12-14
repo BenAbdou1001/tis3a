@@ -66,8 +66,8 @@ Entries older than 30 days are refreshed on use.
 
 ### blocks
 
-**block_settings**: PK `(user_id, block)`, `block block_enum`, `type block_type_enum`, `updated_at`. Seeded with the 10
-default rows when the user is created.
+**block_settings**: PK `(user_id, block)`, `block block_enum`, `type block_type_enum`, `updated_at`. The 10 default rows are
+created lazily on the user's first read or write of the settings; no other module seeds them.
 
 ### areas
 
