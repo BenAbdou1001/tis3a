@@ -8,6 +8,7 @@ export * from './users.js'
 export * from './locations.js'
 export * from './blocks.js'
 export * from './days.js'
+export * from './reminders.js'
 
 export interface ApiResponse<T> {
   data: T

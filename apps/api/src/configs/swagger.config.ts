@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { EnumRemindersStatusCodeError } from '@modules/reminders/enums/reminders.status-code.enum';
 import { EnumDaysStatusCodeError } from '@modules/days/enums/days.status-code.enum';
 import { EnumBlocksStatusCodeError } from '@modules/blocks/enums/blocks.status-code.enum';
 import { EnumLocationsStatusCodeError } from '@modules/locations/enums/locations.status-code.enum';
@@ -10,6 +11,7 @@ import type { IAppConfig } from '@configs/app.config';
 import { EnumAppStatusCodeError } from '@app/enums/app.status-code.enum';
 import { EnumGeocodingStatusCodeError } from '@common/geocoding/enums/geocoding.status-code.enum';
 import { EnumPrayerStatusCodeError } from '@common/prayer/enums/prayer.status-code.enum';
+import { EnumPushStatusCodeError } from '@common/push/enums/push.status-code.enum';
 import { EnumRequestStatusCodeError } from '@common/request/enums/request.status-code.enum';
 import { EnumSecretStatusCodeError } from '@common/secret/enums/secret.status-code.enum';
 import { EnumTokenStatusCodeError } from '@common/token/enums/token.status-code.enum';
@@ -22,12 +24,14 @@ export const SwaggerStatusCodeEnums: Record<string, object> = {
     token: EnumTokenStatusCodeError,
     prayer: EnumPrayerStatusCodeError,
     geocoding: EnumGeocodingStatusCodeError,
+    push: EnumPushStatusCodeError,
     health: EnumHealthStatusCodeError,
     users: EnumUsersStatusCodeError,
     auth: EnumAuthStatusCodeError,
     locations: EnumLocationsStatusCodeError,
     blocks: EnumBlocksStatusCodeError,
     days: EnumDaysStatusCodeError,
+    reminders: EnumRemindersStatusCodeError,
 };
 
 const statusCodeTable = (): string =>

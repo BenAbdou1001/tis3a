@@ -33,6 +33,7 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/reminders/mute-today`                          | U     | mute until next Fajr (P2)                                          | A5.5       |
 | POST   | `/reminders/subscriptions`                       | U     | register a web push subscription or Expo token                     | A1.12      |
 | DELETE | `/reminders/subscriptions`                       | U     | unregister (by endpoint/token)                                     | A1.12      |
+| GET    | `/reminders/vapid-key`                           | U     | VAPID public key for the web client                                | A1.11      |
 | GET    | `/reminders/due`                                 | U     | in-app banner: next due reminder                                   | A1.13      |
 | GET    | `/areas/list`                                    | U     | areas with sub-categories                                          | A2.1       |
 | POST   | `/areas/create`                                  | U     | create area                                                        | A2.1       |
