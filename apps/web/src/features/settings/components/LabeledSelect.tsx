@@ -34,7 +34,7 @@ export function LabeledSelect<Value extends string>({
         disabled={disabled}
         onValueChange={(next) => onChange(next as Value)}
       >
-        <SelectTrigger id={id} className="h-11 w-full">
+        <SelectTrigger id={id} className="w-full data-[size=default]:h-11">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

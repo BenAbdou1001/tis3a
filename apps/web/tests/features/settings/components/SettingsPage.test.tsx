@@ -122,7 +122,9 @@ describe('SettingsPage', () => {
     mockApi()
     await renderPage()
 
-    expect(await screen.findByText(/سلمى · salma@example.com/)).toBeVisible()
+    // The eyebrow comes first; the account row repeats the address.
+    const [eyebrow] = await screen.findAllByText('salma@example.com')
+    expect(eyebrow).toHaveClass('normal-case')
     expect(
       screen.getByRole('heading', { level: 1, name: 'الإعدادات' }),
     ).toBeVisible()

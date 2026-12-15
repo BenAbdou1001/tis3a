@@ -84,11 +84,15 @@ export function YourDayRow({ settings, habits }: YourDayRowProps) {
                     >
                       {name}
                     </span>
-                    <span className="font-num text-xs text-muted-foreground">
-                      {row.exists
-                        ? `${row.start}–${row.end}`
-                        : t('settings.day.absent')}
-                    </span>
+                    {row.exists ? (
+                      <span className="font-num text-xs text-muted-foreground">
+                        {row.start}–{row.end}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {t('settings.day.absent')}
+                      </span>
+                    )}
                   </span>
                   <Segmented<BlockType>
                     className={cn('w-44', !row.exists && 'opacity-60')}

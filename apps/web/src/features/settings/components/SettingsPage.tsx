@@ -59,7 +59,15 @@ export function SettingsPage({ habits, reminders, data }: SettingsPageProps) {
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
       <PageHeader
-        eyebrow={`${settings.name} · ${settings.email}`}
+        eyebrow={
+          <>
+            {settings.name} ·{' '}
+            {/* An address keeps its case and reads left to right. */}
+            <bdi dir="ltr" className="normal-case">
+              {settings.email}
+            </bdi>
+          </>
+        }
         title={t('settings.title')}
       />
       <AccountRow settings={settings} />
