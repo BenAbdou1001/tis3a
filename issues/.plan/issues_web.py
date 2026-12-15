@@ -78,6 +78,8 @@ W = [
   out=['Domain-specific undo calls (each feature).'],
   ac=['An action toast stays 5 s and its button runs once.', 'A dirty dialog cannot close without confirmation; a clean one closes at once.'],
  ),
+# W0.6 was added by the owner after the first render; its .md is hand-written (render_issues.py keeps it).
+ dict(id='W0.6', title='Landing page', week=1, prio='P1', est=1.5, prd='n/a (added by the owner)', deps=[], scope=[], out=[], ac=[]),
  dict(
   id='W0.5',
   title='API client: CSRF, refresh-once, typed errors',
@@ -96,12 +98,12 @@ W = [
  ),
  dict(
   id='W1.1',
-  title='Welcome, sign-in and sign-up pages',
+  title='Sign-in and sign-up pages',
   week=3,
   prio='P0',
   est=2,
   prd='US-1.1, FR-01, FR-02',
-  deps=['A1.4', 'W0.2', 'W0.5'],
+  deps=['A1.4', 'W0.6', 'W0.2', 'W0.5'],
   scope=['UI reference: `docs/prototype/src/app/first-run.tsx (step 1: Continue with Google)` (layout and states); colours and type from the tis3a brand.',
  'Feature `auth` (generator). `/` Welcome: brand lockup, "مُتّسَعٌ لما يهمّ", one line on the 9 points, buttons "المتابعة مع Google" (primary) and '
  '"الدخول بالبريد".',

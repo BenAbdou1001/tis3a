@@ -9,6 +9,72 @@ data = {}
 for f in ['issues_api.py', 'issues_web.py', 'issues_mobile.py']:
     data.update(runpy.run_path(os.path.join(here, f)))
 issues = data['C'] + data['A'] + data['W'] + data['M']
+DET = {}
+for f in ['detail_api.py', 'detail_web.py', 'detail_mobile.py']:
+    DET.update(runpy.run_path(os.path.join(here, f))['D'])
+
+HAND = {'W0.6', 'W1.1'}  # edited by hand after the first render: their .md files are kept as they are
+
+# ── merges: small issues folded into a neighbour of the same track (owner decision, 2026-12-15) ──
+# The first id survives and takes the new title; the others disappear and every reference to them points to the survivor.
+MERGES = [
+    (['A1.11', 'A1.12'], 'Reminder settings and push kit'),
+    (['A2.7', 'A2.8'], 'Today aggregate and focus recommendation'),
+    (['A2.9', 'A5.5'], 'Reminder actions on the timer and mute for today'),
+    (['A3.3', 'A3.4'], 'Wrap-up: recap and complete the week'),
+    (['A4.1', 'A4.2'], 'Habits: create, edit, archive and check-off'),
+    (['A4.3', 'A4.4', 'A4.5'], 'Habits: streaks, slipping, Today and habit-time focus'),
+    (['A5.3', 'A5.4'], 'Insights: figures and observations'),
+    (['A6.1', 'A6.2'], 'Account data: export and deletion'),
+    (['A6.3', 'A6.4'], 'API hardening: rate limits and /today under load'),
+    (['W1.5', 'W1.6'], 'Settings page: Your day, location, method, week start, weekly target'),
+    (['W1.7', 'W1.8'], 'Prayer reminders and the in-app banner'),
+    (['W2.1', 'W2.2'], 'Area editor, quick add and task editor'),
+    (['W2.7', 'W2.9'], 'Header timer, finish question and notification actions'),
+    (['W3.1', 'W3.3'], 'Week page and rebalance drawer'),
+    (['W4.1', 'W4.3'], 'Habits: editor, Today strip, agenda slices and focus time'),
+    (['W5.1', 'W5.2'], 'Daily Close, evening review and share dialog'),
+    (['W5.3', 'W5.4'], 'Insights page and observations'),
+    (['W6.2', 'W6.3'], 'Web audit: accessibility and performance'),
+]
+into = {a: g[0] for g, _ in MERGES for a in g[1:]}
+uniq = lambda xs: list(dict.fromkeys(xs))
+remap = lambda v: (re.sub(r'\b[ACWM]\d+\.\d+\b', lambda m: into.get(m.group(0), m.group(0)), v) if isinstance(v, str)
+                   else [remap(x) for x in v] if isinstance(v, list) else v)
+src = {i['id']: i for i in issues}
+for g, title in MERGES:
+    parts, dets = [src[n] for n in g], [DET[n] for n in g]
+    s, d = parts[0], dets[0]
+    s['title'] = title
+    s['prio'] = min(p['prio'] for p in parts)
+    s['est'] = sum(p['est'] for p in parts)
+    s['prd'] = ', '.join(uniq(x.strip() for p in parts for x in p['prd'].split(',')))
+    s['deps'] = uniq(x for p in parts for x in p['deps'] if x not in g)
+    refs = [x for p in parts for x in p['scope'] if x.startswith('UI reference')]
+    paths = uniq(x for r in refs for x in re.findall(r'`(docs/prototype/[^`]+)`', r))
+    s['scope'] = ([f"UI reference: {', '.join(f'`{x}`' for x in paths)} (layout and states); colours and type from the tis3a brand."] if paths else []) + \
+                 [x for p in parts for x in p['scope'] if not x.startswith('UI reference')]
+    s['out'] = uniq(x for p in parts for x in p['out'] if not any(m in x for m in g))
+    s['ac'] = [x for p in parts for x in p['ac']]
+    for k in ('ctx', 'cur', 'exp', 'obj'):
+        d[k] = ' '.join(uniq(x[k] for x in dets))
+    for k in ('ins', 'ac', 'tr', 'notes', 'tests'):
+        d[k] = uniq(y for x in dets for y in x[k])
+    d['rel'] = uniq(y for x in dets for y in x['rel'] if y not in g)
+issues = [i for i in issues if i['id'] not in into]
+def unself(v, n):  # "(A2.8)" inside the issue A2.8 was merged into reads as a reference to itself: drop it
+    if isinstance(v, list): return [unself(x, n) for x in v]
+    if not isinstance(v, str): return v
+    return re.sub(rf', {re.escape(n)}\)', ')', re.sub(rf' ?\({re.escape(n)}\)', '', v))
+for i in issues:
+    for k, v in i.items():
+        if k not in ('id', 'title'): i[k] = unself(remap(v), i['id'])
+    i['deps'] = uniq(x for x in i['deps'] if x != i['id'])
+for n in list(DET):
+    if n in into: del DET[n]; continue
+    DET[n] = {k: unself(remap(v), n) for k, v in DET[n].items()}
+    DET[n]['rel'] = uniq(x for x in DET[n]['rel'] if x != n)
+
 by = {i['id']: i for i in issues}
 assert len(by) == len(issues), 'duplicate ids'
 
@@ -71,15 +137,17 @@ path_of = lambda n: f"{DIR[n[0]]}/{n}-{slug(by[n]['title'])}.md"
 link = lambda n, base='': f"[{n}]({base}{path_of(n)})"
 fmt_days = lambda d: f"{d:g} d"
 
+import glob
+old_path = {n: os.path.relpath(glob.glob(os.path.join(out, DIR[n[0]], f'{n}-*.md'))[0], out) for n in HAND}
+kept = {n: open(os.path.join(out, old_path[n])).read() for n in HAND}
+for n in HAND:  # a hand file renamed by a title change: point the kept files at its new name
+    for m in HAND: kept[m] = kept[m].replace(old_path[n].split('/')[-1], path_of(n).split('/')[-1])
 # only the generated folders are replaced; the plan source in out/.plan stays
 for d in DIR.values():
     shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, d))
 
-DET = {}
-for f in ['detail_api.py', 'detail_web.py', 'detail_mobile.py']:
-    DET.update(runpy.run_path(os.path.join(here, f))['D'])
-missing = sorted(set(by) - set(DET), key=key)
+missing = sorted(set(by) - set(DET) - HAND, key=key)
 assert not missing, f'no template detail for {missing}'
 
 GUIDES = {
@@ -161,7 +229,7 @@ def issue_lines(n, i, d, rel):
     return L
 
 for n, i in by.items():
-    open(os.path.join(out, path_of(n)), 'w').write('\n'.join(issue_lines(n, i, DET[n], '../')))
+    open(os.path.join(out, path_of(n)), 'w').write(kept[n] if n in HAND else '\n'.join(issue_lines(n, i, DET[n], '../')))
 
 # ── README ──
 R = ['# Issues', '',
