@@ -210,7 +210,6 @@ describe('OnboardingPage, step 2', () => {
     await renderWithRouter(<OnboardingPage step={2} />)
     await screen.findByText('06:15')
 
-    await user.click(screen.getByText('إعدادات الحساب'))
     await user.click(screen.getByRole('combobox', { name: 'طريقة الحساب' }))
     await user.click(
       await screen.findByRole('option', { name: 'رابطة العالم الإسلامي' }),

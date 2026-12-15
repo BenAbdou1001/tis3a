@@ -69,7 +69,7 @@ export function LocationStep() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="header-md flex items-center gap-2 text-foreground">
+      <h1 className="header-md flex items-center gap-2 break-words text-foreground">
         <MapPin aria-hidden="true" className="size-6 shrink-0 text-primary" />
         {place
           ? t('onboarding.location.inCity', { city: place.city })
@@ -128,10 +128,10 @@ export function LocationStep() {
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <Button
           type="button"
-          className="h-11 px-6 text-base"
+          className="h-11 w-full px-6 text-base sm:w-auto"
           disabled={!place || save.isPending}
           onClick={onContinue}
         >
@@ -143,7 +143,7 @@ export function LocationStep() {
           <Button
             type="button"
             variant="outline"
-            className="h-11 px-6 text-base"
+            className="h-11 w-full px-6 text-base sm:w-auto"
             onClick={() => setWantsSearch(true)}
           >
             {t('onboarding.location.chooseOther')}

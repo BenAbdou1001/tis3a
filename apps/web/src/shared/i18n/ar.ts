@@ -194,7 +194,6 @@ export const ar = {
       placeFailed: 'تعذّر تحديد مدينتك. ابحث عنها بالاسم.',
     },
     account: {
-      title: 'إعدادات الحساب',
       method: 'طريقة الحساب',
     },
     methods: {
