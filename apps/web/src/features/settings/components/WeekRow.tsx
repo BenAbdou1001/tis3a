@@ -1,0 +1,61 @@
+import { useState } from 'react'
+import type { Weekday } from '@tis3a/contracts'
+import { Segmented } from '@/shared/components/common/Segmented'
+import { Stepper } from '@/shared/components/common/Stepper'
+import { Button } from '@/shared/components/ui/button'
+import { t } from '@/shared/i18n/t'
+import { hoursPerPoint } from '../api/mappers'
+import { useSaveSettings } from '../api/mutations'
+import { WEEKLY_TARGET, weekStartOptions } from '../lib/options'
+import type { SettingsView } from '../types'
+import { SaveError } from './SaveError'
+import { SettingsRow } from './SettingsRow'
+
+/** The first day of the week (saved at once) and the weekly target (set with the stepper, then saved). */
+export function WeekRow({ settings }: { settings: SettingsView }) {
+  const save = useSaveSettings()
+  const savedHours = settings.weeklyTargetMinutes / 60
+  const [hours, setHours] = useState(savedHours)
+  const minutes = Math.round(hours * 60)
+
+  return (
+    <SettingsRow title={t('settings.week.title')}>
+      <div className="flex flex-col gap-2">
+        <Segmented
+          className="grid grid-cols-4 rounded-3xl sm:grid-cols-7"
+          label={t('settings.week.start')}
+          options={weekStartOptions()}
+          value={String(settings.weekStartDow)}
+          onValueChange={(day) =>
+            save.mutate({ weekStartDow: Number(day) as Weekday })
+          }
+        />
+        <p className="text-xs text-muted-foreground">
+          {t('settings.week.startNote')}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Stepper
+          label={t('settings.week.target')}
+          value={hours}
+          min={WEEKLY_TARGET.minHours}
+          max={WEEKLY_TARGET.maxHours}
+          step={WEEKLY_TARGET.stepHours}
+          onChange={setHours}
+        />
+        <p className="text-xs text-muted-foreground">
+          {t('settings.week.perPoint', { hours: hoursPerPoint(minutes) })}
+        </p>
+        <Button
+          type="button"
+          className="h-11"
+          disabled={save.isPending || minutes === settings.weeklyTargetMinutes}
+          onClick={() => save.mutate({ weeklyTargetMinutes: minutes })}
+        >
+          {save.isPending ? t('settings.week.saving') : t('settings.week.save')}
+        </Button>
+      </div>
+      {save.isError ? <SaveError error={save.error} /> : null}
+    </SettingsRow>
+  )
+}
