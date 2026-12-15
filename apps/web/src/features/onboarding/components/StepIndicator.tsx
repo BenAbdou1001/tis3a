@@ -7,7 +7,7 @@ const TOTAL = 3
 export function StepIndicator({ current }: { current: number }) {
   return (
     <div className="flex flex-col gap-2">
-      <p aria-hidden="true" className="font-num text-xs text-muted-foreground">
+      <p aria-hidden="true" className="text-xs text-muted-foreground">
         {t('onboarding.step', { current, total: TOTAL })}
       </p>
       <ol

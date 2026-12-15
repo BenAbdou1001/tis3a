@@ -184,8 +184,8 @@ export const ar = {
       inCity: 'أنت في {city}',
       explain: 'نستخدم موقعك لحساب مواقيت الصلاة. سيطلب المتصفح إذنك.',
       locating: 'جارٍ تحديد موقعك…',
-      // `{date}` is the full date, `{method}` the name of the calculation method.
-      today: 'مواقيت اليوم · {date} · {method}',
+      // `{date}` is the full date; the method name follows in its own (often Latin) run.
+      today: 'مواقيت اليوم · {date} · ',
       timesLabel: 'مواقيت الصلاة اليوم',
       looksRight: 'تبدو صحيحة',
       chooseOther: 'اختر مدينة أخرى',

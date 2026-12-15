@@ -96,8 +96,8 @@ export function LocationStep() {
             <p className="paragraph-sm text-muted-foreground">
               {t('onboarding.location.today', {
                 date: fullDate(localDateIn(place.timezone)),
-                method: preview.data.methodLabel,
               })}
+              <bdi>{preview.data.methodLabel}</bdi>
             </p>
           ) : null}
           <PrayerTimes preview={preview} />
