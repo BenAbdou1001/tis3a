@@ -2,6 +2,17 @@ import type { QueryClient } from '@tanstack/react-query'
 import { redirect } from '@tanstack/react-router'
 import { meQueryOptions } from '../api/queries'
 
+/** Signed-out visitors go to sign-in and come back to `href`; any signed-in user stays (onboarding is for first-run users). */
+export async function requireSession(
+  queryClient: QueryClient,
+  href: string,
+): Promise<void> {
+  const user = await queryClient.ensureQueryData(meQueryOptions())
+  if (!user) {
+    throw redirect({ to: '/login', search: { next: href } })
+  }
+}
+
 /** `_app` guard: signed out goes to sign-in and comes back to `href`; a first-run user goes to onboarding. */
 export async function requireOnboardedUser(
   queryClient: QueryClient,
@@ -12,8 +23,7 @@ export async function requireOnboardedUser(
     throw redirect({ to: '/login', search: { next: href } })
   }
   if (!user.onboarded) {
-    // `/onboarding` is added by W1.4, so it is not in the typed route tree yet.
-    throw redirect({ href: '/onboarding' })
+    throw redirect({ to: '/onboarding', search: { step: 2 } })
   }
 }
 

@@ -69,3 +69,13 @@ export function fullDate(day: CalendarDay): string {
 export function relativeMinutes(count: number): string {
   return t('time.inMinutes', { count })
 }
+
+/** Today's calendar date ("2026-12-09") in an IANA zone, so "today" is the day at that place, not on this machine. */
+export function localDateIn(timezone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
