@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
 import type { IPushPayload } from '@common/push/interfaces/push.interface';
 import { PushService } from '@common/push/services/push.service';
-import { RemindersMaxConsecutiveFailures } from '@modules/reminders/constants/reminders.constant';
+import {
+    RemindersMaxConsecutiveFailures,
+    RemindersPushHosts,
+} from '@modules/reminders/constants/reminders.constant';
 import { RemindersSubscriptionInvalidException } from '@modules/reminders/exceptions/reminders.subscription-invalid.exception';
 import type {
     IPushSubscription,
@@ -19,6 +22,24 @@ export class RemindersDomain {
         private readonly pushService: PushService,
         private readonly clockService: ClockService,
     ) {}
+
+    private isPushServiceUrl(endpoint: string): boolean {
+        if (!URL.canParse(endpoint)) {
+            return false;
+        }
+        const url = new URL(endpoint);
+        const host = url.hostname.toLowerCase();
+
+        return (
+            url.protocol === 'https:' &&
+            url.port === '' &&
+            url.username === '' &&
+            url.password === '' &&
+            RemindersPushHosts.some(
+                allowed => host === allowed || host.endsWith(`.${allowed}`),
+            )
+        );
+    }
 
     private async requireSettings(userId: string): Promise<IReminderSettings> {
         const row = await this.remindersRepository.findSettings(userId);
@@ -91,14 +112,14 @@ export class RemindersDomain {
         return updated ?? this.requireSettings(userId);
     }
 
-    /** The server posts to the endpoint, so only https is accepted. Repeating a subscription keeps one row. */
+    /** The server posts to the endpoint, so only https to a known push service is accepted (no SSRF). */
     async subscribe(
         userId: string,
         input: IPushSubscriptionInput,
     ): Promise<void> {
         if (
             input.kind === 'webpush' &&
-            !input.endpoint.startsWith('https://')
+            !this.isPushServiceUrl(input.endpoint)
         ) {
             throw new RemindersSubscriptionInvalidException();
         }

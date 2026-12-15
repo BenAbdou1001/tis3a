@@ -19,7 +19,7 @@ vi.mock('expo-server-sdk', () => ({
 
 const web = {
     kind: 'webpush' as const,
-    endpoint: 'https://push.example/abc',
+    endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
     keys: { p256dh: 'p', auth: 'a' },
 };
 const expo = { kind: 'expo' as const, token: 'ExponentPushToken[abc]' };

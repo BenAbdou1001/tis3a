@@ -32,7 +32,7 @@ describe('RemindersDomain', () => {
             kind,
             endpoint:
                 kind === 'webpush'
-                    ? `https://push.example/${id}`
+                    ? `https://fcm.googleapis.com/fcm/send/${id}`
                     : `ExponentPushToken[${id}]`,
             p256dh: kind === 'webpush' ? 'p' : null,
             auth: kind === 'webpush' ? 'a' : null,
@@ -81,7 +81,7 @@ describe('RemindersDomain', () => {
             domain.subscribe('u1', {
                 ...base,
                 kind: 'webpush',
-                endpoint: 'http://push.example/a',
+                endpoint: 'http://fcm.googleapis.com/fcm/send/a',
             }),
         ).rejects.toThrow(RemindersSubscriptionInvalidException);
         expect(repository.upsertSubscription).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe('RemindersDomain', () => {
         await domain.subscribe('u1', {
             ...base,
             kind: 'webpush',
-            endpoint: 'https://push.example/a',
+            endpoint: 'https://fcm.googleapis.com/fcm/send/a',
         });
         await domain.subscribe('u1', {
             kind: 'expo',
@@ -101,12 +101,47 @@ describe('RemindersDomain', () => {
         expect(repository.upsertSubscription).toHaveBeenCalledTimes(2);
     });
 
+    it.each([
+        'https://evil.test/push',
+        'https://fcm.googleapis.com.evil.test/a',
+        'https://fcm.googleapis.com:8443/a',
+        'https://user:pw@fcm.googleapis.com/a',
+        'https://localhost/a',
+    ])('refuses %s', async endpoint => {
+        await expect(
+            domain.subscribe('u1', {
+                kind: 'webpush',
+                endpoint,
+                p256dh: 'p',
+                auth: 'a',
+                userAgent: null,
+            }),
+        ).rejects.toThrow(RemindersSubscriptionInvalidException);
+    });
+
+    it.each([
+        'https://fcm.googleapis.com/fcm/send/a',
+        'https://updates.push.services.mozilla.com/wpush/v2/a',
+        'https://web.push.apple.com/a',
+        'https://wns2-par02p.notify.windows.com/w/?token=a',
+    ])('accepts %s', async endpoint => {
+        await domain.subscribe('u1', {
+            kind: 'webpush',
+            endpoint,
+            p256dh: 'p',
+            auth: 'a',
+            userAgent: null,
+        });
+
+        expect(repository.upsertSubscription).toHaveBeenCalled();
+    });
+
     it('unsubscribes through the caller-scoped repository call', async () => {
-        await domain.unsubscribe('u1', 'https://push.example/a');
+        await domain.unsubscribe('u1', 'https://fcm.googleapis.com/fcm/send/a');
 
         expect(repository.deleteSubscription).toHaveBeenCalledWith(
             'u1',
-            'https://push.example/a',
+            'https://fcm.googleapis.com/fcm/send/a',
         );
     });
 
@@ -136,7 +171,7 @@ describe('RemindersDomain', () => {
             expect(push.send).toHaveBeenCalledWith(
                 {
                     kind: 'webpush',
-                    endpoint: 'https://push.example/a',
+                    endpoint: 'https://fcm.googleapis.com/fcm/send/a',
                     keys: { p256dh: 'p', auth: 'a' },
                 },
                 payload,

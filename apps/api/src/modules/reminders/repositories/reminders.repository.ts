@@ -55,13 +55,14 @@ export class RemindersRepository implements IRemindersRepository {
             .onConflictDoUpdate({
                 target: pushSubscriptionsTable.endpoint,
                 set: {
-                    userId,
                     kind: input.kind,
                     p256dh: input.p256dh,
                     auth: input.auth,
                     userAgent: input.userAgent,
                     failedCount: 0,
                 },
+                // a device another account registered never changes hands: it is freed by that account's DELETE
+                setWhere: eq(pushSubscriptionsTable.userId, userId),
             });
     }
 

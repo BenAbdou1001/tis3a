@@ -41,7 +41,9 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
             .delete('/v1/reminders/subscriptions')
             .set('Authorization', auth)
             .send({ endpoint });
-    const web = (endpoint = `https://push.example/${randomUUID()}`) => ({
+    const web = (
+        endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
+    ) => ({
         kind: 'webpush',
         endpoint,
         keys: { p256dh: 'p256dh-key', auth: 'auth-key' },
@@ -216,18 +218,26 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
         expect(await countRows(token)).toHaveLength(0);
     });
 
-    it('refuses a web push endpoint that is not https, and malformed bodies', async () => {
+    it('refuses a web push endpoint that is not https or not a known push service, and malformed bodies', async () => {
         const auth = await signUp();
 
-        const http = await subscribe(auth, web('http://push.example/a'));
-        expect(http.status).toBe(422);
-        expect(http.body).toMatchObject({
-            module: 'reminders',
-            statusCodeKey: 'subscriptionInvalid',
-            statusCode: 51500,
-        });
+        for (const endpoint of [
+            'http://fcm.googleapis.com/fcm/send/a',
+            'https://169.254.169.254/latest/meta-data',
+        ]) {
+            const refused = await subscribe(auth, web(endpoint));
+            expect(refused.status).toBe(422);
+            expect(refused.body).toMatchObject({
+                module: 'reminders',
+                statusCodeKey: 'subscriptionInvalid',
+                statusCode: 51500,
+            });
+        }
         for (const body of [
-            { kind: 'webpush', endpoint: 'https://push.example/a' },
+            {
+                kind: 'webpush',
+                endpoint: 'https://fcm.googleapis.com/fcm/send/a',
+            },
             { kind: 'expo', token: 'nope' },
             { kind: 'sms' },
         ]) {
@@ -254,17 +264,18 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
         expect(await countRows(body.endpoint)).toHaveLength(0);
     });
 
-    it('moves a known endpoint to the user who registers it now', async () => {
+    it("never moves another user's endpoint to the caller", async () => {
         const a = await signUp();
         const b = await signUp();
         const body = web();
         await subscribe(a, body);
-        await subscribe(b, body);
+
+        expect((await subscribe(b, body)).status).toBe(204);
 
         expect(await countRows(body.endpoint)).toHaveLength(1);
-        expect((await unsubscribe(a, body.endpoint)).status).toBe(204);
-        expect(await countRows(body.endpoint)).toHaveLength(1);
         await unsubscribe(b, body.endpoint);
+        expect(await countRows(body.endpoint)).toHaveLength(1);
+        await unsubscribe(a, body.endpoint);
         expect(await countRows(body.endpoint)).toHaveLength(0);
     });
 

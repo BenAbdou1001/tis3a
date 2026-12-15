@@ -8,7 +8,7 @@ describe('RemindersSubscribeRequestSchema', () => {
         expect(
             parse({
                 kind: 'webpush',
-                endpoint: 'https://push.example/a',
+                endpoint: 'https://fcm.googleapis.com/fcm/send/a',
                 keys: { p256dh: 'p', auth: 'a' },
             }),
         ).toBe(true);
@@ -20,7 +20,10 @@ describe('RemindersSubscribeRequestSchema', () => {
 
     it('refuses missing keys, a bad endpoint, a bad token and an unknown kind', () => {
         expect(
-            parse({ kind: 'webpush', endpoint: 'https://push.example/a' }),
+            parse({
+                kind: 'webpush',
+                endpoint: 'https://fcm.googleapis.com/fcm/send/a',
+            }),
         ).toBe(false);
         expect(
             parse({

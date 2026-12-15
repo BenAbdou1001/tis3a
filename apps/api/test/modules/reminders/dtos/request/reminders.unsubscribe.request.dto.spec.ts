@@ -5,7 +5,9 @@ describe('RemindersUnsubscribeRequestSchema', () => {
         const parse = (body: unknown) =>
             RemindersUnsubscribeRequestSchema.safeParse(body).success;
 
-        expect(parse({ endpoint: 'https://push.example/a' })).toBe(true);
+        expect(
+            parse({ endpoint: 'https://fcm.googleapis.com/fcm/send/a' }),
+        ).toBe(true);
         expect(parse({ endpoint: '' })).toBe(false);
         expect(parse({})).toBe(false);
         expect(parse({ endpoint: 'x', extra: 1 })).toBe(false);

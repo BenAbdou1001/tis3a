@@ -47,14 +47,14 @@ describe('RemindersUtil', () => {
             util.toSubscriptionInput(
                 {
                     kind: 'webpush',
-                    endpoint: 'https://push.example/a',
+                    endpoint: 'https://fcm.googleapis.com/fcm/send/a',
                     keys: { p256dh: 'p', auth: 'a' },
                 },
                 long,
             ),
         ).toEqual({
             kind: 'webpush',
-            endpoint: 'https://push.example/a',
+            endpoint: 'https://fcm.googleapis.com/fcm/send/a',
             p256dh: 'p',
             auth: 'a',
             userAgent: 'x'.repeat(255),

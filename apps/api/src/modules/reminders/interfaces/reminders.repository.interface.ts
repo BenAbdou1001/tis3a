@@ -14,7 +14,7 @@ export interface IRemindersRepository {
         userId: string,
         changes: IReminderSettingsChange,
     ): Promise<IReminderSettings | null>;
-    /** One row per endpoint: a known endpoint moves to this user and its failures reset. */
+    /** One row per endpoint: the user's own endpoint is refreshed and its failures reset; another user's is left alone. */
     upsertSubscription(
         userId: string,
         input: IPushSubscriptionInput,
