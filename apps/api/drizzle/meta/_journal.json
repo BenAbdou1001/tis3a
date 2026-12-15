@@ -36,6 +36,13 @@
       "when": 1797290837754,
       "tag": "0004_fantastic_warbound",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797345310554,
+      "tag": "0005_careful_yellow_claw",
+      "breakpoints": true
     }
   ]
 }

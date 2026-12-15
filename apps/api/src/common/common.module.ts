@@ -5,6 +5,7 @@ import { DatabaseModule } from '@common/database/database.module';
 import { EmailModule } from '@common/email/email.module';
 import { PaginationModule } from '@common/pagination/pagination.module';
 import { PrayerModule } from '@common/prayer/prayer.module';
+import { PushModule } from '@common/push/push.module';
 import { SecretModule } from '@common/secret/secret.module';
 import { TokenModule } from '@common/token/token.module';
 import { WorkerModule } from '@common/worker/worker.module';
@@ -21,6 +22,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         PrayerModule,
         TokenModule,
         GeocodingModule,
+        PushModule,
     ],
     exports: [
         PaginationModule,
@@ -31,6 +33,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         PrayerModule,
         TokenModule,
         GeocodingModule,
+        PushModule,
     ],
 })
 export class CommonModule {}

@@ -2,6 +2,7 @@ import appConfig from '@configs/app.config';
 import databaseConfig from '@configs/database.config';
 import emailConfig from '@configs/email.config';
 import geocodingConfig from '@configs/geocoding.config';
+import pushConfig from '@configs/push.config';
 import secretConfig from '@configs/secret.config';
 import tokenConfig from '@configs/token.config';
 import workerConfig from '@configs/worker.config';
@@ -14,4 +15,5 @@ export const Configs = [
     emailConfig,
     tokenConfig,
     geocodingConfig,
+    pushConfig,
 ];

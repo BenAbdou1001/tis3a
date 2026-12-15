@@ -57,6 +57,12 @@ export const AppEnvSchema = z
             .default('https://nominatim.openstreetmap.org'),
         NOMINATIM_USER_AGENT: optionalText,
 
+        // Push kit: Web Push needs the three VAPID values together; Expo's access token is optional
+        VAPID_PUBLIC_KEY: optionalText,
+        VAPID_PRIVATE_KEY: optionalText,
+        VAPID_SUBJECT: optionalText,
+        EXPO_ACCESS_TOKEN: optionalText,
+
         // Background workers
         WORKERS_ENABLED: z
             .union([z.boolean(), z.string()])
@@ -108,6 +114,16 @@ export const AppEnvSchema = z
             if (data.EMAIL_SMTP_PASSWORD && !data.EMAIL_SMTP_USER) {
                 requireVars(['EMAIL_SMTP_USER'], 'with EMAIL_SMTP_PASSWORD');
             }
+        }
+        if (
+            data.VAPID_PUBLIC_KEY ||
+            data.VAPID_PRIVATE_KEY ||
+            data.VAPID_SUBJECT
+        ) {
+            requireVars(
+                ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'],
+                'when any VAPID_* variable is set',
+            );
         }
         if (data.NODE_ENV !== 'development') {
             requireVars(['JWT_SECRET'], 'outside development');

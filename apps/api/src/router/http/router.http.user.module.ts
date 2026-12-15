@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { RemindersUserController } from '@modules/reminders/controllers/reminders.user.controller';
+import { RemindersHttpModule } from '@modules/reminders/reminders.http.module';
 import { DaysUserController } from '@modules/days/controllers/days.user.controller';
 import { DaysHttpModule } from '@modules/days/days.http.module';
 import { BlocksUserController } from '@modules/blocks/controllers/blocks.user.controller';
@@ -15,12 +17,14 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         LocationsUserController,
         BlocksUserController,
         DaysUserController,
+        RemindersUserController,
     ],
     imports: [
         UsersHttpModule,
         LocationsHttpModule,
         BlocksHttpModule,
         DaysHttpModule,
+        RemindersHttpModule,
     ],
     providers: [],
     exports: [],
