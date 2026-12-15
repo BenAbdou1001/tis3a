@@ -4,6 +4,7 @@ import {
   duration,
   fullDate,
   hm,
+  localDateIn,
   relativeMinutes,
   weekdayName,
 } from '@/shared/lib/date'
@@ -54,5 +55,13 @@ describe('dates', () => {
 describe('relativeMinutes', () => {
   it('reads "بعد 5 دقائق" with Latin digits', () => {
     expect(relativeMinutes(5)).toBe('بعد 5 دقائق')
+  })
+})
+
+describe('localDateIn', () => {
+  it('reads the day at the place, not on this machine', () => {
+    const instant = new Date('2026-12-09T23:30:00Z')
+    expect(localDateIn('Africa/Algiers', instant)).toBe('2026-12-10')
+    expect(localDateIn('America/New_York', instant)).toBe('2026-12-09')
   })
 })
