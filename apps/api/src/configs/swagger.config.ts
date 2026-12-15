@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { EnumDaysStatusCodeError } from '@modules/days/enums/days.status-code.enum';
 import { EnumBlocksStatusCodeError } from '@modules/blocks/enums/blocks.status-code.enum';
 import { EnumLocationsStatusCodeError } from '@modules/locations/enums/locations.status-code.enum';
 import { EnumAuthStatusCodeError } from '@modules/auth/enums/auth.status-code.enum';
@@ -26,6 +27,7 @@ export const SwaggerStatusCodeEnums: Record<string, object> = {
     auth: EnumAuthStatusCodeError,
     locations: EnumLocationsStatusCodeError,
     blocks: EnumBlocksStatusCodeError,
+    days: EnumDaysStatusCodeError,
 };
 
 const statusCodeTable = (): string =>

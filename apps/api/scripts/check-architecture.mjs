@@ -767,7 +767,11 @@ if (existsSync(modulesDir)) {
         const dir = join(modulesDir, name);
         if (!statSync(dir).isDirectory()) continue;
         const files = new Set(walk(dir).map(f => posix(relative(dir, f))));
-        if (!files.has(`${name}.repository.module.ts`))
+        // a composing module owns no table and therefore no repository (guides/backend/architecture.md)
+        if (
+            [...files].some(f => f.startsWith('tables/')) &&
+            !files.has(`${name}.repository.module.ts`)
+        )
             fail(
                 `modules/${name}`,
                 'module',
