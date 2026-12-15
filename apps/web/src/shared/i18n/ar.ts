@@ -59,6 +59,15 @@ export const ar = {
       title: 'حدث خطأ غير متوقع',
       description: 'حاول مرة أخرى بعد لحظات.',
     },
+    citySearch: {
+      label: 'المدينة',
+      placeholder: 'ابحث عن مدينة',
+      hint: 'اكتب حرفين على الأقل.',
+      pending: 'جارٍ البحث…',
+      emptyTitle: 'لا توجد نتائج',
+      emptyDescription: 'جرّب كتابة اسم المدينة بطريقة أخرى.',
+      results: 'نتائج البحث',
+    },
   },
   // `errors.<module>.<statusCodeKey>` mirrors the API envelope; anything unknown shows `errors.generic`.
   errors: {
@@ -164,6 +173,48 @@ export const ar = {
         many: 'تبقّى {count} حرفًا.',
         other: 'تبقّى {count} حرفًا.',
       },
+    },
+  },
+  onboarding: {
+    // `{current}` and `{total}` are step numbers; the first step is signing in.
+    step: '{current} من {total}',
+    stepLabel: 'الخطوة {current} من {total}',
+    location: {
+      title: 'أين أنت؟',
+      inCity: 'أنت في {city}',
+      explain: 'نستخدم موقعك لحساب مواقيت الصلاة. سيطلب المتصفح إذنك.',
+      locating: 'جارٍ تحديد موقعك…',
+      // `{date}` is the full date, `{method}` the name of the calculation method.
+      today: 'مواقيت اليوم · {date} · {method}',
+      timesLabel: 'مواقيت الصلاة اليوم',
+      looksRight: 'تبدو صحيحة',
+      chooseOther: 'اختر مدينة أخرى',
+      saving: 'جارٍ الحفظ…',
+      timesFailed: 'تعذّر تحميل المواقيت.',
+      placeFailed: 'تعذّر تحديد مدينتك. ابحث عنها بالاسم.',
+    },
+    account: {
+      title: 'إعدادات الحساب',
+      method: 'طريقة الحساب',
+    },
+    methods: {
+      isna: 'أمريكا الشمالية (ISNA)',
+      mwl: 'رابطة العالم الإسلامي',
+      egyptian: 'الهيئة المصرية العامة للمساحة',
+      umm_al_qura: 'أم القرى (مكة المكرمة)',
+      karachi: 'جامعة العلوم الإسلامية بكراتشي',
+      dubai: 'دبي',
+      kuwait: 'الكويت',
+      qatar: 'قطر',
+      singapore: 'سنغافورة',
+      turkey: 'رئاسة الشؤون الدينية (تركيا)',
+      tehran: 'معهد الجيوفيزياء بطهران',
+      moonsighting: 'لجنة رؤية الهلال',
+      algeria: 'وزارة الشؤون الدينية (الجزائر)',
+    },
+    plan: {
+      title: 'خطّط أسبوعك الأول',
+      description: 'تظهر هذه الخطوة قريبًا.',
     },
   },
   shell: {

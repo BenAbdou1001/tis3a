@@ -15,11 +15,12 @@ import {
   isLocalPath,
   redirectSignedIn,
   requireOnboardedUser,
+  requireSession,
   useAccount,
 } from '@/features/auth'
 
 // The real guards on the real shape of the route tree (the route files need the full Start document):
-// `/` and the `_auth` layout (`/login`, `/verify-email`) for the signed-out, the `_app` layout with `/week` and `/today` behind the session.
+// `/` and the `_auth` layout (`/login`, `/verify-email`, `/onboarding`) for the signed-out, the `_app` layout with `/week` and `/today` behind the session.
 export async function renderGuardedApp(path: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -69,15 +70,19 @@ export async function renderGuardedApp(path: string) {
     }),
   )
   const onboarding = createRoute({
-    getParentRoute: () => root,
+    getParentRoute: () => auth,
     path: '/onboarding',
+    validateSearch: z.object({
+      step: z.literal([2, 3]).default(2).catch(2),
+    }),
+    beforeLoad: ({ context, location }) =>
+      requireSession(context.queryClient, location.href),
     component: () => <p>onboarding</p>,
   })
   const router = createRouter({
     routeTree: root.addChildren([
       index,
-      auth.addChildren([login, verifyEmail]),
-      onboarding,
+      auth.addChildren([login, verifyEmail, onboarding]),
       app.addChildren(pages),
     ]),
     context: { queryClient },

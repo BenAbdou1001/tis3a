@@ -73,6 +73,28 @@ describe('session guards', () => {
     expect(router.state.location.pathname).toBe('/onboarding')
   })
 
+  it('keeps a first-run user on onboarding', async () => {
+    signedIn(false)
+    const { router } = await renderGuardedApp('/onboarding?step=2')
+
+    expect(router.state.location.pathname).toBe('/onboarding')
+    expect(await screen.findByText('onboarding')).toBeVisible()
+  })
+
+  it('sends a signed-out visit to onboarding to sign-in, and an onboarded user to Today', async () => {
+    signedOut()
+    const out = await renderGuardedApp('/onboarding')
+    expect(out.router.state.location.pathname).toBe('/login')
+    expect(out.router.state.location.search).toEqual({
+      next: '/onboarding?step=2',
+    })
+    out.unmount()
+
+    signedIn(true)
+    const done = await renderGuardedApp('/onboarding')
+    expect(done.router.state.location.pathname).toBe('/today')
+  })
+
   it('shows the page to a signed-in, onboarded user', async () => {
     signedIn(true)
     const { router } = await renderGuardedApp('/week')

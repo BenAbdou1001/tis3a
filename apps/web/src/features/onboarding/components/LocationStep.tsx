@@ -1,0 +1,155 @@
+import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { MapPin } from 'lucide-react'
+import type { CalcMethod } from '@tis3a/contracts'
+import { CitySearch } from '@/shared/components/common/CitySearch'
+import { Alert, AlertDescription } from '@/shared/components/ui/alert'
+import { Button } from '@/shared/components/ui/button'
+import { errorMessage, t } from '@/shared/i18n/t'
+import { fullDate, localDateIn } from '@/shared/lib/date'
+import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { useSaveLocation } from '../api/mutations'
+import {
+  MIN_SEARCH_LENGTH,
+  useCitySearch,
+  usePrayerPreview,
+  useReversePlace,
+} from '../api/queries'
+import { useGeolocation } from '../hooks/use-geolocation'
+import { DEFAULT_METHOD } from '../lib/methods'
+import type { Place } from '../types'
+import { MethodSettings } from './MethodSettings'
+import { PrayerTimes } from './PrayerTimes'
+
+const SEARCH_DELAY_MS = 300
+
+/** Step 2: the detected (or searched) city, today's five times there, and "looks right". */
+export function LocationStep() {
+  const navigate = useNavigate()
+  const geo = useGeolocation()
+  const reverse = useReversePlace(geo.status === 'granted' ? geo.coords : null)
+  // The user's choice, kept as picked: the search that found it is gone once the box clears.
+  const [picked, setPicked] = useState<Place | null>(null)
+  const [wantsSearch, setWantsSearch] = useState(false)
+  const [text, setText] = useState('')
+  const [method, setMethod] = useState<CalcMethod>(DEFAULT_METHOD)
+
+  const term = useDebouncedValue(text.trim(), SEARCH_DELAY_MS)
+  const search = useCitySearch(term)
+  const place = picked ?? reverse.data ?? null
+  const preview = usePrayerPreview(place, method)
+  const save = useSaveLocation()
+
+  const locating =
+    geo.status === 'locating' || (geo.status === 'granted' && reverse.isPending)
+  const showSearch =
+    wantsSearch || geo.status === 'unavailable' || reverse.isError
+  const searchable = term.length >= MIN_SEARCH_LENGTH && term === text.trim()
+
+  const onSelect = (key: string) => {
+    const found = search.data?.find((candidate) => candidate.key === key)
+    if (found) {
+      setPicked(found)
+      setText('')
+    }
+  }
+
+  const onContinue = () => {
+    if (!place) {
+      return
+    }
+    save.mutate(
+      { place, method },
+      {
+        onSuccess: () =>
+          void navigate({ to: '/onboarding', search: { step: 3 } }),
+      },
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="header-md flex items-center gap-2 text-foreground">
+        <MapPin aria-hidden="true" className="size-6 shrink-0 text-primary" />
+        {place
+          ? t('onboarding.location.inCity', { city: place.city })
+          : t('onboarding.location.title')}
+      </h1>
+
+      {locating ? (
+        <output className="paragraph-sm text-muted-foreground">
+          {t('onboarding.location.explain')} {t('onboarding.location.locating')}
+        </output>
+      ) : null}
+
+      {reverse.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription className="text-current">
+            {t('onboarding.location.placeFailed')}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {place ? (
+        <>
+          {preview.data ? (
+            <p className="paragraph-sm text-muted-foreground">
+              {t('onboarding.location.today', {
+                date: fullDate(localDateIn(place.timezone)),
+                method: preview.data.methodLabel,
+              })}
+            </p>
+          ) : null}
+          <PrayerTimes preview={preview} />
+        </>
+      ) : null}
+
+      {showSearch ? (
+        <CitySearch
+          focusOnMount={wantsSearch}
+          value={text}
+          onValueChange={setText}
+          options={searchable ? search.data : undefined}
+          searchable={searchable}
+          pending={search.isFetching}
+          error={search.isError ? errorMessage(search.error) : undefined}
+          onRetry={() => void search.refetch()}
+          onSelect={onSelect}
+        />
+      ) : null}
+
+      <MethodSettings value={method} onChange={setMethod} />
+
+      {save.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription className="text-current">
+            {errorMessage(save.error)}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          className="h-11 px-6 text-base"
+          disabled={!place || save.isPending}
+          onClick={onContinue}
+        >
+          {save.isPending
+            ? t('onboarding.location.saving')
+            : t('onboarding.location.looksRight')}
+        </Button>
+        {showSearch ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 px-6 text-base"
+            onClick={() => setWantsSearch(true)}
+          >
+            {t('onboarding.location.chooseOther')}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
