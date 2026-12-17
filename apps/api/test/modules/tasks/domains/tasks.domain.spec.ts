@@ -73,6 +73,42 @@ describe('TasksDomain', () => {
         expect(result.map(({ state }) => state)).toEqual(['pending', 'done']);
     });
 
+    it('reads parked when the area has 0 points (or none) in the current plan, unless done', async () => {
+        tasksRepository.findMany.mockResolvedValue([
+            task,
+            { ...task, id: 'b', areaId: 'b' },
+            { ...task, id: 'c', areaId: 'c' },
+            { ...task, id: 'd', doneAt },
+        ]);
+        const lookup = vi.fn().mockResolvedValue(
+            new Map([
+                ['a', 0],
+                ['b', 9],
+            ]),
+        );
+        domain.useAreaPoints(lookup);
+
+        const result = await domain.getList('u', {});
+
+        expect(lookup).toHaveBeenCalledWith('u');
+        expect(result.map(({ state }) => state)).toEqual([
+            'parked',
+            'pending',
+            'parked',
+            'done',
+        ]);
+
+        lookup.mockResolvedValue(undefined);
+        const withoutPlan = await domain.getList('u', {});
+        expect(withoutPlan.map(({ state }) => state)).toEqual([
+            'pending',
+            'pending',
+            'pending',
+            'done',
+        ]);
+        domain.useAreaPoints(async () => undefined);
+    });
+
     it('creates with defaults inside the area check', async () => {
         await domain.create('u', { title: 'Read', areaId: 'a', notes: '' });
 

@@ -22,10 +22,12 @@ export class DatabaseService implements OnModuleDestroy {
         this.client = drizzle(this.pool);
     }
 
+    /** Inside `tx` the callback runs in a savepoint, so it commits or rolls back with the outer transaction. */
     async withTransaction<T>(
         callback: (tx: IDatabaseTransactionClient) => Promise<T>,
+        tx?: IDatabaseTransactionClient,
     ): Promise<T> {
-        return this.client.transaction(callback);
+        return (tx ?? this.client).transaction(callback);
     }
 
     async onModuleDestroy(): Promise<void> {

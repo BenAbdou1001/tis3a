@@ -411,6 +411,24 @@ describe('UsersDomain', () => {
             expect(repo.markOnboarded).toHaveBeenCalledWith('u1', now);
         });
 
+        it('passes the registered check (a plan) before marking', async () => {
+            repo.findOneById.mockResolvedValue(
+                aggregate({ onboardedAt: null }, located),
+            );
+            const refusal = new Error('no plan');
+            const check = vi.fn().mockRejectedValue(refusal);
+            domain.useOnboardingCheck(check);
+
+            await expect(domain.completeOnboarding('u1')).rejects.toBe(refusal);
+            expect(check).toHaveBeenCalledWith('u1');
+            expect(repo.markOnboarded).not.toHaveBeenCalled();
+
+            check.mockResolvedValue(undefined);
+            await domain.completeOnboarding('u1');
+            expect(repo.markOnboarded).toHaveBeenCalledWith('u1', now);
+            domain.useOnboardingCheck(async () => undefined);
+        });
+
         it('keeps the first completion time when repeated', async () => {
             repo.findOneById.mockResolvedValue(
                 aggregate({ onboardedAt: new Date('2026-01-01') }, located),

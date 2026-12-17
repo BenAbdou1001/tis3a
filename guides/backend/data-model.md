@@ -90,7 +90,8 @@ timestamps. Index `(user_id, area_id)`, `(user_id, this_week) where done_at is n
 
 **plan_points**: PK `(plan_id, area_id)`, `user_id` FK, `points smallint` (check 0–9). Sum = 9 is enforced by the domain.
 
-**plan_goal_tasks**: PK `(plan_id, task_id)`, `user_id` FK, `position smallint`.
+**plan_goal_tasks**: PK `(plan_id, task_id)` (`task_id` FK `on delete cascade`: deleting a task drops its goal link, the
+plan stays), `user_id` FK, `position smallint`.
 
 **plan_rebalances**: `id`, `plan_id` FK, `user_id` FK, `effective_date date`, `applied_at timestamptz`, `before jsonb` (areaId → points),
 `after jsonb`. Index `(plan_id, applied_at)`.

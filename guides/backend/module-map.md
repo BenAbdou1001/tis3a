@@ -14,7 +14,7 @@ the domain module of".
 | `reminders` | reminder_settings, push_subscriptions, reminder_deliveries  | users, days                          | user                        | A1.11–A1.13, A5.5 |
 | `areas`     | areas, sub_categories                                       | —                                    | user                        | A2.1, A6.5        |
 | `tasks`     | tasks                                                       | areas                                | user                        | A2.2              |
-| `plans`     | weekly_plans, plan_points, plan_goal_tasks, plan_rebalances | areas, tasks, days                   | user                        | A2.3, A2.4, A3.2  |
+| `plans`     | weekly_plans, plan_points, plan_goal_tasks, plan_rebalances | users, areas, tasks, days            | user                        | A2.3, A2.4, A3.2  |
 | `sessions`  | sessions, active_timers                                     | areas, tasks, days                   | user                        | A2.5, A2.6        |
 | `today`     | —                                                           | days, plans, sessions, tasks, habits | user                        | A2.7, A2.8, A4.5  |
 | `weeks`     | —                                                           | plans, sessions, tasks, days         | user                        | A3.1, A3.3        |

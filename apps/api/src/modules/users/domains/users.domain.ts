@@ -12,6 +12,7 @@ import type {
     IUsersCreate,
     IUsersGoogleProfile,
     IUsersLocation,
+    IUsersOnboardingCheck,
     IUsersPrayerTimesListener,
     IUsersSettingsChange,
     IUsersSettingsUpdated,
@@ -26,6 +27,7 @@ const PrayerTimesKeys = ['location', 'calcMethod', 'madhab', 'highLatRule'];
 export class UsersDomain {
     private readonly logger = new Logger(UsersDomain.name);
     private readonly prayerTimesListeners: IUsersPrayerTimesListener[] = [];
+    private onboardingCheck?: IUsersOnboardingCheck;
 
     constructor(
         private readonly usersRepository: UsersRepository,
@@ -190,13 +192,14 @@ export class UsersDomain {
         return { ...(await this.getOneById(userId)), refetch: [...refetch] };
     }
 
-    /** Needs a location (the first plan joins the check with A2.3). Repeating it keeps the first completion time. */
+    /** Needs a location and passes the registered check (a plan). Repeating it keeps the first completion time. */
     async completeOnboarding(userId: string): Promise<IUsersWithSettings> {
         const found = await this.getOneById(userId);
         if (found.user.onboardedAt !== null) {
             return found;
         }
         await this.requireLocation(userId);
+        await this.onboardingCheck?.(userId);
         await this.usersRepository.markOnboarded(
             userId,
             this.clockService.now(),
@@ -211,6 +214,14 @@ export class UsersDomain {
      */
     onPrayerTimesChanged(listener: IUsersPrayerTimesListener): void {
         this.prayerTimesListeners.push(listener);
+    }
+
+    /**
+     * Registers the check onboarding completion also needs. The plans module (which depends on `users`) registers
+     * "has a plan" at bootstrap, so `users` never imports it; the check throws to refuse.
+     */
+    useOnboardingCheck(check: IUsersOnboardingCheck): void {
+        this.onboardingCheck = check;
     }
 
     /** The saved location, or `null` before onboarding sets it. */

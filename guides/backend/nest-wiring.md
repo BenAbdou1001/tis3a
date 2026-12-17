@@ -37,6 +37,10 @@ export class PlansHttpModule {}
   that module: its domain exposes a listener (`UsersDomain.onPrayerTimesChanged(listener)`) and the dependent domain subscribes
   in its `onApplicationBootstrap`. Listeners run in-process after the change is saved; a failing listener is logged and never undoes it,
   so the subscriber keeps its own reconciliation (the reminders plan job). No event bus or outbox (no new dependency).
+- When a module must **read** from a module that depends on it, the same way round: its domain exposes a `use…(lookup)` setter
+  and the dependent domain registers the lookup in its `onApplicationBootstrap` (`TasksDomain.useAreaPoints`, the points of
+  the current plan for `parked`; `UsersDomain.useOnboardingCheck`, "has a plan"). Without a registered lookup the reader
+  falls back to a documented default (nothing parked, no extra check).
 - Empty `providers: []` means the module should not exist (**checked**).
 
 Related: [architecture](architecture.md), [how-to-add-a-module](how-to-add-a-module.md).

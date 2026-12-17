@@ -75,3 +75,6 @@ export interface IUsersGoogleProfile {
 
 /** Told, after the change is saved, that a user's prayer times changed (location, method, madhab, high-latitude rule). */
 export type IUsersPrayerTimesListener = (userId: string) => Promise<void>;
+
+/** Refuses onboarding completion by throwing (registered by the plans module: the user has a plan). */
+export type IUsersOnboardingCheck = (userId: string) => Promise<void>;

@@ -9,6 +9,7 @@ import { TasksAreaMismatchException } from '@modules/tasks/exceptions/tasks.area
 import { TasksNotFoundException } from '@modules/tasks/exceptions/tasks.not-found.exception';
 import type {
     ITasks,
+    ITasksAreaPointsLookup,
     ITasksFilter,
     ITasksWithState,
 } from '@modules/tasks/interfaces/tasks.interface';
@@ -17,6 +18,8 @@ import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 
 @Injectable()
 export class TasksDomain {
+    private areaPoints?: ITasksAreaPointsLookup;
+
     constructor(
         private readonly tasksRepository: TasksRepository,
         private readonly tasksUtil: TasksUtil,
@@ -49,9 +52,41 @@ export class TasksDomain {
         }
     }
 
-    private withState(task: ITasks): ITasksWithState {
-        // shortcut: no plans (A2.3) or sessions (A2.5) yet, so nothing is parked or in progress; wire both in there.
-        return { ...task, state: this.tasksUtil.state(task, undefined, 0) };
+    /** Inside an outer transaction the caller re-reads the states, so the plan lookup is skipped. */
+    private async withStates(
+        userId: string,
+        tasks: ITasks[],
+        outer?: IDatabaseTransactionClient,
+    ): Promise<ITasksWithState[]> {
+        const points = outer ? undefined : await this.areaPoints?.(userId);
+
+        // shortcut: no sessions (A2.5) yet, so nothing is in progress; wire them in there.
+        return tasks.map(task => ({
+            ...task,
+            state: this.tasksUtil.state(
+                task,
+                points && (points.get(task.areaId) ?? 0),
+                0,
+            ),
+        }));
+    }
+
+    private async withState(
+        userId: string,
+        task: ITasks,
+        outer?: IDatabaseTransactionClient,
+    ): Promise<ITasksWithState> {
+        const [withState] = await this.withStates(userId, [task], outer);
+
+        return withState as ITasksWithState;
+    }
+
+    /**
+     * The plans module registers the points of the current week's plan at bootstrap (it depends on tasks, so tasks
+     * never imports it). Without a lookup or a plan nothing is parked.
+     */
+    useAreaPoints(lookup: ITasksAreaPointsLookup): void {
+        this.areaPoints = lookup;
     }
 
     /** FR-02: the user's tasks matching the filters, oldest first, each with its derived state. */
@@ -61,10 +96,10 @@ export class TasksDomain {
     ): Promise<ITasksWithState[]> {
         const tasks = await this.tasksRepository.findMany(userId, filter);
 
-        return tasks.map(task => this.withState(task));
+        return this.withStates(userId, tasks);
     }
 
-    /** FR-03: the area must be an active one of the user, the sub-category one of that area. */
+    /** FR-03: the area must be an active one of the user, the sub-category one of that area. Joins `outer` when given. */
     async create(
         userId: string,
         {
@@ -74,6 +109,7 @@ export class TasksDomain {
             isGoal,
             ...rest
         }: TasksCreateRequestDto,
+        outer?: IDatabaseTransactionClient,
     ): Promise<ITasksWithState> {
         const task = await this.databaseService.withTransaction(async tx => {
             await this.checkArea(
@@ -94,16 +130,20 @@ export class TasksDomain {
                 },
                 tx,
             );
-        });
+        }, outer);
 
-        return this.withState(task);
+        return this.withState(userId, task, outer);
     }
 
-    /** FR-04: changes only what is given; a new area without a sub-category clears it; `done` sets or clears `doneAt`. */
+    /**
+     * FR-04: changes only what is given; a new area without a sub-category clears it; `done` sets or clears `doneAt`.
+     * Joins `outer` when given.
+     */
     async update(
         userId: string,
         id: string,
         { done, notes, ...changes }: TasksUpdateRequestDto,
+        outer?: IDatabaseTransactionClient,
     ): Promise<ITasksWithState> {
         const task = await this.databaseService.withTransaction(async tx => {
             const current = await this.tasksRepository.findOneById(
@@ -143,12 +183,12 @@ export class TasksDomain {
                 },
                 tx,
             );
-        });
+        }, outer);
         if (!task) {
             throw new TasksNotFoundException();
         }
 
-        return this.withState(task);
+        return this.withState(userId, task, outer);
     }
 
     /** FR-05: sessions keep their time and goal links go with the task, through their foreign keys. */
