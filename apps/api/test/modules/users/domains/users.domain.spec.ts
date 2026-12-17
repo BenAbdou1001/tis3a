@@ -189,6 +189,61 @@ describe('UsersDomain', () => {
         );
     });
 
+    describe('prayer-times listeners', () => {
+        const location = {
+            lat: 35.7,
+            lng: -0.6,
+            city: 'Oran',
+            countryCode: 'DZ',
+            timezone: 'Africa/Algiers',
+        };
+
+        it('tells every listener after a location or calculation change is saved, never on other settings', async () => {
+            const local = new UsersDomain(
+                repo as unknown as UsersRepository,
+                database as unknown as DatabaseService,
+                { now: () => now } as ClockService,
+            );
+            const listener = vi.fn().mockResolvedValue(undefined);
+            local.onPrayerTimesChanged(listener);
+            repo.findOneById.mockResolvedValue(aggregate());
+            await local.updateSettings('u1', { theme: 'dark' });
+            expect(listener).not.toHaveBeenCalled();
+
+            await local.updateSettings('u1', { location });
+            await local.updateSettings('u1', { calcMethod: 'mwl' });
+            expect(listener).toHaveBeenCalledTimes(2);
+            expect(listener).toHaveBeenCalledWith('u1');
+            // told only after the change is written
+            expect(
+                repo.updateSettings.mock.invocationCallOrder[1],
+            ).toBeLessThan(listener.mock.invocationCallOrder[0] ?? 0);
+        });
+
+        it('keeps the saved change when a listener fails', async () => {
+            const local = new UsersDomain(
+                repo as unknown as UsersRepository,
+                database as unknown as DatabaseService,
+                { now: () => now } as ClockService,
+            );
+            local.onPrayerTimesChanged(() => Promise.reject(new Error('down')));
+            repo.findOneById.mockResolvedValue(aggregate());
+
+            const updated = await local.updateSettings('u1', { location });
+
+            expect(updated.refetch).toEqual(['today', 'days']);
+            expect(repo.updateSettings).toHaveBeenCalled();
+        });
+    });
+
+    it('findLocation returns null without a location, instead of throwing', async () => {
+        repo.findOneById.mockResolvedValue(
+            aggregate({}, { lat: null, lng: null, timezone: null }),
+        );
+
+        expect(await domain.findLocation('u1')).toBeNull();
+    });
+
     it('requireLocation returns the location when set', async () => {
         repo.findOneById.mockResolvedValue(
             aggregate(

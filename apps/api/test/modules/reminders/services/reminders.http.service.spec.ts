@@ -1,3 +1,4 @@
+import type { RemindersDeliveryDomain } from '@modules/reminders/domains/reminders.delivery.domain';
 import type { RemindersDomain } from '@modules/reminders/domains/reminders.domain';
 import { RemindersHttpService } from '@modules/reminders/services/reminders.http.service';
 import { RemindersUtil } from '@modules/reminders/utils/reminders.util';
@@ -10,8 +11,10 @@ describe('RemindersHttpService', () => {
         unsubscribe: vi.fn(),
         getVapidPublicKey: vi.fn(),
     };
+    const delivery = { getDue: vi.fn() };
     const service = new RemindersHttpService(
         domain as unknown as RemindersDomain,
+        delivery as unknown as RemindersDeliveryDomain,
         new RemindersUtil(),
     );
     const row = {
@@ -80,5 +83,25 @@ describe('RemindersHttpService', () => {
         domain.getVapidPublicKey.mockReturnValue('pub');
 
         expect(service.getVapidKey()).toEqual({ data: { publicKey: 'pub' } });
+    });
+
+    it('maps the due reminder, or null when none is due', async () => {
+        delivery.getDue.mockResolvedValueOnce({
+            prayer: 'asr',
+            at: new Date('2026-06-21T13:30:00Z'),
+            minutesTo: 7,
+        });
+
+        expect(await service.getDue('u1')).toEqual({
+            data: {
+                prayer: 'asr',
+                at: '2026-06-21T13:30:00.000Z',
+                minutesTo: 7,
+            },
+        });
+        expect(delivery.getDue).toHaveBeenCalledWith('u1');
+
+        delivery.getDue.mockResolvedValueOnce(null);
+        expect(await service.getDue('u1')).toEqual({ data: null });
     });
 });

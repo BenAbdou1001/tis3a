@@ -1,13 +1,24 @@
 import { Injectable } from '@nestjs/common';
+import { PRAYERS } from '@tis3a/contracts';
 import type {
     Prayer,
+    ReminderDueDto,
     PushSubscribeRequest,
     ReminderLeadMinutes,
     ReminderSettingsDto,
 } from '@tis3a/contracts';
-import { RemindersUserAgentMaxLength } from '@modules/reminders/constants/reminders.constant';
+import type { IPrayerTimes } from '@common/prayer/interfaces/prayer.interface';
+import type { IPushPayload } from '@common/push/interfaces/push.interface';
+import {
+    RemindersNotificationUrl,
+    RemindersPrayerNames,
+    RemindersSendIntervalSeconds,
+    RemindersUserAgentMaxLength,
+} from '@modules/reminders/constants/reminders.constant';
 import type {
     IPushSubscriptionInput,
+    IReminderDeliveryPlan,
+    IReminderDue,
     IReminderSettings,
     IReminderSettingsChange,
 } from '@modules/reminders/interfaces/reminders.interface';
@@ -66,5 +77,66 @@ export class RemindersUtil {
                   auth: null,
                   userAgent: agent,
               };
+    }
+
+    /** The date after a `YYYY-MM-DD`, counted in UTC so daylight saving never skips or repeats a day. */
+    nextDate(date: string): string {
+        const [year, month, day] = date.split('-').map(Number);
+
+        return new Date(Date.UTC(year, month - 1, day + 1))
+            .toISOString()
+            .slice(0, 10);
+    }
+
+    /**
+     * When a reminder is due: `leadMinutes` before the prayer, and at least one send interval before it, so a
+     * 0-minute reminder still leaves before the prayer time.
+     */
+    dueAt(prayerAt: Date, leadMinutes: number): Date {
+        return new Date(
+            prayerAt.getTime() -
+                Math.max(leadMinutes * 60, RemindersSendIntervalSeconds) * 1000,
+        );
+    }
+
+    /** One reminder per enabled prayer whose time is still ahead. */
+    planDeliveries(
+        settings: IReminderSettings,
+        days: { date: string; times: IPrayerTimes }[],
+        now: Date,
+    ): IReminderDeliveryPlan[] {
+        return days.flatMap(({ date, times }) =>
+            PRAYERS.filter(
+                prayer =>
+                    settings[prayer] &&
+                    times.instants[prayer].getTime() > now.getTime(),
+            ).map(prayer => ({
+                localDate: date,
+                prayer,
+                dueAt: this.dueAt(times.instants[prayer], settings.leadMinutes),
+            })),
+        );
+    }
+
+    /** Title: the prayer's name; body: the name and its local `HH:MM`. No actions yet (A2.9). */
+    payload(prayer: Prayer, minuteOfDay: number): IPushPayload {
+        const pad = (value: number): string => String(value).padStart(2, '0');
+        const name = RemindersPrayerNames[prayer];
+
+        return {
+            title: name,
+            body: `${name} ${pad(Math.floor(minuteOfDay / 60))}:${pad(minuteOfDay % 60)}`,
+            url: RemindersNotificationUrl,
+        };
+    }
+
+    mapDue(due: IReminderDue | null): ReminderDueDto | null {
+        return due
+            ? {
+                  prayer: due.prayer,
+                  at: due.at.toISOString(),
+                  minutesTo: due.minutesTo,
+              }
+            : null;
     }
 }

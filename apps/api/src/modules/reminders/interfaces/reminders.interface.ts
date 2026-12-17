@@ -1,4 +1,6 @@
 import type { InferSelectModel } from 'drizzle-orm';
+import type { Prayer } from '@tis3a/contracts';
+import type { reminderDeliveriesTable } from '@modules/reminders/tables/reminders.reminder-deliveries.table';
 import type { reminderSettingsTable } from '@modules/reminders/tables/reminders.reminder-settings.table';
 import type { pushSubscriptionsTable } from '@modules/reminders/tables/reminders.push-subscriptions.table';
 
@@ -27,4 +29,34 @@ export interface IPushSubscriptionInput {
     p256dh: string | null;
     auth: string | null;
     userAgent: string | null;
+}
+
+export type IReminderDelivery = InferSelectModel<
+    typeof reminderDeliveriesTable
+>;
+
+/** One reminder the plan job keeps `scheduled`. */
+export interface IReminderDeliveryPlan {
+    /** The local calendar date `YYYY-MM-DD` of the prayer. */
+    localDate: string;
+    prayer: Prayer;
+    dueAt: Date;
+}
+
+/**
+ * How the send job closed a due reminder; `reason` says why it was skipped or failed. `scheduled`: the prayer moved
+ * later (a new location), so the row waits for its new due time.
+ */
+export type IReminderDeliveryOutcome =
+    | { status: 'sent'; sentAt: Date; channel: string }
+    | { status: 'failed' | 'skipped'; reason: string }
+    | { status: 'scheduled'; dueAt: Date };
+
+/** The reminder the in-app banner shows: its prayer has not started yet. */
+export interface IReminderDue {
+    prayer: Prayer;
+    /** The prayer's instant. */
+    at: Date;
+    /** Whole minutes to the prayer, rounded up. */
+    minutesTo: number;
 }

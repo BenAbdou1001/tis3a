@@ -23,32 +23,51 @@ export class WorkerService
     private readonly enabled: boolean;
     private readonly jobs = new Map<string, IRegisteredJob>();
     private isShuttingDown = false;
+    private isStarted = false;
 
     constructor(private readonly configService: ConfigService) {
         const config = this.configService.getOrThrow<IWorkerConfig>('worker');
         this.enabled = config.enabled;
     }
 
+    private schedule(job: IRegisteredJob): void {
+        job.timer = setInterval(() => {
+            void this.executeJobTick(job.name);
+        }, job.intervalMs);
+        this.logger.log(
+            `Scheduled job "${job.name}" every ${job.intervalMs / 1000}s`,
+        );
+    }
+
     /**
-     * Registers a named interval job.
+     * Registers a named interval job. A job registered after the worker started (another provider's
+     * `onApplicationBootstrap` ran later) is scheduled at once.
      */
     registerIntervalJob(
         name: string,
         intervalSeconds: number,
         handler: () => Promise<void>,
     ): void {
-        if (this.jobs.has(name)) {
+        const previous = this.jobs.get(name);
+        if (previous) {
             this.logger.warn(`Job "${name}" already registered; replacing.`);
+            if (previous.timer) {
+                clearInterval(previous.timer);
+            }
         }
 
-        this.jobs.set(name, {
+        const job: IRegisteredJob = {
             name,
             intervalMs: Math.max(1, intervalSeconds) * 1000,
             handler,
             isRunning: false,
             activePromise: null,
             timer: null,
-        });
+        };
+        this.jobs.set(name, job);
+        if (this.isStarted && !this.isShuttingDown) {
+            this.schedule(job);
+        }
     }
 
     /**
@@ -95,13 +114,9 @@ export class WorkerService
             return;
         }
 
-        for (const [name, job] of this.jobs) {
-            job.timer = setInterval(() => {
-                void this.executeJobTick(name);
-            }, job.intervalMs);
-            this.logger.log(
-                `Scheduled job "${name}" every ${job.intervalMs / 1000}s`,
-            );
+        this.isStarted = true;
+        for (const job of this.jobs.values()) {
+            this.schedule(job);
         }
     }
 

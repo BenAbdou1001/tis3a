@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Theme } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
@@ -12,19 +12,41 @@ import type {
     IUsersCreate,
     IUsersGoogleProfile,
     IUsersLocation,
+    IUsersPrayerTimesListener,
     IUsersSettingsChange,
     IUsersSettingsUpdated,
     IUsersWithSettings,
 } from '@modules/users/interfaces/users.interface';
 import { UsersRepository } from '@modules/users/repositories/users.repository';
 
+/** The settings that move the prayer times: a change to any of them reaches the prayer-times listeners. */
+const PrayerTimesKeys = ['location', 'calcMethod', 'madhab', 'highLatRule'];
+
 @Injectable()
 export class UsersDomain {
+    private readonly logger = new Logger(UsersDomain.name);
+    private readonly prayerTimesListeners: IUsersPrayerTimesListener[] = [];
+
     constructor(
         private readonly usersRepository: UsersRepository,
         private readonly databaseService: DatabaseService,
         private readonly clockService: ClockService,
     ) {}
+
+    /** A failing listener is logged and never undoes the saved change; its own reconciliation repairs it. */
+    private async notifyPrayerTimesChanged(userId: string): Promise<void> {
+        await Promise.all(
+            this.prayerTimesListeners.map(async listener => {
+                try {
+                    await listener(userId);
+                } catch (error) {
+                    this.logger.warn(
+                        `Prayer-times listener failed for user ${userId}: ${(error as Error).message}`,
+                    );
+                }
+            }),
+        );
+    }
 
     private async createOrThrow(
         values: IUsersCreate,
@@ -159,14 +181,11 @@ export class UsersDomain {
         if (Object.keys(values).length > 0) {
             await this.usersRepository.updateSettings(userId, values);
         }
-        const refetch = [
-            'location',
-            'calcMethod',
-            'madhab',
-            'highLatRule',
-        ].some(key => key in changes)
-            ? (['today', 'days'] as const)
-            : [];
+        const timesChanged = PrayerTimesKeys.some(key => key in changes);
+        if (timesChanged) {
+            await this.notifyPrayerTimesChanged(userId);
+        }
+        const refetch = timesChanged ? (['today', 'days'] as const) : [];
 
         return { ...(await this.getOneById(userId)), refetch: [...refetch] };
     }
@@ -186,11 +205,20 @@ export class UsersDomain {
         return this.getOneById(userId);
     }
 
-    async requireLocation(userId: string): Promise<IUsersLocation> {
+    /**
+     * Registers a listener for prayer-times changes. A module that depends on `users` (reminders) subscribes here at
+     * bootstrap, so `users` never imports it (no cycle in the module map).
+     */
+    onPrayerTimesChanged(listener: IUsersPrayerTimesListener): void {
+        this.prayerTimesListeners.push(listener);
+    }
+
+    /** The saved location, or `null` before onboarding sets it. */
+    async findLocation(userId: string): Promise<IUsersLocation | null> {
         const { settings } = await this.getOneById(userId);
         const { lat, lng, timezone } = settings;
         if (lat === null || lng === null || timezone === null) {
-            throw new UsersSettingsIncompleteException();
+            return null;
         }
 
         return {
@@ -200,5 +228,14 @@ export class UsersDomain {
             city: settings.city,
             countryCode: settings.countryCode,
         };
+    }
+
+    async requireLocation(userId: string): Promise<IUsersLocation> {
+        const location = await this.findLocation(userId);
+        if (!location) {
+            throw new UsersSettingsIncompleteException();
+        }
+
+        return location;
     }
 }

@@ -1,5 +1,15 @@
 import type { Prayer, ReminderLeadMinutes } from './shared.js'
 
+/**
+ * Response of GET /v1/reminders/due (`data` is `null` when nothing is due): the prayer whose reminder time has come
+ * and which has not started yet. `at` is the prayer's UTC instant; `minutesTo` the whole minutes left, rounded up.
+ */
+export interface ReminderDueDto {
+  prayer: Prayer
+  at: string
+  minutesTo: number
+}
+
 /** Response of GET and PUT /v1/reminders/settings. Off by default, all five prayers on, 15 minutes early. */
 export interface ReminderSettingsDto {
   enabled: boolean

@@ -7,7 +7,11 @@ import {
     Post,
     Put,
 } from '@nestjs/common';
-import type { ReminderSettingsDto, VapidKeyDto } from '@tis3a/contracts';
+import type {
+    ReminderDueDto,
+    ReminderSettingsDto,
+    VapidKeyDto,
+} from '@tis3a/contracts';
 import { AppUser } from '@app/decorators/app.decorator';
 import {
     ApiNoContentResponse,
@@ -22,6 +26,7 @@ import { RemindersSubscribeRequestSchema } from '@modules/reminders/dtos/request
 import type { RemindersSubscribeRequestDto } from '@modules/reminders/dtos/request/reminders.subscribe.request.dto';
 import { RemindersUnsubscribeRequestSchema } from '@modules/reminders/dtos/request/reminders.unsubscribe.request.dto';
 import type { RemindersUnsubscribeRequestDto } from '@modules/reminders/dtos/request/reminders.unsubscribe.request.dto';
+import { RemindersDueResponseSchema } from '@modules/reminders/dtos/response/reminders.due.response.dto';
 import { RemindersSettingsResponseSchema } from '@modules/reminders/dtos/response/reminders.settings.response.dto';
 import { RemindersVapidKeyResponseSchema } from '@modules/reminders/dtos/response/reminders.vapid-key.response.dto';
 import { RemindersHttpService } from '@modules/reminders/services/reminders.http.service';
@@ -93,5 +98,17 @@ export class RemindersUserController {
     )
     getVapidKey(): IResponseReturn<VapidKeyDto> {
         return this.remindersHttpService.getVapidKey();
+    }
+
+    @Get('/due')
+    @ApiSuccessResponse(
+        'The prayer whose reminder time has come, for the in-app banner; null when none is due',
+        RemindersDueResponseSchema,
+        200,
+    )
+    async getDue(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<ReminderDueDto | null>> {
+        return this.remindersHttpService.getDue(user.id);
     }
 }

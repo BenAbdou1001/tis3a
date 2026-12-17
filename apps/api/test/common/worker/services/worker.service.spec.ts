@@ -97,4 +97,43 @@ describe('WorkerService', () => {
         const ran = await service.executeJobTick('error-job');
         expect(ran).toBe(true);
     });
+
+    it('schedules a job registered after the worker started', async () => {
+        vi.useFakeTimers();
+        try {
+            const service = createService(true);
+            const early = vi.fn(async () => {});
+            const late = vi.fn(async () => {});
+            service.registerIntervalJob('early-job', 1, early);
+
+            service.onApplicationBootstrap();
+            service.registerIntervalJob('late-job', 1, late);
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(early).toHaveBeenCalledTimes(1);
+            expect(late).toHaveBeenCalledTimes(1);
+            await service.onApplicationShutdown();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('replaces a job without leaving its old timer running', async () => {
+        vi.useFakeTimers();
+        try {
+            const service = createService(true);
+            const first = vi.fn(async () => {});
+            const second = vi.fn(async () => {});
+            service.onApplicationBootstrap();
+            service.registerIntervalJob('job', 1, first);
+            service.registerIntervalJob('job', 1, second);
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(first).not.toHaveBeenCalled();
+            expect(second).toHaveBeenCalledTimes(1);
+            await service.onApplicationShutdown();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
