@@ -70,6 +70,19 @@ export function relativeMinutes(count: number): string {
   return t('time.inMinutes', { count })
 }
 
+/** An instant as "HH:MM" at a place (IANA zone; the browser's zone when unknown), 24-hour, Latin digits. */
+export function hmIn(
+  timezone: string | undefined,
+  instant: Date | string,
+): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(instant))
+}
+
 /** Today's calendar date ("2026-12-09") in an IANA zone, so "today" is the day at that place, not on this machine. */
 export function localDateIn(timezone: string, now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {

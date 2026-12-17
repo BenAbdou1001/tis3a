@@ -28,6 +28,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     links: [
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+      // Installable app: prayer reminders on iOS reach only an app added to the Home Screen.
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'apple-touch-icon', href: '/brand/tis3a-apple-touch-icon.png' },
     ],
   }),
   errorComponent: ErrorBoundary,

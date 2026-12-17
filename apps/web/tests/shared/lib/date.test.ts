@@ -4,6 +4,7 @@ import {
   duration,
   fullDate,
   hm,
+  hmIn,
   localDateIn,
   relativeMinutes,
   weekdayName,
@@ -63,5 +64,12 @@ describe('localDateIn', () => {
     const instant = new Date('2026-12-09T23:30:00Z')
     expect(localDateIn('Africa/Algiers', instant)).toBe('2026-12-10')
     expect(localDateIn('America/New_York', instant)).toBe('2026-12-09')
+  })
+})
+
+describe('hmIn', () => {
+  it('reads an instant at a place, 24-hour with Latin digits', () => {
+    expect(hmIn('Africa/Algiers', '2026-12-17T17:30:00Z')).toBe('18:30')
+    expect(hmIn('Asia/Riyadh', '2026-12-17T21:05:00Z')).toBe('00:05')
   })
 })

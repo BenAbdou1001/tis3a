@@ -295,6 +295,23 @@ export const ar = {
     },
     data: { title: 'بياناتك' },
   },
+  reminders: {
+    master: 'ذكّرني قبل الصلاة',
+    prayers: 'الصلوات',
+    lead: 'وقت التذكير',
+    atAdhan: 'عند الأذان',
+    explain: 'ليصلك التذكير والتطبيق مغلق، اسمح لتسعة بإرسال الإشعارات.',
+    allow: 'السماح بالإشعارات',
+    inAppOnly: 'ستظهر داخل التطبيق فقط',
+    iosInstall: 'أضف التطبيق إلى الشاشة الرئيسية',
+    iosSteps:
+      'ليصلك التذكير على الآيفون والآيباد: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».',
+    failed: 'تعذّر تحميل إعدادات التذكير.',
+    pushFailed: 'تعذّر تفعيل الإشعارات.',
+    // `{prayer}` is the prayer's name, `{minutes}` the minutes left, `{time}` its time ("HH:MM").
+    banner: '{prayer} بعد {minutes} د · {time}',
+    dismiss: 'إخفاء التذكير',
+  },
   shell: {
     brand: { home: 'تسعة، الانتقال إلى اليوم' },
     nav: {

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AppLayout, AppPending } from '@/features/app-shell'
 import { requireOnboardedUser, useAccount } from '@/features/auth'
+import { ReminderBanner } from '@/features/reminders'
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
 
 export const Route = createFileRoute('/_app')({
@@ -12,5 +13,5 @@ export const Route = createFileRoute('/_app')({
 })
 
 function AppRoute() {
-  return <AppLayout account={useAccount()} />
+  return <AppLayout account={useAccount()} banner={<ReminderBanner />} />
 }
