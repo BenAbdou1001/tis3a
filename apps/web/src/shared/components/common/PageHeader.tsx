@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react'
 
 interface PageHeaderProps {
   /** Small uppercase label above the title: the area the page belongs to ("Workspace", "Event"). */
-  eyebrow?: string
+  eyebrow?: ReactNode
   title: ReactNode
   /** Beside the title, such as a status badge. */
   titleAddon?: ReactNode
