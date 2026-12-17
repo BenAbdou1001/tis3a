@@ -72,3 +72,6 @@ export interface IUsersGoogleProfile {
     displayName: string;
     avatarUrl: string | null;
 }
+
+/** Told, after the change is saved, that a user's prayer times changed (location, method, madhab, high-latitude rule). */
+export type IUsersPrayerTimesListener = (userId: string) => Promise<void>;

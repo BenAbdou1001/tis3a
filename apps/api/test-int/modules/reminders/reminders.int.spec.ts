@@ -297,7 +297,7 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
 
             expect(
                 await remindersDomain.notify(await userIdOf(auth), payload),
-            ).toBe(0);
+            ).toEqual([]);
 
             expect(await countRows(body.endpoint)).toHaveLength(0);
         });
@@ -310,7 +310,7 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
 
             expect(
                 await remindersDomain.notify(await userIdOf(auth), payload),
-            ).toBe(1);
+            ).toEqual(['webpush']);
 
             const [row] = await countRows(body.endpoint);
             expect(row).toMatchObject({ failedCount: 0 });
@@ -348,7 +348,7 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
 
             expect(
                 await remindersDomain.notify(await userIdOf(b), payload),
-            ).toBe(0);
+            ).toEqual([]);
             expect(send).not.toHaveBeenCalled();
         });
     });

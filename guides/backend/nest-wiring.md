@@ -31,7 +31,12 @@ export class PlansHttpModule {}
 - Kits in `src/common` are exported by the global `src/common/common.module.ts`: inject them anywhere without importing.
 - Global providers (throttler guard, `AppAuthGuard`, `AppPermissionGuard`, filters) are wired once in `src/app/app.module.ts`.
 - Worker jobs register in a domain's `onApplicationBootstrap` through `WorkerService.registerIntervalJob(name, seconds, handler)` and
-  are skipped when `WORKERS_ENABLED=false`.
+  are skipped when `WORKERS_ENABLED=false`. A job registered after the worker started gets its timer at once, so bootstrap order
+  does not matter.
+- When a module must tell a module that depends on it about a change (the reverse of the module-map arrow), it never imports
+  that module: its domain exposes a listener (`UsersDomain.onPrayerTimesChanged(listener)`) and the dependent domain subscribes
+  in its `onApplicationBootstrap`. Listeners run in-process after the change is saved; a failing listener is logged and never undoes it,
+  so the subscriber keeps its own reconciliation (the reminders plan job). No event bus or outbox (no new dependency).
 - Empty `providers: []` means the module should not exist (**checked**).
 
 Related: [architecture](architecture.md), [how-to-add-a-module](how-to-add-a-module.md).

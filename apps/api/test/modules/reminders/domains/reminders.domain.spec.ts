@@ -1,4 +1,5 @@
 import type { ClockService } from '@common/clock/services/clock.service';
+import type { DatabaseService } from '@common/database/services/database.service';
 import type { PushService } from '@common/push/services/push.service';
 import { RemindersDomain } from '@modules/reminders/domains/reminders.domain';
 import { RemindersSubscriptionInvalidException } from '@modules/reminders/exceptions/reminders.subscription-invalid.exception';
@@ -16,6 +17,7 @@ describe('RemindersDomain', () => {
         markSubscriptionDelivered: vi.fn(),
         recordSubscriptionFailure: vi.fn(),
         deleteSubscriptionById: vi.fn(),
+        deleteFutureScheduledDeliveries: vi.fn(),
     };
     const push = { send: vi.fn(), getPublicKey: vi.fn() };
     const now = new Date('2026-06-21T10:00:00Z');
@@ -23,6 +25,11 @@ describe('RemindersDomain', () => {
         repository as unknown as RemindersRepository,
         push as unknown as PushService,
         { now: () => now } as unknown as ClockService,
+        {
+            withTransaction: async (
+                callback: (tx: unknown) => Promise<unknown>,
+            ) => callback('tx'),
+        } as unknown as DatabaseService,
     );
     const row = { userId: 'u1', enabled: false, leadMinutes: 15 };
     const device = (id: string, kind: 'webpush' | 'expo'): IPushSubscription =>
@@ -64,14 +71,36 @@ describe('RemindersDomain', () => {
         repository.updateSettings.mockResolvedValue(row);
 
         expect(await domain.updateSettings('u1', { enabled: true })).toBe(row);
-        expect(repository.insertDefaultSettings).toHaveBeenCalledWith('u1');
-        expect(repository.updateSettings).toHaveBeenCalledWith('u1', {
-            enabled: true,
-        });
+        expect(repository.insertDefaultSettings).toHaveBeenCalledWith(
+            'u1',
+            'tx',
+        );
+        expect(repository.updateSettings).toHaveBeenCalledWith(
+            'u1',
+            { enabled: true },
+            'tx',
+        );
 
         repository.findSettings.mockResolvedValue(row);
         await domain.updateSettings('u1', {});
         expect(repository.updateSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it('deletes the future scheduled reminders on a change, not on an empty one (FR-04)', async () => {
+        repository.updateSettings.mockResolvedValue(row);
+        repository.findSettings.mockResolvedValue(row);
+
+        await domain.updateSettings('u1', {});
+        expect(
+            repository.deleteFutureScheduledDeliveries,
+        ).not.toHaveBeenCalled();
+
+        await domain.updateSettings('u1', { leadMinutes: 5 });
+        expect(repository.deleteFutureScheduledDeliveries).toHaveBeenCalledWith(
+            'u1',
+            now,
+            'tx',
+        );
     });
 
     it('refuses a web push endpoint that is not https, and stores the others', async () => {
@@ -152,7 +181,7 @@ describe('RemindersDomain', () => {
             ]);
             push.send.mockResolvedValue('ok');
 
-            expect(await domain.notify('u1', payload)).toBe(1);
+            expect(await domain.notify('u1', payload)).toEqual(['webpush']);
             expect(repository.markSubscriptionDelivered).toHaveBeenCalledWith(
                 'a',
                 now,
@@ -188,7 +217,7 @@ describe('RemindersDomain', () => {
             ]);
             push.send.mockResolvedValue('gone');
 
-            expect(await domain.notify('u1', payload)).toBe(0);
+            expect(await domain.notify('u1', payload)).toEqual([]);
             expect(repository.deleteSubscriptionById).toHaveBeenCalledWith('a');
         });
 

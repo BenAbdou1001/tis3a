@@ -43,6 +43,13 @@
       "when": 1797345310554,
       "tag": "0005_careful_yellow_claw",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797503994474,
+      "tag": "0006_narrow_mathemanic",
+      "breakpoints": true
     }
   ]
 }

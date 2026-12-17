@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { ReminderSettingsDto, VapidKeyDto } from '@tis3a/contracts';
+import type {
+    ReminderDueDto,
+    ReminderSettingsDto,
+    VapidKeyDto,
+} from '@tis3a/contracts';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { RemindersDeliveryDomain } from '@modules/reminders/domains/reminders.delivery.domain';
 import { RemindersDomain } from '@modules/reminders/domains/reminders.domain';
 import type { RemindersSettingsUpdateRequestDto } from '@modules/reminders/dtos/request/reminders.settings-update.request.dto';
 import type { RemindersSubscribeRequestDto } from '@modules/reminders/dtos/request/reminders.subscribe.request.dto';
@@ -11,6 +16,7 @@ import { RemindersUtil } from '@modules/reminders/utils/reminders.util';
 export class RemindersHttpService {
     constructor(
         private readonly remindersDomain: RemindersDomain,
+        private readonly remindersDeliveryDomain: RemindersDeliveryDomain,
         private readonly remindersUtil: RemindersUtil,
     ) {}
 
@@ -56,5 +62,13 @@ export class RemindersHttpService {
         return {
             data: { publicKey: this.remindersDomain.getVapidPublicKey() },
         };
+    }
+
+    async getDue(
+        userId: string,
+    ): Promise<IResponseReturn<ReminderDueDto | null>> {
+        const due = await this.remindersDeliveryDomain.getDue(userId);
+
+        return { data: this.remindersUtil.mapDue(due) };
     }
 }

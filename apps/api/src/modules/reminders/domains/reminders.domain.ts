@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
+import { DatabaseService } from '@common/database/services/database.service';
 import type { IPushPayload } from '@common/push/interfaces/push.interface';
 import { PushService } from '@common/push/services/push.service';
 import {
@@ -21,6 +22,7 @@ export class RemindersDomain {
         private readonly remindersRepository: RemindersRepository,
         private readonly pushService: PushService,
         private readonly clockService: ClockService,
+        private readonly databaseService: DatabaseService,
     ) {}
 
     private isPushServiceUrl(endpoint: string): boolean {
@@ -53,7 +55,7 @@ export class RemindersDomain {
     private async deliver(
         subscription: IPushSubscription,
         payload: IPushPayload,
-    ): Promise<boolean> {
+    ): Promise<IPushSubscription['kind'] | null> {
         const { id, kind, endpoint, p256dh, auth } = subscription;
         const result = await this.pushService.send(
             kind === 'webpush' && p256dh && auth
@@ -67,12 +69,12 @@ export class RemindersDomain {
                 this.clockService.now(),
             );
 
-            return true;
+            return kind;
         }
         if (result === 'gone') {
             await this.remindersRepository.deleteSubscriptionById(id);
 
-            return false;
+            return null;
         }
         const failures =
             await this.remindersRepository.recordSubscriptionFailure(id);
@@ -80,7 +82,7 @@ export class RemindersDomain {
             await this.remindersRepository.deleteSubscriptionById(id);
         }
 
-        return false;
+        return null;
     }
 
     /** The row of the user; the defaults (off, five prayers on, 15 minutes) are created on the first read. */
@@ -102,12 +104,22 @@ export class RemindersDomain {
         if (Object.keys(changes).length === 0) {
             return this.getSettings(userId);
         }
-        await this.remindersRepository.insertDefaultSettings(userId);
+        const updated = await this.databaseService.withTransaction(async tx => {
+            await this.remindersRepository.insertDefaultSettings(userId, tx);
+            const row = await this.remindersRepository.updateSettings(
+                userId,
+                changes,
+                tx,
+            );
+            // FR-04: the next plan run recreates them from the new settings
+            await this.remindersRepository.deleteFutureScheduledDeliveries(
+                userId,
+                this.clockService.now(),
+                tx,
+            );
 
-        const updated = await this.remindersRepository.updateSettings(
-            userId,
-            changes,
-        );
+            return row;
+        });
 
         return updated ?? this.requireSettings(userId);
     }
@@ -136,10 +148,13 @@ export class RemindersDomain {
     }
 
     /**
-     * Sends to every device of the user and returns how many accepted it. A `gone` answer deletes the device;
-     * a failure counts, and the fifth in a row deletes it too.
+     * Sends to every device of the user and returns the channels that accepted it, each once. A `gone` answer
+     * deletes the device; a failure counts, and the fifth in a row deletes it too.
      */
-    async notify(userId: string, payload: IPushPayload): Promise<number> {
+    async notify(
+        userId: string,
+        payload: IPushPayload,
+    ): Promise<IPushSubscription['kind'][]> {
         const subscriptions =
             await this.remindersRepository.findSubscriptionsByUserId(userId);
         const results = await Promise.all(
@@ -148,6 +163,6 @@ export class RemindersDomain {
             ),
         );
 
-        return results.filter(Boolean).length;
+        return [...new Set(results.filter(kind => kind !== null))];
     }
 }
