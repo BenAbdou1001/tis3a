@@ -97,12 +97,12 @@ timestamps. Index `(user_id, area_id)`, `(user_id, this_week) where done_at is n
 
 ### sessions
 
-**sessions**: `id`, `user_id` FK, `area_id` FK, `sub_category_id` FK null, `task_id` FK null (`on delete set null`),
+**sessions**: `id`, `user_id` FK, `area_id` FK, `sub_category_id` FK null (`on delete set null`), `task_id` FK null (`on delete set null`),
 `started_at timestamptz`, `minutes int` (check 1–1440), `local_date date`, `block block_enum`,
 `source session_source_enum`, `deleted_at null` (Undo window, purged after 1 day), `created_at`.
 Index `(user_id, local_date) where deleted_at is null`.
 
-**active_timers** (PK `user_id`): `area_id`, `sub_category_id null`, `task_id null`, `block block_enum`,
+**active_timers** (PK `user_id`): `area_id`, `sub_category_id null` (FK `on delete set null`), `task_id null`, `block block_enum`,
 `started_at`, `target_minutes smallint null` (null = open), `paused_at null`, `paused_seconds int default 0`,
 `one_off bool default false` ("this session only"), `created_at`.
 
