@@ -64,6 +64,13 @@
       "when": 1797525499693,
       "tag": "0008_square_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797550591046,
+      "tag": "0009_black_kang",
+      "breakpoints": true
     }
   ]
 }

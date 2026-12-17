@@ -7,7 +7,7 @@ import type {
 } from '@modules/tasks/interfaces/tasks.interface';
 
 export interface ITasksRepository {
-    /** The user's tasks matching every given filter, oldest first. */
+    /** The user's tasks matching every given filter, oldest first. `ids: []` matches nothing. */
     findMany(
         userId: string,
         filter: ITasksFilter,

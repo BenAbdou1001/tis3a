@@ -34,10 +34,11 @@ export class AreasDomain {
         return this.areasUtil.withSubCategories(areas, subCategories);
     }
 
-    /** FR-03: the least used swatch unless one is given; placed last. */
+    /** FR-03: the least used swatch unless one is given; placed last. Inside `outer` it joins that transaction. */
     async create(
         userId: string,
         { name, swatch }: AreasCreateRequestDto,
+        outer?: IDatabaseTransactionClient,
     ): Promise<IAreasWithSubCategories> {
         const created = await this.databaseService.withTransaction(async tx => {
             const areas = await this.areasRepository.findActive(userId, tx);
@@ -53,7 +54,7 @@ export class AreasDomain {
                 },
                 tx,
             );
-        });
+        }, outer);
         if (!created) {
             throw new AreasNameTakenException();
         }

@@ -1,0 +1,53 @@
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IPlans,
+    IPlansCreate,
+    IPlansPoints,
+    IPlansRebalance,
+} from '@modules/plans/interfaces/plans.interface';
+
+export interface IPlansRepository {
+    findOneByWeek(
+        userId: string,
+        weekStart: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlans | null>;
+    /** Whether the user has any plan. */
+    exists(userId: string, tx?: IDatabaseTransactionClient): Promise<boolean>;
+    findPoints(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlansPoints[]>;
+    /** Goal task ids by position. */
+    findGoalTaskIds(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<string[]>;
+    /** Oldest first. */
+    findRebalances(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlansRebalance[]>;
+    /** `null` when the week already has a plan. */
+    create(
+        userId: string,
+        values: IPlansCreate,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlans | null>;
+    createPoints(
+        userId: string,
+        planId: string,
+        points: IPlansPoints[],
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
+    /** Positions follow the order of `taskIds`. */
+    createGoalTasks(
+        userId: string,
+        planId: string,
+        taskIds: string[],
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
+}

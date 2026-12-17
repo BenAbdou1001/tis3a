@@ -1,0 +1,153 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, eq } from 'drizzle-orm';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import { DatabaseService } from '@common/database/services/database.service';
+import type {
+    IPlans,
+    IPlansCreate,
+    IPlansPoints,
+    IPlansRebalance,
+} from '@modules/plans/interfaces/plans.interface';
+import type { IPlansRepository } from '@modules/plans/interfaces/plans.repository.interface';
+import { planGoalTasksTable } from '@modules/plans/tables/plans.plan-goal-tasks.table';
+import { planPointsTable } from '@modules/plans/tables/plans.plan-points.table';
+import { planRebalancesTable } from '@modules/plans/tables/plans.plan-rebalances.table';
+import { weeklyPlansTable } from '@modules/plans/tables/plans.weekly-plans.table';
+
+@Injectable()
+export class PlansRepository implements IPlansRepository {
+    constructor(private readonly databaseService: DatabaseService) {}
+
+    async findOneByWeek(
+        userId: string,
+        weekStart: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlans | null> {
+        const rows = await (tx ?? this.databaseService.client)
+            .select()
+            .from(weeklyPlansTable)
+            .where(
+                and(
+                    eq(weeklyPlansTable.userId, userId),
+                    eq(weeklyPlansTable.weekStart, weekStart),
+                ),
+            )
+            .limit(1);
+
+        return rows[0] ?? null;
+    }
+
+    async exists(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<boolean> {
+        const rows = await (tx ?? this.databaseService.client)
+            .select({ id: weeklyPlansTable.id })
+            .from(weeklyPlansTable)
+            .where(eq(weeklyPlansTable.userId, userId))
+            .limit(1);
+
+        return rows.length > 0;
+    }
+
+    async findPoints(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlansPoints[]> {
+        return (tx ?? this.databaseService.client)
+            .select({
+                areaId: planPointsTable.areaId,
+                points: planPointsTable.points,
+            })
+            .from(planPointsTable)
+            .where(
+                and(
+                    eq(planPointsTable.userId, userId),
+                    eq(planPointsTable.planId, planId),
+                ),
+            );
+    }
+
+    async findGoalTaskIds(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<string[]> {
+        const rows = await (tx ?? this.databaseService.client)
+            .select({ taskId: planGoalTasksTable.taskId })
+            .from(planGoalTasksTable)
+            .where(
+                and(
+                    eq(planGoalTasksTable.userId, userId),
+                    eq(planGoalTasksTable.planId, planId),
+                ),
+            )
+            .orderBy(asc(planGoalTasksTable.position));
+
+        return rows.map(({ taskId }) => taskId);
+    }
+
+    async findRebalances(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlansRebalance[]> {
+        return (tx ?? this.databaseService.client)
+            .select()
+            .from(planRebalancesTable)
+            .where(
+                and(
+                    eq(planRebalancesTable.userId, userId),
+                    eq(planRebalancesTable.planId, planId),
+                ),
+            )
+            .orderBy(asc(planRebalancesTable.appliedAt));
+    }
+
+    async create(
+        userId: string,
+        values: IPlansCreate,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IPlans | null> {
+        const rows = await (tx ?? this.databaseService.client)
+            .insert(weeklyPlansTable)
+            .values({ ...values, userId })
+            .onConflictDoNothing()
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
+    async createPoints(
+        userId: string,
+        planId: string,
+        points: IPlansPoints[],
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .insert(planPointsTable)
+            .values(points.map(point => ({ ...point, planId, userId })));
+    }
+
+    async createGoalTasks(
+        userId: string,
+        planId: string,
+        taskIds: string[],
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        if (taskIds.length === 0) {
+            return;
+        }
+        await (tx ?? this.databaseService.client)
+            .insert(planGoalTasksTable)
+            .values(
+                taskIds.map((taskId, position) => ({
+                    planId,
+                    taskId,
+                    userId,
+                    position,
+                })),
+            );
+    }
+}

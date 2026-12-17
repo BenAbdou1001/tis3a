@@ -76,7 +76,7 @@ never thrown by feature code. Unknown errors become `app.unknown` (500), logged 
 | 51500 | `reminders`     | `subscriptionInvalid`                                                                                                          |
 | 51600 | `areas`         | `notFound`, `nameTaken`, `hasOpenTasks`                                                                                        |
 | 51700 | `tasks`         | `notFound`, `areaMismatch`                                                                                                     |
-| 51800 | `plans`         | `notFound`, `alreadyExists`, `pointsNotNine`, `goalTooShort`, `rebalanceUnchanged`, `weekOver`                                 |
+| 51800 | `plans`         | `notFound`, `alreadyExists`, `pointsNotNine`, `goalTooShort`, `weekOver`, `weekInvalid`, `rebalanceUnchanged`                  |
 | 51900 | `sessions`      | `notFound`, `overlap`, `inFuture`, `outOfWindow`, `timerRunning`, `noTimer`                                                    |
 | 52000 | `today`         | —                                                                                                                              |
 | 52100 | `weeks`         | —                                                                                                                              |

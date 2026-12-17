@@ -23,9 +23,15 @@ export type ITasksChange = Partial<
 >;
 
 export interface ITasksFilter {
+    ids?: string[];
     areaId?: string;
     thisWeek?: boolean;
     open?: boolean;
 }
 
 export type ITasksWithState = ITasks & { state: TaskState };
+
+/** The points of each area in the user's current week plan (missing area = 0), or `undefined` without a plan. */
+export type ITasksAreaPointsLookup = (
+    userId: string,
+) => Promise<ReadonlyMap<string, number> | undefined>;

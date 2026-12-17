@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
@@ -17,7 +17,7 @@ export class TasksRepository implements ITasksRepository {
 
     async findMany(
         userId: string,
-        { areaId, thisWeek, open }: ITasksFilter,
+        { ids, areaId, thisWeek, open }: ITasksFilter,
         tx?: IDatabaseTransactionClient,
     ): Promise<ITasks[]> {
         return (tx ?? this.databaseService.client)
@@ -26,6 +26,7 @@ export class TasksRepository implements ITasksRepository {
             .where(
                 and(
                     eq(tasksTable.userId, userId),
+                    ids === undefined ? undefined : inArray(tasksTable.id, ids),
                     areaId === undefined
                         ? undefined
                         : eq(tasksTable.areaId, areaId),
