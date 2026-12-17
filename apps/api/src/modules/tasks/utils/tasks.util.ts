@@ -1,0 +1,43 @@
+import { Injectable } from '@nestjs/common';
+import type { TaskState } from '@tis3a/contracts';
+import type { TasksDto } from '@modules/tasks/dtos/tasks.dto';
+import type {
+    ITasks,
+    ITasksWithState,
+} from '@modules/tasks/interfaces/tasks.interface';
+
+@Injectable()
+export class TasksUtil {
+    /**
+     * Domain rule, first match wins: done → parked → in progress → pending. `areaPoints` is the area's points in this
+     * week's plan, `undefined` without a plan (then nothing is parked).
+     */
+    state(
+        task: Pick<ITasks, 'doneAt'>,
+        areaPoints: number | undefined,
+        sessions: number,
+    ): TaskState {
+        if (task.doneAt) {
+            return 'done';
+        }
+        if (areaPoints === 0) {
+            return 'parked';
+        }
+
+        return sessions > 0 ? 'in_progress' : 'pending';
+    }
+
+    mapDto(task: ITasksWithState): TasksDto {
+        return {
+            id: task.id,
+            title: task.title,
+            notes: task.notes,
+            areaId: task.areaId,
+            subCategoryId: task.subCategoryId,
+            thisWeek: task.thisWeek,
+            isGoal: task.isGoal,
+            doneAt: task.doneAt?.toISOString() ?? null,
+            state: task.state,
+        };
+    }
+}
