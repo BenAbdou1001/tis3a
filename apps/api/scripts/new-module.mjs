@@ -95,12 +95,12 @@ describe('${P}Service', () => {
     commonModule = commonModule.replace(
         /imports:\s*\[([^\]]*)\]/,
         (_, list) =>
-            `imports: [${list.trim() ? `${list.trim()}, ` : ''}${P}Module]`,
+            `imports: [${list.trim() ? `${list.trim().replace(/,$/, '')}, ` : ''}${P}Module]`,
     );
     commonModule = commonModule.replace(
         /exports:\s*\[([^\]]*)\]/,
         (_, list) =>
-            `exports: [${list.trim() ? `${list.trim()}, ` : ''}${P}Module]`,
+            `exports: [${list.trim() ? `${list.trim().replace(/,$/, '')}, ` : ''}${P}Module]`,
     );
     writeFileSync(commonModuleFile, commonModule);
 
@@ -722,12 +722,12 @@ router = router.replace(
 router = router.replace(
     /controllers:\s*\[([^\]]*)\]/,
     (_, list) =>
-        `controllers: [${list.trim() ? `${list.trim()}, ` : ''}${P}${S}Controller]`,
+        `controllers: [${list.trim() ? `${list.trim().replace(/,$/, '')}, ` : ''}${P}${S}Controller]`,
 );
 router = router.replace(
     /imports:\s*\[([^\]]*)\]/,
     (_, list) =>
-        `imports: [${list.trim() ? `${list.trim()}, ` : ''}${P}HttpModule]`,
+        `imports: [${list.trim() ? `${list.trim().replace(/,$/, '')}, ` : ''}${P}HttpModule]`,
 );
 writeFileSync(routerFile, router);
 
