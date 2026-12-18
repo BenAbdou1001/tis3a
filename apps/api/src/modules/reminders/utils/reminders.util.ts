@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { PRAYERS } from '@tis3a/contracts';
+import { PRAYERS, TIMER_ACTIONS } from '@tis3a/contracts';
 import type {
     Prayer,
     ReminderDueDto,
     PushSubscribeRequest,
     ReminderLeadMinutes,
     ReminderSettingsDto,
+    TimerAction,
 } from '@tis3a/contracts';
 import type { IPrayerTimes } from '@common/prayer/interfaces/prayer.interface';
 import type { IPushPayload } from '@common/push/interfaces/push.interface';
@@ -37,6 +38,7 @@ export class RemindersUtil {
             },
             // the column is a smallint limited to these values by a check constraint
             leadMinutes: row.leadMinutes as ReminderLeadMinutes,
+            mutedUntil: row.mutedUntil?.toISOString() ?? null,
         };
     }
 
@@ -118,8 +120,20 @@ export class RemindersUtil {
         );
     }
 
-    /** Title: the prayer's name; body: the name and its local `HH:MM`. No actions yet (A2.9). */
-    payload(prayer: Prayer, minuteOfDay: number): IPushPayload {
+    /** Muted when the prayer falls before `mutedUntil`: a mute until Fajr still lets that Fajr's reminder go out. */
+    isMuted(settings: IReminderSettings, prayerAt: Date): boolean {
+        return settings.mutedUntil !== null && settings.mutedUntil > prayerAt;
+    }
+
+    /**
+     * Title: the prayer's name; body: the name and its local `HH:MM`. With a running timer's tokens it offers pause
+     * and stop (A2.9); without, no actions.
+     */
+    payload(
+        prayer: Prayer,
+        minuteOfDay: number,
+        actionTokens: Record<TimerAction, string> | null = null,
+    ): IPushPayload {
         const pad = (value: number): string => String(value).padStart(2, '0');
         const name = RemindersPrayerNames[prayer];
 
@@ -127,6 +141,7 @@ export class RemindersUtil {
             title: name,
             body: `${name} ${pad(Math.floor(minuteOfDay / 60))}:${pad(minuteOfDay % 60)}`,
             url: RemindersNotificationUrl,
+            ...(actionTokens && { actions: [...TIMER_ACTIONS], actionTokens }),
         };
     }
 

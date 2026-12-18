@@ -95,6 +95,11 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
             : request(server())
                   .get('/v1/sessions/timer')
                   .set('Authorization', auth);
+    const userIdOf = async (auth: string) =>
+        (await request(server()).get('/v1/me').set('Authorization', auth)).body
+            .data.id as string;
+    const act = (token: unknown) =>
+        request(server()).post('/v1/sessions/timer/action').send({ token });
     const later = (seconds: number) => {
         now = new Date(now.getTime() + seconds * 1000);
     };
@@ -596,6 +601,73 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
             (await timer(owner.auth, 'restore', { restoreToken: token }))
                 .status,
         ).toBe(200);
+    });
+
+    it('pauses and stops from single-use action tokens that expire after 5 minutes', async () => {
+        const { auth, areaId } = await signUp();
+        const userId = await userIdOf(auth);
+        expect(await sessionsDomain.issueTimerActions(userId)).toBeNull();
+        await timer(auth, 'start', { areaId });
+
+        const first = await sessionsDomain.issueTimerActions(userId);
+        // a newer reminder replaces the tokens of the one before
+        const tokens = await sessionsDomain.issueTimerActions(userId);
+        expect((await act(first?.pause)).status).toBe(401);
+        later(60);
+        expect((await act(tokens?.pause)).status).toBe(204);
+        expect((await timer(auth)).body.data.pausedAt).toBe(now.toISOString());
+        const reused = await act(tokens?.pause);
+        expect(reused.status).toBe(401);
+        expect(reused.body).toMatchObject({
+            module: 'sessions',
+            statusCodeKey: 'actionTokenInvalid',
+            statusCode: 51906,
+        });
+
+        // 60 s counted: under 300 s the stop discards the timer and saves nothing
+        expect((await act(tokens?.stop)).status).toBe(204);
+        expect((await timer(auth)).body).toEqual({ data: null });
+        expect((await list(auth)).body.data).toEqual([]);
+        expect((await act(tokens?.stop)).status).toBe(401);
+
+        await timer(auth, 'start', { areaId });
+        const late = await sessionsDomain.issueTimerActions(userId);
+        later(300);
+        expect((await act(late?.pause)).status).toBe(401);
+        expect((await timer(auth)).body.data.pausedAt).toBeNull();
+    });
+
+    it('refuses malformed action bodies with 422 request.validation', async () => {
+        for (const body of [
+            {},
+            { token: 'nope' },
+            { token: `play.${'a'.repeat(43)}` },
+            { token: `pause.${'a'.repeat(43)}`, extra: true },
+        ]) {
+            const response = await request(server())
+                .post('/v1/sessions/timer/action')
+                .send(body);
+            expect(response.status).toBe(422);
+            expect(response.body).toMatchObject({
+                module: 'request',
+                statusCodeKey: 'validation',
+            });
+        }
+        expect((await act(`stop.${'a'.repeat(43)}`)).status).toBe(401);
+    });
+
+    it("acts only on the token owner's timer", async () => {
+        const owner = await signUp();
+        const other = await signUp();
+        await timer(owner.auth, 'start', { areaId: owner.areaId });
+        await timer(other.auth, 'start', { areaId: other.areaId });
+        const tokens = await sessionsDomain.issueTimerActions(
+            await userIdOf(owner.auth),
+        );
+
+        expect((await act(tokens?.pause)).status).toBe(204);
+        expect((await timer(owner.auth)).body.data.pausedAt).not.toBeNull();
+        expect((await timer(other.auth)).body.data.pausedAt).toBeNull();
     });
 
     // Last: the throttler budget is per route and IP, shared by every start above.

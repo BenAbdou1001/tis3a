@@ -11,6 +11,7 @@ export const RemindersSettingsResponseSchema = z.object({
         Object.fromEntries(PRAYERS.map(prayer => [prayer, z.boolean()])),
     ),
     leadMinutes: z.union(REMINDER_LEAD_MINUTES.map(m => z.literal(m))),
+    mutedUntil: z.iso.datetime().nullable(),
 });
 
 /**

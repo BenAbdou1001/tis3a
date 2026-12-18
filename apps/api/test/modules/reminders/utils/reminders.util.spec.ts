@@ -27,7 +27,22 @@ describe('RemindersUtil', () => {
                 isha: false,
             },
             leadMinutes: 10,
+            mutedUntil: null,
         });
+        expect(
+            util.mapSettings({
+                userId: 'u1',
+                enabled: true,
+                fajr: true,
+                dhuhr: true,
+                asr: true,
+                maghrib: true,
+                isha: true,
+                leadMinutes: 15,
+                mutedUntil: new Date('2026-06-22T03:00:00Z'),
+                updatedAt: new Date(),
+            }).mutedUntil,
+        ).toBe('2026-06-22T03:00:00.000Z');
     });
 
     it('flattens a change into columns and skips what is missing', () => {
@@ -158,6 +173,18 @@ describe('RemindersUtil', () => {
             url: '/today',
         });
         expect(util.payload('isha', 20 * 60 + 45).body).toBe('العشاء 20:45');
+    });
+
+    it('adds pause and stop with one token each when given tokens', () => {
+        const actionTokens = { pause: 'pause.p', stop: 'stop.s' };
+
+        expect(util.payload('asr', 930, actionTokens)).toEqual({
+            title: 'العصر',
+            body: 'العصر 15:30',
+            url: '/today',
+            actions: ['pause', 'stop'],
+            actionTokens,
+        });
     });
 
     it('maps the due reminder to the wire, and null to null', () => {

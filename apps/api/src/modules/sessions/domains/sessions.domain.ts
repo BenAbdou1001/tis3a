@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import { MIN_SESSION_SECONDS } from '@tis3a/contracts';
-import type { Weekday } from '@tis3a/contracts';
+import type { TimerAction, Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import {
     localDate,
@@ -12,11 +12,13 @@ import {
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
+import { TokenService } from '@common/token/services/token.service';
 import { WorkerService } from '@common/worker/services/worker.service';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import {
+    SessionsActionTokenTtlSeconds,
     SessionsLogMaxDaysBack,
     SessionsPurgeIntervalSeconds,
     SessionsRestoreWindowMs,
@@ -24,6 +26,7 @@ import {
 } from '@modules/sessions/constants/sessions.constant';
 import type { SessionsCreateRequestDto } from '@modules/sessions/dtos/request/sessions.create.request.dto';
 import type { SessionsTimerStartRequestDto } from '@modules/sessions/dtos/request/sessions.timer-start.request.dto';
+import { SessionsActionTokenInvalidException } from '@modules/sessions/exceptions/sessions.action-token-invalid.exception';
 import { SessionsInFutureException } from '@modules/sessions/exceptions/sessions.in-future.exception';
 import { SessionsNoTimerException } from '@modules/sessions/exceptions/sessions.no-timer.exception';
 import { SessionsNotFoundException } from '@modules/sessions/exceptions/sessions.not-found.exception';
@@ -57,6 +60,7 @@ export class SessionsDomain implements OnApplicationBootstrap {
         private readonly clockService: ClockService,
         private readonly prayerService: PrayerService,
         private readonly workerService: WorkerService,
+        private readonly tokenService: TokenService,
     ) {}
 
     /** The area, sub-category and task must be the user's; the sub-category one of the area. */
@@ -475,5 +479,49 @@ export class SessionsDomain implements OnApplicationBootstrap {
         }
 
         return timer;
+    }
+
+    /**
+     * FR-01, FR-03 (A2.9): one token per action for a reminder sent now, each working once for 5 minutes, replacing
+     * the previous reminder's; `null` without a running timer.
+     */
+    async issueTimerActions(
+        userId: string,
+    ): Promise<Record<TimerAction, string> | null> {
+        const pause = this.tokenService.mintToken(
+            SessionsActionTokenTtlSeconds,
+        );
+        const stop = this.tokenService.mintToken(SessionsActionTokenTtlSeconds);
+        const tokens = {
+            pause: `pause.${pause.token}`,
+            stop: `stop.${stop.token}`,
+        };
+        const stored = await this.sessionsRepository.setActionTokens(
+            userId,
+            {
+                pause: this.tokenService.hashToken(tokens.pause),
+                stop: this.tokenService.hashToken(tokens.stop),
+            },
+            pause.expiresAt,
+        );
+
+        return stored ? tokens : null;
+    }
+
+    /** FR-02 (A2.9): burns the token, then pauses or stops its owner's timer as the timer routes do. */
+    async performTimerAction(token: string): Promise<void> {
+        // the request schema allows only `pause.` and `stop.` prefixes
+        const action = token.slice(0, token.indexOf('.')) as TimerAction;
+        const userId = await this.sessionsRepository.consumeActionToken(
+            action,
+            this.tokenService.hashToken(token),
+            this.clockService.now(),
+        );
+        if (!userId) {
+            throw new SessionsActionTokenInvalidException();
+        }
+        await (action === 'pause'
+            ? this.pauseTimer(userId)
+            : this.stopTimer(userId));
     }
 }

@@ -100,3 +100,16 @@ export type TimerStopResponse =
 export interface TimerRestoreRequest {
   restoreToken: string
 }
+
+/** What a reminder sent while the timer runs lets the user do in one tap. */
+export const TIMER_ACTIONS = ['pause', 'stop'] as const
+export type TimerAction = (typeof TIMER_ACTIONS)[number]
+
+/**
+ * Body of POST /v1/sessions/timer/action (public, the token authenticates): performs the token's action on its owner's
+ * timer and answers 204. A token lives 5 minutes and works once; an unknown, used or expired one, or one whose timer
+ * is gone, is refused (401 `sessions.actionTokenInvalid`). A stop follows the timer/stop rules (under 300 s discarded).
+ */
+export interface TimerActionRequest {
+  token: string
+}

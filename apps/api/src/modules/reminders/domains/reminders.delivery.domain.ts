@@ -20,6 +20,7 @@ import type {
 } from '@modules/reminders/interfaces/reminders.interface';
 import { RemindersRepository } from '@modules/reminders/repositories/reminders.repository';
 import { RemindersUtil } from '@modules/reminders/utils/reminders.util';
+import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import { UsersDomain } from '@modules/users/domains/users.domain';
 
 /** The plan and send jobs (D-05: in-process on Postgres) and the banner's due reminder. */
@@ -35,6 +36,7 @@ export class RemindersDeliveryDomain implements OnApplicationBootstrap {
         private readonly workerService: WorkerService,
         private readonly clockService: ClockService,
         private readonly remindersUtil: RemindersUtil,
+        private readonly sessionsDomain: SessionsDomain,
     ) {}
 
     private async planUser(
@@ -71,9 +73,6 @@ export class RemindersDeliveryDomain implements OnApplicationBootstrap {
             if (!settings.enabled || !settings[row.prayer]) {
                 return { status: 'skipped', reason: 'disabled' };
             }
-            if (settings.mutedUntil && settings.mutedUntil > now) {
-                return { status: 'skipped', reason: 'muted' };
-            }
             if (!(await this.usersDomain.findLocation(row.userId))) {
                 return { status: 'skipped', reason: 'no_location' };
             }
@@ -84,6 +83,9 @@ export class RemindersDeliveryDomain implements OnApplicationBootstrap {
             const prayerAt = times.instants[row.prayer];
             if (now >= prayerAt) {
                 return { status: 'skipped', reason: 'passed' };
+            }
+            if (this.remindersUtil.isMuted(settings, prayerAt)) {
+                return { status: 'skipped', reason: 'muted' };
             }
             // the prayer moved later since the plan run (a new location): wait for the new due time
             const dueAt = this.remindersUtil.dueAt(
@@ -98,6 +100,7 @@ export class RemindersDeliveryDomain implements OnApplicationBootstrap {
                 this.remindersUtil.payload(
                     row.prayer,
                     times.minutes[row.prayer],
+                    await this.sessionsDomain.issueTimerActions(row.userId),
                 ),
             );
             if (channels.length === 0) {
@@ -246,10 +249,7 @@ export class RemindersDeliveryDomain implements OnApplicationBootstrap {
     async getDue(userId: string): Promise<IReminderDue | null> {
         const settings = await this.remindersDomain.getSettings(userId);
         const now = this.clockService.now();
-        if (
-            !settings.enabled ||
-            (settings.mutedUntil && settings.mutedUntil > now)
-        ) {
+        if (!settings.enabled) {
             return null;
         }
         const rows = await this.remindersRepository.findDueRowsBetween(
@@ -267,7 +267,7 @@ export class RemindersDeliveryDomain implements OnApplicationBootstrap {
                 row.localDate,
             );
             const at = times.instants[row.prayer];
-            if (at > now) {
+            if (at > now && !this.remindersUtil.isMuted(settings, at)) {
                 return {
                     prayer: row.prayer,
                     at,
@@ -279,5 +279,32 @@ export class RemindersDeliveryDomain implements OnApplicationBootstrap {
         }
 
         return null;
+    }
+
+    /**
+     * FR-04 (A2.9): silences every reminder until the next Fajr (today's when it is still ahead, else tomorrow's); that
+     * Fajr's reminder is sent.
+     */
+    async muteToday(userId: string): Promise<IReminderSettings> {
+        const { timezone } = await this.usersDomain.requireLocation(userId);
+        const now = this.clockService.now();
+        const today = localDate(now, timezone);
+        let fajr = (await this.daysDomain.dayFor(userId, today)).times.instants
+            .fajr;
+        if (fajr <= now) {
+            fajr = (
+                await this.daysDomain.dayFor(
+                    userId,
+                    this.remindersUtil.nextDate(today),
+                )
+            ).times.instants.fajr;
+        }
+
+        return this.remindersDomain.setMutedUntil(userId, fajr);
+    }
+
+    /** FR-04 (A2.9): reminders not yet sent go out again. */
+    async unmute(userId: string): Promise<IReminderSettings> {
+        return this.remindersDomain.setMutedUntil(userId, null);
     }
 }

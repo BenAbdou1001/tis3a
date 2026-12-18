@@ -11,7 +11,7 @@ describe('RemindersHttpService', () => {
         unsubscribe: vi.fn(),
         getVapidPublicKey: vi.fn(),
     };
-    const delivery = { getDue: vi.fn() };
+    const delivery = { getDue: vi.fn(), muteToday: vi.fn(), unmute: vi.fn() };
     const service = new RemindersHttpService(
         domain as unknown as RemindersDomain,
         delivery as unknown as RemindersDeliveryDomain,
@@ -44,8 +44,22 @@ describe('RemindersHttpService', () => {
                     isha: true,
                 },
                 leadMinutes: 5,
+                mutedUntil: null,
             },
         });
+    });
+
+    it('answers a mute and an unmute with the settings and their mute end', async () => {
+        const mutedUntil = new Date('2026-06-22T03:00:00Z');
+        delivery.muteToday.mockResolvedValue({ ...row, mutedUntil });
+        delivery.unmute.mockResolvedValue(row);
+
+        expect((await service.muteToday('u1')).data.mutedUntil).toBe(
+            '2026-06-22T03:00:00.000Z',
+        );
+        expect((await service.unmute('u1')).data.mutedUntil).toBeNull();
+        expect(delivery.muteToday).toHaveBeenCalledWith('u1');
+        expect(delivery.unmute).toHaveBeenCalledWith('u1');
     });
 
     it('passes the flattened change to the domain', async () => {

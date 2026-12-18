@@ -97,6 +97,10 @@ export class SessionsHttpService {
         };
     }
 
+    async performTimerAction(token: string): Promise<void> {
+        await this.sessionsDomain.performTimerAction(token);
+    }
+
     async restoreTimer(
         userId: string,
         restoreToken: string,

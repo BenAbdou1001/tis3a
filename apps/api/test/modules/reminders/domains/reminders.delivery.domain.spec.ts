@@ -6,6 +6,7 @@ import type { RemindersDomain } from '@modules/reminders/domains/reminders.domai
 import type { IReminderDelivery } from '@modules/reminders/interfaces/reminders.interface';
 import type { RemindersRepository } from '@modules/reminders/repositories/reminders.repository';
 import { RemindersUtil } from '@modules/reminders/utils/reminders.util';
+import type { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('RemindersDeliveryDomain', () => {
@@ -18,8 +19,17 @@ describe('RemindersDeliveryDomain', () => {
         findDueRowsBetween: vi.fn(),
         deleteFutureScheduledDeliveries: vi.fn(),
     };
-    const reminders = { getSettings: vi.fn(), notify: vi.fn() };
-    const users = { findLocation: vi.fn(), onPrayerTimesChanged: vi.fn() };
+    const reminders = {
+        getSettings: vi.fn(),
+        notify: vi.fn(),
+        setMutedUntil: vi.fn(),
+    };
+    const sessions = { issueTimerActions: vi.fn() };
+    const users = {
+        findLocation: vi.fn(),
+        requireLocation: vi.fn(),
+        onPrayerTimesChanged: vi.fn(),
+    };
     const days = { rangeFor: vi.fn(), dayFor: vi.fn() };
     const worker = { registerIntervalJob: vi.fn() };
     let now = new Date('2026-06-21T11:50:00Z');
@@ -31,6 +41,7 @@ describe('RemindersDeliveryDomain', () => {
         worker as unknown as WorkerService,
         { now: () => now } as unknown as ClockService,
         new RemindersUtil(),
+        sessions as unknown as SessionsDomain,
     );
     const dhuhr = new Date('2026-06-21T12:00:00Z');
     const settings = {
@@ -89,6 +100,8 @@ describe('RemindersDeliveryDomain', () => {
         days.dayFor.mockResolvedValue(day);
         reminders.notify.mockResolvedValue(['webpush', 'expo']);
         users.findLocation.mockResolvedValue({ timezone: 'UTC' });
+        users.requireLocation.mockResolvedValue({ timezone: 'UTC' });
+        sessions.issueTimerActions.mockResolvedValue(null);
     });
 
     it('registers the plan job every 10 minutes and the send job every 30 s', () => {
@@ -269,6 +282,40 @@ describe('RemindersDeliveryDomain', () => {
             expect(reminders.notify).not.toHaveBeenCalled();
         });
 
+        it('sends a prayer at or after the end of the mute, and skips one before it', async () => {
+            reminders.getSettings.mockResolvedValue({
+                ...settings,
+                mutedUntil: dhuhr,
+            });
+            expect((await sendOne())?.status).toBe('sent');
+
+            repository.finishClaimedDelivery.mockClear();
+            reminders.getSettings.mockResolvedValue({
+                ...settings,
+                mutedUntil: new Date(dhuhr.getTime() + 1),
+            });
+            expect(await sendOne()).toEqual({
+                status: 'skipped',
+                reason: 'muted',
+            });
+        });
+
+        it('adds pause and stop with their tokens while a timer runs, and nothing otherwise', async () => {
+            await sendOne();
+            expect(reminders.notify.mock.calls[0]?.[1]).not.toHaveProperty(
+                'actions',
+            );
+
+            const actionTokens = { pause: 'pause.p', stop: 'stop.s' };
+            sessions.issueTimerActions.mockResolvedValueOnce(actionTokens);
+            await sendOne();
+            expect(sessions.issueTimerActions).toHaveBeenCalledWith('u1');
+            expect(reminders.notify.mock.calls[1]?.[1]).toMatchObject({
+                actions: ['pause', 'stop'],
+                actionTokens,
+            });
+        });
+
         it('marks failed when no device accepted it, or on an error', async () => {
             reminders.notify.mockResolvedValueOnce([]);
             expect(await sendOne()).toEqual({
@@ -355,6 +402,45 @@ describe('RemindersDeliveryDomain', () => {
                 mutedUntil: new Date('2026-06-21T13:00:00Z'),
             });
             expect(await domain.getDue('u1')).toBeNull();
+        });
+    });
+
+    describe('mute', () => {
+        it("mutes until today's Fajr while it is ahead, else tomorrow's", async () => {
+            const tomorrowFajr = new Date('2026-06-22T03:00:00Z');
+            days.dayFor.mockImplementation(async (_u, date: string) =>
+                date === '2026-06-21'
+                    ? day
+                    : {
+                          ...day,
+                          times: {
+                              ...day.times,
+                              instants: {
+                                  ...day.times.instants,
+                                  fajr: tomorrowFajr,
+                              },
+                          },
+                      },
+            );
+
+            await domain.muteToday('u1');
+            expect(reminders.setMutedUntil).toHaveBeenLastCalledWith(
+                'u1',
+                tomorrowFajr,
+            );
+
+            now = new Date('2026-06-21T01:00:00Z');
+            await domain.muteToday('u1');
+            expect(reminders.setMutedUntil).toHaveBeenLastCalledWith(
+                'u1',
+                day.times.instants.fajr,
+            );
+        });
+
+        it('unmutes by clearing the mute', async () => {
+            await domain.unmute('u1');
+
+            expect(reminders.setMutedUntil).toHaveBeenCalledWith('u1', null);
         });
     });
 });

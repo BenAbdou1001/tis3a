@@ -124,6 +124,19 @@ export class RemindersDomain {
         return updated ?? this.requireSettings(userId);
     }
 
+    /** Sets or clears the mute without touching the planned reminders: the send job skips the muted ones. */
+    async setMutedUntil(
+        userId: string,
+        mutedUntil: Date | null,
+    ): Promise<IReminderSettings> {
+        await this.remindersRepository.insertDefaultSettings(userId);
+        const row = await this.remindersRepository.updateSettings(userId, {
+            mutedUntil,
+        });
+
+        return row ?? this.requireSettings(userId);
+    }
+
     /** The server posts to the endpoint, so only https to a known push service is accepted (no SSRF). */
     async subscribe(
         userId: string,

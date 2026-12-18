@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { TimerAction } from '@tis3a/contracts';
 import {
     and,
     asc,
@@ -224,6 +225,10 @@ export class SessionsRepository implements ISessionsRepository {
             pausedSeconds: 0,
             discardedAt: null,
             restoreToken: null,
+            // a reminder's tokens never act on a timer started after it
+            pauseTokenHash: null,
+            stopTokenHash: null,
+            actionTokensExpireAt: null,
         };
         const rows = await (tx ?? this.databaseService.client)
             .insert(activeTimersTable)
@@ -312,6 +317,57 @@ export class SessionsRepository implements ISessionsRepository {
             .returning();
 
         return rows[0] ?? null;
+    }
+
+    async setActionTokens(
+        userId: string,
+        hashes: Record<TimerAction, string>,
+        expiresAt: Date,
+    ): Promise<boolean> {
+        const rows = await this.databaseService.client
+            .update(activeTimersTable)
+            .set({
+                pauseTokenHash: hashes.pause,
+                stopTokenHash: hashes.stop,
+                actionTokensExpireAt: expiresAt,
+            })
+            .where(
+                and(
+                    eq(activeTimersTable.userId, userId),
+                    isNull(activeTimersTable.discardedAt),
+                ),
+            )
+            .returning({ userId: activeTimersTable.userId });
+
+        return rows.length > 0;
+    }
+
+    async consumeActionToken(
+        action: TimerAction,
+        hash: string,
+        now: Date,
+    ): Promise<string | null> {
+        const column =
+            action === 'pause'
+                ? activeTimersTable.pauseTokenHash
+                : activeTimersTable.stopTokenHash;
+        const rows = await this.databaseService.client
+            .update(activeTimersTable)
+            .set(
+                action === 'pause'
+                    ? { pauseTokenHash: null }
+                    : { stopTokenHash: null },
+            )
+            .where(
+                and(
+                    eq(column, hash),
+                    gt(activeTimersTable.actionTokensExpireAt, now),
+                    isNull(activeTimersTable.discardedAt),
+                ),
+            )
+            .returning({ userId: activeTimersTable.userId });
+
+        return rows[0]?.userId ?? null;
     }
 
     async deleteTimer(

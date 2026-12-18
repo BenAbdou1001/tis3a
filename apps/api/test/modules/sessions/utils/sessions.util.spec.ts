@@ -91,6 +91,9 @@ describe('SessionsUtil', () => {
             oneOff: false,
             discardedAt: null,
             restoreToken: null,
+            pauseTokenHash: null,
+            stopTokenHash: null,
+            actionTokensExpireAt: null,
             createdAt: new Date('2026-12-16T11:00:00.000Z'),
             ...changes,
         });

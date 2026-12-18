@@ -43,6 +43,7 @@ const settingsFixture = (
   enabled: false,
   prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
   leadMinutes: 15,
+  mutedUntil: null,
   ...overrides,
 })
 

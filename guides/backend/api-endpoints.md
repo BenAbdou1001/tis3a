@@ -30,7 +30,8 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | GET    | `/days/range?from=&to=`                          | U     | same for ≤ 42 days                                                 | A1.10      |
 | GET    | `/reminders/settings`                            | U     | reminder settings                                                  | A1.11      |
 | PUT    | `/reminders/settings`                            | U     | update reminder settings                                           | A1.11      |
-| POST   | `/reminders/mute-today`                          | U     | mute until next Fajr (P2)                                          | A5.5       |
+| POST   | `/reminders/mute-today`                          | U     | mute until next Fajr (that Fajr is reminded) → settings            | A2.9       |
+| DELETE | `/reminders/mute-today`                          | U     | unmute → settings                                                  | A2.9       |
 | POST   | `/reminders/subscriptions`                       | U     | register a web push subscription or Expo token                     | A1.12      |
 | DELETE | `/reminders/subscriptions`                       | U     | unregister (by endpoint/token)                                     | A1.12      |
 | GET    | `/reminders/vapid-key`                           | U     | VAPID public key for the web client                                | A1.11      |
@@ -56,6 +57,7 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/sessions/timer/pause`, `/resume`               | U     | pause / resume                                                     | A2.6       |
 | POST   | `/sessions/timer/stop`                           | U     | stop → session or "discarded"                                      | A2.6       |
 | POST   | `/sessions/timer/restore`                        | U     | undo a discard within 5 s                                          | A2.6       |
+| POST   | `/sessions/timer/action`                         | P     | pause/stop from a reminder's action token (5 min, single use); 204 | A2.9       |
 | GET    | `/today`                                         | U     | Today aggregate                                                    | A2.7       |
 | GET    | `/weeks/get/:weekStart`                          | U     | Week page data                                                     | A3.1       |
 | GET    | `/weeks/recap/:weekStart`                        | U     | wrap-up recap                                                      | A3.3       |

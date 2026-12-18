@@ -3,6 +3,7 @@ import {
     integer,
     pgTable,
     smallint,
+    text,
     timestamp,
     uuid,
 } from 'drizzle-orm/pg-core';
@@ -36,6 +37,12 @@ export const activeTimersTable = pgTable('active_timers', {
     /** Set when a stop under 300 s discarded the timer: it is hidden, and restorable for 5 s with `restoreToken`. */
     discardedAt: timestamp('discarded_at', { withTimezone: true }),
     restoreToken: uuid('restore_token'),
+    /** A2.9: sha256 of the one-tap tokens the last reminder carried; each works once, until `actionTokensExpireAt`. */
+    pauseTokenHash: text('pause_token_hash'),
+    stopTokenHash: text('stop_token_hash'),
+    actionTokensExpireAt: timestamp('action_tokens_expire_at', {
+        withTimezone: true,
+    }),
     createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

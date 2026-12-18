@@ -3,12 +3,14 @@ import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { blocksForDay } from '@common/prayer/utils/prayer.blocks.util';
+import type { TokenService } from '@common/token/services/token.service';
 import type { WorkerService } from '@common/worker/services/worker.service';
 import type { AreasDomain } from '@modules/areas/domains/areas.domain';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import type { SessionsCreateRequestDto } from '@modules/sessions/dtos/request/sessions.create.request.dto';
+import { SessionsActionTokenInvalidException } from '@modules/sessions/exceptions/sessions.action-token-invalid.exception';
 import { SessionsInFutureException } from '@modules/sessions/exceptions/sessions.in-future.exception';
 import { SessionsNoTimerException } from '@modules/sessions/exceptions/sessions.no-timer.exception';
 import { SessionsNotFoundException } from '@modules/sessions/exceptions/sessions.not-found.exception';
@@ -40,6 +42,16 @@ describe('SessionsDomain', () => {
         discardTimer: vi.fn(),
         restoreTimer: vi.fn(),
         deleteTimer: vi.fn(),
+        setActionTokens: vi.fn(),
+        consumeActionToken: vi.fn(),
+    };
+    const tokenService = {
+        mintToken: vi.fn((ttl: number) => ({
+            token: `t${tokenService.mintToken.mock.calls.length}`,
+            hash: 'unused',
+            expiresAt: new Date(now.getTime() + ttl * 1000),
+        })),
+        hashToken: (token: string) => `#${token}`,
     };
     const areasDomain = { getList: vi.fn() };
     const tasksDomain = { getList: vi.fn(), useSessionCounts: vi.fn() };
@@ -64,6 +76,7 @@ describe('SessionsDomain', () => {
         { now: () => now } as unknown as ClockService,
         new PrayerService(),
         workerService as unknown as WorkerService,
+        tokenService as unknown as TokenService,
     );
     const body = (
         changes: Partial<SessionsCreateRequestDto> = {},
@@ -479,6 +492,61 @@ describe('SessionsDomain', () => {
             expect((await domain.restoreTimer('u', 'r')).startedAt).toEqual(
                 new Date('2026-12-16T11:00:00.000Z'),
             );
+        });
+
+        it('issues a 5-minute token per action on a running timer, and none without one', async () => {
+            sessionsRepository.setActionTokens.mockResolvedValueOnce(true);
+            const tokens = await domain.issueTimerActions('u');
+
+            expect(tokens).toEqual({
+                pause: expect.stringMatching(/^pause\./),
+                stop: expect.stringMatching(/^stop\./),
+            });
+            expect(sessionsRepository.setActionTokens).toHaveBeenCalledWith(
+                'u',
+                { pause: `#${tokens?.pause}`, stop: `#${tokens?.stop}` },
+                new Date('2026-12-16T11:05:00.000Z'),
+            );
+
+            sessionsRepository.setActionTokens.mockResolvedValueOnce(false);
+            expect(await domain.issueTimerActions('u')).toBeNull();
+        });
+
+        it('refuses an unknown, used or expired action token and touches no timer', async () => {
+            sessionsRepository.consumeActionToken.mockResolvedValue(null);
+
+            await expect(
+                domain.performTimerAction('stop.x'),
+            ).rejects.toBeInstanceOf(SessionsActionTokenInvalidException);
+            expect(sessionsRepository.consumeActionToken).toHaveBeenCalledWith(
+                'stop',
+                '#stop.x',
+                now,
+            );
+            expect(sessionsRepository.findTimer).not.toHaveBeenCalled();
+        });
+
+        it("pauses the token owner's timer", async () => {
+            sessionsRepository.consumeActionToken.mockResolvedValue('u');
+            sessionsRepository.pauseTimer.mockResolvedValue(running());
+
+            await domain.performTimerAction('pause.x');
+
+            expect(sessionsRepository.pauseTimer).toHaveBeenCalledWith(
+                'u',
+                now,
+            );
+        });
+
+        it('applies the discard rule to a stop action under 300 s', async () => {
+            sessionsRepository.consumeActionToken.mockResolvedValue('u');
+            now = new Date('2026-12-16T11:04:59.000Z');
+            sessionsRepository.findTimer.mockResolvedValue(running());
+
+            await domain.performTimerAction('stop.x');
+
+            expect(sessionsRepository.discardTimer).toHaveBeenCalled();
+            expect(sessionsRepository.create).not.toHaveBeenCalled();
         });
     });
 });

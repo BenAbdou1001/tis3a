@@ -9,4 +9,5 @@ export enum EnumSessionsStatusCodeError {
     outOfWindow = 51903,
     timerRunning = 51904,
     noTimer = 51905,
+    actionTokenInvalid = 51906,
 }

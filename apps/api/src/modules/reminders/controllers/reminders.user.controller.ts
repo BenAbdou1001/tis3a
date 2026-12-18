@@ -100,6 +100,31 @@ export class RemindersUserController {
         return this.remindersHttpService.getVapidKey();
     }
 
+    @Post('/mute-today')
+    @HttpCode(200)
+    @ApiSuccessResponse(
+        'Mute every reminder until the next Fajr; that Fajr is reminded',
+        RemindersSettingsResponseSchema,
+        200,
+    )
+    async muteToday(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<ReminderSettingsDto>> {
+        return this.remindersHttpService.muteToday(user.id);
+    }
+
+    @Delete('/mute-today')
+    @ApiSuccessResponse(
+        'Unmute: the reminders not yet sent go out again',
+        RemindersSettingsResponseSchema,
+        200,
+    )
+    async unmute(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<ReminderSettingsDto>> {
+        return this.remindersHttpService.unmute(user.id);
+    }
+
     @Get('/due')
     @ApiSuccessResponse(
         'The prayer whose reminder time has come, for the in-app banner; null when none is due',

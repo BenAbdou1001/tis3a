@@ -1,3 +1,4 @@
+import type { TimerAction } from '@tis3a/contracts';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import type {
     ISessions,
@@ -94,4 +95,19 @@ export interface ISessionsRepository {
         tx?: IDatabaseTransactionClient,
     ): Promise<ISessionsTimer | null>;
     deleteTimer(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
+    /** Stores the hashes of a reminder's action tokens on the running timer; `false` when none runs. */
+    setActionTokens(
+        userId: string,
+        hashes: Record<TimerAction, string>,
+        expiresAt: Date,
+    ): Promise<boolean>;
+    /**
+     * Clears the action's hash when it matches a running timer's and has not expired, in one statement (so a token
+     * works once), and returns the timer's owner; `null` otherwise.
+     */
+    consumeActionToken(
+        action: TimerAction,
+        hash: string,
+        now: Date,
+    ): Promise<string | null>;
 }
