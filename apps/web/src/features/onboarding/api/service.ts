@@ -3,7 +3,9 @@ import type {
   CalcMethod,
   LocationPlaceDto,
   LocationPreviewDto,
+  MeDto,
   MeSettingsUpdateRequest,
+  PlanDto,
   MeSettingsUpdateResponse,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
@@ -31,5 +33,15 @@ export const onboardingService = {
   saveSettings: (body: MeSettingsUpdateRequest) =>
     apiClient
       .put<ApiResponse<MeSettingsUpdateResponse>>('/v1/me/settings', body)
+      .then((res) => res.data.data),
+  me: () =>
+    apiClient.get<ApiResponse<MeDto>>('/v1/me').then((res) => res.data.data),
+  plan: (weekStart: string) =>
+    apiClient
+      .get<ApiResponse<PlanDto | null>>(`/v1/plans/get/${weekStart}`)
+      .then((res) => res.data.data),
+  complete: () =>
+    apiClient
+      .post<ApiResponse<MeDto>>('/v1/me/onboarding/complete')
       .then((res) => res.data.data),
 }

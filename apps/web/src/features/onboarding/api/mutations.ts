@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CalcMethod } from '@tis3a/contracts'
 import type { Place } from '../types'
-import { staleAfterSettings } from './keys'
+import { onboardingKeys, staleAfterSettings } from './keys'
 import { toLocationInput } from './mappers'
 import { onboardingService } from './service'
 
@@ -24,5 +24,14 @@ export const useSaveLocation = () => {
         void queryClient.invalidateQueries({ queryKey })
       }
     },
+  })
+}
+
+/** Marks onboarding done; the user it returns replaces the cached one, so the app guard lets them into Today. */
+export const useCompleteOnboarding = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => onboardingService.complete(),
+    onSuccess: (me) => queryClient.setQueryData(onboardingKeys.me, me),
   })
 }
