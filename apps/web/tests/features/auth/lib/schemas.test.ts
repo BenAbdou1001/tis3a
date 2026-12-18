@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fieldError } from '@/features/auth/lib/field-error'
+import { fieldError } from '@/shared/lib/field-error'
 import {
   forgotSchema,
   loginSchema,

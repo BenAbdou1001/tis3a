@@ -12,6 +12,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Switch } from '@/shared/components/ui/switch'
 import { errorMessage, t } from '@/shared/i18n/t'
+import { RTL_SWITCH } from '@/shared/lib/rtl'
 import { leadLabel } from '../api/mappers'
 import {
   useDisablePush,
@@ -24,9 +25,6 @@ import type { PushState } from '../lib/push'
 
 // The browser's push state never changes on its own while the page is open; the answer to the prompt is kept in state.
 const noSubscription = () => () => {}
-
-// The shadcn thumb slides right when checked; right to left it must slide toward the end (left) instead.
-const RTL_SWITCH = 'rtl:*:data-[state=checked]:-translate-x-[calc(100%-2px)]'
 
 const leadOptions = REMINDER_LEAD_MINUTES.map((minutes) => ({
   value: String(minutes),

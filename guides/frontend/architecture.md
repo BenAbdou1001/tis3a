@@ -65,7 +65,7 @@ Server state is never copied into stores. The running timer, Today, the plan and
 | `settings`   | Settings page sections (your day, location and prayer, account)              | W1.5, W1.6, W6.1 |
 | `reminders`  | reminder settings, web push subscription, service worker glue, in-app banner | W1.7, W1.8, W2.9 |
 | `areas`      | area editor                                                                  | W2.1             |
-| `tasks`      | quick add, task editor                                                       | W2.2             |
+| `tasks`      | quick add, task editor                                                       | W2.1             |
 | `plans`      | plan form, schedule preview, rebalance drawer                                | W2.3, W3.3       |
 | `today`      | Today page: header, agenda, focus panel                                      | W2.5, W2.6       |
 | `sessions`   | timer (top bar + finish prompt), log work dialog, session dialog             | W2.7, W2.8       |
