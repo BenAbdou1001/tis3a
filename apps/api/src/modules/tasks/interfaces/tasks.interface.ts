@@ -35,3 +35,9 @@ export type ITasksWithState = ITasks & { state: TaskState };
 export type ITasksAreaPointsLookup = (
     userId: string,
 ) => Promise<ReadonlyMap<string, number> | undefined>;
+
+/** Non-deleted sessions per task id (registered by the sessions module); a task left out has none. */
+export type ITasksSessionCountsLookup = (
+    userId: string,
+    taskIds: string[],
+) => Promise<ReadonlyMap<string, number>>;

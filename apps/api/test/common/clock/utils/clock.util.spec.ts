@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
     isTimezone,
     localDate,
+    localInstant,
     localMinute,
 } from '@common/clock/utils/clock.util';
 
@@ -55,5 +56,38 @@ describe('clock util', () => {
         expect(isTimezone('UTC')).toBe(true);
         expect(isTimezone('Mars/Base')).toBe(false);
         expect(isTimezone('')).toBe(false);
+    });
+
+    describe('localInstant', () => {
+        it.each([
+            ['2026-12-16', 540, 'Africa/Algiers', '2026-12-16T08:00:00.000Z'],
+            ['2026-12-16', 0, 'Asia/Riyadh', '2026-12-15T21:00:00.000Z'],
+            ['2026-12-16', 1440, 'Africa/Algiers', '2026-12-16T23:00:00.000Z'],
+            // London: winter UTC, summer UTC+1, either side of the 29 March 2026 jump.
+            ['2026-03-28', 600, 'Europe/London', '2026-03-28T10:00:00.000Z'],
+            ['2026-03-29', 180, 'Europe/London', '2026-03-29T02:00:00.000Z'],
+            ['2026-03-29', 0, 'Europe/London', '2026-03-29T00:00:00.000Z'],
+            [
+                '2026-06-21',
+                1439,
+                'America/New_York',
+                '2026-06-22T03:59:00.000Z',
+            ],
+        ])('%s minute %i in %s is %s', (date, minute, zone, want) => {
+            const instant = localInstant(date, minute, zone);
+
+            expect(instant.toISOString()).toBe(want);
+            if (minute < 1440) {
+                expect(localDate(instant, zone)).toBe(date);
+                expect(localMinute(instant, zone)).toBe(minute);
+            }
+        });
+
+        it('lands a minute skipped by the spring jump after the jump', () => {
+            // 01:30 does not exist in London on 29 March 2026.
+            expect(
+                localInstant('2026-03-29', 90, 'Europe/London').toISOString(),
+            ).toBe('2026-03-29T01:30:00.000Z');
+        });
     });
 });

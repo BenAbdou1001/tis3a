@@ -26,6 +26,26 @@ export function localMinute(instant: Date, timezone: string): number {
     return localParts(instant, timezone).minute;
 }
 
+/**
+ * The instant of a local date (`YYYY-MM-DD`) and minute (0…1440) in an IANA zone. A minute skipped by a daylight-saving
+ * jump lands after the jump. Throws `RangeError` on an unknown zone.
+ */
+export function localInstant(
+    date: string,
+    minute: number,
+    timezone: string,
+): Date {
+    const target = Date.parse(date) + minute * 60_000;
+    let guess = target;
+    // Two corrections settle any offset, including one that changes between the guess and the answer.
+    for (let i = 0; i < 2; i += 1) {
+        const parts = localParts(new Date(guess), timezone);
+        guess += target - (Date.parse(parts.date) + parts.minute * 60_000);
+    }
+
+    return new Date(guess);
+}
+
 /** Whether a string names an IANA zone this runtime knows. */
 export function isTimezone(value: string): boolean {
     try {
