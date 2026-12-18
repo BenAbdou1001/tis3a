@@ -1,0 +1,85 @@
+import { Injectable } from '@nestjs/common';
+import { ClockService } from '@common/clock/services/clock.service';
+
+interface ICacheEntry {
+    value: unknown;
+    expiresAt: number;
+}
+
+/** At most once a minute, a write first drops every expired entry. */
+const SweepEveryMs = 60_000;
+
+/**
+ * Per-user values kept in process memory for a few seconds. Every write of a user clears them
+ * (`AppUserWriteInterceptor`), so a reader only has to pick a TTL.
+ * shortcut: one process only, another API instance keeps its copy until the TTL; move to a shared store when the API
+ * runs on more than one instance. The generation counters (one number per user who wrote) are never dropped.
+ */
+@Injectable()
+export class CacheService {
+    private readonly users = new Map<string, Map<string, ICacheEntry>>();
+    /** Bumped by every clear, so a value read before a write is never stored after it. */
+    private readonly generations = new Map<string, number>();
+    private lastSweep = 0;
+
+    constructor(private readonly clockService: ClockService) {}
+
+    private sweep(now: number): void {
+        for (const [userId, entries] of this.users) {
+            for (const [key, entry] of entries) {
+                if (entry.expiresAt <= now) {
+                    entries.delete(key);
+                }
+            }
+            if (entries.size === 0) {
+                this.users.delete(userId);
+            }
+        }
+    }
+
+    get<T>(userId: string, key: string): T | undefined {
+        const entry = this.users.get(userId)?.get(key);
+        if (!entry) {
+            return undefined;
+        }
+        if (entry.expiresAt <= this.clockService.now().getTime()) {
+            this.users.get(userId)?.delete(key);
+
+            return undefined;
+        }
+
+        return entry.value as T;
+    }
+
+    /** Read before loading a value; pass it to `set`. */
+    generation(userId: string): number {
+        return this.generations.get(userId) ?? 0;
+    }
+
+    /** Stores the value unless the user was cleared since `generation` was read (a write raced the load). */
+    set(
+        userId: string,
+        key: string,
+        value: unknown,
+        ttlSeconds: number,
+        generation: number,
+    ): void {
+        if (generation !== this.generation(userId)) {
+            return;
+        }
+        const now = this.clockService.now().getTime();
+        if (now - this.lastSweep >= SweepEveryMs) {
+            this.lastSweep = now;
+            this.sweep(now);
+        }
+        const entries = this.users.get(userId) ?? new Map();
+        entries.set(key, { value, expiresAt: now + ttlSeconds * 1000 });
+        this.users.set(userId, entries);
+    }
+
+    /** Drops every value of the user. */
+    clearUser(userId: string): void {
+        this.users.delete(userId);
+        this.generations.set(userId, this.generation(userId) + 1);
+    }
+}

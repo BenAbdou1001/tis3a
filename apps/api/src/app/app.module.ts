@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppThrottlers } from '@app/constants/app.throttler.constant';
 import { AppBaseExceptionFilter } from '@app/filters/app.base-exception.filter';
@@ -9,6 +9,7 @@ import { AppHttpFilter } from '@app/filters/app.http.filter';
 import { AppValidationFilter } from '@app/filters/app.validation.filter';
 import { AppAuthGuard } from '@app/guards/app.auth.guard';
 import { AppPermissionGuard } from '@app/guards/app.permission.guard';
+import { AppUserWriteInterceptor } from '@app/interceptors/app.user-write.interceptor';
 import { CommonModule } from '@common/common.module';
 import { Configs } from '@configs/index';
 import { RouterModule } from '@router/router.module';
@@ -24,6 +25,7 @@ import { RouterModule } from '@router/router.module';
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AppAuthGuard },
         { provide: APP_GUARD, useClass: AppPermissionGuard },
+        { provide: APP_INTERCEPTOR, useClass: AppUserWriteInterceptor },
         // Nest evaluates filters in reverse: the most specific catch runs first.
         { provide: APP_FILTER, useClass: AppGeneralFilter },
         { provide: APP_FILTER, useClass: AppBaseExceptionFilter },

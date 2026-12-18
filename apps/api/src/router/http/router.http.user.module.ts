@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { TodayUserController } from '@modules/today/controllers/today.user.controller';
+import { TodayHttpModule } from '@modules/today/today.http.module';
 import { SessionsUserController } from '@modules/sessions/controllers/sessions.user.controller';
 import { SessionsHttpModule } from '@modules/sessions/sessions.http.module';
 import { PlansUserController } from '@modules/plans/controllers/plans.user.controller';
@@ -30,6 +32,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         TasksUserController,
         PlansUserController,
         SessionsUserController,
+        TodayUserController,
     ],
     imports: [
         UsersHttpModule,
@@ -41,6 +44,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         TasksHttpModule,
         PlansHttpModule,
         SessionsHttpModule,
+        TodayHttpModule,
     ],
     providers: [],
     exports: [],

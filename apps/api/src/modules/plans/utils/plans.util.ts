@@ -114,7 +114,7 @@ export class PlansUtil {
 
     /**
      * Own mode: each area's planned minutes for the week, a seventh of `plannedMinutes(pointsOnDay)` per day.
-     * shortcut: logged minutes are not subtracted, sessions do not exist yet; subtract them once A2.5 lands (A2.7).
+     * Logged minutes are not subtracted here: Today subtracts them for its own-mode list (A2.7, `TodayUtil.recommend`).
      */
     minutesLeft(
         points: IPlansPoints[],

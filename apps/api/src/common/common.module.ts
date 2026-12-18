@@ -1,3 +1,4 @@
+import { CacheModule } from '@common/cache/cache.module';
 import { GeocodingModule } from '@common/geocoding/geocoding.module';
 import { Global, Module } from '@nestjs/common';
 import { ClockModule } from '@common/clock/clock.module';
@@ -23,6 +24,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         TokenModule,
         GeocodingModule,
         PushModule,
+        CacheModule,
     ],
     exports: [
         PaginationModule,
@@ -34,6 +36,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         TokenModule,
         GeocodingModule,
         PushModule,
+        CacheModule,
     ],
 })
 export class CommonModule {}
