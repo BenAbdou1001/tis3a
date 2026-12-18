@@ -5,13 +5,7 @@ import type { PreviewBlock } from '../types'
 // Client copy of the API's plan rules (apps/api plans.util), so the form previews a plan before it exists.
 // Keep both in step: the server stays the authority once the plan is saved.
 
-const DayMs = 86_400_000
 const PlannedStepMinutes = 30
-
-/** `YYYY-MM-DD` moved by whole days; UTC arithmetic, so no daylight-saving shift. */
-export function addDays(date: string, days: number): string {
-  return new Date(Date.parse(date) + days * DayMs).toISOString().slice(0, 10)
-}
 
 /** Domain rule: `points ÷ 9 × target`, rounded to the nearest 30 minutes. */
 export function plannedMinutes(points: number, targetMinutes: number): number {

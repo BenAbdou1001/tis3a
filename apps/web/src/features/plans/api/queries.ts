@@ -1,6 +1,6 @@
 import { queryOptions, useQueries } from '@tanstack/react-query'
+import { addDays } from '@/shared/lib/week'
 import type { PlanFormData, PlanFormMode } from '../types'
-import { addDays } from '../lib/allocation'
 import { plansKeys } from './keys'
 import { toPlan, toPlanArea, toPlanTask, toPreviewDay } from './mappers'
 import { plansService } from './service'
