@@ -6,7 +6,7 @@ import type { pushSubscriptionsTable } from '@modules/reminders/tables/reminders
 
 export type IReminderSettings = InferSelectModel<typeof reminderSettingsTable>;
 
-/** What PUT /v1/reminders/settings may change, one column per prayer. */
+/** What PUT /v1/reminders/settings (and the mute, `mutedUntil`) may change, one column per prayer. */
 export type IReminderSettingsChange = Partial<
     Pick<
         IReminderSettings,
@@ -17,6 +17,7 @@ export type IReminderSettingsChange = Partial<
         | 'maghrib'
         | 'isha'
         | 'leadMinutes'
+        | 'mutedUntil'
     >
 >;
 

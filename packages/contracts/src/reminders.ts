@@ -1,3 +1,4 @@
+import type { TimerAction } from './sessions.js'
 import type { Prayer, ReminderLeadMinutes } from './shared.js'
 
 /**
@@ -10,11 +11,16 @@ export interface ReminderDueDto {
   minutesTo: number
 }
 
-/** Response of GET and PUT /v1/reminders/settings. Off by default, all five prayers on, 15 minutes early. */
+/**
+ * Response of GET and PUT /v1/reminders/settings and of POST and DELETE /v1/reminders/mute-today. Off by default, all
+ * five prayers on, 15 minutes early. `mutedUntil`: the UTC instant of the next Fajr while muted (POST mute-today),
+ * else `null`; no reminder is sent for a prayer before it.
+ */
 export interface ReminderSettingsDto {
   enabled: boolean
   prayers: Record<Prayer, boolean>
   leadMinutes: ReminderLeadMinutes
+  mutedUntil: string | null
 }
 
 /** Body of PUT /v1/reminders/settings: every key is optional; `prayers` may name only the prayers that change. */
@@ -36,4 +42,17 @@ export interface PushUnsubscribeRequest {
 /** Response of GET /v1/reminders/vapid-key: what `PushManager.subscribe` needs. */
 export interface VapidKeyDto {
   publicKey: string
+}
+
+/**
+ * A reminder notification: the Web Push JSON, and the Expo `data` (`url`, `actions`, `actionTokens`; title and body are
+ * the notification's own). Sent while the timer runs, it carries `actions: ['pause', 'stop']` and one token per action
+ * for POST /v1/sessions/timer/action; without a running timer both keys are absent.
+ */
+export interface ReminderPushPayload {
+  title: string
+  body: string
+  url?: string
+  actions?: TimerAction[]
+  actionTokens?: Record<TimerAction, string>
 }

@@ -85,7 +85,12 @@ export class PushService {
                         title: payload.title,
                         body: payload.body,
                         sound: 'default',
-                        data: payload.url ? { url: payload.url } : {},
+                        // everything but title and body; JSON drops the keys left undefined
+                        data: {
+                            url: payload.url,
+                            actions: payload.actions,
+                            actionTokens: payload.actionTokens,
+                        },
                     },
                 ],
             );

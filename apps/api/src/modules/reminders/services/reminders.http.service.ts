@@ -64,6 +64,22 @@ export class RemindersHttpService {
         };
     }
 
+    async muteToday(
+        userId: string,
+    ): Promise<IResponseReturn<ReminderSettingsDto>> {
+        const row = await this.remindersDeliveryDomain.muteToday(userId);
+
+        return { data: this.remindersUtil.mapSettings(row) };
+    }
+
+    async unmute(
+        userId: string,
+    ): Promise<IResponseReturn<ReminderSettingsDto>> {
+        const row = await this.remindersDeliveryDomain.unmute(userId);
+
+        return { data: this.remindersUtil.mapSettings(row) };
+    }
+
     async getDue(
         userId: string,
     ): Promise<IResponseReturn<ReminderDueDto | null>> {

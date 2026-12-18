@@ -106,7 +106,8 @@ Index `(user_id, local_date) where deleted_at is null`.
 **active_timers** (PK `user_id`): `area_id`, `sub_category_id null` (FK `on delete set null`), `task_id null`, `block block_enum`,
 `started_at`, `target_minutes smallint null` (null = open), `paused_at null`, `paused_seconds int default 0`,
 `one_off bool default false` ("this session only"), `discarded_at null` + `restore_token uuid null` (a stop under 300 s
-hides the timer; restorable for 5 s), `created_at`.
+hides the timer; restorable for 5 s), `pause_token_hash text null` + `stop_token_hash text null` +
+`action_tokens_expire_at null` (sha256 of the last reminder's one-tap tokens, each single use, 5 min; A2.9), `created_at`.
 
 ### habits
 

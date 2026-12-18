@@ -27,3 +27,9 @@ export const SessionsPurgeIntervalSeconds = 3600;
  * @public
  */
 export const SessionsTimerRestoreWindowMs = 5000;
+
+/**
+ * How long a reminder's pause or stop token works (A2.9).
+ * @public
+ */
+export const SessionsActionTokenTtlSeconds = 300;

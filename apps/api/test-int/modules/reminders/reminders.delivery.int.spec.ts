@@ -5,7 +5,10 @@ import { Test } from '@nestjs/testing';
 import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { DatabaseService } from '@common/database/services/database.service';
-import type { IPushTarget } from '@common/push/interfaces/push.interface';
+import type {
+    IPushPayload,
+    IPushTarget,
+} from '@common/push/interfaces/push.interface';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { RemindersDeliveryDomain } from '@modules/reminders/domains/reminders.delivery.domain';
 import type { RemindersDomain } from '@modules/reminders/domains/reminders.domain';
@@ -29,7 +32,8 @@ describe('reminders.plan and reminders.send (PostgreSQL)', () => {
     /** When set (a `performance.now()` reading), the fixed clock moves on with real time from that moment. */
     let fixedSince: number | null = null;
     const sent: string[] = [];
-    const send = vi.fn(async (target: IPushTarget) => {
+    const send = vi.fn(async (target: IPushTarget, payload: IPushPayload) => {
+        expect(payload.title).toBeTruthy();
         // a slow push service, so two concurrent runs overlap
         await new Promise(resolve => setTimeout(resolve, 20));
         sent.push(target.kind === 'expo' ? target.token : target.endpoint);
@@ -420,6 +424,172 @@ describe('reminders.plan and reminders.send (PostgreSQL)', () => {
                 prayer: 'dhuhr',
             });
             expect((await due(b.auth)).body).toEqual({ data: null });
+        });
+    });
+
+    describe('mute-today and timer actions (A2.9)', () => {
+        const server = () => app.getHttpServer();
+        const signUp = async () => {
+            const response = await request(server())
+                .post('/v1/auth/register')
+                .send({
+                    email: `${randomUUID()}@example.com`,
+                    password: 'correct-horse-battery',
+                    displayName: 'Mute',
+                    client: 'mobile',
+                });
+            const auth = `Bearer ${response.body.data.tokens.accessToken as string}`;
+            const me = await request(server())
+                .get('/v1/me')
+                .set('Authorization', auth);
+
+            return { auth, userId: me.body.data.id as string };
+        };
+        /** Signed up in Makkah with reminders on and one Expo device. */
+        const remindedUser = async () => {
+            const user = await signUp();
+            await database.client
+                .update(userSettingsTable)
+                .set(mecca)
+                .where(eq(userSettingsTable.userId, user.userId));
+            await reminders.updateSettings(user.userId, { enabled: true });
+            const token = `ExponentPushToken[${randomUUID()}]`;
+            await reminders.subscribe(user.userId, {
+                kind: 'expo',
+                endpoint: token,
+                p256dh: null,
+                auth: null,
+                userAgent: null,
+            });
+
+            return { ...user, token };
+        };
+        const mute = (auth: string, method: 'post' | 'delete' = 'post') =>
+            request(server())
+                [method]('/v1/reminders/mute-today')
+                .set('Authorization', auth);
+        const payloadsTo = (token: string) =>
+            send.mock.calls
+                .filter(
+                    ([target]) =>
+                        target.kind === 'expo' && target.token === token,
+                )
+                .map(([, payload]) => payload);
+        // 13:00 in Makkah (UTC+3)
+        const oneOClock = new Date(`${date}T10:00:00Z`);
+
+        it('mutes Asr, Maghrib and Isha after a mute at 13:00, and still sends the next Fajr', async () => {
+            const { auth, userId, token } = await remindedUser();
+            fixedNow = oneOClock;
+            const tomorrowFajr = (await days.dayFor(userId, '2026-03-11')).times
+                .instants.fajr;
+
+            const muted = await mute(auth);
+            expect(muted.status).toBe(200);
+            expect(muted.body.data.mutedUntil).toBe(tomorrowFajr.toISOString());
+            await delivery.replan(userId);
+            const planned = (await rowsOf([userId])).sort(
+                (a, b) => a.dueAt.getTime() - b.dueAt.getTime(),
+            );
+            for (const row of planned) {
+                fixedNow = row.dueAt;
+                await delivery.send();
+            }
+
+            const status = async (localDate: string, prayer: string) =>
+                (await rowsOf([userId])).find(
+                    row => row.localDate === localDate && row.prayer === prayer,
+                );
+            for (const prayer of ['asr', 'maghrib', 'isha']) {
+                expect(await status(date, prayer)).toMatchObject({
+                    status: 'skipped',
+                    error: 'muted',
+                });
+            }
+            expect(await status('2026-03-11', 'fajr')).toMatchObject({
+                status: 'sent',
+            });
+            expect(payloadsTo(token)[0]).toMatchObject({ title: 'الفجر' });
+        });
+
+        it('unmutes with DELETE, and never mutes or unmutes another user', async () => {
+            const a = await remindedUser();
+            const b = await remindedUser();
+            fixedNow = oneOClock;
+            await mute(b.auth);
+
+            expect((await mute(a.auth)).body.data.mutedUntil).not.toBeNull();
+            const read = async (auth: string) =>
+                (
+                    await request(server())
+                        .get('/v1/reminders/settings')
+                        .set('Authorization', auth)
+                ).body.data.mutedUntil;
+            const unmuted = await mute(a.auth, 'delete');
+            expect(unmuted.status).toBe(200);
+            expect(unmuted.body.data.mutedUntil).toBeNull();
+            expect(await read(a.auth)).toBeNull();
+            expect(await read(b.auth)).not.toBeNull();
+        });
+
+        it('refuses a mute without a location and without a token', async () => {
+            const { auth } = await signUp();
+            const response = await mute(auth);
+            expect(response.status).toBe(422);
+            expect(response.body).toMatchObject({
+                module: 'users',
+                statusCodeKey: 'settingsIncomplete',
+            });
+            for (const method of ['post', 'delete'] as const) {
+                expect(
+                    (
+                        await request(server())[method](
+                            '/v1/reminders/mute-today',
+                        )
+                    ).status,
+                ).toBe(401);
+            }
+        });
+
+        it('offers pause and stop with working tokens only while a timer runs', async () => {
+            const { auth, userId, token } = await remindedUser();
+            const dhuhr = await dhuhrOf(userId);
+            fixedNow = new Date(dhuhr.getTime() - 20 * 60_000);
+            await insertDue([userId], new Date(dhuhr.getTime() - 15 * 60_000));
+            const area = await request(server())
+                .post('/v1/areas/create')
+                .set('Authorization', auth)
+                .send({ name: 'Work' });
+            await request(server())
+                .post('/v1/sessions/timer/start')
+                .set('Authorization', auth)
+                .send({ areaId: area.body.data.id });
+
+            fixedNow = new Date(dhuhr.getTime() - 10 * 60_000);
+            await delivery.send();
+            const [withTimer] = payloadsTo(token);
+            expect(withTimer).toMatchObject({
+                actions: ['pause', 'stop'],
+                actionTokens: {
+                    pause: expect.stringMatching(/^pause\./),
+                    stop: expect.stringMatching(/^stop\./),
+                },
+            });
+            const action = await request(server())
+                .post('/v1/sessions/timer/action')
+                .send({ token: withTimer?.actionTokens?.stop });
+            expect(action.status).toBe(204);
+
+            // the stop ended the timer: the next reminder has no actions
+            await database.client
+                .delete(reminderDeliveriesTable)
+                .where(eq(reminderDeliveriesTable.userId, userId));
+            await insertDue([userId], new Date(dhuhr.getTime() - 15 * 60_000));
+            await delivery.send();
+            const [, withoutTimer] = payloadsTo(token);
+            expect(withoutTimer).toBeDefined();
+            expect(withoutTimer).not.toHaveProperty('actions');
+            expect(withoutTimer).not.toHaveProperty('actionTokens');
         });
     });
 });

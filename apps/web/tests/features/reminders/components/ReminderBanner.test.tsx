@@ -26,6 +26,7 @@ function mockApi(enabled = true) {
     enabled,
     prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
     leadMinutes: 15,
+    mutedUntil: null,
   }
   server.use(
     http.get(url('/reminders/settings'), () =>

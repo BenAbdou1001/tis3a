@@ -125,6 +125,7 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
                 isha: true,
             },
             leadMinutes: 15,
+            mutedUntil: null,
         });
     });
 
@@ -148,6 +149,7 @@ describe('/v1/reminders (HTTP + PostgreSQL)', () => {
                 isha: true,
             },
             leadMinutes: 0,
+            mutedUntil: null,
         });
         expect((await putSettings(auth, {})).body.data).toEqual(
             saved.body.data,

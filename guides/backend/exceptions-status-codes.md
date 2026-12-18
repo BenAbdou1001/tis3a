@@ -77,7 +77,7 @@ never thrown by feature code. Unknown errors become `app.unknown` (500), logged 
 | 51600 | `areas`         | `notFound`, `nameTaken`, `hasOpenTasks`                                                                                        |
 | 51700 | `tasks`         | `notFound`, `areaMismatch`                                                                                                     |
 | 51800 | `plans`         | `notFound`, `alreadyExists`, `pointsNotNine`, `goalTooShort`, `weekOver`, `weekInvalid`, `rebalanceUnchanged`                  |
-| 51900 | `sessions`      | `notFound`, `overlap`, `inFuture`, `outOfWindow`, `timerRunning`, `noTimer`                                                    |
+| 51900 | `sessions`      | `notFound`, `overlap`, `inFuture`, `outOfWindow`, `timerRunning`, `noTimer`, `actionTokenInvalid`                              |
 | 52000 | `today`         | —                                                                                                                              |
 | 52100 | `weeks`         | —                                                                                                                              |
 | 52200 | `reviews`       | `alreadyCompleted`                                                                                                             |
