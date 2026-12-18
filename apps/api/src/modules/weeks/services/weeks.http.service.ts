@@ -1,0 +1,47 @@
+import { Injectable } from '@nestjs/common';
+import type { WeekDto } from '@tis3a/contracts';
+import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { DaysUtil } from '@modules/days/utils/days.util';
+import { PlansUtil } from '@modules/plans/utils/plans.util';
+import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
+import { TasksUtil } from '@modules/tasks/utils/tasks.util';
+import { WeeksDomain } from '@modules/weeks/domains/weeks.domain';
+import { WeeksUtil } from '@modules/weeks/utils/weeks.util';
+
+@Injectable()
+export class WeeksHttpService {
+    constructor(
+        private readonly weeksDomain: WeeksDomain,
+        private readonly weeksUtil: WeeksUtil,
+        private readonly daysUtil: DaysUtil,
+        private readonly plansUtil: PlansUtil,
+        private readonly sessionsUtil: SessionsUtil,
+        private readonly tasksUtil: TasksUtil,
+    ) {}
+
+    async get(
+        userId: string,
+        weekStart: string,
+    ): Promise<IResponseReturn<WeekDto>> {
+        const week = await this.weeksDomain.getWeek(userId, weekStart);
+        const { plan } = week;
+
+        return {
+            data: this.weeksUtil.mapDto(week, {
+                plan: plan
+                    ? this.plansUtil.mapDto(
+                          plan,
+                          plan.goalTasks.map(task =>
+                              this.tasksUtil.mapDto(task),
+                          ),
+                      )
+                    : null,
+                days: week.days.map(day => this.daysUtil.mapDto(day)),
+                sessions: week.sessions.map(session =>
+                    this.sessionsUtil.mapDto(session),
+                ),
+                tasks: week.tasks.map(task => this.tasksUtil.mapDto(task)),
+            }),
+        };
+    }
+}
