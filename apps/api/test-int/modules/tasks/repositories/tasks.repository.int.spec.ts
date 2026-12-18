@@ -32,7 +32,7 @@ describe('TasksRepository (PostgreSQL)', () => {
         isGoal: false,
     });
 
-    it('filters by area, this week and open, for the owner only', async () => {
+    it('filters by area, this week, open and done in a range, for the owner only', async () => {
         await withIsolatedDatabase(async database => {
             const repository = new TasksRepository(as(database));
             const { userId, areaId } = await makeOwner(
@@ -57,6 +57,23 @@ describe('TasksRepository (PostgreSQL)', () => {
             expect(await titles({ thisWeek: true })).toEqual(['B']);
             expect(await titles({ thisWeek: false })).toEqual(['A']);
             expect(await titles({ open: true })).toEqual(['A']);
+            const hour = 3_600_000;
+            expect(
+                await titles({
+                    openOrDoneBetween: [
+                        new Date(Date.now() - hour),
+                        new Date(Date.now() + hour),
+                    ],
+                }),
+            ).toEqual(['A', 'B']);
+            expect(
+                await titles({
+                    openOrDoneBetween: [
+                        new Date(Date.now() + hour),
+                        new Date(Date.now() + 2 * hour),
+                    ],
+                }),
+            ).toEqual(['A']);
             expect(await titles({ areaId: other.areaId })).toEqual([]);
             expect(
                 await repository.findOneById(other.userId, first.id),

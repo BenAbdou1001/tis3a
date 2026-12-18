@@ -27,6 +27,8 @@ export interface ITasksFilter {
     areaId?: string;
     thisWeek?: boolean;
     open?: boolean;
+    /** Open tasks, plus tasks done from `[0]` (included) to `[1]` (excluded). */
+    openOrDoneBetween?: [Date, Date];
 }
 
 export type ITasksWithState = ITasks & { state: TaskState };
