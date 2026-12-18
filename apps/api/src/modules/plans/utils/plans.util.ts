@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { FOCUS_POINTS } from '@tis3a/contracts';
+import type { Block, DayBlockDto } from '@tis3a/contracts';
+import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
 import type { PlansDto } from '@modules/plans/dtos/plans.dto';
+import type { PlansScheduleDto } from '@modules/plans/dtos/plans.schedule.dto';
 import type {
     IPlansDetail,
     IPlansPoints,
+    IPlansRebalance,
+    IPlansSchedule,
 } from '@modules/plans/interfaces/plans.interface';
 import type { TasksDto } from '@modules/tasks/dtos/tasks.dto';
 
@@ -39,6 +44,122 @@ export class PlansUtil {
                 !best || point.points > best.points ? point : best,
             undefined,
         )?.areaId;
+    }
+
+    /**
+     * Domain rule: the points in force on `date`, in the order of `points` (the stored ones, the latest after A3.2).
+     * The last rebalance effective by then gives its `after`; before the first one, its `before` (the planned points).
+     */
+    pointsOnDay(
+        points: IPlansPoints[],
+        rebalances: Pick<
+            IPlansRebalance,
+            'effectiveDate' | 'before' | 'after'
+        >[],
+        date: string,
+    ): IPlansPoints[] {
+        const effective = rebalances.findLast(
+            ({ effectiveDate }) => effectiveDate <= date,
+        );
+        const inForce = effective ? effective.after : rebalances[0]?.before;
+
+        return inForce
+            ? points.map(({ areaId }) => ({
+                  areaId,
+                  points: inForce[areaId] ?? 0,
+              }))
+            : points;
+    }
+
+    /**
+     * Domain rule "Arrange": the day's focus blocks, longest first (ties: earlier start), each go to the area with the
+     * most remaining share of the day's focus minutes; 0-point areas get none, ties keep the order of `points`.
+     */
+    allocateBlocks(
+        blocks: IPrayerBlock[],
+        points: IPlansPoints[],
+    ): Map<Block, string> {
+        const focus = blocks
+            .filter(block => block.exists && block.type === 'focus')
+            .sort(
+                (a, b) =>
+                    b.durationMinutes - a.durationMinutes ||
+                    a.startMinute - b.startMinute,
+            );
+        const total = focus.reduce((sum, b) => sum + b.durationMinutes, 0);
+        // Remaining share × 9 × total minutes: whole numbers, so ties compare exactly.
+        const remaining = points
+            .filter(point => point.points > 0)
+            .map(point => ({
+                areaId: point.areaId,
+                left: point.points * total,
+            }));
+        const owners = new Map<Block, string>();
+        for (const block of focus) {
+            const best = remaining.reduce<
+                (typeof remaining)[number] | undefined
+            >(
+                (top, area) => (!top || area.left > top.left ? area : top),
+                undefined,
+            );
+            if (!best) {
+                break;
+            }
+            best.left -= block.durationMinutes * FOCUS_POINTS;
+            owners.set(block.name, best.areaId);
+        }
+
+        return owners;
+    }
+
+    /**
+     * Own mode: each area's planned minutes for the week, a seventh of `plannedMinutes(pointsOnDay)` per day.
+     * shortcut: logged minutes are not subtracted, sessions do not exist yet; subtract them once A2.5 lands (A2.7).
+     */
+    minutesLeft(
+        points: IPlansPoints[],
+        rebalances: Pick<
+            IPlansRebalance,
+            'effectiveDate' | 'before' | 'after'
+        >[],
+        dates: string[],
+        targetMinutes: number,
+    ): { areaId: string; minutes: number }[] {
+        return points.map(({ areaId }) => ({
+            areaId,
+            minutes: Math.round(
+                dates.reduce((sum, date) => {
+                    const day = this.pointsOnDay(points, rebalances, date);
+                    const areaPoints =
+                        day.find(point => point.areaId === areaId)?.points ?? 0;
+
+                    return sum + this.plannedMinutes(areaPoints, targetMinutes);
+                }, 0) / dates.length,
+            ),
+        }));
+    }
+
+    /** `blocks` per day come mapped by the days util (a util never imports another module's util). */
+    mapScheduleDto(
+        { plan, days, minutesLeft }: IPlansSchedule,
+        blocks: DayBlockDto[][],
+    ): PlansScheduleDto {
+        return {
+            weekStart: plan.weekStart,
+            scheduleMode: plan.scheduleMode,
+            days: days.map(({ day, owners }, i) => ({
+                date: day.date,
+                blocks: blocks[i]
+                    .filter(block => block.exists)
+                    .map(({ name, start, end }) => ({
+                        name,
+                        start,
+                        end,
+                        areaId: owners.get(name) ?? null,
+                    })),
+            })),
+            minutesLeft,
+        };
     }
 
     /** `goalTasks` come mapped by the tasks util (a util never imports another module's util). */

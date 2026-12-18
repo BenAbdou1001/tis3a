@@ -6,6 +6,8 @@ import { Body, Param } from '@common/request/decorators/request.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { PlansSchema } from '@modules/plans/dtos/plans.dto';
 import type { PlansDto } from '@modules/plans/dtos/plans.dto';
+import { PlansScheduleSchema } from '@modules/plans/dtos/plans.schedule.dto';
+import type { PlansScheduleDto } from '@modules/plans/dtos/plans.schedule.dto';
 import { PlansCreateRequestSchema } from '@modules/plans/dtos/request/plans.create.request.dto';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
 import { PlansWeekRequestSchema } from '@modules/plans/dtos/request/plans.week.request.dto';
@@ -28,6 +30,19 @@ export class PlansUserController {
         @Param({ schema: PlansWeekRequestSchema }) params: PlansWeekRequestDto,
     ): Promise<IResponseReturn<PlansDto | null>> {
         return this.plansHttpService.getOne(user.id, params.weekStart);
+    }
+
+    @Get('/schedule/:weekStart')
+    @ApiSuccessResponse(
+        "The week's seven days with each focus block's area (arrange) or each area's minutes left (own)",
+        PlansScheduleSchema,
+        200,
+    )
+    async schedule(
+        @AppUser() user: IAppRequestUser,
+        @Param({ schema: PlansWeekRequestSchema }) params: PlansWeekRequestDto,
+    ): Promise<IResponseReturn<PlansScheduleDto>> {
+        return this.plansHttpService.getSchedule(user.id, params.weekStart);
     }
 
     @Post('/create')

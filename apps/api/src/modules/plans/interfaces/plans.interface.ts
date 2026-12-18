@@ -1,4 +1,6 @@
+import type { Block } from '@tis3a/contracts';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { ITasksWithState } from '@modules/tasks/interfaces/tasks.interface';
 import type { planPointsTable } from '@modules/plans/tables/plans.plan-points.table';
 import type { planRebalancesTable } from '@modules/plans/tables/plans.plan-rebalances.table';
@@ -26,4 +28,13 @@ export interface IPlansDetail {
     goalTasks: ITasksWithState[];
     rebalances: IPlansRebalance[];
     weeklyTargetMinutes: number;
+}
+
+/** A week's schedule as GET /v1/plans/schedule/:weekStart shows it. */
+export interface IPlansSchedule {
+    plan: IPlans;
+    /** Seven days from the week start; `owners` maps each focus block to its area (empty in own mode). */
+    days: { day: IDay; owners: ReadonlyMap<Block, string> }[];
+    /** Own mode only. */
+    minutesLeft: { areaId: string; minutes: number }[] | null;
 }

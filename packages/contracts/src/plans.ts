@@ -1,4 +1,4 @@
-import type { ScheduleMode } from './shared.js'
+import type { Block, ScheduleMode } from './shared.js'
 import type { TaskDto } from './tasks.js'
 
 export const PLAN_STATUSES = ['active', 'wrapped'] as const
@@ -50,4 +50,30 @@ export interface PlanCreateRequest {
   points: { areaId: string; points: number }[]
   newAreas: { name: string; points: number }[]
   scheduleMode: ScheduleMode
+}
+
+/** One block of a scheduled day in local `HH:MM`; `areaId` is the area that owns a focus block (arrange), else `null`. */
+export interface ScheduleBlockDto {
+  name: Block
+  start: string
+  end: string
+  areaId: string | null
+}
+
+/** An area's planned minutes still to do this week. */
+export interface ScheduleMinutesLeftDto {
+  areaId: string
+  minutes: number
+}
+
+/**
+ * Response of GET /v1/plans/schedule/:weekStart (404 `plans.notFound` without a plan). Seven days from `weekStart`,
+ * each with its existing blocks. Arrange: each focus block goes to an area from that day's points. Own: every `areaId`
+ * is `null` and `minutesLeft` lists each area of the plan (`null` in arrange).
+ */
+export interface ScheduleDto {
+  weekStart: string
+  scheduleMode: ScheduleMode
+  days: { date: string; blocks: ScheduleBlockDto[] }[]
+  minutesLeft: ScheduleMinutesLeftDto[] | null
 }

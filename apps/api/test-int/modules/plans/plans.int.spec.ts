@@ -87,6 +87,10 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
             .post('/v1/plans/create')
             .set('Authorization', auth)
             .send(body);
+    const schedule = (auth: string, weekStart: string) =>
+        request(server())
+            .get(`/v1/plans/schedule/${weekStart}`)
+            .set('Authorization', auth);
     const plan = (points: { areaId: string; points: number }[]) => ({
         weekStart: thisWeek(),
         goalText: 'Finish the first draft',
@@ -119,6 +123,7 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
         for (const response of [
             await request(server()).get(`/v1/plans/get/${thisWeek()}`),
             await request(server()).post('/v1/plans/create').send({}),
+            await request(server()).get(`/v1/plans/schedule/${thisWeek()}`),
         ]) {
             expect(response.status).toBe(401);
         }
@@ -234,6 +239,7 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
             await create(auth, { ...valid, scheduleMode: 'later' }),
             await create(auth, { ...valid, extra: true }),
             await get(auth, 'not-a-date'),
+            await schedule(auth, '2026-02-30'),
         ]) {
             expect(response.status).toBe(422);
             expect(response.body).toMatchObject({
@@ -384,5 +390,111 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
         expect((await get(owner, thisWeek())).body.data).toEqual(
             created.body.data,
         );
+        const othersSchedule = await schedule(other, thisWeek());
+        expect(othersSchedule.status).toBe(404);
+        expect(othersSchedule.body).toMatchObject({
+            module: 'plans',
+            statusCodeKey: 'notFound',
+        });
+    });
+
+    describe('GET /v1/plans/schedule/:weekStart', () => {
+        type Day = {
+            date: string;
+            blocks: { name: string; areaId: string | null }[];
+        };
+        const rest = [
+            'before_fajr',
+            'before_asr',
+            'before_maghrib',
+            'after_isha',
+        ];
+
+        it('answers 404 plans.notFound for a week without a plan', async () => {
+            const auth = await signUp();
+
+            const response = await schedule(auth, thisWeek());
+
+            expect(response.status).toBe(404);
+            expect(response.body).toMatchObject({
+                module: 'plans',
+                statusCodeKey: 'notFound',
+                statusCode: 51800,
+            });
+        });
+
+        it('gives every focus block of the seven days an area with points, and rest blocks none', async () => {
+            const auth = await signUp();
+            const work = await makeArea(auth, 'Work');
+            const study = await makeArea(auth, 'Study');
+            const home = await makeArea(auth, 'Home');
+            const idle = await makeArea(auth, 'Idle');
+            expect(
+                (
+                    await create(
+                        auth,
+                        plan([
+                            { areaId: work, points: 4 },
+                            { areaId: study, points: 3 },
+                            { areaId: home, points: 2 },
+                            { areaId: idle, points: 0 },
+                        ]),
+                    )
+                ).status,
+            ).toBe(201);
+
+            const response = await schedule(auth, thisWeek());
+
+            expect(response.status).toBe(200);
+            const { days, minutesLeft, scheduleMode } = response.body.data as {
+                days: Day[];
+                minutesLeft: unknown;
+                scheduleMode: string;
+            };
+            expect(scheduleMode).toBe('arrange');
+            expect(minutesLeft).toBeNull();
+            expect(days.map(day => day.date)).toEqual(
+                Array.from({ length: 7 }, (_, i) => shift(thisWeek(), i)),
+            );
+            for (const day of days) {
+                for (const block of day.blocks) {
+                    if (rest.includes(block.name)) {
+                        expect(block.areaId).toBeNull();
+                    } else {
+                        expect([work, study, home]).toContain(block.areaId);
+                    }
+                }
+                // after_fajr is the day's longest focus block: it goes to the most points.
+                expect(
+                    day.blocks.find(block => block.name === 'after_fajr')
+                        ?.areaId,
+                ).toBe(work);
+            }
+        });
+
+        it('leaves every block unassigned in own mode and lists the minutes left per area', async () => {
+            const auth = await signUp();
+            const work = await makeArea(auth, 'Work');
+            const study = await makeArea(auth, 'Study');
+            await create(auth, {
+                ...plan([
+                    { areaId: work, points: 4 },
+                    { areaId: study, points: 5 },
+                ]),
+                scheduleMode: 'own',
+            });
+
+            const { data } = (await schedule(auth, thisWeek())).body as {
+                data: { days: Day[]; minutesLeft: unknown };
+            };
+
+            expect(
+                data.days.flatMap(day => day.blocks.map(b => b.areaId)),
+            ).toEqual(expect.not.arrayContaining([expect.any(String)]));
+            expect(data.minutesLeft).toEqual([
+                { areaId: work, minutes: 510 },
+                { areaId: study, minutes: 630 },
+            ]);
+        });
     });
 });

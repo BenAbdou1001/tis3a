@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { DaysUtil } from '@modules/days/utils/days.util';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import type { PlansDto } from '@modules/plans/dtos/plans.dto';
+import type { PlansScheduleDto } from '@modules/plans/dtos/plans.schedule.dto';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
 import type { IPlansDetail } from '@modules/plans/interfaces/plans.interface';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
@@ -13,6 +15,7 @@ export class PlansHttpService {
         private readonly plansDomain: PlansDomain,
         private readonly plansUtil: PlansUtil,
         private readonly tasksUtil: TasksUtil,
+        private readonly daysUtil: DaysUtil,
     ) {}
 
     private mapDto(plan: IPlansDetail): PlansDto {
@@ -38,5 +41,21 @@ export class PlansHttpService {
         const plan = await this.plansDomain.create(userId, body);
 
         return { data: this.mapDto(plan) };
+    }
+
+    async getSchedule(
+        userId: string,
+        weekStart: string,
+    ): Promise<IResponseReturn<PlansScheduleDto>> {
+        const schedule = await this.plansDomain.getSchedule(userId, weekStart);
+
+        return {
+            data: this.plansUtil.mapScheduleDto(
+                schedule,
+                schedule.days.map(
+                    ({ day }) => this.daysUtil.mapDto(day).blocks,
+                ),
+            ),
+        };
     }
 }
