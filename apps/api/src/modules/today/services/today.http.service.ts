@@ -1,0 +1,39 @@
+import { Injectable } from '@nestjs/common';
+import type { TodayDto } from '@tis3a/contracts';
+import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { DaysUtil } from '@modules/days/utils/days.util';
+import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
+import { TasksUtil } from '@modules/tasks/utils/tasks.util';
+import { TodayDomain } from '@modules/today/domains/today.domain';
+import { TodayUtil } from '@modules/today/utils/today.util';
+
+@Injectable()
+export class TodayHttpService {
+    constructor(
+        private readonly todayDomain: TodayDomain,
+        private readonly todayUtil: TodayUtil,
+        private readonly daysUtil: DaysUtil,
+        private readonly sessionsUtil: SessionsUtil,
+        private readonly tasksUtil: TasksUtil,
+    ) {}
+
+    async get(userId: string): Promise<IResponseReturn<TodayDto>> {
+        const today = await this.todayDomain.getToday(userId);
+        const { recommendation, timer } = today;
+        const task =
+            recommendation?.mode === 'arrange' ? recommendation.task : null;
+
+        return {
+            data: this.todayUtil.mapDto(today, {
+                day: this.daysUtil.mapDto(today.day),
+                timer: timer
+                    ? this.sessionsUtil.mapTimerDto(timer, today.at)
+                    : null,
+                sessionsToday: today.sessionsToday.map(session =>
+                    this.sessionsUtil.mapDto(session),
+                ),
+                task: task ? this.tasksUtil.mapDto(task) : null,
+            }),
+        };
+    }
+}

@@ -1,0 +1,61 @@
+import type { Block, ScheduleMode } from '@tis3a/contracts';
+import type { IPrayerNow } from '@common/prayer/interfaces/prayer.interface';
+import type { IDay } from '@modules/days/interfaces/days.interface';
+import type {
+    IPlansDetail,
+    IPlansPoints,
+} from '@modules/plans/interfaces/plans.interface';
+import type {
+    ISessionsDetail,
+    ISessionsTimer,
+} from '@modules/sessions/interfaces/sessions.interface';
+import type { ITasksWithState } from '@modules/tasks/interfaces/tasks.interface';
+
+/** Minutes per area id. */
+export type ITodayMinutes = ReadonlyMap<string, number>;
+
+/** What a recommendation reads of the plan for today. */
+export interface ITodaySchedule {
+    mode: ScheduleMode;
+    /** The area of each focus block (arrange; empty in own). */
+    owners: ReadonlyMap<Block, string>;
+    /** Own mode: each area's planned minutes this week. */
+    plannedMinutes: { areaId: string; minutes: number }[];
+}
+
+/** The cached part of Today: everything but the clock. */
+export interface ITodaySnapshot {
+    timezone: string;
+    weeklyTargetMinutes: number;
+    day: IDay;
+    plan: IPlansDetail | null;
+    schedule: ITodaySchedule | null;
+    /** The points in force today, plan order. */
+    points: IPlansPoints[];
+    /** This week's sessions up to today, oldest first. */
+    weekSessions: ISessionsDetail[];
+    timer: ISessionsTimer | null;
+    /** The user's open tasks. */
+    openTasks: ITasksWithState[];
+}
+
+export type ITodayRecommendation =
+    | {
+          mode: 'arrange';
+          areaId: string;
+          task: ITasksWithState | null;
+          reason: { areaId: string; points: number };
+      }
+    | {
+          mode: 'own';
+          areas: { areaId: string; points: number; minutesLeft: number }[];
+      };
+
+/** Today at one instant. */
+export interface IToday extends ITodaySnapshot {
+    at: Date;
+    now: IPrayerNow;
+    /** Today's sessions, oldest first. */
+    sessionsToday: ISessionsDetail[];
+    recommendation: ITodayRecommendation | null;
+}
