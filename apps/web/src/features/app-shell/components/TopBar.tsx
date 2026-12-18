@@ -41,7 +41,7 @@ export function TopBar({ timer, account }: TopBarProps) {
           aria-label={t('shell.quickAdd')}
           aria-haspopup="dialog"
           onClick={() => openQuickAdd(true)}
-          className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted hover:text-foreground dark:hover:bg-muted"
+          className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted! hover:text-foreground"
         >
           <Plus className="size-5" aria-hidden="true" />
         </Button>

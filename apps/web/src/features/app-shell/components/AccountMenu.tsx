@@ -40,7 +40,7 @@ export function AccountMenu({ account }: AccountMenuProps) {
           variant="outline"
           size="icon-lg"
           aria-label={t('shell.account.label')}
-          className="size-11 shrink-0 rounded-full bg-card hover:bg-muted hover:text-foreground dark:hover:bg-muted"
+          className="size-11 shrink-0 rounded-full bg-card hover:bg-muted! hover:text-foreground"
         >
           <User className="size-5" aria-hidden="true" />
         </Button>
