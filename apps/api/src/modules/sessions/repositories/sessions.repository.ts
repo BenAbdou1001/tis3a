@@ -18,8 +18,11 @@ import { DatabaseService } from '@common/database/services/database.service';
 import type {
     ISessions,
     ISessionsCreate,
+    ISessionsTimer,
+    ISessionsTimerStart,
 } from '@modules/sessions/interfaces/sessions.interface';
 import type { ISessionsRepository } from '@modules/sessions/interfaces/sessions.repository.interface';
+import { activeTimersTable } from '@modules/sessions/tables/sessions.active-timers.table';
 import { sessionsTable } from '@modules/sessions/tables/sessions.table';
 
 @Injectable()
@@ -190,5 +193,133 @@ export class SessionsRepository implements ISessionsRepository {
             .returning({ id: sessionsTable.id });
 
         return rows.length;
+    }
+
+    async findTimer(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null> {
+        const query = (tx ?? this.databaseService.client)
+            .select()
+            .from(activeTimersTable)
+            .where(
+                and(
+                    eq(activeTimersTable.userId, userId),
+                    isNull(activeTimersTable.discardedAt),
+                ),
+            );
+        const rows = await (tx ? query.for('update') : query);
+
+        return rows[0] ?? null;
+    }
+
+    async startTimer(
+        userId: string,
+        values: ISessionsTimerStart,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null> {
+        const fresh = {
+            ...values,
+            pausedAt: null,
+            pausedSeconds: 0,
+            discardedAt: null,
+            restoreToken: null,
+        };
+        const rows = await (tx ?? this.databaseService.client)
+            .insert(activeTimersTable)
+            .values({ ...fresh, userId })
+            .onConflictDoUpdate({
+                target: activeTimersTable.userId,
+                set: { ...fresh, createdAt: values.startedAt },
+                setWhere: isNotNull(activeTimersTable.discardedAt),
+            })
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
+    async pauseTimer(
+        userId: string,
+        at: Date,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null> {
+        const rows = await (tx ?? this.databaseService.client)
+            .update(activeTimersTable)
+            .set({ pausedAt: at })
+            .where(
+                and(
+                    eq(activeTimersTable.userId, userId),
+                    isNull(activeTimersTable.discardedAt),
+                    isNull(activeTimersTable.pausedAt),
+                ),
+            )
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
+    async resumeTimer(
+        userId: string,
+        at: Date,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null> {
+        const rows = await (tx ?? this.databaseService.client)
+            .update(activeTimersTable)
+            .set({
+                pausedAt: null,
+                pausedSeconds: sql`${activeTimersTable.pausedSeconds} + (floor(extract(epoch from ${at}::timestamptz)) - floor(extract(epoch from ${activeTimersTable.pausedAt})))::int`,
+            })
+            .where(
+                and(
+                    eq(activeTimersTable.userId, userId),
+                    isNull(activeTimersTable.discardedAt),
+                    isNotNull(activeTimersTable.pausedAt),
+                ),
+            )
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
+    async discardTimer(
+        userId: string,
+        at: Date,
+        restoreToken: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .update(activeTimersTable)
+            .set({ discardedAt: at, restoreToken })
+            .where(eq(activeTimersTable.userId, userId));
+    }
+
+    async restoreTimer(
+        userId: string,
+        restoreToken: string,
+        since: Date,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null> {
+        const rows = await (tx ?? this.databaseService.client)
+            .update(activeTimersTable)
+            .set({ discardedAt: null, restoreToken: null })
+            .where(
+                and(
+                    eq(activeTimersTable.userId, userId),
+                    eq(activeTimersTable.restoreToken, restoreToken),
+                    gte(activeTimersTable.discardedAt, since),
+                ),
+            )
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
+    async deleteTimer(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .delete(activeTimersTable)
+            .where(eq(activeTimersTable.userId, userId));
     }
 }

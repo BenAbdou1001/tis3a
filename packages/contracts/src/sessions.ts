@@ -1,4 +1,4 @@
-import type { Block } from './shared.js'
+import type { Block, TimerTargetMinutes } from './shared.js'
 
 export const SESSION_SOURCES = ['timer', 'manual'] as const
 export type SessionSource = (typeof SESSION_SOURCES)[number]
@@ -50,4 +50,53 @@ export interface SessionListQuery {
 /** `metadata` of 422 `sessions.overlap`: the session in the way. */
 export interface SessionOverlapMetadata {
   session: { id: string; date: string; startMinute: number; minutes: number }
+}
+
+/**
+ * The running timer. Response of GET /v1/sessions/timer (`null` without one), start, pause, resume and restore.
+ * Elapsed seconds = (`pausedAt` ?? `serverNow`) − `startedAt` − `pausedSeconds`; client ticks never count.
+ */
+export interface TimerDto {
+  areaId: string
+  subCategoryId: string | null
+  taskId: string | null
+  /** The block the timer started in; the saved session is filed under it. */
+  block: Block
+  /** ISO timestamp. */
+  startedAt: string
+  /** `null` = open (counts up). */
+  targetMinutes: TimerTargetMinutes | null
+  /** ISO timestamp while paused, else `null`. */
+  pausedAt: string | null
+  pausedSeconds: number
+  /** "This session only": picked without touching the plan. */
+  oneOff: boolean
+  /** ISO timestamp of the server clock when answering, to offset the client clock. */
+  serverNow: string
+}
+
+/**
+ * Body of POST /v1/sessions/timer/start (30/min). Refused while a timer runs (409 `sessions.timerRunning`); an unknown
+ * area, sub-category or task: 404 `sessions.notFound`.
+ */
+export interface TimerStartRequest {
+  areaId: string
+  subCategoryId?: string
+  taskId?: string
+  targetMinutes?: TimerTargetMinutes
+  oneOff?: boolean
+}
+
+/**
+ * Response of POST /v1/sessions/timer/stop. Under `MIN_SESSION_SECONDS` nothing is saved and the timer can be brought
+ * back for 5 s with `restoreToken`; else the session is saved (source `timer`) and `askFinishTask` says whether to ask
+ * if its open task is finished. A stop overlapping another session is refused (422 `sessions.overlap`) and the timer
+ * keeps running. Without a timer: 404 `sessions.noTimer` (also for pause, resume and restore).
+ */
+export type TimerStopResponse =
+  { discarded: true; restoreToken: string } | { discarded: false; session: SessionDto; askFinishTask: boolean }
+
+/** Body of POST /v1/sessions/timer/restore: brings back, with its original start, a timer discarded under 5 s ago. */
+export interface TimerRestoreRequest {
+  restoreToken: string
 }

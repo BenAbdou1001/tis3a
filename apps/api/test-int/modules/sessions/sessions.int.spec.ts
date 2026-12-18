@@ -86,6 +86,18 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
         request(server())
             .post(`/v1/sessions/restore/${id}`)
             .set('Authorization', auth);
+    const timer = (auth: string, action = '', body: object = {}) =>
+        action
+            ? request(server())
+                  .post(`/v1/sessions/timer/${action}`)
+                  .set('Authorization', auth)
+                  .send(body)
+            : request(server())
+                  .get('/v1/sessions/timer')
+                  .set('Authorization', auth);
+    const later = (seconds: number) => {
+        now = new Date(now.getTime() + seconds * 1000);
+    };
     const at = (areaId: string, startMinute: number, minutes: number) => ({
         areaId,
         date: today,
@@ -133,6 +145,14 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
             await request(server()).post('/v1/sessions/create').send({}),
             await request(server()).delete(`/v1/sessions/delete/${id}`),
             await request(server()).post(`/v1/sessions/restore/${id}`),
+            await request(server()).get('/v1/sessions/timer'),
+            ...(await Promise.all(
+                ['start', 'pause', 'resume', 'stop', 'restore'].map(action =>
+                    request(server())
+                        .post(`/v1/sessions/timer/${action}`)
+                        .send({}),
+                ),
+            )),
         ]) {
             expect(response.status).toBe(401);
         }
@@ -347,5 +367,250 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
             (await create(other.auth, at(other.areaId, 540, 30))).status,
         ).toBe(201);
         expect((await restore(owner.auth, session.id)).status).toBe(200);
+    });
+
+    it('starts one timer, refuses a second with 409 and reads it with the server clock', async () => {
+        const { auth, areaId, subCategoryId } = await signUp();
+        const taskId = await makeTask(auth, areaId);
+        expect((await timer(auth)).body).toEqual({ data: null });
+
+        const started = await timer(auth, 'start', {
+            areaId,
+            subCategoryId,
+            taskId,
+            targetMinutes: 60,
+            oneOff: true,
+        });
+        expect(started.status).toBe(200);
+        expect(started.body.data).toEqual({
+            areaId,
+            subCategoryId,
+            taskId,
+            block: expect.any(String),
+            startedAt: '2026-12-16T11:00:00.000Z',
+            targetMinutes: 60,
+            pausedAt: null,
+            pausedSeconds: 0,
+            oneOff: true,
+            serverNow: '2026-12-16T11:00:00.000Z',
+        });
+
+        later(30);
+        const again = await timer(auth, 'start', { areaId });
+        expect(again.status).toBe(409);
+        expect(again.body).toMatchObject({
+            module: 'sessions',
+            statusCodeKey: 'timerRunning',
+            statusCode: 51904,
+        });
+        expect((await timer(auth)).body.data).toEqual({
+            ...started.body.data,
+            serverNow: '2026-12-16T11:00:30.000Z',
+        });
+    });
+
+    it('stops with the exact elapsed time after pause and resume cycles, idempotent both ways', async () => {
+        const { auth, areaId } = await signUp();
+        await timer(auth, 'start', { areaId });
+
+        later(100);
+        const paused = (await timer(auth, 'pause')).body.data;
+        expect(paused.pausedAt).toBe('2026-12-16T11:01:40.000Z');
+        later(20);
+        expect((await timer(auth, 'pause')).body.data).toEqual({
+            ...paused,
+            serverNow: '2026-12-16T11:02:00.000Z',
+        });
+        later(30);
+        const resumed = (await timer(auth, 'resume')).body.data;
+        expect(resumed).toMatchObject({ pausedAt: null, pausedSeconds: 50 });
+        expect((await timer(auth, 'resume')).body.data.pausedSeconds).toBe(50);
+        later(200);
+        await timer(auth, 'pause');
+        later(120);
+        await timer(auth, 'resume');
+        later(10);
+
+        // 100 + 200 + 10 = 310 s counted, 170 s paused: 5 minutes.
+        const stopped = await timer(auth, 'stop');
+        expect(stopped.status).toBe(200);
+        expect(stopped.body.data).toMatchObject({
+            discarded: false,
+            askFinishTask: false,
+            session: {
+                areaId,
+                startedAt: '2026-12-16T11:00:00.000Z',
+                minutes: 5,
+                date: today,
+                startMinute: 720,
+                source: 'timer',
+            },
+        });
+        expect((await timer(auth)).body).toEqual({ data: null });
+        expect((await list(auth)).body.data).toEqual([
+            stopped.body.data.session,
+        ]);
+    });
+
+    it('discards 299 s, restores it within 5 s with its start, and saves 300 s as 5 minutes', async () => {
+        const { auth, areaId } = await signUp();
+        await timer(auth, 'start', { areaId });
+
+        later(299);
+        const discarded = await timer(auth, 'stop');
+        expect(discarded.body.data).toEqual({
+            discarded: true,
+            restoreToken: expect.any(String),
+        });
+        expect((await timer(auth)).body).toEqual({ data: null });
+        expect((await list(auth)).body.data).toEqual([]);
+
+        later(5);
+        expect(
+            (await timer(auth, 'restore', { restoreToken: randomUUID() }))
+                .status,
+        ).toBe(404);
+        const restored = await timer(auth, 'restore', {
+            restoreToken: discarded.body.data.restoreToken,
+        });
+        expect(restored.status).toBe(200);
+        expect(restored.body.data.startedAt).toBe('2026-12-16T11:00:00.000Z');
+        expect(
+            (
+                await timer(auth, 'restore', {
+                    restoreToken: discarded.body.data.restoreToken,
+                })
+            ).status,
+        ).toBe(404);
+
+        // Restored with its first start: 304 s counted, saved as 5 minutes.
+        const late = (await timer(auth, 'stop')).body.data;
+        expect(late.session.minutes).toBe(5);
+        await timer(auth, 'start', { areaId });
+        // Short jumps: the access token lives 900 s on this clock.
+        later(10);
+        const token = (await timer(auth, 'stop')).body.data.restoreToken;
+        later(6);
+        const expired = await timer(auth, 'restore', { restoreToken: token });
+        expect(expired.status).toBe(404);
+        expect(expired.body).toMatchObject({
+            module: 'sessions',
+            statusCodeKey: 'noTimer',
+            statusCode: 51905,
+        });
+
+        // A discarded timer does not block a new start.
+        const fresh = await timer(auth, 'start', { areaId });
+        expect(fresh.status).toBe(200);
+        later(300);
+        expect((await timer(auth, 'stop')).body.data.session.minutes).toBe(5);
+    });
+
+    it('refuses a stop overlapping a logged session and keeps the timer running', async () => {
+        const { auth, areaId } = await signUp();
+        const taskId = await makeTask(auth, areaId);
+        await timer(auth, 'start', { areaId, taskId });
+        later(840);
+        // 12:05–12:10, logged by hand while the timer ran.
+        const manual = (await create(auth, at(areaId, 725, 5))).body.data;
+
+        const refused = await timer(auth, 'stop');
+        expect(refused.status).toBe(422);
+        expect(refused.body).toMatchObject({
+            statusCodeKey: 'overlap',
+            metadata: { session: { id: manual.id } },
+        });
+        expect((await timer(auth)).body.data).toMatchObject({ taskId });
+
+        await remove(auth, manual.id);
+        const saved = (await timer(auth, 'stop')).body.data;
+        expect(saved).toMatchObject({
+            askFinishTask: true,
+            session: { minutes: 14, taskId, taskTitle: 'Draft' },
+        });
+        expect(await taskState(auth, taskId)).toBe('in_progress');
+    });
+
+    it('refuses invalid timer inputs and a missing timer with their keys', async () => {
+        const { auth, areaId } = await signUp();
+        const other = await signUp();
+
+        for (const response of [
+            await timer(auth, 'start', { areaId, targetMinutes: 45 }),
+            await timer(auth, 'start', { areaId, oneOff: 'yes' }),
+            await timer(auth, 'start', { areaId, extra: true }),
+            await timer(auth, 'start', { areaId: 'not-a-uuid' }),
+            await timer(auth, 'start', {}),
+            await timer(auth, 'restore', { restoreToken: 'nope' }),
+        ]) {
+            expect(response.status).toBe(422);
+            expect(response.body).toMatchObject({
+                module: 'request',
+                statusCodeKey: 'validation',
+            });
+        }
+        for (const body of [
+            { areaId: randomUUID() },
+            { areaId: other.areaId },
+            { areaId, subCategoryId: other.subCategoryId },
+            { areaId, taskId: randomUUID() },
+        ]) {
+            const response = await timer(auth, 'start', body);
+            expect(response.status).toBe(404);
+            expect(response.body).toMatchObject({ statusCodeKey: 'notFound' });
+        }
+        for (const action of ['pause', 'resume', 'stop']) {
+            const response = await timer(auth, action);
+            expect(response.status).toBe(404);
+            expect(response.body).toMatchObject({
+                module: 'sessions',
+                statusCodeKey: 'noTimer',
+            });
+        }
+    });
+
+    it("never reads, changes or restores another user's timer", async () => {
+        const owner = await signUp();
+        const other = await signUp();
+        const started = (
+            await timer(owner.auth, 'start', { areaId: owner.areaId })
+        ).body.data;
+
+        expect((await timer(other.auth)).body).toEqual({ data: null });
+        for (const action of ['pause', 'resume', 'stop']) {
+            expect((await timer(other.auth, action)).status).toBe(404);
+        }
+        expect(
+            (await timer(other.auth, 'start', { areaId: other.areaId })).status,
+        ).toBe(200);
+        later(60);
+        expect((await timer(owner.auth)).body.data).toMatchObject({
+            startedAt: started.startedAt,
+            pausedAt: null,
+        });
+
+        const token = (await timer(owner.auth, 'stop')).body.data.restoreToken;
+        expect(
+            (await timer(other.auth, 'restore', { restoreToken: token }))
+                .status,
+        ).toBe(404);
+        expect(
+            (await timer(owner.auth, 'restore', { restoreToken: token }))
+                .status,
+        ).toBe(200);
+    });
+
+    // Last: the throttler budget is per route and IP, shared by every start above.
+    it('limits timer starts to 30 a minute', async () => {
+        const { auth, areaId } = await signUp();
+        const statuses: number[] = [];
+        for (let i = 0; i < 31; i += 1) {
+            statuses.push((await timer(auth, 'start', { areaId })).status);
+        }
+
+        expect(statuses.at(-1)).toBe(429);
+        expect(statuses.filter(status => status !== 429).length).toBeLessThan(
+            31,
+        );
     });
 });

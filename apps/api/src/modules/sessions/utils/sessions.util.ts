@@ -1,8 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import type { Block } from '@tis3a/contracts';
+import type { Block, TimerTargetMinutes } from '@tis3a/contracts';
 import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
-import type { SessionsDto } from '@modules/sessions/dtos/sessions.dto';
-import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
+import type {
+    SessionsDto,
+    SessionsTimerDto,
+    SessionsTimerStopDto,
+} from '@modules/sessions/dtos/sessions.dto';
+import type {
+    ISessionsDetail,
+    ISessionsTimer,
+    ISessionsTimerStop,
+} from '@modules/sessions/interfaces/sessions.interface';
 
 @Injectable()
 export class SessionsUtil {
@@ -34,5 +42,49 @@ export class SessionsUtil {
             block: session.block,
             source: session.source,
         };
+    }
+
+    /**
+     * TR-05 (A2.6): seconds = (pause or now) − start − paused seconds; client ticks never count. Every instant is cut
+     * to its whole second before subtracting (as the resume does), so many pause cycles still err under 1 s in total.
+     */
+    elapsedSeconds(timer: ISessionsTimer, now: Date): number {
+        const end = timer.pausedAt ?? now;
+
+        return (
+            Math.floor(end.getTime() / 1000) -
+            Math.floor(timer.startedAt.getTime() / 1000) -
+            timer.pausedSeconds
+        );
+    }
+
+    /** The minutes a stopped timer saves: rounded, at most a day (the session check). */
+    timerMinutes(seconds: number): number {
+        return Math.min(1440, Math.round(seconds / 60));
+    }
+
+    mapTimerDto(timer: ISessionsTimer, now: Date): SessionsTimerDto {
+        return {
+            areaId: timer.areaId,
+            subCategoryId: timer.subCategoryId,
+            taskId: timer.taskId,
+            block: timer.block,
+            startedAt: timer.startedAt.toISOString(),
+            targetMinutes: timer.targetMinutes as TimerTargetMinutes | null,
+            pausedAt: timer.pausedAt?.toISOString() ?? null,
+            pausedSeconds: timer.pausedSeconds,
+            oneOff: timer.oneOff,
+            serverNow: now.toISOString(),
+        };
+    }
+
+    mapTimerStopDto(stop: ISessionsTimerStop): SessionsTimerStopDto {
+        return stop.discarded
+            ? stop
+            : {
+                  discarded: false,
+                  session: this.mapDto(stop.session),
+                  askFinishTask: stop.askFinishTask,
+              };
     }
 }

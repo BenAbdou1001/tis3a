@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
+import { MIN_SESSION_SECONDS } from '@tis3a/contracts';
 import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import {
@@ -18,15 +20,21 @@ import {
     SessionsLogMaxDaysBack,
     SessionsPurgeIntervalSeconds,
     SessionsRestoreWindowMs,
+    SessionsTimerRestoreWindowMs,
 } from '@modules/sessions/constants/sessions.constant';
 import type { SessionsCreateRequestDto } from '@modules/sessions/dtos/request/sessions.create.request.dto';
+import type { SessionsTimerStartRequestDto } from '@modules/sessions/dtos/request/sessions.timer-start.request.dto';
 import { SessionsInFutureException } from '@modules/sessions/exceptions/sessions.in-future.exception';
+import { SessionsNoTimerException } from '@modules/sessions/exceptions/sessions.no-timer.exception';
 import { SessionsNotFoundException } from '@modules/sessions/exceptions/sessions.not-found.exception';
 import { SessionsOutOfWindowException } from '@modules/sessions/exceptions/sessions.out-of-window.exception';
 import { SessionsOverlapException } from '@modules/sessions/exceptions/sessions.overlap.exception';
+import { SessionsTimerRunningException } from '@modules/sessions/exceptions/sessions.timer-running.exception';
 import type {
     ISessions,
     ISessionsDetail,
+    ISessionsTimer,
+    ISessionsTimerStop,
 } from '@modules/sessions/interfaces/sessions.interface';
 import { SessionsRepository } from '@modules/sessions/repositories/sessions.repository';
 import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
@@ -54,7 +62,14 @@ export class SessionsDomain implements OnApplicationBootstrap {
     /** The area, sub-category and task must be the user's; the sub-category one of the area. */
     private async checkLinks(
         userId: string,
-        { areaId, subCategoryId, taskId }: SessionsCreateRequestDto,
+        {
+            areaId,
+            subCategoryId,
+            taskId,
+        }: Pick<
+            SessionsCreateRequestDto,
+            'areaId' | 'subCategoryId' | 'taskId'
+        >,
     ): Promise<void> {
         const areas = await this.areasDomain.getList(userId);
         const area = areas.find(candidate => candidate.id === areaId);
@@ -133,6 +148,20 @@ export class SessionsDomain implements OnApplicationBootstrap {
                     null,
             };
         });
+    }
+
+    /** The timer a pause or resume changed, else the unchanged one; none at all is a 404. */
+    private async requireTimer(
+        userId: string,
+        changed: ISessionsTimer | null,
+    ): Promise<ISessionsTimer> {
+        const timer =
+            changed ?? (await this.sessionsRepository.findTimer(userId));
+        if (!timer) {
+            throw new SessionsNoTimerException();
+        }
+
+        return timer;
     }
 
     /** FR-06: tasks read their session counts without importing this module (it depends on tasks). FR-04: the purge. */
@@ -296,5 +325,155 @@ export class SessionsDomain implements OnApplicationBootstrap {
                 this.clockService.now().getTime() - SessionsRestoreWindowMs,
             ),
         );
+    }
+
+    /** FR-01 (A2.6): the user's timer, or `null`. */
+    async getTimer(userId: string): Promise<ISessionsTimer | null> {
+        return this.sessionsRepository.findTimer(userId);
+    }
+
+    /** FR-02 (A2.6): starts a timer now, filed under the block holding now; refused while one runs. */
+    async startTimer(
+        userId: string,
+        body: SessionsTimerStartRequestDto,
+    ): Promise<ISessionsTimer> {
+        const { timezone } = await this.usersDomain.requireLocation(userId);
+        await this.checkLinks(userId, body);
+        const now = this.clockService.now();
+        const day = await this.daysDomain.dayFor(
+            userId,
+            localDate(now, timezone),
+        );
+        const timer = await this.sessionsRepository.startTimer(userId, {
+            areaId: body.areaId,
+            subCategoryId: body.subCategoryId ?? null,
+            taskId: body.taskId ?? null,
+            block: this.sessionsUtil.blockAt(
+                day.blocks,
+                localMinute(now, timezone),
+            ),
+            startedAt: now,
+            targetMinutes: body.targetMinutes ?? null,
+            oneOff: body.oneOff ?? false,
+        });
+        if (!timer) {
+            throw new SessionsTimerRunningException();
+        }
+
+        return timer;
+    }
+
+    /** FR-03 (A2.6): pauses the timer; an already paused one is returned unchanged. */
+    async pauseTimer(userId: string): Promise<ISessionsTimer> {
+        return this.requireTimer(
+            userId,
+            await this.sessionsRepository.pauseTimer(
+                userId,
+                this.clockService.now(),
+            ),
+        );
+    }
+
+    /** FR-03 (A2.6): resumes the timer; a running one is returned unchanged. */
+    async resumeTimer(userId: string): Promise<ISessionsTimer> {
+        return this.requireTimer(
+            userId,
+            await this.sessionsRepository.resumeTimer(
+                userId,
+                this.clockService.now(),
+            ),
+        );
+    }
+
+    /**
+     * FR-04 (A2.6): under 300 s the timer is discarded, restorable for 5 s; else it becomes a session (source `timer`,
+     * the block it started in). A session in the way refuses the stop and the timer keeps running.
+     */
+    async stopTimer(userId: string): Promise<ISessionsTimerStop> {
+        const { timezone } = await this.usersDomain.requireLocation(userId);
+        const now = this.clockService.now();
+        const stopped = await this.databaseService.withTransaction(async tx => {
+            await this.sessionsRepository.lockUser(userId, tx);
+            const timer = await this.sessionsRepository.findTimer(userId, tx);
+            if (!timer) {
+                throw new SessionsNoTimerException();
+            }
+            const seconds = this.sessionsUtil.elapsedSeconds(timer, now);
+            if (seconds < MIN_SESSION_SECONDS) {
+                const restoreToken = randomUUID();
+                await this.sessionsRepository.discardTimer(
+                    userId,
+                    now,
+                    restoreToken,
+                    tx,
+                );
+
+                return { discarded: true as const, restoreToken };
+            }
+            const minutes = this.sessionsUtil.timerMinutes(seconds);
+            await this.refuseOverlap(
+                userId,
+                timer.startedAt,
+                minutes,
+                timezone,
+                tx,
+            );
+            const session = await this.sessionsRepository.create(
+                userId,
+                {
+                    areaId: timer.areaId,
+                    subCategoryId: timer.subCategoryId,
+                    taskId: timer.taskId,
+                    startedAt: timer.startedAt,
+                    minutes,
+                    localDate: localDate(timer.startedAt, timezone),
+                    block: timer.block,
+                    source: 'timer',
+                },
+                tx,
+            );
+            await this.sessionsRepository.deleteTimer(userId, tx);
+
+            return { discarded: false as const, session };
+        });
+        if (stopped.discarded) {
+            return stopped;
+        }
+        const { taskId } = stopped.session;
+        const [[session], openTasks] = await Promise.all([
+            this.details(userId, [stopped.session], timezone),
+            taskId === null
+                ? []
+                : this.tasksDomain.getList(userId, {
+                      ids: [taskId],
+                      open: true,
+                  }),
+        ]);
+
+        return {
+            discarded: false,
+            session: session as ISessionsDetail,
+            askFinishTask: openTasks.length > 0,
+        };
+    }
+
+    /** FR-04 (A2.6): brings back, with its original start, a timer discarded less than 5 s ago. */
+    async restoreTimer(
+        userId: string,
+        restoreToken: string,
+    ): Promise<ISessionsTimer> {
+        const timer = await this.sessionsRepository.restoreTimer(
+            userId,
+            restoreToken,
+            new Date(
+                this.clockService.now().getTime() -
+                    SessionsTimerRestoreWindowMs,
+            ),
+        );
+        if (!timer) {
+            throw new SessionsNoTimerException();
+        }
+
+        return timer;
     }
 }

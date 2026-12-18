@@ -10,9 +10,11 @@ import { DaysUtil } from '@modules/days/utils/days.util';
 import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import type { SessionsCreateRequestDto } from '@modules/sessions/dtos/request/sessions.create.request.dto';
 import { SessionsInFutureException } from '@modules/sessions/exceptions/sessions.in-future.exception';
+import { SessionsNoTimerException } from '@modules/sessions/exceptions/sessions.no-timer.exception';
 import { SessionsNotFoundException } from '@modules/sessions/exceptions/sessions.not-found.exception';
 import { SessionsOutOfWindowException } from '@modules/sessions/exceptions/sessions.out-of-window.exception';
 import { SessionsOverlapException } from '@modules/sessions/exceptions/sessions.overlap.exception';
+import { SessionsTimerRunningException } from '@modules/sessions/exceptions/sessions.timer-running.exception';
 import type { SessionsRepository } from '@modules/sessions/repositories/sessions.repository';
 import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
 import type { TasksDomain } from '@modules/tasks/domains/tasks.domain';
@@ -20,7 +22,7 @@ import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('SessionsDomain', () => {
     // Wednesday 16 December 2026, 12:00 in Algiers (UTC+1); the week starts Monday the 14th.
-    const now = new Date('2026-12-16T11:00:00.000Z');
+    let now = new Date('2026-12-16T11:00:00.000Z');
     const sessionsRepository = {
         lockUser: vi.fn(),
         findOverlap: vi.fn(),
@@ -31,6 +33,13 @@ describe('SessionsDomain', () => {
         softDelete: vi.fn(),
         restore: vi.fn(),
         purgeDeleted: vi.fn(),
+        findTimer: vi.fn(),
+        startTimer: vi.fn(),
+        pauseTimer: vi.fn(),
+        resumeTimer: vi.fn(),
+        discardTimer: vi.fn(),
+        restoreTimer: vi.fn(),
+        deleteTimer: vi.fn(),
     };
     const areasDomain = { getList: vi.fn() };
     const tasksDomain = { getList: vi.fn(), useSessionCounts: vi.fn() };
@@ -83,6 +92,7 @@ describe('SessionsDomain', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        now = new Date('2026-12-16T11:00:00.000Z');
         usersDomain.requireLocation.mockResolvedValue({
             timezone: 'Africa/Algiers',
         });
@@ -286,5 +296,189 @@ describe('SessionsDomain', () => {
         expect(sessionsRepository.purgeDeleted).toHaveBeenCalledWith(
             new Date('2026-12-15T11:00:00.000Z'),
         );
+    });
+
+    describe('timer', () => {
+        // Started at 12:00 in Algiers, minute 720.
+        const running = (changes: object = {}) => ({
+            userId: 'u',
+            areaId: 'a',
+            subCategoryId: null,
+            taskId: 't',
+            block: 'before_dhuhr',
+            startedAt: new Date('2026-12-16T11:00:00.000Z'),
+            targetMinutes: null,
+            pausedAt: null,
+            pausedSeconds: 0,
+            oneOff: false,
+            discardedAt: null,
+            restoreToken: null,
+            createdAt: new Date('2026-12-16T11:00:00.000Z'),
+            ...changes,
+        });
+        const stopAfter = async (seconds: number, changes: object = {}) => {
+            now = new Date(
+                Date.parse('2026-12-16T11:00:00.000Z') + seconds * 1000,
+            );
+            sessionsRepository.findTimer.mockResolvedValue(running(changes));
+
+            return domain.stopTimer('u');
+        };
+
+        it('starts now under the block holding now, refused while one runs', async () => {
+            sessionsRepository.startTimer.mockImplementation(
+                async (_u, values: object) => running(values),
+            );
+
+            await domain.startTimer('u', { areaId: 'a', targetMinutes: 30 });
+
+            expect(sessionsRepository.startTimer).toHaveBeenCalledWith('u', {
+                areaId: 'a',
+                subCategoryId: null,
+                taskId: null,
+                // 12:00 sits in the hour before Dhuhr (12:40).
+                block: 'before_dhuhr',
+                startedAt: now,
+                targetMinutes: 30,
+                oneOff: false,
+            });
+
+            sessionsRepository.startTimer.mockResolvedValue(null);
+            await expect(
+                domain.startTimer('u', { areaId: 'a' }),
+            ).rejects.toBeInstanceOf(SessionsTimerRunningException);
+            await expect(
+                domain.startTimer('u', { areaId: 'other' }),
+            ).rejects.toBeInstanceOf(SessionsNotFoundException);
+        });
+
+        it('pauses and resumes idempotently; without a timer it is a 404', async () => {
+            const paused = running({ pausedAt: now });
+            sessionsRepository.pauseTimer.mockResolvedValue(null);
+            sessionsRepository.findTimer.mockResolvedValue(paused);
+            expect(await domain.pauseTimer('u')).toBe(paused);
+
+            sessionsRepository.resumeTimer.mockResolvedValue(running());
+            expect((await domain.resumeTimer('u')).pausedAt).toBeNull();
+            expect(sessionsRepository.resumeTimer).toHaveBeenCalledWith(
+                'u',
+                now,
+            );
+
+            sessionsRepository.findTimer.mockResolvedValue(null);
+            sessionsRepository.resumeTimer.mockResolvedValue(null);
+            await expect(domain.pauseTimer('u')).rejects.toBeInstanceOf(
+                SessionsNoTimerException,
+            );
+            await expect(domain.resumeTimer('u')).rejects.toBeInstanceOf(
+                SessionsNoTimerException,
+            );
+        });
+
+        it('discards 299 s with a restore token and saves nothing', async () => {
+            const stopped = await stopAfter(299);
+
+            expect(stopped).toEqual({
+                discarded: true,
+                restoreToken: expect.any(String),
+            });
+            expect(sessionsRepository.discardTimer).toHaveBeenCalledWith(
+                'u',
+                now,
+                stopped.discarded ? stopped.restoreToken : '',
+                'tx',
+            );
+            expect(sessionsRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('saves 300 s as a 5-minute timer session in the block it started in', async () => {
+            const stopped = await stopAfter(300);
+
+            expect(sessionsRepository.create).toHaveBeenCalledWith(
+                'u',
+                {
+                    areaId: 'a',
+                    subCategoryId: null,
+                    taskId: 't',
+                    startedAt: new Date('2026-12-16T11:00:00.000Z'),
+                    minutes: 5,
+                    localDate: '2026-12-16',
+                    block: 'before_dhuhr',
+                    source: 'timer',
+                },
+                'tx',
+            );
+            expect(sessionsRepository.deleteTimer).toHaveBeenCalledWith(
+                'u',
+                'tx',
+            );
+            expect(stopped).toMatchObject({
+                discarded: false,
+                askFinishTask: true,
+                session: { minutes: 5, taskTitle: 'Draft' },
+            });
+            expect(tasksDomain.getList).toHaveBeenCalledWith('u', {
+                ids: ['t'],
+                open: true,
+            });
+        });
+
+        it('counts a paused timer up to its pause, without paused seconds', async () => {
+            // Paused at 12:20 after 600 s paused: 600 s counted.
+            await stopAfter(3600, {
+                pausedAt: new Date('2026-12-16T11:20:00.000Z'),
+                pausedSeconds: 600,
+            });
+
+            expect(sessionsRepository.create).toHaveBeenCalledWith(
+                'u',
+                expect.objectContaining({ minutes: 10 }),
+                'tx',
+            );
+        });
+
+        it('does not ask to finish a done task or no task', async () => {
+            tasksDomain.getList.mockResolvedValue([]);
+            expect(await stopAfter(600)).toMatchObject({
+                askFinishTask: false,
+            });
+            expect(await stopAfter(600, { taskId: null })).toMatchObject({
+                askFinishTask: false,
+            });
+        });
+
+        it('refuses a stop overlapping a session and keeps the timer', async () => {
+            sessionsRepository.findOverlap.mockResolvedValue(stored());
+
+            await expect(stopAfter(900)).rejects.toBeInstanceOf(
+                SessionsOverlapException,
+            );
+            expect(sessionsRepository.deleteTimer).not.toHaveBeenCalled();
+        });
+
+        it('answers 404 when stopping without a timer', async () => {
+            sessionsRepository.findTimer.mockResolvedValue(null);
+
+            await expect(domain.stopTimer('u')).rejects.toBeInstanceOf(
+                SessionsNoTimerException,
+            );
+        });
+
+        it('restores only a discard of the last 5 s', async () => {
+            sessionsRepository.restoreTimer.mockResolvedValue(null);
+            await expect(domain.restoreTimer('u', 'r')).rejects.toBeInstanceOf(
+                SessionsNoTimerException,
+            );
+            expect(sessionsRepository.restoreTimer).toHaveBeenCalledWith(
+                'u',
+                'r',
+                new Date('2026-12-16T10:59:55.000Z'),
+            );
+
+            sessionsRepository.restoreTimer.mockResolvedValue(running());
+            expect((await domain.restoreTimer('u', 'r')).startedAt).toEqual(
+                new Date('2026-12-16T11:00:00.000Z'),
+            );
+        });
     });
 });

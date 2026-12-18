@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, HttpCode, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AppUser } from '@app/decorators/app.decorator';
 import {
     ApiNoContentResponse,
@@ -17,8 +18,20 @@ import { SessionsIdRequestSchema } from '@modules/sessions/dtos/request/sessions
 import type { SessionsIdRequestDto } from '@modules/sessions/dtos/request/sessions.id.request.dto';
 import { SessionsListRequestSchema } from '@modules/sessions/dtos/request/sessions.list.request.dto';
 import type { SessionsListRequestDto } from '@modules/sessions/dtos/request/sessions.list.request.dto';
-import { SessionsSchema } from '@modules/sessions/dtos/sessions.dto';
-import type { SessionsDto } from '@modules/sessions/dtos/sessions.dto';
+import { SessionsTimerRestoreRequestSchema } from '@modules/sessions/dtos/request/sessions.timer-restore.request.dto';
+import type { SessionsTimerRestoreRequestDto } from '@modules/sessions/dtos/request/sessions.timer-restore.request.dto';
+import { SessionsTimerStartRequestSchema } from '@modules/sessions/dtos/request/sessions.timer-start.request.dto';
+import type { SessionsTimerStartRequestDto } from '@modules/sessions/dtos/request/sessions.timer-start.request.dto';
+import {
+    SessionsSchema,
+    SessionsTimerSchema,
+    SessionsTimerStopSchema,
+} from '@modules/sessions/dtos/sessions.dto';
+import type {
+    SessionsDto,
+    SessionsTimerDto,
+    SessionsTimerStopDto,
+} from '@modules/sessions/dtos/sessions.dto';
 import { SessionsHttpService } from '@modules/sessions/services/sessions.http.service';
 
 @Controller({ version: '1', path: '/sessions' })
@@ -80,5 +93,91 @@ export class SessionsUserController {
         params: SessionsIdRequestDto,
     ): Promise<IResponseReturn<SessionsDto>> {
         return this.sessionsHttpService.restore(user.id, params.id);
+    }
+
+    @Get('/timer')
+    @ApiSuccessResponse(
+        'The running timer with the server clock, or `null`',
+        SessionsTimerSchema.nullable(),
+        200,
+    )
+    async getTimer(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<SessionsTimerDto | null>> {
+        return this.sessionsHttpService.getTimer(user.id);
+    }
+
+    @Post('/timer/start')
+    @HttpCode(200)
+    // shortcut: tracked per IP like every route; A6.3 adds the per-user tracker (NFR-10).
+    @Throttle({ default: { limit: 30, ttl: 60_000 } })
+    @ApiSuccessResponse(
+        'Start the timer now (30/min); refused while one runs',
+        SessionsTimerSchema,
+        200,
+    )
+    async startTimer(
+        @AppUser() user: IAppRequestUser,
+        @Body({ schema: SessionsTimerStartRequestSchema })
+        body: SessionsTimerStartRequestDto,
+    ): Promise<IResponseReturn<SessionsTimerDto>> {
+        return this.sessionsHttpService.startTimer(user.id, body);
+    }
+
+    @Post('/timer/pause')
+    @HttpCode(200)
+    @ApiSuccessResponse(
+        'Pause the timer (idempotent)',
+        SessionsTimerSchema,
+        200,
+    )
+    async pauseTimer(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<SessionsTimerDto>> {
+        return this.sessionsHttpService.pauseTimer(user.id);
+    }
+
+    @Post('/timer/resume')
+    @HttpCode(200)
+    @ApiSuccessResponse(
+        'Resume the timer (idempotent)',
+        SessionsTimerSchema,
+        200,
+    )
+    async resumeTimer(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<SessionsTimerDto>> {
+        return this.sessionsHttpService.resumeTimer(user.id);
+    }
+
+    @Post('/timer/stop')
+    @HttpCode(200)
+    @ApiSuccessResponse(
+        'Stop the timer: under 300 s it is discarded (restorable for 5 s), else it is saved as a session',
+        SessionsTimerStopSchema,
+        200,
+    )
+    async stopTimer(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<SessionsTimerStopDto>> {
+        return this.sessionsHttpService.stopTimer(user.id);
+    }
+
+    @Post('/timer/restore')
+    @HttpCode(200)
+    @ApiSuccessResponse(
+        'Bring back, with its original start, a timer discarded less than 5 s ago',
+        SessionsTimerSchema,
+        200,
+    )
+    async restoreTimer(
+        @AppUser() user: IAppRequestUser,
+        @Body({ schema: SessionsTimerRestoreRequestSchema })
+        body: SessionsTimerRestoreRequestDto,
+    ): Promise<IResponseReturn<SessionsTimerDto>> {
+        return this.sessionsHttpService.restoreTimer(
+            user.id,
+            body.restoreToken,
+        );
     }
 }

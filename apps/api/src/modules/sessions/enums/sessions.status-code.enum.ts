@@ -7,4 +7,6 @@ export enum EnumSessionsStatusCodeError {
     overlap = 51901,
     inFuture = 51902,
     outOfWindow = 51903,
+    timerRunning = 51904,
+    noTimer = 51905,
 }

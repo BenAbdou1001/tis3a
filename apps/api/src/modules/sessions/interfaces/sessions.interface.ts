@@ -1,4 +1,5 @@
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+import type { activeTimersTable } from '@modules/sessions/tables/sessions.active-timers.table';
 import type { sessionsTable } from '@modules/sessions/tables/sessions.table';
 
 export type ISessions = InferSelectModel<typeof sessionsTable>;
@@ -23,3 +24,22 @@ export interface ISessionsDetail extends ISessions {
     subCategoryName: string | null;
     taskTitle: string | null;
 }
+
+export type ISessionsTimer = InferSelectModel<typeof activeTimersTable>;
+
+/** The columns a timer start sets (the owner is passed apart). */
+export type ISessionsTimerStart = Pick<
+    ISessionsTimer,
+    | 'areaId'
+    | 'subCategoryId'
+    | 'taskId'
+    | 'block'
+    | 'startedAt'
+    | 'targetMinutes'
+    | 'oneOff'
+>;
+
+/** A stopped timer: the session it saved, or the token to restore it. */
+export type ISessionsTimerStop =
+    | { discarded: true; restoreToken: string }
+    | { discarded: false; session: ISessionsDetail; askFinishTask: boolean };

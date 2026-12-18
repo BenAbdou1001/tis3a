@@ -2,6 +2,8 @@ import type { IDatabaseTransactionClient } from '@common/database/interfaces/dat
 import type {
     ISessions,
     ISessionsCreate,
+    ISessionsTimer,
+    ISessionsTimerStart,
 } from '@modules/sessions/interfaces/sessions.interface';
 
 export interface ISessionsRepository {
@@ -54,4 +56,42 @@ export interface ISessionsRepository {
     ): Promise<ISessions | null>;
     /** Removes, for every user, sessions deleted before `before`; returns how many. */
     purgeDeleted(before: Date): Promise<number>;
+    /** The user's timer that is not discarded, or `null`; inside `tx` the row stays locked until it ends. */
+    findTimer(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null>;
+    /** Starts a timer, replacing a discarded one; `null` when one is running. */
+    startTimer(
+        userId: string,
+        values: ISessionsTimerStart,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null>;
+    /** Pauses the running timer at `at`; `null` when there is none or it is already paused. */
+    pauseTimer(
+        userId: string,
+        at: Date,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null>;
+    /** Resumes the paused timer at `at`, adding the paused seconds (both instants cut to whole seconds); `null` when none is paused. */
+    resumeTimer(
+        userId: string,
+        at: Date,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null>;
+    /** Hides the timer, restorable with `restoreToken`. */
+    discardTimer(
+        userId: string,
+        at: Date,
+        restoreToken: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
+    /** Brings back the timer discarded at or after `since` with `restoreToken`; `null` when there is none. */
+    restoreTimer(
+        userId: string,
+        restoreToken: string,
+        since: Date,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null>;
+    deleteTimer(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
 }
