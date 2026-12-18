@@ -81,6 +81,14 @@ describe('session guards', () => {
     expect(await screen.findByText('onboarding')).toBeVisible()
   })
 
+  it('keeps a first-run user on step 3 when the page reloads', async () => {
+    signedIn(false)
+    const { router } = await renderGuardedApp('/onboarding?step=3')
+
+    expect(router.state.location.pathname).toBe('/onboarding')
+    expect(router.state.location.search).toEqual({ step: 3 })
+  })
+
   it('sends a signed-out visit to onboarding to sign-in, and an onboarded user to Today', async () => {
     signedOut()
     const out = await renderGuardedApp('/onboarding')

@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { OnboardingPage } from '@/features/onboarding'
 import { requireSession } from '@/features/auth'
+import { PlanForm } from '@/features/plans'
 
 // Step 1 (signing in) is done, so the flow starts at 2. A bad `step` falls back to it.
 const onboardingSearch = z.object({
@@ -18,5 +19,12 @@ export const Route = createFileRoute('/_auth/onboarding')({
 
 function OnboardingRoute() {
   const { step } = Route.useSearch()
-  return <OnboardingPage step={step} />
+  return (
+    <OnboardingPage
+      step={step}
+      planForm={({ weekStart, onSaved }) => (
+        <PlanForm mode="first" weekStart={weekStart} onSaved={onSaved} />
+      )}
+    />
+  )
 }
