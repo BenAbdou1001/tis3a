@@ -1,0 +1,86 @@
+import type { Block, BlockType, Prayer, Swatch } from '@tis3a/contracts'
+
+/** A block of today that exists, in minutes since local midnight (`end` excluded). */
+export interface TodayBlock {
+  name: Block
+  start: number
+  end: number
+  type: BlockType
+  /** The area the plan gives it (arrange mode), else `null`. */
+  areaId: string | null
+}
+
+export interface TodayPrayer {
+  name: Prayer
+  /** Minutes since local midnight. */
+  minute: number
+}
+
+export interface TodaySession {
+  id: string
+  areaId: string
+  /** `null` once the area is archived. */
+  areaName: string | null
+  taskId: string | null
+  taskTitle: string | null
+  /** Minutes since local midnight. */
+  start: number
+  minutes: number
+  block: Block
+}
+
+export interface TodayPlan {
+  goal: string
+  goalDone: number
+  goalTotal: number
+  weekMinutes: number
+  targetMinutes: number
+  todayMinutes: number
+  /** Most first. */
+  todayByArea: { areaId: string; minutes: number }[]
+}
+
+/** GET /v1/today as the page reads it. */
+export interface TodayView {
+  /** Local `YYYY-MM-DD`. */
+  date: string
+  /** The local minute (fractional) when the server answered: "now" moves on from it with the device clock. */
+  serverMinute: number
+  prayers: TodayPrayer[]
+  blocks: TodayBlock[]
+  /** Oldest first. */
+  sessions: TodaySession[]
+  plan: TodayPlan | null
+}
+
+export interface TodayArea {
+  id: string
+  name: string
+  swatch: Swatch
+}
+
+/** Where "now" falls: in a block, in the gap after an adhan, or neither. */
+export type TodayNow =
+  | { kind: 'block'; block: TodayBlock }
+  | { kind: 'prayer'; prayer: TodayPrayer; nextBlock: TodayBlock | null }
+  | { kind: 'night' }
+
+/** One row of the agenda, in time order. */
+export type AgendaRow =
+  | { kind: 'block'; block: TodayBlock; sessions: TodaySession[] }
+  | { kind: 'prayer'; prayer: TodayPrayer }
+
+export interface Agenda {
+  /** Blocks already over (and the prayers between them), shown as one expandable row. */
+  past: AgendaRow[]
+  pastSessions: number
+  pastMinutes: number
+  ahead: AgendaRow[]
+}
+
+/** The slot the log dialog opens from: a started block of today. */
+export interface TodayLogBlock {
+  start: number
+  end: number
+  areaId: string | null
+}

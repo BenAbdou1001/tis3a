@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SessionDialog, TodaySessions } from '@/features/sessions'
+import { SessionDialog, TodaySessionDialog } from '@/features/sessions'
 import { toSession } from '@/features/sessions/api/mappers'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
@@ -100,7 +100,7 @@ describe('SessionDialog', () => {
   })
 })
 
-describe('TodaySessions', () => {
+describe('TodaySessionDialog', () => {
   useFetchAdapter()
   beforeEach(() => {
     vi.useFakeTimers({
@@ -132,77 +132,23 @@ describe('TodaySessions', () => {
     )
   }
 
-  it('says no session is logged today yet', async () => {
-    mockList([sessionDtoFixture({ date: '2026-12-17' })])
-    await renderWithRouter(<TodaySessions />)
-    expect(await screen.findByText('لم تُسجَّل جلسات اليوم بعد.')).toBeVisible()
-  })
-
-  it('opens the session dialog from today list', async () => {
-    mockList([sessionDtoFixture()])
-    const user = userEvent.setup()
-    await renderWithRouter(<TodaySessions />)
-    await user.click(
-      await screen.findByRole('button', {
-        name: /13:00–13:30.*العمل/,
-      }),
+  it('opens the session with that id', async () => {
+    const session = sessionDtoFixture()
+    mockList([session])
+    await renderWithRouter(
+      <TodaySessionDialog id={session.id} onClose={vi.fn()} />,
     )
     expect(
       await screen.findByRole('heading', { name: 'العمل · 13:00–13:30' }),
     ).toBeVisible()
   })
 
-  it('keeps the dialog closed after a delete and its Undo', async () => {
-    const session = sessionDtoFixture()
-    let listed = [session]
+  it('shows nothing once the session is gone', async () => {
     mockList([])
-    server.use(
-      http.get(url('/sessions/list'), () =>
-        HttpResponse.json({ data: listed }),
-      ),
-      http.delete(url('/sessions/delete/:id'), () => {
-        listed = []
-        return new HttpResponse(null, { status: 204 })
-      }),
-      http.post(url('/sessions/restore/:id'), () => {
-        listed = [session]
-        return HttpResponse.json({ data: session })
-      }),
+    const { queryClient } = await renderWithRouter(
+      <TodaySessionDialog id={sessionDtoFixture().id} onClose={vi.fn()} />,
     )
-    const user = userEvent.setup()
-    await renderWithRouter(
-      <>
-        <TodaySessions />
-        <AppToaster />
-      </>,
-    )
-    await user.click(
-      await screen.findByRole('button', { name: /13:00–13:30.*العمل/ }),
-    )
-    await user.click(await screen.findByRole('button', { name: 'حذف الجلسة' }))
-    await user.click(
-      (await screen.findAllByRole('button', { name: 'تراجع' }))[0]!,
-    )
-
-    expect(
-      await screen.findByRole('button', { name: /13:00–13:30.*العمل/ }),
-    ).toBeVisible()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('shows the error with a retry', async () => {
-    mockList([])
-    server.use(
-      http.get(url('/sessions/list'), () =>
-        HttpResponse.json(errorFixture('sessions', 'outOfWindow'), {
-          status: 422,
-        }),
-      ),
-    )
-    await renderWithRouter(<TodaySessions />)
-    expect(
-      await screen.findByText('سجّل عملًا من هذا الأسبوع فقط، حتى 7 أيام مضت.'),
-    ).toBeVisible()
-    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeVisible()
   })
 })
