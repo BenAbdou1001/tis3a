@@ -1,14 +1,27 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { TodaySessions } from '@/features/sessions'
-import { PageHeader } from '@/shared/components/common/PageHeader'
-import { t } from '@/shared/i18n/t'
+import { useAccount } from '@/features/auth'
+import { LogWorkDialog, TodaySessionDialog } from '@/features/sessions'
+import { BlockTypeToggle } from '@/features/settings'
+import { TodayPage, todayQueryOptions } from '@/features/today'
 
-// shortcut: today's sessions stand in for the Today page until W2.5 builds it and mounts the dialogs from its agenda.
 export const Route = createFileRoute('/_app/today')({
-  component: () => (
-    <>
-      <PageHeader title={t('shell.pages.today')} />
-      <TodaySessions />
-    </>
-  ),
+  // prefetch, not ensure: a failed load shows the page's own error with a retry.
+  loader: ({ context }) =>
+    context.queryClient.prefetchQuery(todayQueryOptions()),
+  component: TodayRoute,
 })
+
+function TodayRoute() {
+  return (
+    <TodayPage
+      name={useAccount()?.name}
+      logWork={(block, onClose) => (
+        <LogWorkDialog block={block} onClose={onClose} />
+      )}
+      session={(id, onClose) => (
+        <TodaySessionDialog id={id} onClose={onClose} />
+      )}
+      blockType={(block) => <BlockTypeToggle block={block} />}
+    />
+  )
+}
