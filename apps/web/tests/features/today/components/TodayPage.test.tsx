@@ -161,6 +161,24 @@ describe('TodayPage', () => {
     )
   })
 
+  it('keeps the open block dialog in step with Today after a Focus/Rest change', async () => {
+    const user = userEvent.setup()
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    mockApi()
+    const { queryClient } = await renderWithRouter(<TodayPage {...slots()} />)
+    await user.click(await screen.findByRole('button', { name: /^قبل العصر،/ }))
+    const dialog = screen.getByRole('dialog', { name: 'قبل العصر' })
+    expect(within(dialog).getByText('وقت تركيز')).toBeVisible()
+
+    const rest = todayFixture()
+    rest.blocks = rest.blocks.map((b) =>
+      b.name === 'before_asr' ? { ...b, type: 'rest' } : b,
+    )
+    server.use(http.get(url('/today'), () => HttpResponse.json({ data: rest })))
+    await act(() => queryClient.invalidateQueries({ queryKey: ['today'] }))
+    expect(await within(dialog).findByText('راحة')).toBeVisible()
+  })
+
   it('says a block that has not started cannot take work yet', async () => {
     const user = userEvent.setup()
     await renderAt('14:20')

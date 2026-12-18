@@ -7,7 +7,7 @@ import { errorMessage, t } from '@/shared/i18n/t'
 import { useGoalTaskIds, useToday, useTodayAreas } from '../api/queries'
 import { useNow } from '../hooks/use-now'
 import { localMinute } from '../lib/now'
-import type { TodayBlock, TodayLogBlock } from '../types'
+import type { TodayLogBlock } from '../types'
 import { BlockDialog } from './BlockDialog'
 import { DayAgenda } from './DayAgenda'
 import { FocusPanel } from './FocusPanel'
@@ -26,7 +26,8 @@ interface TodayPageProps {
 }
 
 type Opened =
-  | { kind: 'block'; block: TodayBlock }
+  // The name only: the block itself is read from the query, so a Focus/Rest change shows at once.
+  | { kind: 'block'; name: Block }
   | { kind: 'log'; block?: TodayLogBlock }
   | { kind: 'session'; id: string }
   | null
@@ -79,6 +80,10 @@ export function TodayPage({
   const view = today.data
   const minute = localMinute(view, today.dataUpdatedAt, now)
   const areaList = areas.data ?? []
+  const openedBlock =
+    opened?.kind === 'block'
+      ? view.blocks.find((b) => b.name === opened.name)
+      : undefined
   return (
     <div className="flex flex-col gap-6">
       <TodayHeader view={view} minute={minute} name={name} />
@@ -93,7 +98,9 @@ export function TodayPage({
               view={view}
               minute={minute}
               areas={areaList}
-              onBlock={(block) => setOpened({ kind: 'block', block })}
+              onBlock={(block) =>
+                setOpened({ kind: 'block', name: block.name })
+              }
               onSession={(id) => setOpened({ kind: 'session', id })}
               onLogEarlier={() => setOpened({ kind: 'log' })}
             />
@@ -113,20 +120,20 @@ export function TodayPage({
           ) : null}
         </div>
       </div>
-      {opened?.kind === 'block' ? (
+      {openedBlock ? (
         <BlockDialog
-          block={opened.block}
+          block={openedBlock}
           minute={minute}
           areas={areaList}
-          blockType={blockType(opened.block.name)}
+          blockType={blockType(openedBlock.name)}
           onClose={close}
           onLog={() =>
             setOpened({
               kind: 'log',
               block: {
-                start: opened.block.start,
-                end: opened.block.end,
-                areaId: opened.block.areaId,
+                start: openedBlock.start,
+                end: openedBlock.end,
+                areaId: openedBlock.areaId,
               },
             })
           }

@@ -80,7 +80,7 @@ export function DayAgenda({
             variant="ghost"
             aria-expanded={showPast}
             aria-controls="today-agenda-past"
-            className="min-h-11 justify-between text-muted-foreground"
+            className="h-auto min-h-11 justify-between text-start whitespace-normal text-muted-foreground"
             onClick={() => setShowPast((open) => !open)}
           >
             {t('today.agenda.earlier', {
@@ -121,7 +121,7 @@ export function DayAgenda({
 function NowLine({ minute }: { minute: number }) {
   return (
     <div className="flex items-center gap-2 py-1">
-      <span className="rounded bg-primary px-1.5 font-num text-xs font-medium text-primary-foreground">
+      <span className="rounded bg-primary px-1.5 text-xs tabular-nums font-medium text-primary-foreground">
         {t('today.agenda.now', { time: hm(minute) })}
       </span>
       <span
