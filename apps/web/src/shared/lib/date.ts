@@ -12,6 +12,11 @@ export function hm(minute: number): string {
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
 }
 
+/** "14:05–15:05", isolated left to right (LRI…PDI) so the Arabic text around it never reverses the two times. */
+export function hmRange(from: number, to: number): string {
+  return `\u2066${hm(from)}–${hm(to)}\u2069`
+}
+
 /** A length in minutes as "1 س 30 د": Latin digits, Arabic unit letters, a zero part left out ("2 س", "45 د"). */
 export function duration(minutes: number): string {
   const total = Math.round(minutes)

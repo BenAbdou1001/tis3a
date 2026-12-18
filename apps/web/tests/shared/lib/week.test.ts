@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentWeekStart } from '@/features/onboarding/lib/week'
+import { addDays, currentWeekStart, minuteIn } from '@/shared/lib/week'
 
 // Friday 18 December 2026, 10:00 UTC.
 const FRIDAY = new Date('2026-12-18T10:00:00Z')
@@ -27,5 +27,24 @@ describe('currentWeekStart', () => {
     expect(currentWeekStart('Pacific/Kiritimati', 0, sundayNight)).toBe(
       '2026-12-21',
     )
+  })
+})
+
+describe('addDays', () => {
+  it('moves across a month end, both ways', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-12-01', -1)).toBe('2026-11-30')
+  })
+
+  it('moves a whole week across a year end, and a week back', () => {
+    expect(addDays('2026-12-28', 6)).toBe('2027-01-03')
+    expect(addDays('2026-12-21', -7)).toBe('2026-12-14')
+  })
+})
+
+describe('minuteIn', () => {
+  it('reads the minute of the day at the place', () => {
+    // 10:00 UTC is 11:00 in Algiers (UTC+1).
+    expect(minuteIn('Africa/Algiers', FRIDAY)).toBe(660)
   })
 })

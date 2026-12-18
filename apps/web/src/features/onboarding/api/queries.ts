@@ -1,6 +1,6 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
 import type { CalcMethod } from '@tis3a/contracts'
-import { currentWeekStart } from '../lib/week'
+import { currentWeekStart } from '@/shared/lib/week'
 import type { Coordinates, Place } from '../types'
 import { onboardingKeys } from './keys'
 import { toPlace, toPrayerPreview } from './mappers'

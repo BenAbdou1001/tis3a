@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addDays,
   allocateBlocks,
   nextSwatch,
   plannedMinutes,
@@ -27,13 +26,6 @@ describe('totalPoints', () => {
   it('sums every value', () => {
     expect(totalPoints({ a: 4, b: 5 })).toBe(9)
     expect(totalPoints({})).toBe(0)
-  })
-})
-
-describe('addDays', () => {
-  it('moves across months and back', () => {
-    expect(addDays('2026-12-28', 6)).toBe('2027-01-03')
-    expect(addDays('2026-12-21', -7)).toBe('2026-12-14')
   })
 })
 
