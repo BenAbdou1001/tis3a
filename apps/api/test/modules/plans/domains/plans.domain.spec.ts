@@ -1,7 +1,10 @@
 import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
+import { BLOCKS } from '@tis3a/contracts';
+import { blocksForDay } from '@common/prayer/utils/prayer.blocks.util';
 import type { AreasDomain } from '@modules/areas/domains/areas.domain';
+import type { DaysDomain } from '@modules/days/domains/days.domain';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
 import { PlansAlreadyExistsException } from '@modules/plans/exceptions/plans.already-exists.exception';
@@ -46,6 +49,7 @@ describe('PlansDomain', () => {
         requireLocation: vi.fn(),
         useOnboardingCheck: vi.fn(),
     };
+    const daysDomain = { rangeFor: vi.fn() };
     const databaseService = {
         withTransaction: vi.fn(
             async (callback: (tx: unknown) => Promise<unknown>) =>
@@ -61,6 +65,7 @@ describe('PlansDomain', () => {
         databaseService as unknown as DatabaseService,
         { now: () => now } as unknown as ClockService,
         new PrayerService(),
+        daysDomain as unknown as DaysDomain,
     );
     const body = (
         changes: Partial<PlansCreateRequestDto> = {},
@@ -295,6 +300,83 @@ describe('PlansDomain', () => {
 
             plansRepository.exists.mockResolvedValue(true);
             await expect(onboardingCheck('u')).resolves.toBeUndefined();
+        });
+    });
+
+    describe('getSchedule', () => {
+        // Every block focus: a day of ten blocks, after_fajr (441 minutes) the longest.
+        const blocks = blocksForDay(
+            { fajr: 239, dhuhr: 770, asr: 1001, maghrib: 1210, isha: 1300 },
+            Object.fromEntries(BLOCKS.map(b => [b, 'focus'])) as never,
+        );
+        const week = Array.from({ length: 7 }, (_, i) => ({
+            date: new PlansUtil().addDays('2026-12-14', i),
+            blocks,
+        }));
+
+        beforeEach(() => {
+            daysDomain.rangeFor.mockResolvedValue(week);
+            // Stored in another order than the areas: ties must follow the areas.
+            plansRepository.findPoints.mockResolvedValue([
+                { areaId: 'b', points: 0 },
+                { areaId: 'a', points: 9 },
+            ]);
+        });
+
+        it('refuses a week without a plan with notFound', async () => {
+            plansRepository.findOneByWeek.mockResolvedValue(null);
+
+            await expect(
+                domain.getSchedule('u', '2026-12-21'),
+            ).rejects.toBeInstanceOf(PlansNotFoundException);
+        });
+
+        it('reads the seven days of the week and allocates each day from its points', async () => {
+            plansRepository.findOneByWeek.mockResolvedValue({
+                ...plan,
+                scheduleMode: 'arrange',
+            });
+            // Stored points are the rebalanced ones; the days before keep `before`.
+            plansRepository.findPoints.mockResolvedValue([
+                { areaId: 'b', points: 9 },
+                { areaId: 'a', points: 0 },
+            ]);
+            plansRepository.findRebalances.mockResolvedValue([
+                {
+                    effectiveDate: '2026-12-17',
+                    before: { a: 9, b: 0 },
+                    after: { a: 0, b: 9 },
+                },
+            ]);
+
+            const schedule = await domain.getSchedule('u', '2026-12-14');
+
+            expect(daysDomain.rangeFor).toHaveBeenCalledWith(
+                'u',
+                '2026-12-14',
+                '2026-12-20',
+            );
+            expect(schedule.minutesLeft).toBeNull();
+            expect(
+                schedule.days.map(({ owners }) => owners.get('after_fajr')),
+            ).toEqual(['a', 'a', 'a', 'b', 'b', 'b', 'b']);
+        });
+
+        it('leaves every block unassigned in own mode and lists minutes left in area order', async () => {
+            plansRepository.findOneByWeek.mockResolvedValue({
+                ...plan,
+                scheduleMode: 'own',
+            });
+
+            const schedule = await domain.getSchedule('u', '2026-12-14');
+
+            expect(schedule.days.every(({ owners }) => owners.size === 0)).toBe(
+                true,
+            );
+            expect(schedule.minutesLeft).toEqual([
+                { areaId: 'a', minutes: 1140 },
+                { areaId: 'b', minutes: 0 },
+            ]);
         });
     });
 });

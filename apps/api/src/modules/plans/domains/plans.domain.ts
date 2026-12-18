@@ -7,6 +7,7 @@ import { localDate } from '@common/clock/utils/clock.util';
 import { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
+import { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
 import { PlansAlreadyExistsException } from '@modules/plans/exceptions/plans.already-exists.exception';
 import { PlansGoalTooShortException } from '@modules/plans/exceptions/plans.goal-too-short.exception';
@@ -14,7 +15,10 @@ import { PlansNotFoundException } from '@modules/plans/exceptions/plans.not-foun
 import { PlansPointsNotNineException } from '@modules/plans/exceptions/plans.points-not-nine.exception';
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
 import { PlansWeekOverException } from '@modules/plans/exceptions/plans.week-over.exception';
-import type { IPlansDetail } from '@modules/plans/interfaces/plans.interface';
+import type {
+    IPlansDetail,
+    IPlansSchedule,
+} from '@modules/plans/interfaces/plans.interface';
 import { PlansRepository } from '@modules/plans/repositories/plans.repository';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { TasksDomain } from '@modules/tasks/domains/tasks.domain';
@@ -32,6 +36,7 @@ export class PlansDomain implements OnApplicationBootstrap {
         private readonly databaseService: DatabaseService,
         private readonly clockService: ClockService,
         private readonly prayerService: PrayerService,
+        private readonly daysDomain: DaysDomain,
     ) {}
 
     /** The start of the week holding the user's today. */
@@ -201,5 +206,66 @@ export class PlansDomain implements OnApplicationBootstrap {
         });
 
         return (await this.getOne(userId, weekStart)) as IPlansDetail;
+    }
+
+    /** A2.4 FR-02: the seven days of a week with each focus block's area (arrange) or each area's minutes left (own). */
+    async getSchedule(
+        userId: string,
+        weekStart: string,
+    ): Promise<IPlansSchedule> {
+        const plan = await this.plansRepository.findOneByWeek(
+            userId,
+            weekStart,
+        );
+        if (!plan) {
+            throw new PlansNotFoundException();
+        }
+        const [stored, rebalances, areas, { settings }, days] =
+            await Promise.all([
+                this.plansRepository.findPoints(userId, plan.id),
+                this.plansRepository.findRebalances(userId, plan.id),
+                this.areasDomain.getList(userId),
+                this.usersDomain.getOneById(userId),
+                this.daysDomain.rangeFor(
+                    userId,
+                    weekStart,
+                    this.plansUtil.addDays(weekStart, 6),
+                ),
+            ]);
+        // Ties keep area order; an area no longer listed goes last.
+        const order = (areaId: string): number => {
+            const index = areas.findIndex(area => area.id === areaId);
+
+            return index === -1 ? areas.length : index;
+        };
+        const points = stored.toSorted(
+            (a, b) => order(a.areaId) - order(b.areaId),
+        );
+        const arrange = plan.scheduleMode === 'arrange';
+
+        return {
+            plan,
+            days: days.map(day => ({
+                day,
+                owners: arrange
+                    ? this.plansUtil.allocateBlocks(
+                          day.blocks,
+                          this.plansUtil.pointsOnDay(
+                              points,
+                              rebalances,
+                              day.date,
+                          ),
+                      )
+                    : new Map(),
+            })),
+            minutesLeft: arrange
+                ? null
+                : this.plansUtil.minutesLeft(
+                      points,
+                      rebalances,
+                      days.map(day => day.date),
+                      settings.weeklyTargetMinutes,
+                  ),
+        };
     }
 }
