@@ -33,6 +33,9 @@ export const activeTimersTable = pgTable('active_timers', {
     pausedAt: timestamp('paused_at', { withTimezone: true }),
     pausedSeconds: integer('paused_seconds').notNull().default(0),
     oneOff: boolean('one_off').notNull().default(false),
+    /** Set when a stop under 300 s discarded the timer: it is hidden, and restorable for 5 s with `restoreToken`. */
+    discardedAt: timestamp('discarded_at', { withTimezone: true }),
+    restoreToken: uuid('restore_token'),
     createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

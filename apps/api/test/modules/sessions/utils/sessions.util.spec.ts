@@ -76,4 +76,114 @@ describe('SessionsUtil', () => {
             source: 'manual',
         });
     });
+
+    describe('timer', () => {
+        const timer = (changes: object = {}) => ({
+            userId: 'u',
+            areaId: 'a',
+            subCategoryId: null,
+            taskId: 't',
+            block: 'after_dhuhr' as const,
+            startedAt: new Date('2026-12-16T11:00:00.000Z'),
+            targetMinutes: 60,
+            pausedAt: null,
+            pausedSeconds: 0,
+            oneOff: false,
+            discardedAt: null,
+            restoreToken: null,
+            createdAt: new Date('2026-12-16T11:00:00.000Z'),
+            ...changes,
+        });
+
+        it('counts now − start − paused seconds, and stops counting while paused', () => {
+            const now = new Date('2026-12-16T11:10:00.900Z');
+
+            expect(util.elapsedSeconds(timer(), now)).toBe(600);
+            expect(
+                util.elapsedSeconds(timer({ pausedSeconds: 290 }), now),
+            ).toBe(310);
+            expect(
+                util.elapsedSeconds(
+                    timer({
+                        pausedSeconds: 30,
+                        pausedAt: new Date('2026-12-16T11:05:00.000Z'),
+                    }),
+                    now,
+                ),
+            ).toBe(270);
+        });
+
+        it('cuts each instant to its second, so sub-second pauses do not drift', () => {
+            // Started at .000, paused 1.8 s across two cuts (10.9–11.7 and 20.3–21.3): the resume adds 1 + 1.
+            expect(
+                util.elapsedSeconds(
+                    timer({ pausedSeconds: 2 }),
+                    new Date('2026-12-16T11:05:01.100Z'),
+                ),
+            ).toBe(299);
+        });
+
+        it.each([
+            [300, 5],
+            [329, 5],
+            [330, 6],
+            [86_400, 1440],
+            [90_000, 1440],
+        ])('saves %i s as %i minutes', (seconds, minutes) => {
+            expect(util.timerMinutes(seconds)).toBe(minutes);
+        });
+
+        it('maps the timer with the server clock, and a stop either way', () => {
+            const now = new Date('2026-12-16T11:01:00.000Z');
+
+            expect(
+                util.mapTimerDto(
+                    timer({ pausedAt: now, pausedSeconds: 4 }),
+                    now,
+                ),
+            ).toEqual({
+                areaId: 'a',
+                subCategoryId: null,
+                taskId: 't',
+                block: 'after_dhuhr',
+                startedAt: '2026-12-16T11:00:00.000Z',
+                targetMinutes: 60,
+                pausedAt: '2026-12-16T11:01:00.000Z',
+                pausedSeconds: 4,
+                oneOff: false,
+                serverNow: '2026-12-16T11:01:00.000Z',
+            });
+            expect(
+                util.mapTimerStopDto({ discarded: true, restoreToken: 'r' }),
+            ).toEqual({ discarded: true, restoreToken: 'r' });
+            expect(
+                util.mapTimerStopDto({
+                    discarded: false,
+                    askFinishTask: true,
+                    session: {
+                        id: 's',
+                        userId: 'u',
+                        areaId: 'a',
+                        subCategoryId: null,
+                        taskId: 't',
+                        startedAt: new Date('2026-12-16T11:00:00.000Z'),
+                        minutes: 5,
+                        localDate: '2026-12-16',
+                        block: 'after_dhuhr',
+                        source: 'timer',
+                        deletedAt: null,
+                        createdAt: now,
+                        startMinute: 720,
+                        areaName: 'Work',
+                        subCategoryName: null,
+                        taskTitle: 'Draft',
+                    },
+                }),
+            ).toMatchObject({
+                discarded: false,
+                askFinishTask: true,
+                session: { id: 's', minutes: 5, source: 'timer' },
+            });
+        });
+    });
 });

@@ -21,3 +21,9 @@ export const SessionsRestoreWindowMs = 86_400_000;
  * @public
  */
 export const SessionsPurgeIntervalSeconds = 3600;
+
+/**
+ * How long a timer discarded under 300 s can be restored.
+ * @public
+ */
+export const SessionsTimerRestoreWindowMs = 5000;
