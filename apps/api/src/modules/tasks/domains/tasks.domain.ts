@@ -11,6 +11,7 @@ import type {
     ITasks,
     ITasksAreaPointsLookup,
     ITasksFilter,
+    ITasksSessionCountsLookup,
     ITasksWithState,
 } from '@modules/tasks/interfaces/tasks.interface';
 import { TasksRepository } from '@modules/tasks/repositories/tasks.repository';
@@ -19,6 +20,7 @@ import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 @Injectable()
 export class TasksDomain {
     private areaPoints?: ITasksAreaPointsLookup;
+    private sessionCounts?: ITasksSessionCountsLookup;
 
     constructor(
         private readonly tasksRepository: TasksRepository,
@@ -52,21 +54,28 @@ export class TasksDomain {
         }
     }
 
-    /** Inside an outer transaction the caller re-reads the states, so the plan lookup is skipped. */
+    /** Inside an outer transaction the caller re-reads the states, so the plan and session lookups are skipped. */
     private async withStates(
         userId: string,
         tasks: ITasks[],
         outer?: IDatabaseTransactionClient,
     ): Promise<ITasksWithState[]> {
-        const points = outer ? undefined : await this.areaPoints?.(userId);
+        const [points, sessions] = outer
+            ? []
+            : await Promise.all([
+                  this.areaPoints?.(userId),
+                  this.sessionCounts?.(
+                      userId,
+                      tasks.map(task => task.id),
+                  ),
+              ]);
 
-        // shortcut: no sessions (A2.5) yet, so nothing is in progress; wire them in there.
         return tasks.map(task => ({
             ...task,
             state: this.tasksUtil.state(
                 task,
                 points && (points.get(task.areaId) ?? 0),
-                0,
+                sessions?.get(task.id) ?? 0,
             ),
         }));
     }
@@ -87,6 +96,11 @@ export class TasksDomain {
      */
     useAreaPoints(lookup: ITasksAreaPointsLookup): void {
         this.areaPoints = lookup;
+    }
+
+    /** The sessions module registers its counts at bootstrap (it depends on tasks). Without it nothing is in progress. */
+    useSessionCounts(lookup: ITasksSessionCountsLookup): void {
+        this.sessionCounts = lookup;
     }
 
     /** FR-02: the user's tasks matching the filters, oldest first, each with its derived state. */

@@ -1,0 +1,23 @@
+/**
+ * Most days back a session can be logged (D-11), on top of "the current week only".
+ * @public
+ */
+export const SessionsLogMaxDaysBack = 7;
+
+/**
+ * Most days one list covers (both ends included).
+ * @public
+ */
+export const SessionsListMaxDays = 42;
+
+/**
+ * How long a deleted session can be restored before the purge job removes it.
+ * @public
+ */
+export const SessionsRestoreWindowMs = 86_400_000;
+
+/**
+ * How often the purge job runs.
+ * @public
+ */
+export const SessionsPurgeIntervalSeconds = 3600;

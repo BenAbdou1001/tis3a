@@ -109,6 +109,46 @@ describe('TasksDomain', () => {
         domain.useAreaPoints(async () => undefined);
     });
 
+    it('reads a task with sessions in progress from the registered counts, unless done', async () => {
+        tasksRepository.findMany.mockResolvedValue([
+            { ...task, id: 'busy' },
+            { ...task, id: 'idle' },
+            { ...task, id: 'finished', doneAt },
+        ]);
+        const lookup = vi.fn().mockResolvedValue(
+            new Map([
+                ['busy', 2],
+                ['finished', 1],
+            ]),
+        );
+        domain.useSessionCounts(lookup);
+
+        const result = await domain.getList('u', {});
+
+        expect(lookup).toHaveBeenCalledWith('u', ['busy', 'idle', 'finished']);
+        expect(result.map(({ state }) => state)).toEqual([
+            'in_progress',
+            'pending',
+            'done',
+        ]);
+        domain.useSessionCounts(async () => new Map());
+    });
+
+    it('skips the session counts inside an outer transaction', async () => {
+        const lookup = vi.fn().mockResolvedValue(new Map([['t', 1]]));
+        domain.useSessionCounts(lookup);
+
+        const created = await domain.create(
+            'u',
+            { title: 'Read', areaId: 'a' },
+            'outer' as never,
+        );
+
+        expect(lookup).not.toHaveBeenCalled();
+        expect(created.state).toBe('pending');
+        domain.useSessionCounts(async () => new Map());
+    });
+
     it('creates with defaults inside the area check', async () => {
         await domain.create('u', { title: 'Read', areaId: 'a', notes: '' });
 

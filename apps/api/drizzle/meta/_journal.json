@@ -71,6 +71,13 @@
       "when": 1797550591046,
       "tag": "0009_black_kang",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797610270428,
+      "tag": "0010_bumpy_sister_grimm",
+      "breakpoints": true
     }
   ]
 }
