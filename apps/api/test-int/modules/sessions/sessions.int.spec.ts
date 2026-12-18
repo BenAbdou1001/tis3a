@@ -411,7 +411,8 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
 
     it('stops with the exact elapsed time after pause and resume cycles, idempotent both ways', async () => {
         const { auth, areaId } = await signUp();
-        await timer(auth, 'start', { areaId });
+        const taskId = await makeTask(auth, areaId);
+        await timer(auth, 'start', { areaId, taskId });
 
         later(100);
         const paused = (await timer(auth, 'pause')).body.data;
@@ -436,9 +437,11 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
         expect(stopped.status).toBe(200);
         expect(stopped.body.data).toMatchObject({
             discarded: false,
-            askFinishTask: false,
+            askFinishTask: true,
             session: {
                 areaId,
+                taskId,
+                taskTitle: 'Draft',
                 startedAt: '2026-12-16T11:00:00.000Z',
                 minutes: 5,
                 date: today,
@@ -450,6 +453,7 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
         expect((await list(auth)).body.data).toEqual([
             stopped.body.data.session,
         ]);
+        expect(await taskState(auth, taskId)).toBe('in_progress');
     });
 
     it('discards 299 s, restores it within 5 s with its start, and saves 300 s as 5 minutes', async () => {
@@ -521,14 +525,8 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
             metadata: { session: { id: manual.id } },
         });
         expect((await timer(auth)).body.data).toMatchObject({ taskId });
-
-        await remove(auth, manual.id);
-        const saved = (await timer(auth, 'stop')).body.data;
-        expect(saved).toMatchObject({
-            askFinishTask: true,
-            session: { minutes: 14, taskId, taskTitle: 'Draft' },
-        });
-        expect(await taskState(auth, taskId)).toBe('in_progress');
+        // No delete here: the repository spec purges deleted sessions of every user and counts them.
+        expect((await list(auth)).body.data).toEqual([manual]);
     });
 
     it('refuses invalid timer inputs and a missing timer with their keys', async () => {
