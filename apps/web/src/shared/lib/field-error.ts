@@ -9,7 +9,7 @@ interface FieldLike {
 
 /**
  * The first validation message of a field, translated. None while the person is still typing in it and before the
- * first submit, so a form never opens red and never scolds mid-word. The schemas in ./schemas.ts only use catalogue keys.
+ * first submit, so a form never opens red and never scolds mid-word. Schemas give catalogue keys as messages.
  */
 export function fieldError(field: FieldLike): string | undefined {
   const { errors, isBlurred } = field.state.meta

@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { BrandMark } from '@/shared/components/common/BrandMark'
 import { t } from '@/shared/i18n/t'
+import { useQuickAddStore } from '@/shared/stores/quick-add-store'
 import type { AccountSession } from '../types'
 import { AccountMenu } from './AccountMenu'
 import { NavTabs } from './NavTabs'
@@ -16,6 +17,7 @@ interface TopBarProps {
 
 // Start: lockup · centre: tabs · end: timer, quick add, account. Source order is the tab order (RTL mirrors the layout).
 export function TopBar({ timer, account }: TopBarProps) {
+  const openQuickAdd = useQuickAddStore((state) => state.setOpen)
   return (
     <header className="grid min-h-14 grid-cols-[auto_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
       <Link
@@ -33,12 +35,13 @@ export function TopBar({ timer, account }: TopBarProps) {
       </div>
       <div className="flex items-center gap-1 justify-self-end sm:gap-2">
         {timer}
-        {/* TODO(W2.2): opens the quick-add dialog. */}
         <Button
           variant="ghost"
           size="icon-lg"
           aria-label={t('shell.quickAdd')}
-          className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted hover:text-foreground dark:hover:bg-muted"
+          aria-haspopup="dialog"
+          onClick={() => openQuickAdd(true)}
+          className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted! hover:text-foreground"
         >
           <Plus className="size-5" aria-hidden="true" />
         </Button>

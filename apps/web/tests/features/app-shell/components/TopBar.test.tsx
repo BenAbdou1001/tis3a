@@ -6,6 +6,7 @@ import {
   stubBrowserGlobals,
 } from '../../../mocks/browser-globals'
 import { renderAppShell } from '../../../mocks/render-app-shell'
+import { useQuickAddStore } from '@/shared/stores/quick-add-store'
 
 // The account menu reads the theme (storage and matchMedia).
 beforeEach(stubBrowserGlobals)
@@ -61,6 +62,16 @@ describe('top bar', () => {
       const focused = document.activeElement as HTMLElement
       expect(focused).toHaveAccessibleName(name)
     }
+  })
+
+  it('opens quick add from the plus button', async () => {
+    const user = userEvent.setup()
+    useQuickAddStore.setState({ open: false })
+    await renderAppShell('/today')
+
+    await user.click(await screen.findByRole('button', { name: 'إضافة مهمة' }))
+
+    expect(useQuickAddStore.getState().open).toBe(true)
   })
 
   it('reaches Settings only through the account menu', async () => {
