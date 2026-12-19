@@ -1,16 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PRAYERS } from '@tis3a/contracts';
 import type { DayDto } from '@tis3a/contracts';
+import { clock } from '@common/clock/utils/clock.util';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 
 const DayMs = 86_400_000;
-
-/** Local minutes as `HH:MM`; the end of the last block (1440) is `24:00`. */
-function clock(minute: number): string {
-    const pad = (value: number): string => String(value).padStart(2, '0');
-
-    return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
-}
 
 @Injectable()
 export class DaysUtil {

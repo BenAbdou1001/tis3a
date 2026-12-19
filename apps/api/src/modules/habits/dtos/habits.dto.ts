@@ -1,0 +1,33 @@
+import {
+    BLOCKS,
+    HABIT_MINUTES,
+    HABIT_STATUSES,
+    SWATCHES,
+} from '@tis3a/contracts';
+import { z } from 'zod';
+
+/**
+ * Shapes a habit with today's window and status on the wire (contracts `HabitDto`).
+ * @public
+ */
+export const HabitsSchema = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    swatch: z.enum(SWATCHES),
+    block: z.enum(BLOCKS),
+    minutes: z.union(HABIT_MINUTES.map(value => z.literal(value))),
+    position: z.int(),
+    window: z.object({
+        block: z.enum(BLOCKS),
+        start: z.string(),
+        end: z.string(),
+        moved: z.boolean(),
+    }),
+    status: z.enum(HABIT_STATUSES),
+});
+
+/**
+ * Habit as it appears on the wire.
+ * @public
+ */
+export type HabitsDto = z.infer<typeof HabitsSchema>;

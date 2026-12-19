@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { EnumHabitsStatusCodeError } from '@modules/habits/enums/habits.status-code.enum';
 import { EnumReviewsStatusCodeError } from '@modules/reviews/enums/reviews.status-code.enum';
 import { EnumWeeksStatusCodeError } from '@modules/weeks/enums/weeks.status-code.enum';
 import { EnumTodayStatusCodeError } from '@modules/today/enums/today.status-code.enum';
@@ -46,6 +47,7 @@ export const SwaggerStatusCodeEnums: Record<string, object> = {
     today: EnumTodayStatusCodeError,
     weeks: EnumWeeksStatusCodeError,
     reviews: EnumReviewsStatusCodeError,
+    habits: EnumHabitsStatusCodeError,
 };
 
 const statusCodeTable = (): string =>

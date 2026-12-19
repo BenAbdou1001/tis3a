@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { HabitsUserController } from '@modules/habits/controllers/habits.user.controller';
+import { HabitsHttpModule } from '@modules/habits/habits.http.module';
 import { ReviewsUserController } from '@modules/reviews/controllers/reviews.user.controller';
 import { ReviewsHttpModule } from '@modules/reviews/reviews.http.module';
 import { WeeksUserController } from '@modules/weeks/controllers/weeks.user.controller';
@@ -39,6 +41,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         TodayUserController,
         WeeksUserController,
         ReviewsUserController,
+        HabitsUserController,
     ],
     imports: [
         UsersHttpModule,
@@ -53,6 +56,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         TodayHttpModule,
         WeeksHttpModule,
         ReviewsHttpModule,
+        HabitsHttpModule,
     ],
     providers: [],
     exports: [],
