@@ -57,7 +57,8 @@ export function FocusCard({ sessions }: FocusCardProps) {
           })}
         </ul>
       )}
-      {focus && unused.length > 0 ? (
+      {/* Only once a block was used: a week with no session yet (next week) has nothing to compare. */}
+      {focus && used.length > 0 && unused.length > 0 ? (
         <p className="border-t pt-2.5 text-xs text-muted-foreground">
           {t('week.focus.unused', {
             blocks: unused

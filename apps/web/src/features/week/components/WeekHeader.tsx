@@ -42,7 +42,7 @@ export function WeekHeader({
             <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
           </Link>
         </Button>
-        <span className="min-w-44 text-center text-sm font-medium">
+        <span className="min-w-0 flex-1 text-center text-sm font-medium sm:min-w-44 sm:flex-none">
           {label}
         </span>
         {canGoNext ? (
