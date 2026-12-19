@@ -19,3 +19,6 @@ export const staleAfterPlanCreate = [
   ['areas'],
   ['tasks'],
 ] as const
+
+// A rebalance moves the plan, Today's recommendation and the week (data-layer: "plan create/rebalance" row).
+export const staleAfterRebalance = [['plans'], ['today'], ['weeks']] as const

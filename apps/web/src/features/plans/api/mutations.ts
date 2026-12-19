@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { PlanArea, PlanFormValues } from '../types'
-import { staleAfterPlanCreate } from './keys'
+import { staleAfterPlanCreate, staleAfterRebalance } from './keys'
 import { toCreateRequest, toPlan } from './mappers'
 import { plansService } from './service'
 
@@ -18,6 +18,26 @@ export const useCreatePlan = (
     onSuccess: () =>
       Promise.all(
         staleAfterPlanCreate.map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
+  })
+}
+
+/** Applies a new 9-point set from today; plan areas left out drop to 0. */
+export const useRebalance = (weekStart: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (points: Readonly<Record<string, number>>) =>
+      plansService.rebalance(weekStart, {
+        points: Object.entries(points).map(([areaId, value]) => ({
+          areaId,
+          points: value,
+        })),
+      }),
+    onSuccess: () =>
+      Promise.all(
+        staleAfterRebalance.map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),
         ),
       ),

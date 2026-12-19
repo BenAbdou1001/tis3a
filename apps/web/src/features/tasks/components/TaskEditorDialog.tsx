@@ -12,6 +12,8 @@ interface TaskEditorDialogProps {
   onOpenChange: (open: boolean) => void
   /** The task to edit; without it the dialog is quick add. */
   task?: Task
+  /** Quick add only: the area picked at first (Week's "إضافة مهمة" on an area). */
+  areaId?: string
 }
 
 /** "مهمة جديدة" / "تعديل المهمة". Quick add opens it from the top bar; Week opens it on a task through the barrel. */
@@ -19,18 +21,24 @@ export function TaskEditorDialog({
   open,
   onOpenChange,
   task,
+  areaId,
 }: TaskEditorDialogProps) {
   return open ? (
-    <TaskEditor task={task} onClose={() => onOpenChange(false)} />
+    <TaskEditor
+      task={task}
+      areaId={areaId}
+      onClose={() => onOpenChange(false)}
+    />
   ) : null
 }
 
 interface TaskEditorProps {
   task?: Task
+  areaId?: string
   onClose: () => void
 }
 
-function TaskEditor({ task, onClose }: TaskEditorProps) {
+function TaskEditor({ task, areaId, onClose }: TaskEditorProps) {
   const areas = useTaskAreas()
 
   if (areas.isSuccess && areas.data.length > 0) {
@@ -38,6 +46,7 @@ function TaskEditor({ task, onClose }: TaskEditorProps) {
       <TaskForm
         key={task?.id ?? 'new'}
         task={task}
+        initialAreaId={areaId}
         areas={areas.data}
         onClose={onClose}
       />

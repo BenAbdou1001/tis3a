@@ -687,6 +687,129 @@ export const ar = {
       noFocus: 'لا فترات تركيز في هذا الأسبوع. غيّرها من الإعدادات.',
       free: 'حرة',
     },
+    // W3.1 FR-08: the rebalance sheet.
+    rebalance: {
+      title: 'إعادة توازن الأسبوع',
+      // "سجّلت N جلسة · بقي X س · يُطبَّق من اليوم حتى {last day}"
+      summary: '{sessions} · بقي {left} · يُطبَّق من اليوم حتى {day}',
+      sessions: {
+        zero: 'لم تسجّل جلسات بعد',
+        one: 'سجّلت جلسة واحدة',
+        two: 'سجّلت جلستين',
+        few: 'سجّلت {count} جلسات',
+        many: 'سجّلت {count} جلسة',
+        other: 'سجّلت {count} جلسة',
+      },
+      was: 'كانت {points}',
+      hours: '~{hours} س',
+      area: 'نقاط {area}',
+      total: '{total} / 9',
+      confirm: 'الأيام السابقة تبقى كما هي، ويُحفظ التغيير في سجلّ هذا الأسبوع.',
+      apply: 'طبّق التوازن',
+      applied: 'أُعيد التوازن',
+    },
+  },
+  // W3.1: the Week page.
+  week: {
+    title: 'الأسبوع',
+    header: {
+      // FR-02: "الأسبوع 27 · 30 يونيو – 6 يوليو"
+      label: 'الأسبوع {number} · {from} – {to}',
+      previous: 'الأسبوع السابق',
+      next: 'الأسبوع التالي',
+      current: 'هذا الأسبوع',
+    },
+    summary: {
+      // FR-03: "11 س من 19 س هدف التركيز"
+      hours: '{done} من {target} هدف التركيز',
+      share: '{pct}٪ من هدف الساعات',
+      sessions: {
+        zero: 'لا جلسات',
+        one: 'جلسة واحدة',
+        two: 'جلستان',
+        few: '{count} جلسات',
+        many: '{count} جلسة',
+        other: '{count} جلسة',
+      },
+      // {count} is the elapsed days; future days never count as inactive.
+      active: {
+        one: 'نشِط {active} من يوم واحد حتى الآن',
+        two: 'نشِط {active} من يومين حتى الآن',
+        few: 'نشِط {active} من {count} أيام حتى الآن',
+        many: 'نشِط {active} من {count} يومًا حتى الآن',
+        other: 'نشِط {active} من {count} يوم حتى الآن',
+      },
+      ahead: {
+        one: 'يوم واحد قادم',
+        two: 'يومان قادمان',
+        few: '{count} أيام قادمة',
+        many: '{count} يومًا قادمًا',
+        other: '{count} يوم قادم',
+      },
+    },
+    plan: {
+      title: 'خطة الأسبوع',
+      // "الهدف · N من M مهام"; {count} is M.
+      goal: {
+        zero: 'الهدف · لا مهام للهدف بعد',
+        one: 'الهدف · {done} من مهمة واحدة',
+        two: 'الهدف · {done} من مهمتين',
+        few: 'الهدف · {done} من {count} مهام',
+        many: 'الهدف · {done} من {count} مهمة',
+        other: 'الهدف · {done} من {count} مهمة',
+      },
+      goalAreas: 'مهام الهدف في:',
+      hoursOf: '{done} من {planned}',
+      rebalance: 'إعادة التوازن',
+      edit: 'تعديل',
+      editArea: 'تعديل {area}',
+      addTask: 'إضافة مهمة',
+      addTaskTo: 'إضافة مهمة إلى {area}',
+      tasks: {
+        zero: 'لا مهام',
+        one: 'مهمة واحدة',
+        two: 'مهمتان',
+        few: '{count} مهام',
+        many: '{count} مهمة',
+        other: '{count} مهمة',
+      },
+      notThisWeek: 'ليست هذا الأسبوع ({count})',
+      markDone: 'إنجاز «{title}»',
+      badges: { goal: 'الهدف', inProgress: 'قيد العمل', parked: 'مؤجلة' },
+      // FR-09: "تغييرات هذا الأسبوع · الأربعاء 14:05 العمل 4←6"
+      history: 'تغييرات هذا الأسبوع',
+      change: '{before}←{after}',
+      noPlanTitle: 'لا خطة لهذا الأسبوع',
+      noPlanDescription: 'لم تُوزَّع نقاط هذا الأسبوع.',
+    },
+    habits: {
+      title: 'العادات',
+      key: '✓ أُنجزت · ✓ بنقطة: متأخرة · × فاتت · متقطّع: لم يأتِ بعد',
+      day: '{day}: {state}',
+      states: {
+        done: 'أُنجزت',
+        late: 'أُنجزت متأخرة',
+        missed: 'فاتت',
+        rest: 'يوم راحة',
+        ahead: 'لم يأتِ بعد',
+        today: 'اليوم، لم تُنجز بعد',
+        none: 'قبل بدء العادة',
+      },
+      empty: 'لا عادات بعد.',
+    },
+    focus: {
+      title: 'متى تركّز',
+      unused: 'لم تُستخدم: {blocks}',
+      empty: 'لا جلسات في فترات التركيز هذا الأسبوع.',
+    },
+    wrapUp: {
+      // FR-06
+      closes: 'يُختم الأسبوع {day}',
+      lastDay: 'ينتهي أسبوعك اليوم. راجعه وخطّط للقادم.',
+      action: 'اختم الأسبوع',
+      notPlanned: 'لم يُخطَّط بعد · تُخطَّط الأسابيع في المراجعة',
+      open: 'افتح المراجعة',
+    },
   },
   shell: {
     brand: { home: 'تسعة، الانتقال إلى اليوم' },

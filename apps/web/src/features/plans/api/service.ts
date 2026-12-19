@@ -5,6 +5,7 @@ import type {
   MeDto,
   PlanCreateRequest,
   PlanDto,
+  PlanRebalanceRequest,
   TaskDto,
   TaskListQuery,
 } from '@tis3a/contracts'
@@ -18,6 +19,10 @@ export const plansService = {
   create: (body: PlanCreateRequest) =>
     apiClient
       .post<ApiResponse<PlanDto>>('/v1/plans/create', body)
+      .then((res) => res.data.data),
+  rebalance: (weekStart: string, body: PlanRebalanceRequest) =>
+    apiClient
+      .post<ApiResponse<PlanDto>>(`/v1/plans/rebalance/${weekStart}`, body)
       .then((res) => res.data.data),
   areas: () =>
     apiClient
