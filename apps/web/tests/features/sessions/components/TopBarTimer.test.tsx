@@ -12,6 +12,7 @@ import {
   stubBrowserGlobals,
 } from '../../../mocks/browser-globals'
 import { areasFixture } from '../../../mocks/fixtures/areas'
+import { errorFixture } from '../../../mocks/fixtures/auth'
 import { sessionDtoFixture } from '../../../mocks/fixtures/sessions'
 import { timerFixture } from '../../../mocks/fixtures/today'
 import { apiUrl } from '../../../mocks/handlers'
@@ -77,6 +78,31 @@ describe('TopBarTimer', () => {
       expect(screen.queryByRole('button', { name: 'إيقاف الجلسة' })).toBeNull(),
     )
     expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('says when the timer cannot be read, and retries', async () => {
+    const user = userEvent.setup()
+    let fail = true
+    server.use(
+      http.get(url('/sessions/timer'), () =>
+        fail
+          ? HttpResponse.json(errorFixture('app', 'unknown'), { status: 500 })
+          : HttpResponse.json({
+              data: timerFixture({
+                startedAt: STARTED,
+                serverNow: new Date().toISOString(),
+              }),
+            }),
+      ),
+    )
+    await renderShell()
+    const retry = await screen.findByRole('button', {
+      name: 'تعذّر تحميل المؤقت، إعادة المحاولة',
+    })
+    fail = false
+    await user.click(retry)
+    expect(await chip()).toBeVisible()
+    expect(screen.queryByRole('button', { name: /تعذّر/ })).toBeNull()
   })
 
   it('shows the area and the running time, links to Today and titles the tab', async () => {

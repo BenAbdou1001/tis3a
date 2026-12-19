@@ -415,6 +415,8 @@ export const ar = {
       label: 'جلسة جارية، {area} {time}، اذهب إلى اليوم',
       focus: 'تركيز',
       stop: 'إيقاف الجلسة',
+      // Acceptance: the error state, with retry.
+      failed: 'تعذّر تحميل المؤقت',
       // FR-05
       title: '⏱ {time} · تسعة',
       // FR-03

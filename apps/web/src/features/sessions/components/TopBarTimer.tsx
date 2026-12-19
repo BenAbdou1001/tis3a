@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Square } from 'lucide-react'
+import { RotateCw, Square } from 'lucide-react'
 import { useEffect } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
 import { Button } from '@/shared/components/ui/button'
@@ -16,6 +16,10 @@ export function TopBarTimer() {
   const timer = useQuery(timerOptions())
   const areas = useQuery(logAreasOptions())
   const stop = useStopTimer()
+  if (timer.data === undefined && timer.error) {
+    return <TimerFailed onRetry={() => void timer.refetch()} />
+  }
+  // Loading, or no running timer: nothing to show (a placeholder would shift the bar for most visits).
   if (!timer.data) {
     return null
   }
@@ -27,6 +31,27 @@ export function TopBarTimer() {
       stopping={stop.isPending}
       onStop={() => stop.mutate()}
     />
+  )
+}
+
+// Below lg the top bar has no room for the timer beside the tabs: a line of its own, after quick add and account.
+const LINE = 'flex justify-end max-lg:order-last max-lg:basis-full'
+
+/** The timer could not be read: says so (in words from md, where the bar has room) and offers a retry. */
+function TimerFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <span className={LINE}>
+      <Button
+        variant="outline"
+        onClick={onRetry}
+        aria-label={`${t('sessions.timer.failed')}${t('common.listSeparator')}${t('common.retry')}`}
+        title={t('sessions.timer.failed')}
+        className="min-h-11 rounded-full"
+      >
+        <RotateCw aria-hidden="true" />
+        <span className="hidden md:inline">{t('sessions.timer.failed')}</span>
+      </Button>
+    </span>
   )
 }
 
@@ -61,8 +86,7 @@ function TimerChip({
   }, [title])
 
   return (
-    // Below lg the top bar has no room for it beside the tabs: a line of its own, after quick add and account.
-    <span className="flex justify-end max-lg:order-last max-lg:basis-full">
+    <span className={LINE}>
       <span className="flex min-h-11 items-center rounded-full border bg-card sm:pe-1">
         <Link
           to="/today"
