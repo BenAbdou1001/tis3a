@@ -4,9 +4,11 @@ import type {
     IPlansCreate,
     IPlansPoints,
     IPlansRebalance,
+    IPlansRebalanceCreate,
 } from '@modules/plans/interfaces/plans.interface';
 
 export interface IPlansRepository {
+    /** Locks the row (`FOR UPDATE`) when run in a transaction. */
     findOneByWeek(
         userId: string,
         weekStart: string,
@@ -41,6 +43,16 @@ export interface IPlansRepository {
         userId: string,
         planId: string,
         points: IPlansPoints[],
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
+    deletePoints(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
+    createRebalance(
+        userId: string,
+        values: IPlansRebalanceCreate,
         tx?: IDatabaseTransactionClient,
     ): Promise<void>;
     /** Positions follow the order of `taskIds`. */

@@ -15,6 +15,12 @@ export type IPlansCreate = Pick<
     'weekStart' | 'goalText' | 'scheduleMode'
 >;
 
+/** The columns a rebalance sets (the owner is passed apart). */
+export type IPlansRebalanceCreate = Omit<
+    InferInsertModel<typeof planRebalancesTable>,
+    'id' | 'userId'
+>;
+
 /** One area's points in a plan. */
 export type IPlansPoints = Pick<
     InferSelectModel<typeof planPointsTable>,

@@ -91,6 +91,11 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
         request(server())
             .get(`/v1/plans/schedule/${weekStart}`)
             .set('Authorization', auth);
+    const rebalance = (auth: string, weekStart: string, body: object) =>
+        request(server())
+            .post(`/v1/plans/rebalance/${weekStart}`)
+            .set('Authorization', auth)
+            .send(body);
     const plan = (points: { areaId: string; points: number }[]) => ({
         weekStart: thisWeek(),
         goalText: 'Finish the first draft',
@@ -124,6 +129,9 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
             await request(server()).get(`/v1/plans/get/${thisWeek()}`),
             await request(server()).post('/v1/plans/create').send({}),
             await request(server()).get(`/v1/plans/schedule/${thisWeek()}`),
+            await request(server())
+                .post(`/v1/plans/rebalance/${thisWeek()}`)
+                .send({}),
         ]) {
             expect(response.status).toBe(401);
         }
@@ -495,6 +503,222 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
                 { areaId: work, minutes: 510 },
                 { areaId: study, minutes: 630 },
             ]);
+        });
+    });
+
+    describe('POST /v1/plans/rebalance/:weekStart', () => {
+        type Point = { areaId: string; points: number };
+        const today = () => localDate(new Date(), algiers.timezone);
+        const planned = async () => {
+            const auth = await signUp();
+            const work = await makeArea(auth, 'Work');
+            const study = await makeArea(auth, 'Study');
+            expect(
+                (
+                    await create(
+                        auth,
+                        plan([
+                            { areaId: work, points: 6 },
+                            { areaId: study, points: 3 },
+                        ]),
+                    )
+                ).status,
+            ).toBe(201);
+
+            return { auth, work, study };
+        };
+
+        it('applies from today, keeps the earlier days and the history, the later of two the same day winning', async () => {
+            const { auth, work, study } = await planned();
+
+            const first = await rebalance(auth, thisWeek(), {
+                points: [{ areaId: study, points: 9 }],
+            });
+            expect(first.status).toBe(200);
+            const second = await rebalance(auth, thisWeek(), {
+                points: [
+                    { areaId: work, points: 1 },
+                    { areaId: study, points: 8 },
+                ],
+            });
+            expect(second.status).toBe(200);
+
+            const { data } = (await get(auth, thisWeek())).body as {
+                data: {
+                    points: Point[];
+                    rebalances: {
+                        effectiveDate: string;
+                        before: object;
+                        after: object;
+                    }[];
+                };
+            };
+            expect(data).toEqual(second.body.data);
+            expect(
+                data.points.map(({ areaId, points }) => ({ areaId, points })),
+            ).toEqual(
+                expect.arrayContaining([
+                    { areaId: work, points: 1 },
+                    { areaId: study, points: 8 },
+                ]),
+            );
+            expect(data.rebalances).toEqual([
+                {
+                    effectiveDate: today(),
+                    appliedAt: expect.any(String),
+                    before: { [work]: 6, [study]: 3 },
+                    after: { [work]: 0, [study]: 9 },
+                },
+                {
+                    effectiveDate: today(),
+                    appliedAt: expect.any(String),
+                    before: { [work]: 0, [study]: 9 },
+                    after: { [work]: 1, [study]: 8 },
+                },
+            ]);
+
+            // after_fajr, the longest focus block, goes to the most points of each day.
+            const { days } = (await schedule(auth, thisWeek())).body.data as {
+                days: {
+                    date: string;
+                    blocks: { name: string; areaId: string | null }[];
+                }[];
+            };
+            for (const day of days) {
+                expect(
+                    day.blocks.find(block => block.name === 'after_fajr')
+                        ?.areaId,
+                ).toBe(day.date < today() ? work : study);
+            }
+        });
+
+        it('runs overlapping rebalances one after the other, each from the points the other left', async () => {
+            const { auth, work, study } = await planned();
+
+            const responses = await Promise.all([
+                rebalance(auth, thisWeek(), {
+                    points: [{ areaId: study, points: 9 }],
+                }),
+                rebalance(auth, thisWeek(), {
+                    points: [{ areaId: work, points: 9 }],
+                }),
+            ]);
+
+            expect(responses.map(response => response.status)).toEqual([
+                200, 200,
+            ]);
+            const { rebalances } = (await get(auth, thisWeek())).body.data as {
+                rebalances: { before: object; after: object }[];
+            };
+            expect(rebalances).toHaveLength(2);
+            expect(rebalances[1]?.before).toEqual(rebalances[0]?.after);
+        });
+
+        it('answers 422 plans.rebalanceUnchanged for the current points and stores nothing', async () => {
+            const { auth, work, study } = await planned();
+
+            const response = await rebalance(auth, thisWeek(), {
+                points: [
+                    { areaId: study, points: 3 },
+                    { areaId: work, points: 6 },
+                ],
+            });
+
+            expect(response.status).toBe(422);
+            expect(response.body).toMatchObject({
+                module: 'plans',
+                statusCodeKey: 'rebalanceUnchanged',
+            });
+            expect((await get(auth, thisWeek())).body.data.rebalances).toEqual(
+                [],
+            );
+        });
+
+        it('refuses invalid inputs with their documented status codes and keys', async () => {
+            const { auth, work } = await planned();
+            const nine = { points: [{ areaId: work, points: 9 }] };
+
+            for (const [response, status, key] of [
+                [
+                    await rebalance(auth, thisWeek(), {
+                        points: [{ areaId: work, points: 8 }],
+                    }),
+                    422,
+                    'pointsNotNine',
+                ],
+                [
+                    await rebalance(auth, shift(thisWeek(), -7), nine),
+                    422,
+                    'weekOver',
+                ],
+                [
+                    await rebalance(auth, shift(thisWeek(), 7), nine),
+                    422,
+                    'weekInvalid',
+                ],
+                [
+                    await rebalance(auth, thisWeek(), {
+                        points: [{ areaId: randomUUID(), points: 9 }],
+                    }),
+                    404,
+                    'notFound',
+                ],
+                [
+                    await rebalance(await signUp(), thisWeek(), nine),
+                    404,
+                    'notFound',
+                ],
+            ] as const) {
+                expect(response.status).toBe(status);
+                expect(response.body).toMatchObject({
+                    module: 'plans',
+                    statusCodeKey: key,
+                });
+            }
+            for (const response of [
+                await rebalance(auth, '2026-02-30', nine),
+                await rebalance(auth, thisWeek(), {}),
+                await rebalance(auth, thisWeek(), { ...nine, extra: true }),
+                await rebalance(auth, thisWeek(), {
+                    points: [{ areaId: work, points: -1 }],
+                }),
+                await rebalance(auth, thisWeek(), {
+                    points: [{ areaId: work, points: 4.5 }],
+                }),
+                await rebalance(auth, thisWeek(), {
+                    points: [
+                        { areaId: work, points: 4 },
+                        { areaId: work, points: 5 },
+                    ],
+                }),
+            ]) {
+                expect(response.status).toBe(422);
+                expect(response.body).toMatchObject({
+                    module: 'request',
+                    statusCodeKey: 'validation',
+                });
+            }
+        });
+
+        it("never reads or changes another user's plan or areas", async () => {
+            const owner = await planned();
+            const other = await signUp();
+            const mine = await makeArea(other, 'Mine');
+            await create(other, plan([{ areaId: mine, points: 9 }]));
+
+            const response = await rebalance(other, thisWeek(), {
+                points: [{ areaId: owner.study, points: 9 }],
+            });
+
+            expect(response.status).toBe(404);
+            const ownerPlan = (await get(owner.auth, thisWeek())).body.data as {
+                points: Point[];
+                rebalances: unknown[];
+            };
+            expect(ownerPlan.rebalances).toEqual([]);
+            expect(
+                ownerPlan.points.find(p => p.areaId === owner.work)?.points,
+            ).toBe(6);
         });
     });
 });

@@ -1,4 +1,4 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { AppUser } from '@app/decorators/app.decorator';
 import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import type { IAppRequestUser } from '@app/interfaces/app.interface';
@@ -10,6 +10,8 @@ import { PlansScheduleSchema } from '@modules/plans/dtos/plans.schedule.dto';
 import type { PlansScheduleDto } from '@modules/plans/dtos/plans.schedule.dto';
 import { PlansCreateRequestSchema } from '@modules/plans/dtos/request/plans.create.request.dto';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
+import { PlansRebalanceRequestSchema } from '@modules/plans/dtos/request/plans.rebalance.request.dto';
+import type { PlansRebalanceRequestDto } from '@modules/plans/dtos/request/plans.rebalance.request.dto';
 import { PlansWeekRequestSchema } from '@modules/plans/dtos/request/plans.week.request.dto';
 import type { PlansWeekRequestDto } from '@modules/plans/dtos/request/plans.week.request.dto';
 import { PlansGetResponseSchema } from '@modules/plans/dtos/response/plans.get.response.dto';
@@ -56,5 +58,21 @@ export class PlansUserController {
         @Body({ schema: PlansCreateRequestSchema }) body: PlansCreateRequestDto,
     ): Promise<IResponseReturn<PlansDto>> {
         return this.plansHttpService.create(user.id, body);
+    }
+
+    @Post('/rebalance/:weekStart')
+    @HttpCode(200)
+    @ApiSuccessResponse(
+        "Rebalance the current week's points from today, keeping the earlier days and the history",
+        PlansSchema,
+        200,
+    )
+    async rebalance(
+        @AppUser() user: IAppRequestUser,
+        @Param({ schema: PlansWeekRequestSchema }) params: PlansWeekRequestDto,
+        @Body({ schema: PlansRebalanceRequestSchema })
+        body: PlansRebalanceRequestDto,
+    ): Promise<IResponseReturn<PlansDto>> {
+        return this.plansHttpService.rebalance(user.id, params.weekStart, body);
     }
 }

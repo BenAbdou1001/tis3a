@@ -254,7 +254,7 @@ A = [
  dict(id="A3.2", title="Mid-week rebalance", week=8, prio="P0", est=2, prd="FR-36, US-7.3", deps=["A2.4"],
   scope=["`POST /v1/plans/rebalance/:weekStart` `{ points: { areaId, points }[] }`: only the current week; sum 9; must differ from current (`plans.rebalanceUnchanged`); stores `plan_rebalances` (effective today, `before`, `after`, `applied_at`) and replaces `plan_points`.",
          "Util `pointsOnDay(plan, rebalances, date)`; schedule, Today, Week and Insights use it.",
-         "Response: the updated `PlanDto` with `hoursLeft` per area."],
+         "Response: the updated `PlanDto` (hours left per area come from the Week data, A3.1)."],
   out=["Rebalancing a past or future week."],
   ac=["Days before today keep their old points in `/plans/schedule` and Insights; today onwards use the new ones.", "Two rebalances the same day: the later wins from today; both are in history.", "Unchanged points → 422."]),
  dict(id="A3.3", title="Wrap-up recap", week=8, prio="P0", est=1, prd="FR-47, US-10.1", deps=["A3.1"],

@@ -7,6 +7,7 @@ import type {
     IPlansCreate,
     IPlansPoints,
     IPlansRebalance,
+    IPlansRebalanceCreate,
 } from '@modules/plans/interfaces/plans.interface';
 import type { IPlansRepository } from '@modules/plans/interfaces/plans.repository.interface';
 import { planGoalTasksTable } from '@modules/plans/tables/plans.plan-goal-tasks.table';
@@ -23,7 +24,7 @@ export class PlansRepository implements IPlansRepository {
         weekStart: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IPlans | null> {
-        const rows = await (tx ?? this.databaseService.client)
+        const query = (tx ?? this.databaseService.client)
             .select()
             .from(weeklyPlansTable)
             .where(
@@ -33,6 +34,8 @@ export class PlansRepository implements IPlansRepository {
                 ),
             )
             .limit(1);
+        // In a transaction the row stays locked until it ends.
+        const rows = await (tx ? query.for('update') : query);
 
         return rows[0] ?? null;
     }
@@ -128,6 +131,31 @@ export class PlansRepository implements IPlansRepository {
         await (tx ?? this.databaseService.client)
             .insert(planPointsTable)
             .values(points.map(point => ({ ...point, planId, userId })));
+    }
+
+    async deletePoints(
+        userId: string,
+        planId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .delete(planPointsTable)
+            .where(
+                and(
+                    eq(planPointsTable.userId, userId),
+                    eq(planPointsTable.planId, planId),
+                ),
+            );
+    }
+
+    async createRebalance(
+        userId: string,
+        values: IPlansRebalanceCreate,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .insert(planRebalancesTable)
+            .values({ ...values, userId });
     }
 
     async createGoalTasks(
