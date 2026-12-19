@@ -66,8 +66,8 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/habits/create`                                 | U     | create habit                                                       | A4.1       |
 | PUT    | `/habits/update/:id`                             | U     | edit habit                                                         | A4.1       |
 | DELETE | `/habits/delete/:id`                             | U     | archive habit                                                      | A4.1       |
-| POST   | `/habits/check/:id`                              | U     | check off today                                                    | A4.2       |
-| DELETE | `/habits/check/:id`                              | U     | undo today's check                                                 | A4.2       |
+| POST   | `/habits/check/:id`                              | U     | check off today                                                    | A4.1       |
+| DELETE | `/habits/check/:id`                              | U     | undo today's check                                                 | A4.1       |
 | GET    | `/habits/history/:id`                            | U     | 365 days with streak-at-date                                       | A4.3       |
 | GET    | `/closes/preview/:date`                          | U     | Daily Close content                                                | A5.1       |
 | POST   | `/closes/create`                                 | U     | close the day (quiet/share)                                        | A5.1       |

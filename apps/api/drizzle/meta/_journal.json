@@ -99,6 +99,13 @@
       "when": 1797687117199,
       "tag": "0013_sticky_whirlwind",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797710197043,
+      "tag": "0014_panoramic_calypso",
+      "breakpoints": true
     }
   ]
 }

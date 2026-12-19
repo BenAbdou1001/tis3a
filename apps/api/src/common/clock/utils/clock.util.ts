@@ -16,6 +16,13 @@ function localParts(instant: Date, timezone: string) {
     };
 }
 
+/** Local minutes as `HH:MM`; the end of the day (1440) is `24:00`. */
+export function clock(minute: number): string {
+    const pad = (value: number): string => String(value).padStart(2, '0');
+
+    return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
+}
+
 /** The `YYYY-MM-DD` calendar date of an instant in an IANA zone. Throws `RangeError` on an unknown zone. */
 export function localDate(instant: Date, timezone: string): string {
     return localParts(instant, timezone).date;
