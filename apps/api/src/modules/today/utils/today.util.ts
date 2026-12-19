@@ -30,24 +30,6 @@ export class TodayUtil {
         return minutes;
     }
 
-    /** Domain rule "next task": open tasks of the area, goal tasks first, then the oldest `thisWeek` task. */
-    nextTask(areaId: string, tasks: ITasksWithState[]): ITasksWithState | null {
-        return (
-            tasks
-                .filter(
-                    task =>
-                        task.areaId === areaId &&
-                        task.doneAt === null &&
-                        (task.isGoal || task.thisWeek),
-                )
-                .toSorted(
-                    (a, b) =>
-                        Number(b.isGoal) - Number(a.isGoal) ||
-                        a.createdAt.getTime() - b.createdAt.getTime(),
-                )[0] ?? null
-        );
-    }
-
     /**
      * FR-05: for the focus block holding now. Arrange: the block's area and its next task. Own: the areas with points,
      * most minutes left (`plannedMinutes − done`, at least 0) first, ties in plan order. `null` outside a focus block.
@@ -55,7 +37,8 @@ export class TodayUtil {
     recommend(
         nowBlock: IPrayerBlock | null,
         schedule: ITodaySchedule,
-        tasks: ITasksWithState[],
+        /** The area's next task (`TasksUtil.nextTask`; a util never imports another module's util). */
+        nextTask: (areaId: string) => ITasksWithState | null,
         points: IPlansPoints[],
         weekMinutesByArea: ITodayMinutes,
     ): ITodayRecommendation | null {
@@ -71,7 +54,7 @@ export class TodayUtil {
                 ? {
                       mode: 'arrange',
                       areaId,
-                      task: this.nextTask(areaId, tasks),
+                      task: nextTask(areaId),
                       reason: { areaId, points: pointsOf(areaId) },
                   }
                 : null;

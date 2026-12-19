@@ -9,6 +9,7 @@ import type { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import type { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import type { TasksDomain } from '@modules/tasks/domains/tasks.domain';
+import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 import { TodayDomain } from '@modules/today/domains/today.domain';
 import { TodayUtil } from '@modules/today/utils/today.util';
 import type { UsersDomain } from '@modules/users/domains/users.domain';
@@ -51,6 +52,7 @@ describe('TodayDomain', () => {
         new PlansUtil(),
         sessionsDomain as unknown as SessionsDomain,
         tasksDomain as unknown as TasksDomain,
+        new TasksUtil(),
         habitsDomain as unknown as HabitsDomain,
         new PrayerService(),
         clock as unknown as ClockService,

@@ -2,6 +2,7 @@ import type { Block } from '@tis3a/contracts';
 import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
 import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
 import type { ITasksWithState } from '@modules/tasks/interfaces/tasks.interface';
+import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 import type {
     IToday,
     ITodaySchedule,
@@ -10,6 +11,9 @@ import { TodayUtil } from '@modules/today/utils/today.util';
 
 describe('TodayUtil', () => {
     const util = new TodayUtil();
+    const tasksUtil = new TasksUtil();
+    const pick = (tasks: ITasksWithState[]) => (areaId: string) =>
+        tasksUtil.nextTask(areaId, tasks);
     const block = (
         name: Block,
         type: 'focus' | 'rest' = 'focus',
@@ -64,7 +68,7 @@ describe('TodayUtil', () => {
                 util.recommend(
                     block('after_dhuhr'),
                     arrange,
-                    [older, goal],
+                    pick([older, goal]),
                     points,
                     new Map(),
                 ),
@@ -97,7 +101,7 @@ describe('TodayUtil', () => {
             const result = util.recommend(
                 block('after_dhuhr'),
                 arrange,
-                tasks,
+                pick(tasks),
                 points,
                 new Map(),
             );
@@ -110,7 +114,7 @@ describe('TodayUtil', () => {
                 util.recommend(
                     block('after_dhuhr'),
                     arrange,
-                    [],
+                    pick([]),
                     points,
                     new Map(),
                 ),
@@ -122,19 +126,19 @@ describe('TodayUtil', () => {
                 util.recommend(
                     block('after_dhuhr', 'rest'),
                     arrange,
-                    [],
+                    pick([]),
                     points,
                     new Map(),
                 ),
             ).toBeNull();
             expect(
-                util.recommend(null, arrange, [], points, new Map()),
+                util.recommend(null, arrange, pick([]), points, new Map()),
             ).toBeNull();
             expect(
                 util.recommend(
                     block('before_asr'),
                     arrange,
-                    [],
+                    pick([]),
                     points,
                     new Map(),
                 ),
@@ -157,7 +161,7 @@ describe('TodayUtil', () => {
                 util.recommend(
                     block('after_dhuhr'),
                     own,
-                    [task('t')],
+                    pick([task('t')]),
                     points,
                     new Map([
                         ['a1', 600],

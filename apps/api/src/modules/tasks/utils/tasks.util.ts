@@ -27,6 +27,24 @@ export class TasksUtil {
         return sessions > 0 ? 'in_progress' : 'pending';
     }
 
+    /** Domain rule "next task": open tasks of the area, goal tasks first, then the oldest `thisWeek` task. */
+    nextTask(areaId: string, tasks: ITasksWithState[]): ITasksWithState | null {
+        return (
+            tasks
+                .filter(
+                    task =>
+                        task.areaId === areaId &&
+                        task.doneAt === null &&
+                        (task.isGoal || task.thisWeek),
+                )
+                .toSorted(
+                    (a, b) =>
+                        Number(b.isGoal) - Number(a.isGoal) ||
+                        a.createdAt.getTime() - b.createdAt.getTime(),
+                )[0] ?? null
+        );
+    }
+
     mapDto(task: ITasksWithState): TasksDto {
         return {
             id: task.id,
