@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { toTimer } from '@/features/today/api/mappers'
-import {
-  countdownEnd,
-  elapsedSeconds,
-  readout,
-} from '@/features/today/lib/timer'
-import { timerFixture } from '../../../mocks/fixtures/today'
+import type { TimerClock } from '@/shared/lib/timer'
+import { countdownEnd, elapsedSeconds, readout } from '@/shared/lib/timer'
 
-const SERVER_NOW = '2026-06-18T13:20:00.000Z'
-const timer = (overrides: Parameters<typeof timerFixture>[0] = {}) =>
-  toTimer(timerFixture({ serverNow: SERVER_NOW, ...overrides }))
+/** Started 13:00 UTC (14:00 in Algiers), received when the server clock read 13:20. */
+const timer = (
+  overrides: Partial<Omit<TimerClock, 'pausedAt'>> & { pausedAt?: string } = {},
+): TimerClock => ({
+  startedAt: Date.parse('2026-06-18T13:00:00.000Z'),
+  targetMinutes: null,
+  pausedSeconds: 0,
+  serverNow: Date.parse('2026-06-18T13:20:00.000Z'),
+  ...overrides,
+  pausedAt: overrides.pausedAt ? Date.parse(overrides.pausedAt) : null,
+})
 // Received at device time 1 000 000 ms; the device clock may differ from the server's, only its moves count.
 const RECEIVED = 1_000_000
 

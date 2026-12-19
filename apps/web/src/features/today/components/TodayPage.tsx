@@ -10,7 +10,7 @@ import {
   useTodayAreas,
   useTodayTasks,
 } from '../api/queries'
-import { useNow } from '../hooks/use-now'
+import { useNow } from '@/shared/hooks/use-now'
 import { localMinute } from '../lib/now'
 import type { TodayLogBlock, TodayTask } from '../types'
 import { BlockDialog } from './BlockDialog'
@@ -30,6 +30,8 @@ interface TodayPageProps {
   blockType: (block: Block) => ReactNode
   /** The task editor on a task (tasks feature). */
   editTask: (task: TodayTask, onClose: () => void) => ReactNode
+  /** The finish question after a stop (sessions feature). */
+  finishQuestion: ReactNode
 }
 
 type Opened =
@@ -46,6 +48,7 @@ export function TodayPage({
   session,
   blockType,
   editTask,
+  finishQuestion,
 }: TodayPageProps) {
   const today = useToday()
   const areas = useTodayAreas()
@@ -107,6 +110,7 @@ export function TodayPage({
               areas={areaList}
               tasks={tasks}
               editTask={editTask}
+              finishQuestion={finishQuestion}
             />
           </div>
           <div className="order-4 min-w-0 lg:order-none">

@@ -6,11 +6,20 @@ import type {
   SessionDto,
   SessionOverlapMetadata,
   TaskDto,
+  TimerDto,
 } from '@tis3a/contracts'
 import { ApiError } from '@/shared/types'
 import { localDateIn } from '@/shared/lib/date'
 import { currentWeekStart, minuteIn } from '@/shared/lib/week'
-import type { LogArea, LogDay, LogTask, LogWeek, Session, Span } from '../types'
+import type {
+  LogArea,
+  LogDay,
+  LogTask,
+  LogWeek,
+  Session,
+  Span,
+  Timer,
+} from '../types'
 
 export const toLogArea = (dto: AreaDto): LogArea => ({
   id: dto.id,
@@ -108,3 +117,13 @@ export const toOverlapSpan = (
       }
     : null
 }
+
+/** The running timer, instants in ms (the shared timer arithmetic reads it). */
+export const toTimer = (dto: TimerDto): Timer => ({
+  areaId: dto.areaId,
+  startedAt: Date.parse(dto.startedAt),
+  targetMinutes: dto.targetMinutes,
+  pausedAt: dto.pausedAt === null ? null : Date.parse(dto.pausedAt),
+  pausedSeconds: dto.pausedSeconds,
+  serverNow: Date.parse(dto.serverNow),
+})

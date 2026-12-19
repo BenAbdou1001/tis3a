@@ -1,4 +1,5 @@
 import type { PushSubscribeRequest } from '@tis3a/contracts'
+import { env } from '@/shared/lib/env'
 
 // Web push glue: what this browser offers, and its one subscription for the app (public/sw.js).
 
@@ -27,11 +28,32 @@ export function pushState(): PushState {
 
 const registration = () => navigator.serviceWorker.getRegistration(SW_URL)
 
+// The worker posts notification actions to the API: it reads the API origin from its own URL.
+const workerUrl = () => `${SW_URL}?api=${encodeURIComponent(env.VITE_API_URL)}`
+
+/**
+ * Moves an existing worker to the current URL (one registered before it carried `?api=`, or for another API), so its
+ * notification actions reach the API without subscribing again. Does nothing without a worker.
+ */
+export async function refreshWorker(): Promise<void> {
+  if (!('serviceWorker' in navigator)) {
+    return
+  }
+  const current = await registration()
+  const script = current?.active?.scriptURL
+  if (
+    script &&
+    new URL(script).search !== new URL(workerUrl(), script).search
+  ) {
+    await navigator.serviceWorker.register(workerUrl())
+  }
+}
+
 /** Registers the service worker, subscribes (or reuses the subscription) and returns the body the API stores. */
 export async function subscribePush(
   publicKey: string,
 ): Promise<PushSubscribeRequest> {
-  await navigator.serviceWorker.register(SW_URL)
+  await navigator.serviceWorker.register(workerUrl())
   const { pushManager } = await navigator.serviceWorker.ready
   const subscription =
     (await pushManager.getSubscription()) ??

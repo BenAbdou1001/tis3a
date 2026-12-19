@@ -4,7 +4,7 @@ import type { AccountSession } from '../types'
 import { TopBar } from './TopBar'
 
 interface AppLayoutProps {
-  /** Rendered in the top bar before quick add; TODO(W2.7): the route passes the live timer. */
+  /** Rendered in the top bar before quick add: the live timer the route passes (sessions feature). */
   timer?: ReactNode
   /** The signed-in user for the account menu; the route reads it from the auth feature. */
   account?: AccountSession

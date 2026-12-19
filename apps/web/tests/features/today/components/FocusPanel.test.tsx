@@ -1,10 +1,12 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { TimerStartRequest, TodayDto } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FinishQuestion } from '@/features/sessions'
 import { TodayPage } from '@/features/today'
 import { AppToaster } from '@/shared/components/common/AppToaster'
+import { useFinishPromptStore } from '@/shared/stores/finish-prompt-store'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
   restoreBrowserGlobals,
@@ -82,6 +84,7 @@ async function renderAt(
         session={() => null}
         blockType={() => null}
         editTask={editTask}
+        finishQuestion={<FinishQuestion />}
       />
       <AppToaster />
     </>,
@@ -250,6 +253,82 @@ describe('FocusPanel', () => {
     expect(tag(panel)).toBe('ready')
   })
 
+  it('saved on a task: asks the finish question inline; yes closes the saved line', async () => {
+    const user = userEvent.setup()
+    const panel = await renderAt('14:20', {
+      timer: timerFixture({ taskId: 'goal-task' }),
+      recommendation: arrange,
+    })
+    let done: unknown
+    server.use(
+      http.post(url('/sessions/timer/stop'), () =>
+        HttpResponse.json({
+          data: {
+            discarded: false,
+            session: sessionDtoFixture({
+              minutes: 32,
+              source: 'timer',
+              taskId: 'goal-task',
+              taskTitle: 'كتابة صفحة الهبوط',
+            }),
+            askFinishTask: true,
+          },
+        }),
+      ),
+      http.get(url('/today'), () =>
+        HttpResponse.json({ data: todayFixture({ recommendation: arrange }) }),
+      ),
+      http.put(url('/tasks/update/:id'), async ({ request }) => {
+        done = await request.json()
+        return HttpResponse.json({ data: goalTask })
+      }),
+    )
+    await user.click(within(panel).getByRole('button', { name: 'إيقاف' }))
+    expect(
+      await within(panel).findByText('هل أنهيت «كتابة صفحة الهبوط»؟'),
+    ).toBeVisible()
+    expect(within(panel).queryByRole('button', { name: 'التالي' })).toBeNull()
+    await user.click(
+      within(panel).getByRole('button', { name: 'نعم، أنجزتها' }),
+    )
+    await vi.waitFor(() => expect(tag(panel)).toBe('ready'))
+    expect(done).toEqual({ done: true })
+  })
+
+  it('asks the finish question inline after a stop from the top bar', async () => {
+    const user = userEvent.setup()
+    const panel = await renderAt('14:20', { recommendation: arrange })
+    act(() =>
+      useFinishPromptStore.setState({
+        pending: { taskId: 'goal-task', taskTitle: 'كتابة صفحة الهبوط' },
+      }),
+    )
+    expect(
+      await within(panel).findByText('هل أنهيت «كتابة صفحة الهبوط»؟'),
+    ).toBeVisible()
+    const notYet = within(panel).getByRole('button', { name: 'ليس بعد' })
+    expect(notYet).toHaveFocus()
+    await user.click(notYet)
+    expect(tag(panel)).toBe('ready')
+  })
+
+  it('starting a new session answers an open finish question "not yet"', async () => {
+    const user = userEvent.setup()
+    const panel = await renderAt('14:20', { recommendation: arrange })
+    useFinishPromptStore.setState({
+      pending: { taskId: 'goal-task', taskTitle: 'كتابة صفحة الهبوط' },
+    })
+    server.use(
+      http.post(url('/sessions/timer/start'), () =>
+        HttpResponse.json({ data: timerFixture() }),
+      ),
+    )
+    await user.click(within(panel).getByRole('button', { name: 'ابدأ' }))
+    await vi.waitFor(() =>
+      expect(useFinishPromptStore.getState().pending).toBeNull(),
+    )
+  })
+
   it('a stop under 5 minutes saves nothing; Undo brings the timer back', async () => {
     const user = userEvent.setup()
     const panel = await renderAt('14:20', { timer: timerFixture() })
@@ -274,7 +353,7 @@ describe('FocusPanel', () => {
     )
     await user.click(within(panel).getByRole('button', { name: 'إيقاف' }))
     expect(
-      (await screen.findAllByText('أقل من 5 دقائق، فلم يُحفظ شيء.'))[0],
+      (await screen.findAllByText('أقل من 5 دقائق — لم تُحفظ'))[0],
     ).toBeVisible()
     expect(tag(panel)).not.toBe('saved')
     expect(within(panel).queryByRole('timer')).toBeNull()

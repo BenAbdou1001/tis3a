@@ -1,17 +1,33 @@
-import type { TodayTimer } from '../types'
+// The running timer's arithmetic, for every place that shows it (Today's panel, the top bar). Instants in ms.
+// Elapsed = (`pausedAt` ?? server now) − `startedAt` − `pausedSeconds`; client ticks never count (domain rule).
+/**
+ * The one mutation queue for every timer action (Today's panel and the top bar): a late answer to an earlier tap never
+ * overwrites a later one.
+ */
+export const timerScope = { id: 'timer' }
+
+export interface TimerClock {
+  startedAt: number
+  /** `null` = open (counts up). */
+  targetMinutes: number | null
+  pausedAt: number | null
+  pausedSeconds: number
+  /** The server clock when the timer was received. */
+  serverNow: number
+}
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
 /** The server clock at `nowMs`: the timer's `serverNow` moved on by the device clock since it was received. */
 export const serverClock = (
-  timer: TodayTimer,
+  timer: TimerClock,
   receivedAt: number,
   nowMs: number,
 ): number => timer.serverNow + Math.max(0, nowMs - receivedAt)
 
 /** Whole seconds counted, from `startedAt` and `pausedSeconds` only (domain rule: client ticks never count). */
 export function elapsedSeconds(
-  timer: TodayTimer,
+  timer: TimerClock,
   receivedAt: number,
   nowMs: number,
 ): number {
@@ -33,7 +49,7 @@ const clock = (seconds: number) => {
  * What the timer shows: open counts up; a countdown counts down, then "+MM:SS" past zero (`over`).
  * `progress` (0–1) only for a countdown.
  */
-export function readout(timer: TodayTimer, elapsed: number) {
+export function readout(timer: TimerClock, elapsed: number) {
   if (timer.targetMinutes === null) {
     return { text: clock(elapsed), over: false, progress: null }
   }
@@ -50,7 +66,7 @@ export function readout(timer: TodayTimer, elapsed: number) {
  * from `serverMinute` (the local minute of the timer's `serverNow`); paused, it moves on with `minute`.
  */
 export function countdownEnd(
-  timer: TodayTimer,
+  timer: TimerClock,
   serverMinute: number,
   minute: number,
 ): number | null {

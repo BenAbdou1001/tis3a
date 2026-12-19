@@ -5,10 +5,13 @@ import {
   toLogWeek,
   toOverlapSpan,
   toSession,
+  toTimer,
 } from '@/features/sessions/api/mappers'
 import { ApiError } from '@/shared/types'
+import { WORK_ID } from '../../../mocks/fixtures/areas'
 import { meFixture } from '../../../mocks/fixtures/auth'
 import { dayFixture, sessionDtoFixture } from '../../../mocks/fixtures/sessions'
+import { timerFixture } from '../../../mocks/fixtures/today'
 
 describe('toCreateRequest', () => {
   it('sends minutes and leaves out an empty task', () => {
@@ -108,5 +111,27 @@ describe('toOverlapSpan', () => {
         }),
       ),
     ).toBeNull()
+  })
+})
+
+describe('toTimer', () => {
+  it('maps the timer to instants', () => {
+    expect(
+      toTimer(
+        timerFixture({
+          targetMinutes: 60,
+          pausedAt: '2026-06-18T13:10:00.000Z',
+          pausedSeconds: 30,
+          serverNow: '2026-06-18T13:20:00.000Z',
+        }),
+      ),
+    ).toEqual({
+      areaId: WORK_ID,
+      startedAt: Date.parse('2026-06-18T13:00:00.000Z'),
+      targetMinutes: 60,
+      pausedAt: Date.parse('2026-06-18T13:10:00.000Z'),
+      pausedSeconds: 30,
+      serverNow: Date.parse('2026-06-18T13:20:00.000Z'),
+    })
   })
 })

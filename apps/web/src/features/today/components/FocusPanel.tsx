@@ -11,15 +11,16 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { duration, hm } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
+import { useFinishPromptStore } from '@/shared/stores/finish-prompt-store'
 import {
   usePauseTimer,
   useResumeTimer,
   useStartTimer,
   useStopTimer,
 } from '../api/mutations'
-import { useNow } from '../hooks/use-now'
+import { useNow } from '@/shared/hooks/use-now'
 import { nextPrayer, whereIsNow } from '../lib/now'
-import { countdownEnd, elapsedSeconds, readout } from '../lib/timer'
+import { countdownEnd, elapsedSeconds, readout } from '@/shared/lib/timer'
 import type { TodayArea, TodayTask, TodayTimer, TodayView } from '../types'
 import { ChangeFocusDialog } from './ChangeFocusDialog'
 import type { FocusChoice } from './ChangeFocusDialog'
@@ -61,6 +62,8 @@ interface FocusPanelProps {
   tasks: { data?: TodayTask[]; error: unknown; refetch: () => unknown }
   /** The task editor (tasks feature). */
   editTask: (task: TodayTask, onClose: () => void) => ReactNode
+  /** "Finished «task»?" after a stop (sessions feature), inline in the saved line. */
+  finishQuestion: ReactNode
 }
 
 /**
@@ -74,15 +77,20 @@ export function FocusPanel({
   areas,
   tasks,
   editTask,
+  finishQuestion,
 }: FocusPanelProps) {
   const [length, setLength] = useState<Duration>('open')
   // "This session only" (Change) or a pick in own mode; dropped once a session starts.
   const [choice, setChoice] = useState<
     (FocusChoice & { oneOff: boolean }) | null
   >(null)
-  const [saved, setSaved] = useState<{ minutes: number; area: string } | null>(
-    null,
-  )
+  // The stop's confirmation; `asked` while the finish question (sessions feature, in the slot) is about its task.
+  const [saved, setSaved] = useState<{
+    minutes: number
+    area: string
+    asked: boolean
+  } | null>(null)
+  const finishPending = useFinishPromptStore((s) => s.pending !== null)
   const [opened, setOpened] = useState<'change' | 'edit' | null>(null)
   const start = useStartTimer()
   const pause = usePauseTimer()
@@ -173,6 +181,7 @@ export function FocusPanel({
             : {
                 minutes: result.session.minutes,
                 area: result.session.areaName ?? area?.name ?? '',
+                asked: result.askFinishTask && Boolean(result.session.taskId),
               },
         ),
     })
@@ -191,7 +200,11 @@ export function FocusPanel({
     )
   }
 
-  const state = !timer && saved ? 'saved' : body
+  // Answering the finish question closes the saved line with it (prototype).
+  const showSaved = !timer && saved !== null && (!saved.asked || finishPending)
+  // The question shows whoever stopped (this panel or the top bar).
+  const asking = !timer && finishPending
+  const state = showSaved || asking ? 'saved' : body
   return (
     <Panel state={state}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -215,7 +228,7 @@ export function FocusPanel({
         </span>
       </div>
 
-      {state === 'saved' && saved ? (
+      {showSaved ? (
         <output className="flex flex-wrap items-center gap-3 rounded-xl bg-success/10 px-4 py-3">
           <span className="min-w-0 flex-1 text-sm">
             {t('today.focus.saved', {
@@ -223,16 +236,18 @@ export function FocusPanel({
               area: saved.area,
             })}
           </span>
-          {/* shortcut: with a task the finish question comes here with W2.7; until then Next for every session. */}
-          <Button
-            variant="ghost"
-            className="min-h-11"
-            onClick={() => setSaved(null)}
-          >
-            {t('today.focus.next')}
-          </Button>
+          {saved.asked ? null : (
+            <Button
+              variant="ghost"
+              className="min-h-11"
+              onClick={() => setSaved(null)}
+            >
+              {t('today.focus.next')}
+            </Button>
+          )}
         </output>
       ) : null}
+      {asking ? finishQuestion : null}
 
       {body === 'prayer' && now.kind === 'prayer' ? (
         <div>

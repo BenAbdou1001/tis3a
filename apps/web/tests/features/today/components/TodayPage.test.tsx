@@ -42,6 +42,7 @@ const slots = () => ({
   session: vi.fn((id: string) => <p>session dialog {id}</p>),
   blockType: vi.fn((block: string) => <p>block type {block}</p>),
   editTask: vi.fn(() => null),
+  finishQuestion: null,
 })
 
 /** 18 June 2026 at `time` in Algiers (UTC+1). */

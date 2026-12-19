@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { TimerDto, TimerStartRequest, TodayDto } from '@tis3a/contracts'
 import { errorMessage, t } from '@/shared/i18n/t'
+import { timerScope } from '@/shared/lib/timer'
+import { useFinishPromptStore } from '@/shared/stores/finish-prompt-store'
 import { toast } from '@/shared/stores/toast-store'
 import {
   staleAfterTimer,
@@ -21,8 +23,7 @@ const refresh = (
     keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   )
 
-/** One timer, one queue: a late answer to an earlier tap never overwrites a later one. */
-const scope = { id: 'timer' }
+const scope = timerScope
 
 /** The server clock now, as the cached Today knows it (its `serverNow` moved on by the device clock). */
 const serverNow = (queryClient: QueryClient): string => {
@@ -41,11 +42,17 @@ const putTimer = (
   queryClient: QueryClient,
   timer: TimerDto | null,
   now = timer?.serverNow ?? serverNow(queryClient),
-) =>
+) => {
   queryClient.setQueryData<TodayDto>(
     todayKeys.all,
     (today) => today && { ...today, timer, serverNow: now },
   )
+  // The top bar's copy of the same server timer (sessions feature), so it moves in the same frame.
+  queryClient.setQueryData<TimerDto | null>(
+    todayKeys.timer,
+    () => timer && { ...timer, serverNow: now },
+  )
+}
 
 const failed =
   (queryClient: QueryClient, keys?: readonly (readonly string[])[]) =>
@@ -60,6 +67,8 @@ export const useStartTimer = () => {
     mutationFn: (body: TimerStartRequest) => todayService.startTimer(body),
     scope,
     onSuccess: async (timer) => {
+      // FR-04 (W2.7): a new session answers an open finish question "not yet".
+      useFinishPromptStore.getState().answer()
       putTimer(queryClient, timer)
       await refresh(queryClient, staleAfterTimerStart)
     },
@@ -144,6 +153,15 @@ export const useStopTimer = () => {
             label: t('common.undo'),
             onClick: () => restore.mutate(result.restoreToken),
           },
+        })
+      } else if (
+        result.askFinishTask &&
+        result.session.taskId &&
+        result.session.taskTitle
+      ) {
+        useFinishPromptStore.getState().ask({
+          taskId: result.session.taskId,
+          taskTitle: result.session.taskTitle,
         })
       }
       await refresh(queryClient, staleAfterTimerStop)

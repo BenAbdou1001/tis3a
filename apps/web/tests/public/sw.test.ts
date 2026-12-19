@@ -6,7 +6,11 @@ import { describe, expect, it, vi } from 'vitest'
 type Listener = (event: FakeEvent) => void
 interface FakeEvent {
   data?: { json: () => unknown }
-  notification?: { close: () => void; data?: { url?: string } }
+  action?: string
+  notification?: {
+    close: () => void
+    data?: { url?: string; actionTokens?: Record<string, string> }
+  }
   waitUntil: (work: Promise<unknown>) => void
 }
 interface OpenPage {
@@ -15,13 +19,17 @@ interface OpenPage {
 }
 
 const ORIGIN = 'http://localhost:3000'
+const API = 'http://localhost:4000'
 const source = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf8')
 
 // Runs the real public/sw.js against a fake service-worker global, as the browser would load it.
 function loadWorker(openPages: OpenPage[] = []) {
   const listeners = new Map<string, Listener>()
   const self = {
-    location: { origin: ORIGIN },
+    location: {
+      origin: ORIGIN,
+      href: `${ORIGIN}/sw.js?api=${encodeURIComponent(API)}`,
+    },
     addEventListener: (type: string, listener: Listener) =>
       listeners.set(type, listener),
     registration: { showNotification: vi.fn(() => Promise.resolve()) },
@@ -31,8 +39,11 @@ function loadWorker(openPages: OpenPage[] = []) {
       openWindow: vi.fn(() => Promise.resolve(null)),
     },
   }
-  // The worker script runs with `self` (and URL) as its globals, as in the browser.
-  runInNewContext(source, { self, URL })
+  const fetch = vi.fn(() =>
+    Promise.resolve(new Response(null, { status: 204 })),
+  )
+  // The worker script runs with `self`, `fetch` (and URL) as its globals, as in the browser.
+  runInNewContext(source, { self, fetch, URL })
 
   async function dispatch(type: string, event: Omit<FakeEvent, 'waitUntil'>) {
     let work: Promise<unknown> = Promise.resolve()
@@ -44,7 +55,7 @@ function loadWorker(openPages: OpenPage[] = []) {
     })
     await work
   }
-  return { self, dispatch }
+  return { self, fetch, dispatch }
 }
 
 const click = (url?: string) => ({
@@ -68,8 +79,54 @@ describe('sw.js', () => {
       badge: '/brand/tis3a-ring-favicon.svg',
       lang: 'ar',
       dir: 'rtl',
-      data: { url: '/today' },
+      data: { url: '/today', actionTokens: {} },
+      actions: [],
     })
+  })
+
+  it('offers Pause and Stop while the timer runs', async () => {
+    const { self, dispatch } = loadWorker()
+    await dispatch('push', {
+      data: {
+        json: () => ({
+          title: 'العصر',
+          body: 'العصر 14:22',
+          url: '/today',
+          actions: ['pause', 'stop'],
+          actionTokens: { pause: 'tp', stop: 'ts' },
+        }),
+      },
+    })
+    expect(self.registration.showNotification).toHaveBeenCalledWith(
+      'العصر',
+      expect.objectContaining({
+        actions: [
+          { action: 'pause', title: 'إيقاف مؤقت' },
+          { action: 'stop', title: 'إيقاف' },
+        ],
+        data: { url: '/today', actionTokens: { pause: 'tp', stop: 'ts' } },
+      }),
+    )
+  })
+
+  it('posts the action token without cookies and opens nothing', async () => {
+    const { self, fetch, dispatch } = loadWorker()
+    const event = {
+      action: 'stop',
+      notification: {
+        close: vi.fn(),
+        data: { url: '/today', actionTokens: { pause: 'tp', stop: 'ts' } },
+      },
+    }
+    await dispatch('notificationclick', event)
+    expect(event.notification.close).toHaveBeenCalled()
+    expect(fetch).toHaveBeenCalledWith(`${API}/v1/sessions/timer/action`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token: 'ts' }),
+      credentials: 'omit',
+    })
+    expect(self.clients.openWindow).not.toHaveBeenCalled()
   })
 
   it('opens Today when a reminder is clicked and no page is open', async () => {
