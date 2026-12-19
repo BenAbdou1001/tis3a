@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
+import type { HabitHistoryDayDto } from '@tis3a/contracts';
 import { AppUser } from '@app/decorators/app.decorator';
 import {
     ApiNoContentResponse,
@@ -15,6 +16,7 @@ import { HabitsIdRequestSchema } from '@modules/habits/dtos/request/habits.id.re
 import type { HabitsIdRequestDto } from '@modules/habits/dtos/request/habits.id.request.dto';
 import { HabitsUpdateRequestSchema } from '@modules/habits/dtos/request/habits.update.request.dto';
 import type { HabitsUpdateRequestDto } from '@modules/habits/dtos/request/habits.update.request.dto';
+import { HabitsHistoryResponseSchema } from '@modules/habits/dtos/response/habits.history.response.dto';
 import { HabitsListResponseSchema } from '@modules/habits/dtos/response/habits.list.response.dto';
 import { HabitsHttpService } from '@modules/habits/services/habits.http.service';
 
@@ -24,7 +26,7 @@ export class HabitsUserController {
 
     @Get('/list')
     @ApiSuccessResponse(
-        "Active habits by position, with today's window and status",
+        "Active habits by position, with today's window, status, streak, week and slipping flag",
         HabitsListResponseSchema,
         200,
     )
@@ -32,6 +34,19 @@ export class HabitsUserController {
         @AppUser() user: IAppRequestUser,
     ): Promise<IResponseReturn<HabitsDto[]>> {
         return this.habitsHttpService.getList(user.id);
+    }
+
+    @Get('/history/:id')
+    @ApiSuccessResponse(
+        'The last 365 days of a habit, ending today, with the streak at each date',
+        HabitsHistoryResponseSchema,
+        200,
+    )
+    async history(
+        @AppUser() user: IAppRequestUser,
+        @Param({ schema: HabitsIdRequestSchema }) params: HabitsIdRequestDto,
+    ): Promise<IResponseReturn<HabitHistoryDayDto[]>> {
+        return this.habitsHttpService.getHistory(user.id, params.id);
     }
 
     @Post('/create')

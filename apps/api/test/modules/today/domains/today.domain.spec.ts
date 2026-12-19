@@ -3,6 +3,7 @@ import { CacheService } from '@common/cache/services/cache.service';
 import type { ClockService } from '@common/clock/services/clock.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { blocksForDay } from '@common/prayer/utils/prayer.blocks.util';
+import type { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
@@ -37,6 +38,10 @@ describe('TodayDomain', () => {
     const plansDomain = { getOne: vi.fn(), getSchedule: vi.fn() };
     const sessionsDomain = { getList: vi.fn(), getTimer: vi.fn() };
     const tasksDomain = { getList: vi.fn() };
+    const habitsDomain = {
+        getRecords: vi.fn(async () => ({ habits: [], checks: [] })),
+        listAt: vi.fn((): unknown[] => []),
+    };
     const cache = new CacheService(clock as unknown as ClockService);
     const domain = new TodayDomain(
         new TodayUtil(),
@@ -46,6 +51,7 @@ describe('TodayDomain', () => {
         new PlansUtil(),
         sessionsDomain as unknown as SessionsDomain,
         tasksDomain as unknown as TasksDomain,
+        habitsDomain as unknown as HabitsDomain,
         new PrayerService(),
         clock as unknown as ClockService,
         cache,
@@ -116,6 +122,24 @@ describe('TodayDomain', () => {
             task: null,
             reason: { areaId: 'a1', points: 6 },
         });
+    });
+
+    it('picks as now.habit the undone habit in its window that ends first', async () => {
+        const habit = (id: string, status: string, endMinute: number) => ({
+            id,
+            status,
+            window: { endMinute },
+        });
+        habitsDomain.listAt.mockReturnValueOnce([
+            habit('late-end', 'now', 900),
+            habit('done', 'done', 800),
+            habit('early-end', 'now', 850),
+        ]);
+
+        const today = await domain.getToday('u1');
+
+        expect(today.nowHabit?.id).toBe('early-end');
+        expect(today.habits).toHaveLength(3);
     });
 
     it('answers from the cache within 30 s and moves the clock-dependent parts', async () => {

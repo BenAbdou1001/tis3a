@@ -250,6 +250,8 @@ describe('TodayUtil', () => {
                 timer: null,
                 sessionsToday: [],
                 task: null,
+                habits: [],
+                nowHabit: null,
             });
 
             expect(dto).toMatchObject({
@@ -297,7 +299,14 @@ describe('TodayUtil', () => {
                         minutesToNextPrayer: null,
                     },
                 },
-                { day, timer: null, sessionsToday: [], task: null },
+                {
+                    day,
+                    timer: null,
+                    sessionsToday: [],
+                    task: null,
+                    habits: [],
+                    nowHabit: null,
+                },
             );
 
             expect(dto.plan).toBeNull();
@@ -308,6 +317,7 @@ describe('TodayUtil', () => {
                 prayer: 'dhuhr',
                 nextPrayer: null,
                 minutesToNextPrayer: null,
+                habit: null,
             });
             expect(dto.blocks.map(b => b.areaId)).toEqual([null, null]);
         });

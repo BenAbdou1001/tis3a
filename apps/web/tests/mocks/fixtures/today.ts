@@ -61,6 +61,7 @@ export const todayFixture = (overrides: Partial<TodayDto> = {}): TodayDto => ({
     prayer: null,
     nextPrayer: 'asr',
     minutesToNextPrayer: 150,
+    habit: null,
   },
   timer: null,
   plan: {
@@ -102,6 +103,7 @@ export const todayFixture = (overrides: Partial<TodayDto> = {}): TodayDto => ({
     }),
   ],
   recommendation: null,
+  habits: [],
   ...overrides,
 })
 

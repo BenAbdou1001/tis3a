@@ -7,40 +7,12 @@ import { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { HabitsAlreadyCheckedException } from '@modules/habits/exceptions/habits.already-checked.exception';
 import { HabitsNotFoundException } from '@modules/habits/exceptions/habits.not-found.exception';
 import { HabitsNotTodayException } from '@modules/habits/exceptions/habits.not-today.exception';
+import type { IHabitCheck } from '@modules/habits/interfaces/habits.interface';
 import type { HabitsRepository } from '@modules/habits/repositories/habits.repository';
 import { HabitsUtil } from '@modules/habits/utils/habits.util';
 import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('HabitsDomain', () => {
-    const habitsRepository = {
-        findActive: vi.fn(),
-        findOneActive: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        archive: vi.fn(),
-        findChecks: vi.fn(),
-        createCheck: vi.fn(),
-        deleteCheck: vi.fn(),
-    };
-    const types = Object.fromEntries(
-        BLOCKS.map(block => [block, 'focus']),
-    ) as Record<Block, BlockType>;
-    const blocks = blocksForDay(
-        { fajr: 360, dhuhr: 750, asr: 930, maghrib: 1080, isha: 1140 },
-        types,
-    );
-    let now = new Date('2026-12-19T14:00:00.000Z');
-    const domain = new HabitsDomain(
-        habitsRepository as unknown as HabitsRepository,
-        new HabitsUtil(),
-        {
-            requireLocation: vi.fn().mockResolvedValue({ timezone: 'UTC' }),
-        } as unknown as UsersDomain,
-        {
-            dayFor: vi.fn().mockResolvedValue({ blocks }),
-        } as unknown as DaysDomain,
-        { now: () => now } as ClockService,
-    );
     const habit = {
         id: 'h1',
         userId: 'u1',
@@ -50,14 +22,51 @@ describe('HabitsDomain', () => {
         minutes: 60,
         position: 0,
         archivedAt: null,
+        createdAt: new Date('2026-12-14T08:00:00.000Z'),
     };
+    let checks: IHabitCheck[] = [];
+    const habitsRepository = {
+        findActive: vi.fn(async () => [habit]),
+        findOneActive: vi.fn(async (): Promise<typeof habit | null> => habit),
+        create: vi.fn(),
+        update: vi.fn(),
+        archive: vi.fn(),
+        findChecks: vi.fn(async () => checks),
+        createCheck: vi.fn(async (_userId: string, check: IHabitCheck) => {
+            checks.push(check);
+            return check;
+        }),
+        deleteCheck: vi.fn(),
+    };
+    const types = Object.fromEntries(
+        BLOCKS.map(block => [block, 'focus']),
+    ) as Record<Block, BlockType>;
+    // Asr at 15:30 UTC: the before_asr habit of 60 minutes runs 14:30–15:30.
+    const blocks = blocksForDay(
+        { fajr: 360, dhuhr: 750, asr: 930, maghrib: 1080, isha: 1140 },
+        types,
+    );
+    let now = new Date('2026-12-19T14:00:00.000Z');
+    const domain = new HabitsDomain(
+        habitsRepository as unknown as HabitsRepository,
+        new HabitsUtil(),
+        {
+            requireLocation: vi.fn(async () => ({ timezone: 'UTC' })),
+            getOneById: vi.fn(async () => ({ settings: { weekStartDow: 0 } })),
+        } as unknown as UsersDomain,
+        {
+            dayFor: vi.fn(async (_userId: string, date: string) => ({
+                date,
+                timezone: 'UTC',
+                blocks,
+            })),
+        } as unknown as DaysDomain,
+        { now: () => now } as ClockService,
+    );
 
     beforeEach(() => {
         vi.clearAllMocks();
-        habitsRepository.findOneActive.mockResolvedValue(habit);
-        habitsRepository.createCheck.mockImplementation(
-            async (_userId: string, check: object) => check,
-        );
+        checks = [];
     });
 
     it('checks on time inside the window, for the local date', async () => {
@@ -72,6 +81,7 @@ describe('HabitsDomain', () => {
             late: false,
         });
         expect(result.status).toBe('done');
+        expect(result.streak.current).toBe(1);
     });
 
     it('records a check after the window as late, and it still counts', async () => {
@@ -79,12 +89,15 @@ describe('HabitsDomain', () => {
 
         const result = await domain.check('u1', 'h1');
 
-        expect(habitsRepository.createCheck.mock.calls[0][1].late).toBe(true);
-        expect(result.status).toBe('late');
+        expect(checks[0].late).toBe(true);
+        expect(result).toMatchObject({
+            status: 'late',
+            streak: { current: 1 },
+        });
     });
 
     it('refuses a second check today with alreadyChecked', async () => {
-        habitsRepository.createCheck.mockResolvedValue(null);
+        habitsRepository.createCheck.mockResolvedValueOnce(null as never);
 
         await expect(domain.check('u1', 'h1')).rejects.toThrow(
             HabitsAlreadyCheckedException,
@@ -92,7 +105,7 @@ describe('HabitsDomain', () => {
     });
 
     it('answers notFound when the habit was archived between the read and the check', async () => {
-        habitsRepository.createCheck.mockResolvedValue(null);
+        habitsRepository.createCheck.mockResolvedValueOnce(null as never);
         habitsRepository.findOneActive
             .mockResolvedValueOnce(habit)
             .mockResolvedValueOnce(null);
@@ -111,6 +124,10 @@ describe('HabitsDomain', () => {
         await expect(domain.uncheck('u2', 'h1')).rejects.toThrow(
             HabitsNotFoundException,
         );
+        await expect(domain.getHistory('u2', 'h1')).rejects.toThrow(
+            HabitsNotFoundException,
+        );
+        habitsRepository.findOneActive.mockResolvedValue(habit);
     });
 
     it("undoes only today's check, else notToday", async () => {
@@ -130,13 +147,33 @@ describe('HabitsDomain', () => {
         );
     });
 
+    it('lists each habit with only its own checks in its streak and week', async () => {
+        now = new Date('2026-12-16T10:00:00.000Z');
+        checks = [
+            { habitId: 'h1', localDate: '2026-12-14', late: false },
+            { habitId: 'other', localDate: '2026-12-15', late: false },
+        ] as IHabitCheck[];
+
+        const [item] = await domain.getList('u1');
+
+        expect(item.streak).toMatchObject({
+            current: 1,
+            restDayUsedThisWeek: true,
+        });
+        expect(item.week.map(day => day.state)).toEqual([
+            'done',
+            'rest',
+            'today',
+            'ahead',
+            'ahead',
+            'ahead',
+            'ahead',
+        ]);
+        expect(item.status).toBe('upcoming');
+    });
+
     it('gives a new habit the first swatch by default', async () => {
-        habitsRepository.create.mockImplementation(
-            async (_userId: string, values: object) => ({
-                ...habit,
-                ...values,
-            }),
-        );
+        habitsRepository.create.mockResolvedValue(habit);
 
         await domain.create('u1', {
             name: 'Walk',

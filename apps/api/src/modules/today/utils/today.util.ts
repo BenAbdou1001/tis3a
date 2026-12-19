@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
     DayDto,
+    HabitDto,
     SessionDto,
     TaskDto,
     TimerDto,
@@ -103,6 +104,8 @@ export class TodayUtil {
             timer: TimerDto | null;
             sessionsToday: SessionDto[];
             task: TaskDto | null;
+            habits: HabitDto[];
+            nowHabit: HabitDto | null;
         },
     ): TodayDto {
         const { now, plan, schedule, recommendation, sessionsToday } = today;
@@ -126,6 +129,7 @@ export class TodayUtil {
                 prayer: now.kind === 'prayer' ? now.prayer : null,
                 nextPrayer: now.nextPrayer?.prayer ?? null,
                 minutesToNextPrayer: now.minutesToNextPrayer,
+                habit: mapped.nowHabit,
             },
             timer: mapped.timer,
             plan: plan
@@ -151,6 +155,7 @@ export class TodayUtil {
                           task: mapped.task,
                       }
                     : recommendation,
+            habits: mapped.habits,
         };
     }
 }

@@ -1,14 +1,36 @@
 import { Injectable } from '@nestjs/common';
 import { BLOCKS } from '@tis3a/contracts';
-import type { Block, HabitMinutes, HabitStatus } from '@tis3a/contracts';
+import type {
+    Block,
+    HabitHistoryDayDto,
+    HabitMinutes,
+    HabitStatus,
+    HabitWeekState,
+    Weekday,
+} from '@tis3a/contracts';
 import { clock } from '@common/clock/utils/clock.util';
 import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
+import { weekDates, weekStartOf } from '@common/prayer/utils/prayer.week.util';
+import {
+    HabitsHistoryDays,
+    HabitsSlippingDays,
+    HabitsSlippingLateChecks,
+} from '@modules/habits/constants/habits.constant';
 import type { HabitsDto } from '@modules/habits/dtos/habits.dto';
 import type {
-    IHabitCheck,
+    IHabitCheckDay,
+    IHabitDay,
+    IHabitStreak,
     IHabitWindow,
-    IHabitsToday,
+    IHabitsItem,
 } from '@modules/habits/interfaces/habits.interface';
+
+const DayMs = 86_400_000;
+
+/** A `YYYY-MM-DD` moved by whole days (UTC arithmetic, no daylight-saving shift). */
+function shiftDate(date: string, days: number): string {
+    return new Date(Date.parse(date) + days * DayMs).toISOString().slice(0, 10);
+}
 
 @Injectable()
 export class HabitsUtil {
@@ -49,7 +71,7 @@ export class HabitsUtil {
     status(
         window: IHabitWindow,
         minute: number,
-        check: IHabitCheck | undefined,
+        check: IHabitCheckDay | undefined,
     ): HabitStatus {
         if (check) {
             return check.late ? 'late' : 'done';
@@ -61,7 +83,131 @@ export class HabitsUtil {
         return minute < window.endMinute ? 'now' : 'missed';
     }
 
-    mapDto(habit: IHabitsToday): HabitsDto {
+    /**
+     * FR-01: the forgiving streak (domain-rules: Habits) and the record it is read from, one day per date from the
+     * habit's creation to today. Walking back from a date, the latest miss of each user-week is forgiven (a rest day,
+     * adding nothing) and an earlier miss of that week ends the streak. One forward pass gives the same: a done day adds
+     * 1; a week's first miss keeps the streak; a later miss that week leaves only the days done since the previous miss.
+     * Today not done yet is not a miss. `forgiven` marks the latest miss of each week as of today.
+     */
+    streaks(
+        checks: IHabitCheckDay[],
+        today: string,
+        weekStartDow: Weekday,
+        createdDate: string,
+    ): IHabitStreak & { days: IHabitDay[] } {
+        // Dates come from the server's own calendar, so weekStartOf never sees an invalid one.
+        const weekOf = (date: string) =>
+            weekStartOf(date, weekStartDow) ?? date;
+        const byDate = new Map(checks.map(check => [check.localDate, check]));
+        // A zone change can put the creation date after today; the record then starts today.
+        const start = createdDate < today ? createdDate : today;
+        const lastMiss = new Map<string, IHabitDay>();
+        const days: IHabitDay[] = [];
+        let streak = 0;
+        let doneSinceMiss = 0;
+        for (let date = start; date <= today; date = shiftDate(date, 1)) {
+            const check = byDate.get(date);
+            const day: IHabitDay = { date, check, streak, forgiven: false };
+            if (check) {
+                streak += 1;
+                doneSinceMiss += 1;
+            } else if (date !== today) {
+                const week = weekOf(date);
+                const previous = lastMiss.get(week);
+                if (previous) {
+                    previous.forgiven = false;
+                    streak = doneSinceMiss;
+                }
+                day.forgiven = true;
+                lastMiss.set(week, day);
+                doneSinceMiss = 0;
+            }
+            day.streak = streak;
+            days.push(day);
+        }
+        const first = days.findIndex(day => day.check);
+        const counted =
+            first < 0
+                ? []
+                : days
+                      .slice(first)
+                      .filter(day => day.date !== today || day.check);
+
+        return {
+            current: days.at(-1)?.streak ?? 0,
+            best: days.reduce((best, day) => Math.max(best, day.streak), 0),
+            restDayUsedThisWeek: lastMiss.has(weekOf(today)),
+            consistency: counted.length
+                ? counted.filter(day => day.check).length / counted.length
+                : 0,
+            days,
+        };
+    }
+
+    /** The 7 days of the user-week holding today, from the record `streaks` returns. */
+    week(
+        days: IHabitDay[],
+        today: string,
+        weekStartDow: Weekday,
+    ): { date: string; state: HabitWeekState }[] {
+        const byDate = new Map(days.map(day => [day.date, day]));
+        const state = (date: string): HabitWeekState => {
+            const day = byDate.get(date);
+            if (date > today) {
+                return 'ahead';
+            }
+            if (!day) {
+                return 'none';
+            }
+            if (day.check) {
+                return day.check.late ? 'late' : 'done';
+            }
+            if (date === today) {
+                return 'today';
+            }
+
+            return day.forgiven ? 'rest' : 'missed';
+        };
+
+        return (weekDates(weekStartOf(today, weekStartDow) ?? today) ?? []).map(
+            date => ({ date, state: state(date) }),
+        );
+    }
+
+    /** FR-04: 3 or more late check-offs in the 7 days ending today. */
+    slipping(checks: IHabitCheckDay[], today: string): boolean {
+        const from = shiftDate(today, 1 - HabitsSlippingDays);
+
+        return (
+            checks.filter(
+                check =>
+                    check.late &&
+                    check.localDate >= from &&
+                    check.localDate <= today,
+            ).length >= HabitsSlippingLateChecks
+        );
+    }
+
+    /** FR-03: 365 days ending today, oldest first; days before the habit existed are empty. */
+    history(days: IHabitDay[], today: string): HabitHistoryDayDto[] {
+        const byDate = new Map(days.map(day => [day.date, day]));
+
+        return Array.from({ length: HabitsHistoryDays }, (_, i) => {
+            const date = shiftDate(today, i + 1 - HabitsHistoryDays);
+            const day = byDate.get(date);
+
+            return {
+                date,
+                done: Boolean(day?.check),
+                late: day?.check?.late ?? false,
+                streakAtDate: day?.streak ?? 0,
+                forgiven: day?.forgiven ?? false,
+            };
+        });
+    }
+
+    mapDto(habit: IHabitsItem): HabitsDto {
         return {
             id: habit.id,
             name: habit.name,
@@ -76,6 +222,9 @@ export class HabitsUtil {
                 moved: habit.window.moved,
             },
             status: habit.status,
+            streak: habit.streak,
+            week: habit.week,
+            slipping: habit.slipping,
         };
     }
 }

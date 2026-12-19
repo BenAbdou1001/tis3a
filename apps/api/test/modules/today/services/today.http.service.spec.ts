@@ -1,5 +1,6 @@
 import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
 import { DaysUtil } from '@modules/days/utils/days.util';
+import { HabitsUtil } from '@modules/habits/utils/habits.util';
 import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
 import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 import type { TodayDomain } from '@modules/today/domains/today.domain';
@@ -14,6 +15,7 @@ describe('TodayHttpService', () => {
         new DaysUtil(),
         new SessionsUtil(),
         new TasksUtil(),
+        new HabitsUtil(),
     );
     const at = new Date('2026-12-16T12:10:00.000Z');
     const instant = new Date('2026-12-16T11:00:00.000Z');
@@ -98,6 +100,8 @@ describe('TodayHttpService', () => {
                 task,
                 reason: { areaId: task.areaId, points: 6 },
             },
+            habits: [],
+            nowHabit: null,
         });
 
         const { data } = await service.get('u1');

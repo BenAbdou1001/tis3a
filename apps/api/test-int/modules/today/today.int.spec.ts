@@ -140,6 +140,7 @@ describe('/v1/today (HTTP + PostgreSQL)', () => {
                 'plan',
                 'sessionsToday',
                 'recommendation',
+                'habits',
             ].sort(),
         );
         expect(data).toMatchObject({

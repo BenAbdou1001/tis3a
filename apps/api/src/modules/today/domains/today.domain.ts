@@ -6,6 +6,7 @@ import { localDate, localMinute } from '@common/clock/utils/clock.util';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { whereIsNow } from '@common/prayer/utils/prayer.blocks.util';
 import { DaysDomain } from '@modules/days/domains/days.domain';
+import { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
@@ -32,6 +33,7 @@ export class TodayDomain {
         private readonly plansUtil: PlansUtil,
         private readonly sessionsDomain: SessionsDomain,
         private readonly tasksDomain: TasksDomain,
+        private readonly habitsDomain: HabitsDomain,
         private readonly prayerService: PrayerService,
         private readonly clockService: ClockService,
         private readonly cacheService: CacheService,
@@ -42,16 +44,16 @@ export class TodayDomain {
         const { timezone } = await this.usersDomain.requireLocation(userId);
         const { settings } = await this.usersDomain.getOneById(userId);
         const date = localDate(at, timezone);
-        const weekStart = this.prayerService.weekStartOf(
-            date,
-            settings.weekStartDow as Weekday,
-        );
-        const [plan, weekSessions, timer, openTasks] = await Promise.all([
-            this.plansDomain.getOne(userId, weekStart),
-            this.sessionsDomain.getList(userId, weekStart, date),
-            this.sessionsDomain.getTimer(userId),
-            this.tasksDomain.getList(userId, { open: true }),
-        ]);
+        const weekStartDow = settings.weekStartDow as Weekday;
+        const weekStart = this.prayerService.weekStartOf(date, weekStartDow);
+        const [plan, weekSessions, timer, openTasks, habitRecords] =
+            await Promise.all([
+                this.plansDomain.getOne(userId, weekStart),
+                this.sessionsDomain.getList(userId, weekStart, date),
+                this.sessionsDomain.getTimer(userId),
+                this.tasksDomain.getList(userId, { open: true }),
+                this.habitsDomain.getRecords(userId),
+            ]);
         const schedule = plan
             ? await this.plansDomain.getSchedule(userId, weekStart)
             : null;
@@ -59,6 +61,7 @@ export class TodayDomain {
 
         return {
             timezone,
+            weekStartDow,
             weeklyTargetMinutes: settings.weeklyTargetMinutes,
             day: scheduled?.day ?? (await this.daysDomain.dayFor(userId, date)),
             plan,
@@ -76,6 +79,7 @@ export class TodayDomain {
             weekSessions,
             timer,
             openTasks,
+            habitRecords,
         };
     }
 
@@ -104,11 +108,13 @@ export class TodayDomain {
             );
         }
         const { day, schedule, timezone } = snapshot;
-        const now = whereIsNow(
-            day.blocks,
-            day.times.minutes,
-            localMinute(at, timezone),
-        );
+        const minute = localMinute(at, timezone);
+        const now = whereIsNow(day.blocks, day.times.minutes, minute);
+        const habits = this.habitsDomain.listAt(snapshot.habitRecords, {
+            day,
+            minute,
+            weekStartDow: snapshot.weekStartDow,
+        });
 
         return {
             ...snapshot,
@@ -126,6 +132,12 @@ export class TodayDomain {
                       this.todayUtil.minutesByArea(snapshot.weekSessions),
                   )
                 : null,
+            habits,
+            nowHabit:
+                habits
+                    .filter(habit => habit.status === 'now')
+                    .toSorted((a, b) => a.window.endMinute - b.window.endMinute)
+                    .at(0) ?? null,
         };
     }
 }
