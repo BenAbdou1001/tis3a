@@ -103,14 +103,19 @@ export class TasksDomain {
         this.sessionCounts = lookup;
     }
 
-    /** FR-02: the user's tasks matching the filters, oldest first, each with its derived state. */
+    /** FR-02: the user's tasks matching the filters, oldest first, each with its derived state. Joins `outer` when given. */
     async getList(
         userId: string,
         filter: ITasksFilter,
+        outer?: IDatabaseTransactionClient,
     ): Promise<ITasksWithState[]> {
-        const tasks = await this.tasksRepository.findMany(userId, filter);
+        const tasks = await this.tasksRepository.findMany(
+            userId,
+            filter,
+            outer,
+        );
 
-        return this.withStates(userId, tasks);
+        return this.withStates(userId, tasks, outer);
     }
 
     /** FR-03: the area must be an active one of the user, the sub-category one of that area. Joins `outer` when given. */

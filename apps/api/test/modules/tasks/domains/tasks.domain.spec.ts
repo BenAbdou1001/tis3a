@@ -67,9 +67,11 @@ describe('TasksDomain', () => {
 
         const result = await domain.getList('u', { open: false });
 
-        expect(tasksRepository.findMany).toHaveBeenCalledWith('u', {
-            open: false,
-        });
+        expect(tasksRepository.findMany).toHaveBeenCalledWith(
+            'u',
+            { open: false },
+            undefined,
+        );
         expect(result.map(({ state }) => state)).toEqual(['pending', 'done']);
     });
 

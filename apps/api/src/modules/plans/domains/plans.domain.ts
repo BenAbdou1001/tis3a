@@ -4,6 +4,7 @@ import { FOCUS_POINTS, GOAL_MIN_LENGTH } from '@tis3a/contracts';
 import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate } from '@common/clock/utils/clock.util';
+import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
@@ -18,6 +19,7 @@ import { PlansRebalanceUnchangedException } from '@modules/plans/exceptions/plan
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
 import { PlansWeekOverException } from '@modules/plans/exceptions/plans.week-over.exception';
 import type {
+    IPlans,
     IPlansDetail,
     IPlansSchedule,
 } from '@modules/plans/interfaces/plans.interface';
@@ -124,6 +126,18 @@ export class PlansDomain implements OnApplicationBootstrap {
      */
     async create(
         userId: string,
+        body: PlansCreateRequestDto,
+    ): Promise<IPlansDetail> {
+        await this.databaseService.withTransaction(tx =>
+            this.createWithin(userId, body, tx),
+        );
+
+        return (await this.getOne(userId, body.weekStart)) as IPlansDetail;
+    }
+
+    /** `create` inside the caller's transaction (A3.3: the wrap-up creates next week's plan in its own). */
+    async createWithin(
+        userId: string,
         {
             weekStart,
             goalText,
@@ -133,7 +147,8 @@ export class PlansDomain implements OnApplicationBootstrap {
             newAreas,
             scheduleMode,
         }: PlansCreateRequestDto,
-    ): Promise<IPlansDetail> {
+        tx: IDatabaseTransactionClient,
+    ): Promise<void> {
         // Code points, as the database `char_length` check counts them.
         if (Array.from(goalText).length < GOAL_MIN_LENGTH) {
             throw new PlansGoalTooShortException();
@@ -154,61 +169,98 @@ export class PlansDomain implements OnApplicationBootstrap {
             throw new PlansWeekInvalidException();
         }
 
-        await this.databaseService.withTransaction(async tx => {
-            const areas = await this.areasDomain.getList(userId, tx);
-            if (!points.every(p => areas.some(area => area.id === p.areaId))) {
-                throw new PlansNotFoundException();
-            }
-            const plan = await this.plansRepository.create(
+        const areas = await this.areasDomain.getList(userId, tx);
+        if (!points.every(p => areas.some(area => area.id === p.areaId))) {
+            throw new PlansNotFoundException();
+        }
+        const plan = await this.plansRepository.create(
+            userId,
+            { weekStart, goalText, scheduleMode },
+            tx,
+        );
+        if (!plan) {
+            throw new PlansAlreadyExistsException();
+        }
+        const allPoints = [...points];
+        for (const area of newAreas) {
+            const created = await this.areasDomain.create(
                 userId,
-                { weekStart, goalText, scheduleMode },
+                { name: area.name },
                 tx,
             );
-            if (!plan) {
-                throw new PlansAlreadyExistsException();
-            }
-            const allPoints = [...points];
-            for (const area of newAreas) {
-                const created = await this.areasDomain.create(
-                    userId,
-                    { name: area.name },
-                    tx,
-                );
-                allPoints.push({ areaId: created.id, points: area.points });
-            }
-            const goalAreaId = this.plansUtil.goalAreaId(allPoints) as string;
-            const newGoalTaskIds: string[] = [];
-            for (const title of newGoalTasks) {
-                const task = await this.tasksDomain.create(
-                    userId,
-                    { title, areaId: goalAreaId, isGoal: true, thisWeek: true },
-                    tx,
-                );
-                newGoalTaskIds.push(task.id);
-            }
-            await this.plansRepository.createPoints(
+            allPoints.push({ areaId: created.id, points: area.points });
+        }
+        const goalAreaId = this.plansUtil.goalAreaId(allPoints) as string;
+        const newGoalTaskIds: string[] = [];
+        for (const title of newGoalTasks) {
+            const task = await this.tasksDomain.create(
                 userId,
-                plan.id,
-                allPoints,
+                { title, areaId: goalAreaId, isGoal: true, thisWeek: true },
                 tx,
             );
-            for (const id of goalTaskIds) {
-                await this.tasksDomain.update(
-                    userId,
-                    id,
-                    { isGoal: true, thisWeek: true },
-                    tx,
-                );
-            }
-            await this.plansRepository.createGoalTasks(
+            newGoalTaskIds.push(task.id);
+        }
+        await this.plansRepository.createPoints(userId, plan.id, allPoints, tx);
+        for (const id of goalTaskIds) {
+            await this.tasksDomain.update(
                 userId,
-                plan.id,
-                [...goalTaskIds, ...newGoalTaskIds],
+                id,
+                { isGoal: true, thisWeek: true },
                 tx,
             );
-        });
+        }
+        await this.plansRepository.createGoalTasks(
+            userId,
+            plan.id,
+            [...goalTaskIds, ...newGoalTaskIds],
+            tx,
+        );
+    }
 
-        return (await this.getOne(userId, weekStart)) as IPlansDetail;
+    /** Inside the caller's transaction: the goal task ids of the week's plan, by position, or `null` without a plan. */
+    async getGoalTaskIds(
+        userId: string,
+        weekStart: string,
+        tx: IDatabaseTransactionClient,
+    ): Promise<string[] | null> {
+        const plan = await this.plansRepository.findOneByWeek(
+            userId,
+            weekStart,
+            tx,
+        );
+
+        return plan
+            ? this.plansRepository.findGoalTaskIds(userId, plan.id, tx)
+            : null;
+    }
+
+    /**
+     * A3.3 FR-03: inside the caller's transaction, locks the week's plan and marks it wrapped. Returns the plan as it
+     * was (the caller refuses a second wrap-up) with its goal task ids; `plans.notFound` without a plan.
+     */
+    async wrap(
+        userId: string,
+        weekStart: string,
+        tx: IDatabaseTransactionClient,
+    ): Promise<{ plan: IPlans; goalTaskIds: string[] }> {
+        const plan = await this.plansRepository.findOneByWeek(
+            userId,
+            weekStart,
+            tx,
+        );
+        if (!plan) {
+            throw new PlansNotFoundException();
+        }
+        await this.plansRepository.updateStatus(userId, plan.id, 'wrapped', tx);
+
+        return {
+            plan,
+            goalTaskIds: await this.plansRepository.findGoalTaskIds(
+                userId,
+                plan.id,
+                tx,
+            ),
+        };
     }
 
     /**

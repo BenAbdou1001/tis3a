@@ -2,6 +2,7 @@ import type { ClockService } from '@common/clock/services/clock.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansDomain } from '@modules/plans/domains/plans.domain';
+import { PlansNotFoundException } from '@modules/plans/exceptions/plans.not-found.exception';
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import type { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
@@ -130,6 +131,21 @@ describe('WeeksDomain.getWeek', () => {
         });
         await expect(domain.getWeek('u1', '2026-12-14')).rejects.toThrow(
             PlansWeekInvalidException,
+        );
+    });
+
+    it('reads the recap of a planned week', async () => {
+        plansDomain.getOne.mockResolvedValue(plan);
+
+        expect(await domain.getRecap('u1', '2026-12-14')).toMatchObject({
+            weekStart: '2026-12-14',
+            plan,
+        });
+    });
+
+    it('refuses the recap of a week without a plan with plans.notFound', async () => {
+        await expect(domain.getRecap('u1', '2026-12-14')).rejects.toThrow(
+            PlansNotFoundException,
         );
     });
 });

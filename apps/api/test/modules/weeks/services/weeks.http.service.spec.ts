@@ -7,7 +7,7 @@ import { WeeksHttpService } from '@modules/weeks/services/weeks.http.service';
 import { WeeksUtil } from '@modules/weeks/utils/weeks.util';
 
 describe('WeeksHttpService', () => {
-    const domain = { getWeek: vi.fn() };
+    const domain = { getWeek: vi.fn(), getRecap: vi.fn() };
     const service = new WeeksHttpService(
         domain as unknown as WeeksDomain,
         new WeeksUtil(),
@@ -118,5 +118,53 @@ describe('WeeksHttpService', () => {
                 ],
             }),
         ]);
+    });
+
+    it('maps the recap with the area tasks mapped by the tasks util', async () => {
+        domain.getRecap.mockResolvedValue({
+            weekStart: '2026-12-14',
+            plan: {
+                plan: { goalText: 'Ship the first version' },
+                points: [{ areaId, points: 9 }],
+                goalTasks: [task],
+            },
+            plannedMinutes: [{ areaId, minutes: 1140 }],
+            sessions: [{ areaId, minutes: 60 }],
+            tasks: [task],
+        });
+
+        const { data } = await service.getRecap('u1', '2026-12-14');
+
+        expect(domain.getRecap).toHaveBeenCalledWith('u1', '2026-12-14');
+        expect(data).toEqual({
+            weekStart: '2026-12-14',
+            goal: {
+                goalText: 'Ship the first version',
+                doneCount: 0,
+                totalCount: 1,
+            },
+            areas: [
+                {
+                    areaId,
+                    points: 9,
+                    plannedMinutes: 1140,
+                    loggedMinutes: 60,
+                    plannedPct: 100,
+                    actualPct: 100,
+                    gap: 0,
+                },
+            ],
+            carryOver: [
+                {
+                    areaId,
+                    tasks: [
+                        expect.objectContaining({
+                            id: task.id,
+                            state: 'pending',
+                        }),
+                    ],
+                },
+            ],
+        });
     });
 });

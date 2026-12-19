@@ -59,3 +59,38 @@ export interface WeekDto {
   days: WeekDayDto[]
   gridRange: WeekGridRangeDto
 }
+
+/**
+ * One area of the wrap-up recap. `plannedMinutes` averages the planned minutes of the points in force on each day;
+ * `plannedPct` is the plan's points ÷ 9 and `actualPct` the area's share of the week's logged minutes (0 when nothing
+ * is logged), both whole percentages; `gap` = `actualPct − plannedPct`.
+ */
+export interface WeekRecapAreaDto {
+  areaId: string
+  points: number
+  plannedMinutes: number
+  loggedMinutes: number
+  plannedPct: number
+  actualPct: number
+  gap: number
+}
+
+/** An area's open this-week tasks, oldest first: what the wrap-up offers to carry over. */
+export interface WeekRecapCarryOverDto {
+  areaId: string
+  tasks: TaskDto[]
+}
+
+/**
+ * Response of GET /v1/weeks/recap/:weekStart: the wrap-up's recap and carry-over steps. `areas` are the plan areas,
+ * then areas outside the plan with logged time, sorted by |gap| (largest first; ties keep that order). `carryOver`
+ * groups the open this-week tasks by area, plan areas first. Same week rules as `WeekDto`; without a plan: 404
+ * `plans.notFound`.
+ */
+export interface WeekRecapDto {
+  /** `YYYY-MM-DD`. */
+  weekStart: string
+  goal: { goalText: string; doneCount: number; totalCount: number }
+  areas: WeekRecapAreaDto[]
+  carryOver: WeekRecapCarryOverDto[]
+}
