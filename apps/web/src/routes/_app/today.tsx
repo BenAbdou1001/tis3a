@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useAccount } from '@/features/auth'
 import { LogWorkDialog, TodaySessionDialog } from '@/features/sessions'
 import { BlockTypeToggle } from '@/features/settings'
+import { TaskEditorDialog } from '@/features/tasks'
 import { TodayPage, todayQueryOptions } from '@/features/today'
 
 export const Route = createFileRoute('/_app/today')({
@@ -22,6 +23,9 @@ function TodayRoute() {
         <TodaySessionDialog id={id} onClose={onClose} />
       )}
       blockType={(block) => <BlockTypeToggle block={block} />}
+      editTask={(task, onClose) => (
+        <TaskEditorDialog open task={task} onOpenChange={onClose} />
+      )}
     />
   )
 }

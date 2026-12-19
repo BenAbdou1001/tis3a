@@ -4,10 +4,15 @@ import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
-import { useGoalTaskIds, useToday, useTodayAreas } from '../api/queries'
+import {
+  useGoalTaskIds,
+  useToday,
+  useTodayAreas,
+  useTodayTasks,
+} from '../api/queries'
 import { useNow } from '../hooks/use-now'
 import { localMinute } from '../lib/now'
-import type { TodayLogBlock } from '../types'
+import type { TodayLogBlock, TodayTask } from '../types'
 import { BlockDialog } from './BlockDialog'
 import { DayAgenda } from './DayAgenda'
 import { FocusPanel } from './FocusPanel'
@@ -23,6 +28,8 @@ interface TodayPageProps {
   session: (id: string, onClose: () => void) => ReactNode
   /** A block's Focus/Rest choice (settings feature). */
   blockType: (block: Block) => ReactNode
+  /** The task editor on a task (tasks feature). */
+  editTask: (task: TodayTask, onClose: () => void) => ReactNode
 }
 
 type Opened =
@@ -38,10 +45,12 @@ export function TodayPage({
   logWork,
   session,
   blockType,
+  editTask,
 }: TodayPageProps) {
   const today = useToday()
   const areas = useTodayAreas()
   const goalTasks = useGoalTaskIds()
+  const tasks = useTodayTasks()
   const now = useNow()
   const [opened, setOpened] = useState<Opened>(null)
   const close = () => setOpened(null)
@@ -91,7 +100,14 @@ export function TodayPage({
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
           <div className="order-1 min-w-0 lg:order-none">
-            <FocusPanel view={view} minute={minute} />
+            <FocusPanel
+              view={view}
+              minute={minute}
+              receivedAt={today.dataUpdatedAt}
+              areas={areaList}
+              tasks={tasks}
+              editTask={editTask}
+            />
           </div>
           <div className="order-4 min-w-0 lg:order-none">
             <DayAgenda

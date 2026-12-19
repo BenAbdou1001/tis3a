@@ -1,4 +1,10 @@
-import type { Block, BlockType, Prayer, Swatch } from '@tis3a/contracts'
+import type {
+  Block,
+  BlockType,
+  Prayer,
+  Swatch,
+  TimerTargetMinutes,
+} from '@tis3a/contracts'
 
 /** A block of today that exists, in minutes since local midnight (`end` excluded). */
 export interface TodayBlock {
@@ -51,7 +57,42 @@ export interface TodayView {
   /** Oldest first. */
   sessions: TodaySession[]
   plan: TodayPlan | null
+  timer: TodayTimer | null
+  recommendation: TodayRecommendation | null
 }
+
+/** The running timer; instants in ms. Elapsed = (`pausedAt` ?? server now) − `startedAt` − `pausedSeconds`. */
+export interface TodayTimer {
+  areaId: string
+  taskId: string | null
+  block: Block
+  startedAt: number
+  /** `null` = open (counts up). */
+  targetMinutes: TimerTargetMinutes | null
+  pausedAt: number | null
+  pausedSeconds: number
+  oneOff: boolean
+  /** The server clock when this timer was answered. */
+  serverNow: number
+}
+
+/** A task as the focus panel and the task editor (tasks feature, same shape) read it. */
+export interface TodayTask {
+  id: string
+  title: string
+  /** Empty when the task has none. */
+  notes: string
+  areaId: string
+  subCategoryId: string | null
+  thisWeek: boolean
+  isGoal: boolean
+  done: boolean
+}
+
+/** What to work on now: arrange gives the block's area and task, own offers the areas with points. */
+export type TodayRecommendation =
+  | { mode: 'arrange'; areaId: string; task: TodayTask | null; points: number }
+  | { mode: 'own'; areas: { areaId: string; minutesLeft: number }[] }
 
 export interface TodayArea {
   id: string

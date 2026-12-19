@@ -10,7 +10,10 @@ export function localMinute(
   receivedAt: number,
   nowMs: number,
 ): number {
-  const minute = Math.floor(view.serverMinute + (nowMs - receivedAt) / 60_000)
+  // `nowMs` ticks once a minute, so a fresh answer can be newer than it: never count back from the server.
+  const minute = Math.floor(
+    view.serverMinute + Math.max(0, nowMs - receivedAt) / 60_000,
+  )
   return Math.min(LAST_MINUTE, Math.max(0, minute))
 }
 

@@ -1,5 +1,5 @@
-import type { AreaDto, TaskDto, TodayDto } from '@tis3a/contracts'
-import type { TodayArea, TodayView } from '../types'
+import type { AreaDto, TaskDto, TimerDto, TodayDto } from '@tis3a/contracts'
+import type { TodayArea, TodayTask, TodayTimer, TodayView } from '../types'
 
 const MINUTE = 60_000
 
@@ -52,8 +52,49 @@ export const toToday = (dto: TodayDto): TodayView => {
       todayMinutes: dto.plan.todayMinutes,
       todayByArea: dto.plan.todayByArea,
     },
+    timer: dto.timer && toTimer(dto.timer),
+    recommendation:
+      dto.recommendation &&
+      (dto.recommendation.mode === 'arrange'
+        ? {
+            mode: 'arrange',
+            areaId: dto.recommendation.areaId,
+            task:
+              dto.recommendation.task && toTodayTask(dto.recommendation.task),
+            points: dto.recommendation.reason.points,
+          }
+        : {
+            mode: 'own',
+            areas: dto.recommendation.areas.map(({ areaId, minutesLeft }) => ({
+              areaId,
+              minutesLeft,
+            })),
+          }),
   }
 }
+
+export const toTimer = (dto: TimerDto): TodayTimer => ({
+  areaId: dto.areaId,
+  taskId: dto.taskId,
+  block: dto.block,
+  startedAt: Date.parse(dto.startedAt),
+  targetMinutes: dto.targetMinutes,
+  pausedAt: dto.pausedAt === null ? null : Date.parse(dto.pausedAt),
+  pausedSeconds: dto.pausedSeconds,
+  oneOff: dto.oneOff,
+  serverNow: Date.parse(dto.serverNow),
+})
+
+export const toTodayTask = (dto: TaskDto): TodayTask => ({
+  id: dto.id,
+  title: dto.title,
+  notes: dto.notes ?? '',
+  areaId: dto.areaId,
+  subCategoryId: dto.subCategoryId,
+  thisWeek: dto.thisWeek,
+  isGoal: dto.isGoal,
+  done: dto.doneAt !== null,
+})
 
 export const toTodayArea = (dto: AreaDto): TodayArea => ({
   id: dto.id,

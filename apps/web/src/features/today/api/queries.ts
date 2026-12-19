@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { todayKeys } from './keys'
-import { toGoalTaskIds, toToday, toTodayArea } from './mappers'
+import { toGoalTaskIds, toToday, toTodayArea, toTodayTask } from './mappers'
 import { todayService } from './service'
 
 export const todayQueryOptions = () =>
@@ -26,4 +26,12 @@ export const useGoalTaskIds = () =>
     queryKey: todayKeys.tasks,
     queryFn: () => todayService.tasks(),
     select: toGoalTaskIds,
+  })
+
+/** The same list as `useGoalTaskIds` (one fetch): the focus panel's tasks. */
+export const useTodayTasks = () =>
+  useQuery({
+    queryKey: todayKeys.tasks,
+    queryFn: () => todayService.tasks(),
+    select: (dtos) => dtos.map(toTodayTask),
   })
