@@ -1,4 +1,13 @@
-import type { ApiResponse, AreaDto, TaskDto, TodayDto } from '@tis3a/contracts'
+import type {
+  ApiResponse,
+  AreaDto,
+  TaskDto,
+  TimerDto,
+  TimerRestoreRequest,
+  TimerStartRequest,
+  TimerStopResponse,
+  TodayDto,
+} from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
 
 export const todayService = {
@@ -13,5 +22,25 @@ export const todayService = {
   tasks: () =>
     apiClient
       .get<ApiResponse<TaskDto[]>>('/v1/tasks/list')
+      .then((res) => res.data.data),
+  startTimer: (body: TimerStartRequest) =>
+    apiClient
+      .post<ApiResponse<TimerDto>>('/v1/sessions/timer/start', body)
+      .then((res) => res.data.data),
+  pauseTimer: () =>
+    apiClient
+      .post<ApiResponse<TimerDto>>('/v1/sessions/timer/pause')
+      .then((res) => res.data.data),
+  resumeTimer: () =>
+    apiClient
+      .post<ApiResponse<TimerDto>>('/v1/sessions/timer/resume')
+      .then((res) => res.data.data),
+  stopTimer: () =>
+    apiClient
+      .post<ApiResponse<TimerStopResponse>>('/v1/sessions/timer/stop')
+      .then((res) => res.data.data),
+  restoreTimer: (body: TimerRestoreRequest) =>
+    apiClient
+      .post<ApiResponse<TimerDto>>('/v1/sessions/timer/restore', body)
       .then((res) => res.data.data),
 }

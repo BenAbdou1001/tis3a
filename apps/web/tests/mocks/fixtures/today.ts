@@ -1,4 +1,4 @@
-import type { Block, BlockType, TodayDto } from '@tis3a/contracts'
+import type { Block, BlockType, TimerDto, TodayDto } from '@tis3a/contracts'
 import { STUDY_ID, WORK_ID } from './areas'
 import { sessionDtoFixture } from './sessions'
 
@@ -102,5 +102,20 @@ export const todayFixture = (overrides: Partial<TodayDto> = {}): TodayDto => ({
     }),
   ],
   recommendation: null,
+  ...overrides,
+})
+
+/** A running timer on Work, opened by default; `serverNow` follows the (faked) clock. */
+export const timerFixture = (overrides: Partial<TimerDto> = {}): TimerDto => ({
+  areaId: WORK_ID,
+  subCategoryId: null,
+  taskId: null,
+  block: 'after_dhuhr',
+  startedAt: '2026-06-18T13:00:00.000Z',
+  targetMinutes: null,
+  pausedAt: null,
+  pausedSeconds: 0,
+  oneOff: false,
+  serverNow: new Date().toISOString(),
   ...overrides,
 })

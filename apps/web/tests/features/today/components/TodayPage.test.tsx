@@ -41,6 +41,7 @@ const slots = () => ({
   )),
   session: vi.fn((id: string) => <p>session dialog {id}</p>),
   blockType: vi.fn((block: string) => <p>block type {block}</p>),
+  editTask: vi.fn(() => null),
 })
 
 /** 18 June 2026 at `time` in Algiers (UTC+1). */
@@ -70,7 +71,9 @@ describe('TodayPage', () => {
     await renderAt('20:20')
     const panel = screen.getByRole('region', { name: 'التركيز الآن' })
     expect(within(panel).getByText('المغرب · وقت الصلاة')).toBeVisible()
-    expect(within(panel).getByText('يبدأ بعد المغرب 20:41')).toBeVisible()
+    expect(
+      within(panel).getByText('يبدأ بعد المغرب 20:41 · الدراسة'),
+    ).toBeVisible()
     expect(screen.queryByText(/قبل الفجر ·/)).toBeNull()
   })
 

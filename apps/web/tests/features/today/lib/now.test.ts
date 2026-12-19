@@ -21,6 +21,10 @@ describe('localMinute', () => {
     expect(localMinute(view, 1_000, 1_000 + 61_000)).toBe(at('14:21'))
   })
 
+  it('never goes back when the answer is newer than the last tick', () => {
+    expect(localMinute(view, 61_000, 1_000)).toBe(at('14:20'))
+  })
+
   it('stays inside the day', () => {
     expect(localMinute(view, 0, 24 * 3_600_000)).toBe(1439)
   })
