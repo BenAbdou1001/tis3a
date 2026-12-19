@@ -11,4 +11,7 @@
 - **Privacy (NFR-12)**: personal data is limited to email, name, avatar URL, location (5 dp), city, timezone. Export and
   delete are self-serve. Logs and Sentry events never contain emails, tokens, notes, task titles or coordinates.
 - **Input**: all input through Zod; no raw SQL string building (Drizzle parameters only).
+- **Env files**: an AI session never opens one. It uses `scripts/env-manager.sh`: `set KEY VALUE`, `remove KEY`,
+  `exists KEY`, `list-keys`, each with an optional final `--app api|web|mobile` (default `api`). It prints names, never
+  values. There is no backup, so `set` on an existing key and `remove` need the owner's request.
 - **Dependencies**: no new package without the owner; Dependabot/`pnpm audit` findings are fixed before release.
