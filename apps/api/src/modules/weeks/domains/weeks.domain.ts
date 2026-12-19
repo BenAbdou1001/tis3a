@@ -5,6 +5,7 @@ import { localDate, localInstant } from '@common/clock/utils/clock.util';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
+import { PlansNotFoundException } from '@modules/plans/exceptions/plans.not-found.exception';
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
@@ -75,5 +76,15 @@ export class WeeksDomain {
             days,
             tasks,
         };
+    }
+
+    /** A3.3 FR-01: the week as the wrap-up recap reads it; `plans.notFound` without a plan. */
+    async getRecap(userId: string, weekStart: string): Promise<IWeeks> {
+        const week = await this.getWeek(userId, weekStart);
+        if (!week.plan) {
+            throw new PlansNotFoundException();
+        }
+
+        return week;
     }
 }

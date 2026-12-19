@@ -80,7 +80,7 @@ never thrown by feature code. Unknown errors become `app.unknown` (500), logged 
 | 51900 | `sessions`      | `notFound`, `overlap`, `inFuture`, `outOfWindow`, `timerRunning`, `noTimer`, `actionTokenInvalid`                              |
 | 52000 | `today`         | —                                                                                                                              |
 | 52100 | `weeks`         | —                                                                                                                              |
-| 52200 | `reviews`       | `alreadyCompleted`                                                                                                             |
+| 52200 | `reviews`       | `alreadyCompleted`, `carryInvalid`                                                                                             |
 | 52300 | `habits`        | `notFound`, `alreadyChecked`, `notToday`                                                                                       |
 | 52400 | `closes`        | `notFound`, `alreadyClosed`, `locked`, `tooEarly`                                                                              |
 | 52500 | `insights`      | `rangeTooLong`                                                                                                                 |

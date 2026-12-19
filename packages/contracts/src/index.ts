@@ -15,6 +15,7 @@ export * from './plans.js'
 export * from './sessions.js'
 export * from './today.js'
 export * from './weeks.js'
+export * from './reviews.js'
 
 export interface ApiResponse<T> {
   data: T

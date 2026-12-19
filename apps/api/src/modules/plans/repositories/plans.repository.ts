@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
@@ -120,6 +120,23 @@ export class PlansRepository implements IPlansRepository {
             .returning();
 
         return rows[0] ?? null;
+    }
+
+    async updateStatus(
+        userId: string,
+        planId: string,
+        status: IPlans['status'],
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .update(weeklyPlansTable)
+            .set({ status, updatedAt: sql`now()` })
+            .where(
+                and(
+                    eq(weeklyPlansTable.userId, userId),
+                    eq(weeklyPlansTable.id, planId),
+                ),
+            );
     }
 
     async createPoints(

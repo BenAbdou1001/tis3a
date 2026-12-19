@@ -39,6 +39,12 @@ export interface IPlansRepository {
         values: IPlansCreate,
         tx?: IDatabaseTransactionClient,
     ): Promise<IPlans | null>;
+    updateStatus(
+        userId: string,
+        planId: string,
+        status: IPlans['status'],
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
     createPoints(
         userId: string,
         planId: string,

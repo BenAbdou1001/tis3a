@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { WeekDto } from '@tis3a/contracts';
+import type { WeekDto, WeekRecapDto } from '@tis3a/contracts';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
@@ -42,6 +42,20 @@ export class WeeksHttpService {
                 ),
                 tasks: week.tasks.map(task => this.tasksUtil.mapDto(task)),
             }),
+        };
+    }
+
+    async getRecap(
+        userId: string,
+        weekStart: string,
+    ): Promise<IResponseReturn<WeekRecapDto>> {
+        const week = await this.weeksDomain.getRecap(userId, weekStart);
+
+        return {
+            data: this.weeksUtil.mapRecapDto(
+                week,
+                week.tasks.map(task => this.tasksUtil.mapDto(task)),
+            ),
         };
     }
 }

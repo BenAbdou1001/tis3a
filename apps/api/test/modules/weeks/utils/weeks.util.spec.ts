@@ -241,4 +241,147 @@ describe('WeeksUtil', () => {
             ]);
         });
     });
+
+    describe('recapAreas', () => {
+        it('rounds planned percentages from the points and sorts by the absolute gap', () => {
+            const areas = util.recapAreas(
+                [
+                    { areaId: 'a1', points: 5 },
+                    { areaId: 'a2', points: 3 },
+                    { areaId: 'a3', points: 1 },
+                ],
+                [
+                    { areaId: 'a1', minutes: 630 },
+                    { areaId: 'a2', minutes: 390 },
+                    { areaId: 'a3', minutes: 120 },
+                ],
+                [
+                    { areaId: 'a1', minutes: 60 },
+                    { areaId: 'a2', minutes: 120 },
+                    { areaId: 'a2', minutes: 60 },
+                    { areaId: 'out', minutes: 60 },
+                ],
+            );
+
+            expect(areas).toEqual(
+                expect.arrayContaining([
+                    // 3 ÷ 9 = 33 %, 180 ÷ 300 = 60 %.
+                    {
+                        areaId: 'a2',
+                        points: 3,
+                        plannedMinutes: 390,
+                        loggedMinutes: 180,
+                        plannedPct: 33,
+                        actualPct: 60,
+                        gap: 27,
+                    },
+                    // 5 ÷ 9 = 56 %, 60 ÷ 300 = 20 %.
+                    {
+                        areaId: 'a1',
+                        points: 5,
+                        plannedMinutes: 630,
+                        loggedMinutes: 60,
+                        plannedPct: 56,
+                        actualPct: 20,
+                        gap: -36,
+                    },
+                    {
+                        areaId: 'out',
+                        points: 0,
+                        plannedMinutes: 0,
+                        loggedMinutes: 60,
+                        plannedPct: 0,
+                        actualPct: 20,
+                        gap: 20,
+                    },
+                    // 1 ÷ 9 = 11 %.
+                    {
+                        areaId: 'a3',
+                        points: 1,
+                        plannedMinutes: 120,
+                        loggedMinutes: 0,
+                        plannedPct: 11,
+                        actualPct: 0,
+                        gap: -11,
+                    },
+                ]),
+            );
+            // Largest |gap| first: 36, 27, 20, 11.
+            expect(areas.map(area => area.areaId)).toEqual([
+                'a1',
+                'a2',
+                'out',
+                'a3',
+            ]);
+        });
+
+        it('gives every area 0 % actual without logged time; ties keep plan order', () => {
+            const areas = util.recapAreas(
+                [
+                    { areaId: 'a1', points: 6 },
+                    { areaId: 'a2', points: 3 },
+                    { areaId: 'a3', points: 0 },
+                ],
+                [],
+                [],
+            );
+
+            expect(
+                areas.map(({ areaId, actualPct, gap }) => [
+                    areaId,
+                    actualPct,
+                    gap,
+                ]),
+            ).toEqual([
+                ['a1', 0, -67],
+                ['a2', 0, -33],
+                ['a3', 0, 0],
+            ]);
+        });
+    });
+
+    it('maps the recap: goal progress and open this-week tasks grouped by area, plan areas first', () => {
+        const task = (id: string, areaId: string, extra: object = {}) =>
+            ({ id, areaId, thisWeek: true, doneAt: null, ...extra }) as never;
+        const week = {
+            weekStart: '2026-12-14',
+            plan: {
+                plan: { goalText: 'Ship the first version' },
+                points: [
+                    { areaId: 'a1', points: 6 },
+                    { areaId: 'a2', points: 3 },
+                ],
+                goalTasks: [
+                    { doneAt: new Date() },
+                    { doneAt: null },
+                    { doneAt: new Date() },
+                ],
+            },
+            plannedMinutes: [],
+            sessions: [],
+        } as unknown as IWeeks;
+
+        const recap = util.mapRecapDto(week, [
+            task('t1', 'b'),
+            task('t2', 'a2'),
+            task('t3', 'a2', { doneAt: '2026-12-15T10:00:00.000Z' }),
+            task('t4', 'a1', { thisWeek: false }),
+            task('t5', 'a2'),
+        ]);
+
+        expect(recap.goal).toEqual({
+            goalText: 'Ship the first version',
+            doneCount: 2,
+            totalCount: 3,
+        });
+        expect(
+            recap.carryOver.map(({ areaId, tasks }) => [
+                areaId,
+                tasks.map(t => t.id),
+            ]),
+        ).toEqual([
+            ['a2', ['t2', 't5']],
+            ['b', ['t1']],
+        ]);
+    });
 });

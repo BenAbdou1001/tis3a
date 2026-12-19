@@ -119,7 +119,7 @@ describe('PlansDomain', () => {
                     }),
                 ),
             ).rejects.toThrow(PlansPointsNotNineException);
-            expect(databaseService.withTransaction).not.toHaveBeenCalled();
+            expect(plansRepository.create).not.toHaveBeenCalled();
         },
     );
 
@@ -140,7 +140,7 @@ describe('PlansDomain', () => {
                 domain.create('u', body({ weekStart })),
             ).rejects.toThrow(PlansWeekInvalidException);
         }
-        expect(databaseService.withTransaction).not.toHaveBeenCalled();
+        expect(plansRepository.create).not.toHaveBeenCalled();
     });
 
     it('follows the user week-start day', async () => {
