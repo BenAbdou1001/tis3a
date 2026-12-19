@@ -1,7 +1,14 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query'
 import type { LogArea, LogTask, LogWeek, Session } from '../types'
 import { sessionsKeys } from './keys'
-import { toLogArea, toLogDay, toLogTask, toLogWeek, toSession } from './mappers'
+import {
+  toLogArea,
+  toLogDay,
+  toLogTask,
+  toLogWeek,
+  toSession,
+  toTimer,
+} from './mappers'
 import { sessionsService } from './service'
 
 const ME_STALE_MS = 5 * 60_000
@@ -80,3 +87,12 @@ export function useLogWorkData() {
       : undefined
   return { data, error, retry }
 }
+
+/** The running timer (`null` without one): the top bar reads it on every page; refetched when the tab comes back. */
+export const timerOptions = () =>
+  queryOptions({
+    queryKey: sessionsKeys.timer,
+    queryFn: () => sessionsService.timer(),
+    select: (dto) => dto && toTimer(dto),
+    refetchOnWindowFocus: true,
+  })

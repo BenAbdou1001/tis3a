@@ -33,7 +33,8 @@ export function TopBar({ timer, account }: TopBarProps) {
       <div className="justify-self-center">
         <NavTabs />
       </div>
-      <div className="flex items-center gap-1 justify-self-end sm:gap-2">
+      {/* Wraps: below lg the timer takes a line of its own (it does not fit beside the tabs). */}
+      <div className="flex flex-wrap items-center justify-end gap-1 justify-self-end sm:gap-2">
         {timer}
         <Button
           variant="ghost"

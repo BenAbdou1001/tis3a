@@ -33,6 +33,7 @@ vi.mock('@/features/reminders/lib/push', () => ({
   subscribePush: vi.fn(() => Promise.resolve(subscription)),
   currentPushEndpoint: vi.fn(() => Promise.resolve(ENDPOINT)),
   dropPush: vi.fn(() => Promise.resolve()),
+  refreshWorker: vi.fn(() => Promise.resolve()),
 }))
 
 const url = (path: string) => `${apiUrl}/v1${path}`

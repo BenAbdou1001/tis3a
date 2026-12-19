@@ -8,6 +8,10 @@ import type {
   SessionListQuery,
   TaskDto,
   TaskListQuery,
+  TaskUpdateRequest,
+  TimerDto,
+  TimerRestoreRequest,
+  TimerStopResponse,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
 
@@ -41,5 +45,23 @@ export const sessionsService = {
   restore: (id: string) =>
     apiClient
       .post<ApiResponse<SessionDto>>(`/v1/sessions/restore/${id}`)
+      .then((res) => res.data.data),
+  timer: () =>
+    apiClient
+      .get<ApiResponse<TimerDto | null>>('/v1/sessions/timer')
+      .then((res) => res.data.data),
+  stopTimer: () =>
+    apiClient
+      .post<ApiResponse<TimerStopResponse>>('/v1/sessions/timer/stop')
+      .then((res) => res.data.data),
+  restoreTimer: (body: TimerRestoreRequest) =>
+    apiClient
+      .post<ApiResponse<TimerDto>>('/v1/sessions/timer/restore', body)
+      .then((res) => res.data.data),
+  finishTask: (id: string) =>
+    apiClient
+      .put<ApiResponse<TaskDto>>(`/v1/tasks/update/${id}`, {
+        done: true,
+      } satisfies TaskUpdateRequest)
       .then((res) => res.data.data),
 }

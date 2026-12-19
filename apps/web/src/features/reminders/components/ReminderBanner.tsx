@@ -4,6 +4,7 @@ import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { hasSessionFlag, setSessionFlag } from '@/shared/lib/session-flags'
 import { useDueReminder, useReminderSettings } from '../api/queries'
+import { refreshWorker } from '../lib/push'
 
 const dismissedFlag = (key: string) => `reminder-dismissed:${key}`
 
@@ -15,6 +16,11 @@ export function ReminderBanner() {
   const [hidden, setHidden] = useState<string | null>(null)
   const key = due?.key
   const endsAt = due?.endsAt
+
+  // Mounted on every app page: the place to bring an older service worker up to date, once.
+  useEffect(() => {
+    void refreshWorker().catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     if (key === undefined || endsAt === undefined) {

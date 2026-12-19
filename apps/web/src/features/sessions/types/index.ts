@@ -1,3 +1,4 @@
+import type { TimerClock } from '@/shared/lib/timer'
 import type { Block, Prayer, Swatch } from '@tis3a/contracts'
 
 /** Minutes since local midnight, `end` excluded. */
@@ -66,4 +67,9 @@ export interface LogBlock extends Span {
 export interface LogDay {
   blocks: ({ name: Block } & Span)[]
   prayers: { name: Prayer; minute: number }[]
+}
+
+/** The running timer as the top bar reads it. */
+export interface Timer extends TimerClock {
+  areaId: string
 }

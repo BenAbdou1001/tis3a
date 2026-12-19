@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AppLayout, AppPending } from '@/features/app-shell'
 import { requireOnboardedUser, useAccount } from '@/features/auth'
 import { ReminderBanner } from '@/features/reminders'
+import { FinishPromptDialog, TopBarTimer } from '@/features/sessions'
 import { QuickAddDialog } from '@/features/tasks'
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
 
@@ -16,8 +17,13 @@ export const Route = createFileRoute('/_app')({
 function AppRoute() {
   return (
     <>
-      <AppLayout account={useAccount()} banner={<ReminderBanner />} />
+      <AppLayout
+        account={useAccount()}
+        timer={<TopBarTimer />}
+        banner={<ReminderBanner />}
+      />
       <QuickAddDialog />
+      <FinishPromptDialog />
     </>
   )
 }

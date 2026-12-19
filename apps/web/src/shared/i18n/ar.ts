@@ -410,6 +410,25 @@ export const ar = {
     },
   },
   sessions: {
+    // W2.7: the top-bar timer and the finish question.
+    timer: {
+      // FR-02: the chip's accessible name.
+      label: 'جلسة جارية، {area} {time}، اذهب إلى اليوم',
+      focus: 'تركيز',
+      stop: 'إيقاف الجلسة',
+      // Acceptance: the error state, with retry.
+      failed: 'تعذّر تحميل المؤقت',
+      // FR-05
+      title: '⏱ {time} · تسعة',
+      // FR-03
+      discarded: 'أقل من 5 دقائق — لم تُحفظ',
+    },
+    finish: {
+      question: 'هل أنهيت «{task}»؟',
+      description: 'حُفظت الجلسة. إن أنجزت المهمة، تظهر التالية.',
+      notYet: 'ليس بعد',
+      yes: 'نعم، أنجزتها',
+    },
     log: {
       open: 'سجّل عملًا سابقًا',
       title: 'تسجيل عمل',
@@ -540,7 +559,7 @@ export const ar = {
       soon: '{prayer} بعد {minutes} د',
       pastPrayer: 'ينتهي {time} — بعد {prayer} {prayerTime}',
       startNow: 'ابدأ شيئًا الآن',
-      discarded: 'أقل من 5 دقائق، فلم يُحفظ شيء.',
+      discarded: 'أقل من 5 دقائق — لم تُحفظ',
       // FR-09
       changeDialog: {
         title: 'اعمل على شيء آخر',
