@@ -1,5 +1,6 @@
 import type {
     IHabitCheck,
+    IHabitCheckDay,
     IHabits,
     IHabitsChange,
     IHabitsCreate,
@@ -19,8 +20,8 @@ export interface IHabitsRepository {
     ): Promise<IHabits | null>;
     /** `false` when the habit is not an active one of the user. Checks are kept. */
     archive(userId: string, id: string): Promise<boolean>;
-    /** The user's checks of one local date. */
-    findChecks(userId: string, localDate: string): Promise<IHabitCheck[]>;
+    /** Every check of the user's active habits (or of one of them), oldest first. */
+    findChecks(userId: string, habitId?: string): Promise<IHabitCheckDay[]>;
     /** `null` when the habit already has a check that date, or is no longer an active one of the user. */
     createCheck(
         userId: string,

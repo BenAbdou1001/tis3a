@@ -22,6 +22,14 @@ describe('HabitsHttpService', () => {
             moved: false,
         },
         status: 'late',
+        streak: {
+            current: 1,
+            best: 1,
+            restDayUsedThisWeek: false,
+            consistency: 1,
+        },
+        week: [],
+        slipping: false,
     };
     const dto = {
         id: 'h1',
@@ -37,6 +45,14 @@ describe('HabitsHttpService', () => {
             moved: false,
         },
         status: 'late',
+        streak: {
+            current: 1,
+            best: 1,
+            restDayUsedThisWeek: false,
+            consistency: 1,
+        },
+        week: [],
+        slipping: false,
     };
 
     it('maps the domain list to response DTOs', async () => {

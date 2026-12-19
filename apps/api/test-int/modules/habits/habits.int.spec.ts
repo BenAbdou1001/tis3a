@@ -217,6 +217,7 @@ describe('Habits: /v1/habits (HTTP + PostgreSQL)', () => {
             'Walk',
         ]);
         for (const [method, path, body] of [
+            ['get', `/v1/habits/history/${habit.id}`, undefined],
             ['put', `/v1/habits/update/${habit.id}`, { name: 'Mine' }],
             ['delete', `/v1/habits/delete/${habit.id}`, undefined],
             ['post', `/v1/habits/check/${habit.id}`, undefined],
@@ -229,5 +230,78 @@ describe('Habits: /v1/habits (HTTP + PostgreSQL)', () => {
         expect(mine.body.data).toMatchObject([
             { id: habit.id, name: 'Quran', status: 'upcoming' },
         ]);
+    });
+
+    it('lists streak, week and slipping, and gives 365 days of history ending today', async () => {
+        const auth = await signUp();
+        const habit = await create(auth);
+        await call(auth, 'post', `/v1/habits/check/${habit.id}`);
+
+        const listed = await call(auth, 'get', '/v1/habits/list');
+        expect(listed.status).toBe(200);
+        const [item] = listed.body.data.map((h: unknown) =>
+            HabitsSchema.parse(h),
+        );
+        expect(item).toMatchObject({
+            status: 'done',
+            streak: { current: 1, best: 1, consistency: 1 },
+            slipping: false,
+        });
+        // Saturday 19 December in a Monday week: the 6th day.
+        expect(item.week.map((day: { state: string }) => day.state)).toEqual([
+            'none',
+            'none',
+            'none',
+            'none',
+            'none',
+            'done',
+            'ahead',
+        ]);
+
+        const history = await call(
+            auth,
+            'get',
+            `/v1/habits/history/${habit.id}`,
+        );
+        expect(history.status).toBe(200);
+        expect(history.body.data).toHaveLength(365);
+        expect(history.body.data.at(-1)).toEqual({
+            date: '2026-12-19',
+            done: true,
+            late: false,
+            streakAtDate: 1,
+            forgiven: false,
+        });
+        expect(
+            (await call(auth, 'get', '/v1/habits/history/not-a-uuid')).status,
+        ).toBe(422);
+    });
+
+    it('sets now.habit on Today inside an unchecked window, clears it after the check and sets it again after the undo', async () => {
+        const reader = await signUp();
+        const [hours, minutes] = ((await asr(reader)) as string)
+            .split(':')
+            .map(Number);
+        // 20 minutes before Asr in Algiers (UTC+1): inside the before_asr window.
+        now = new Date(Date.UTC(2026, 11, 19, hours - 1, minutes - 20));
+        const auth = await signUp();
+        const habit = await create(auth);
+
+        const before = await call(auth, 'get', '/v1/today');
+        expect(before.status).toBe(200);
+        expect(before.body.data.now.habit).toMatchObject({
+            id: habit.id,
+            status: 'now',
+        });
+        expect(before.body.data.habits).toHaveLength(1);
+
+        await call(auth, 'post', `/v1/habits/check/${habit.id}`);
+        const after = await call(auth, 'get', '/v1/today');
+        expect(after.body.data.now.habit).toBeNull();
+        expect(after.body.data.habits[0].status).toBe('done');
+
+        await call(auth, 'delete', `/v1/habits/check/${habit.id}`);
+        const undone = await call(auth, 'get', '/v1/today');
+        expect(undone.body.data.now.habit).toMatchObject({ id: habit.id });
     });
 });

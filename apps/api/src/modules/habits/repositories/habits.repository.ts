@@ -3,6 +3,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     IHabitCheck,
+    IHabitCheckDay,
     IHabits,
     IHabitsChange,
     IHabitsCreate,
@@ -84,17 +85,28 @@ export class HabitsRepository implements IHabitsRepository {
 
     async findChecks(
         userId: string,
-        localDate: string,
-    ): Promise<IHabitCheck[]> {
+        habitId?: string,
+    ): Promise<IHabitCheckDay[]> {
+        // shortcut: the best streak and consistency need every check since creation (about 365 small rows a habit a
+        // year), so this is not bounded by date; store a per-habit streak summary if it ever gets slow.
         return this.databaseService.client
-            .select()
+            .select({
+                habitId: habitChecksTable.habitId,
+                localDate: habitChecksTable.localDate,
+                late: habitChecksTable.late,
+            })
             .from(habitChecksTable)
+            .innerJoin(
+                habitsTable,
+                eq(habitsTable.id, habitChecksTable.habitId),
+            )
             .where(
                 and(
                     eq(habitChecksTable.userId, userId),
-                    eq(habitChecksTable.localDate, localDate),
+                    this.active(userId, habitId),
                 ),
-            );
+            )
+            .orderBy(asc(habitChecksTable.localDate));
     }
 
     async createCheck(

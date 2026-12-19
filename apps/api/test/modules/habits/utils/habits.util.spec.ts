@@ -100,6 +100,14 @@ describe('HabitsUtil', () => {
                     moved: false,
                 },
                 status: 'now',
+                streak: {
+                    current: 2,
+                    best: 5,
+                    restDayUsedThisWeek: false,
+                    consistency: 0.5,
+                },
+                week: [],
+                slipping: false,
             }),
         ).toEqual({
             id: 'h1',
@@ -115,6 +123,223 @@ describe('HabitsUtil', () => {
                 moved: false,
             },
             status: 'now',
+            streak: {
+                current: 2,
+                best: 5,
+                restDayUsedThisWeek: false,
+                consistency: 0.5,
+            },
+            week: [],
+            slipping: false,
         });
+    });
+
+    describe('streaks', () => {
+        // 2026-12-14 is a Monday; weekStartDow 0 = Monday, 5 = Saturday.
+        const done = (...dates: string[]) =>
+            dates.map(
+                date => ({ localDate: date, late: false }) as IHabitCheck,
+            );
+
+        it('forgives one miss in a week as a rest day that adds nothing', () => {
+            // Mon done, Tue missed, Wed done, today Thu not done yet.
+            const result = util.streaks(
+                done('2026-12-14', '2026-12-16'),
+                '2026-12-17',
+                0,
+                '2026-12-14',
+            );
+
+            expect(result).toMatchObject({
+                current: 2,
+                best: 2,
+                restDayUsedThisWeek: true,
+            });
+            expect(result.days.map(day => day.forgiven)).toEqual([
+                false,
+                true,
+                false,
+                false,
+            ]);
+        });
+
+        it('ends the streak at the earlier miss on a second miss in the same week', () => {
+            // Mon done, Tue missed, Wed missed, Thu done.
+            const result = util.streaks(
+                done('2026-12-14', '2026-12-17'),
+                '2026-12-17',
+                0,
+                '2026-12-14',
+            );
+
+            expect(result.current).toBe(1);
+            expect(result.best).toBe(1);
+        });
+
+        it('forgives the latest miss of the week and ends at the earlier one', () => {
+            // Mon missed, Tue and Wed done, Thu missed, Fri and Sat (today) done.
+            const result = util.streaks(
+                done('2026-12-15', '2026-12-16', '2026-12-18', '2026-12-19'),
+                '2026-12-19',
+                0,
+                '2026-12-14',
+            );
+
+            expect(result.current).toBe(4);
+            expect(
+                util.week(result.days, '2026-12-19', 0).map(day => day.state),
+            ).toEqual([
+                'missed',
+                'done',
+                'done',
+                'rest',
+                'done',
+                'done',
+                'ahead',
+            ]);
+        });
+
+        it('groups misses by the user week: a Saturday start splits Fri and Sat', () => {
+            // Created Thu 10th. Misses Fri 11th and Sat 12th; done Sun 13th and Mon 14th; today Mon.
+            const dates = done('2026-12-10', '2026-12-13', '2026-12-14');
+
+            // Monday weeks: Fri and Sat are in one week, so the second miss ends the streak (Sun, Mon count).
+            expect(
+                util.streaks(dates, '2026-12-14', 0, '2026-12-10').current,
+            ).toBe(2);
+            // Saturday weeks: Fri ends one week, Sat starts the next; each is forgiven.
+            expect(
+                util.streaks(dates, '2026-12-14', 5, '2026-12-10').current,
+            ).toBe(3);
+        });
+
+        it('does not count today as a miss before it is done', () => {
+            const result = util.streaks(
+                done('2026-12-14'),
+                '2026-12-15',
+                0,
+                '2026-12-14',
+            );
+
+            expect(result).toMatchObject({
+                current: 1,
+                restDayUsedThisWeek: false,
+                consistency: 1,
+            });
+        });
+
+        it('reads consistency from the first check-off; none gives 0', () => {
+            // Created Mon, first check Tue, missed Wed, done Thu (today).
+            expect(
+                util.streaks(
+                    done('2026-12-15', '2026-12-17'),
+                    '2026-12-17',
+                    0,
+                    '2026-12-14',
+                ).consistency,
+            ).toBeCloseTo(2 / 3);
+            expect(
+                util.streaks([], '2026-12-17', 0, '2026-12-14'),
+            ).toMatchObject({ current: 0, best: 0, consistency: 0 });
+        });
+
+        it('starts the record today when a zone change puts the creation date after it', () => {
+            const result = util.streaks([], '2026-12-18', 0, '2026-12-19');
+
+            expect(result.days.map(day => day.date)).toEqual(['2026-12-18']);
+            expect(util.week(result.days, '2026-12-18', 0)[4].state).toBe(
+                'today',
+            );
+        });
+
+        it('keeps the best run after the streak ended', () => {
+            const result = util.streaks(
+                done('2026-12-07', '2026-12-08', '2026-12-09', '2026-12-17'),
+                '2026-12-17',
+                0,
+                '2026-12-07',
+            );
+
+            expect(result.best).toBe(3);
+            expect(result.current).toBe(1);
+        });
+    });
+
+    it('lists the 7 days of the user week with their state', () => {
+        const { days } = util.streaks(
+            [
+                { localDate: '2026-12-15', late: false },
+                { localDate: '2026-12-16', late: true },
+            ] as IHabitCheck[],
+            '2026-12-18',
+            0,
+            '2026-12-15',
+        );
+
+        expect(util.week(days, '2026-12-18', 0).map(day => day.state)).toEqual([
+            'none',
+            'done',
+            'late',
+            'rest',
+            'today',
+            'ahead',
+            'ahead',
+        ]);
+    });
+
+    it('is slipping with 3 late checks in 7 days, not over 8', () => {
+        const late = (...dates: string[]) =>
+            dates.map(date => ({ localDate: date, late: true }) as IHabitCheck);
+
+        expect(
+            util.slipping(
+                late('2026-12-12', '2026-12-15', '2026-12-18'),
+                '2026-12-18',
+            ),
+        ).toBe(true);
+        expect(
+            util.slipping(
+                late('2026-12-11', '2026-12-15', '2026-12-18'),
+                '2026-12-18',
+            ),
+        ).toBe(false);
+    });
+
+    it('gives 365 days of history ending today, empty before the habit existed', () => {
+        const { days } = util.streaks(
+            [{ localDate: '2026-12-17', late: true }] as IHabitCheck[],
+            '2026-12-18',
+            0,
+            '2026-12-16',
+        );
+
+        const history = util.history(days, '2026-12-18');
+
+        expect(history).toHaveLength(365);
+        expect(history[0].date).toBe('2025-12-19');
+        expect(history.slice(-3)).toEqual([
+            {
+                date: '2026-12-16',
+                done: false,
+                late: false,
+                streakAtDate: 0,
+                forgiven: true,
+            },
+            {
+                date: '2026-12-17',
+                done: true,
+                late: true,
+                streakAtDate: 1,
+                forgiven: false,
+            },
+            {
+                date: '2026-12-18',
+                done: false,
+                late: false,
+                streakAtDate: 1,
+                forgiven: false,
+            },
+        ]);
+        expect(history[0]).toMatchObject({ done: false, streakAtDate: 0 });
     });
 });

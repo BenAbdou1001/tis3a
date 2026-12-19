@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { HabitHistoryDayDto } from '@tis3a/contracts';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import type { HabitsDto } from '@modules/habits/dtos/habits.dto';
@@ -17,6 +18,15 @@ export class HabitsHttpService {
         const habits = await this.habitsDomain.getList(userId);
 
         return { data: habits.map(habit => this.habitsUtil.mapDto(habit)) };
+    }
+
+    async getHistory(
+        userId: string,
+        id: string,
+    ): Promise<IResponseReturn<HabitHistoryDayDto[]>> {
+        const { days, today } = await this.habitsDomain.getHistory(userId, id);
+
+        return { data: this.habitsUtil.history(days, today) };
     }
 
     async create(

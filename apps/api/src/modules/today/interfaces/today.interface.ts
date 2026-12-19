@@ -1,5 +1,9 @@
-import type { Block, ScheduleMode } from '@tis3a/contracts';
+import type { Block, ScheduleMode, Weekday } from '@tis3a/contracts';
 import type { IPrayerNow } from '@common/prayer/interfaces/prayer.interface';
+import type {
+    IHabitsItem,
+    IHabitsRecords,
+} from '@modules/habits/interfaces/habits.interface';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type {
     IPlansDetail,
@@ -26,6 +30,7 @@ export interface ITodaySchedule {
 /** The cached part of Today: everything but the clock. */
 export interface ITodaySnapshot {
     timezone: string;
+    weekStartDow: Weekday;
     weeklyTargetMinutes: number;
     day: IDay;
     plan: IPlansDetail | null;
@@ -37,6 +42,8 @@ export interface ITodaySnapshot {
     timer: ISessionsTimer | null;
     /** The user's open tasks. */
     openTasks: ITasksWithState[];
+    /** Active habits and their checks; their status depends on the clock, so it is computed per request. */
+    habitRecords: IHabitsRecords;
 }
 
 export type ITodayRecommendation =
@@ -58,4 +65,7 @@ export interface IToday extends ITodaySnapshot {
     /** Today's sessions, oldest first. */
     sessionsToday: ISessionsDetail[];
     recommendation: ITodayRecommendation | null;
+    habits: IHabitsItem[];
+    /** FR-05, TR-07: the undone habit whose window holds now, the one ending first. */
+    nowHabit: IHabitsItem | null;
 }

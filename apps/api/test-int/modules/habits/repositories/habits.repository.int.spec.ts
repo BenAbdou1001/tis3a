@@ -76,9 +76,15 @@ describe('HabitsRepository (PostgreSQL)', () => {
             expect(
                 await repository.createCheck(other, check(active.id)),
             ).toBeNull();
-            expect(
-                await repository.findChecks(owner, '2026-12-19'),
-            ).toHaveLength(1);
+            expect(await repository.findChecks(owner)).toEqual([
+                { habitId: active.id, localDate: '2026-12-19', late: true },
+            ]);
+            expect(await repository.findChecks(owner, archived.id)).toEqual([]);
+            expect(await repository.findChecks(other)).toHaveLength(0);
+
+            // An archived habit keeps its checks, but they leave the reads.
+            await repository.archive(owner, active.id);
+            expect(await repository.findChecks(owner)).toEqual([]);
         });
     });
 });

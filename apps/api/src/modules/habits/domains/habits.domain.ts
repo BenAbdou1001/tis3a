@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SWATCHES } from '@tis3a/contracts';
+import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localMinute } from '@common/clock/utils/clock.util';
 import { DaysDomain } from '@modules/days/domains/days.domain';
@@ -9,9 +10,11 @@ import { HabitsAlreadyCheckedException } from '@modules/habits/exceptions/habits
 import { HabitsNotFoundException } from '@modules/habits/exceptions/habits.not-found.exception';
 import { HabitsNotTodayException } from '@modules/habits/exceptions/habits.not-today.exception';
 import type {
-    IHabitCheck,
+    IHabitDay,
     IHabits,
-    IHabitsToday,
+    IHabitsAt,
+    IHabitsItem,
+    IHabitsRecords,
 } from '@modules/habits/interfaces/habits.interface';
 import { HabitsRepository } from '@modules/habits/repositories/habits.repository';
 import { HabitsUtil } from '@modules/habits/utils/habits.util';
@@ -27,29 +30,18 @@ export class HabitsDomain {
         private readonly clockService: ClockService,
     ) {}
 
-    /** The user's local date and minute now, and a mapper giving each habit today's window and status. */
-    private async today(userId: string) {
+    /** The user's day, local minute and week start now. */
+    private async at(userId: string): Promise<IHabitsAt & { now: Date }> {
         const now = this.clockService.now();
         const { timezone } = await this.usersDomain.requireLocation(userId);
-        const date = localDate(now, timezone);
-        const minute = localMinute(now, timezone);
-        const { blocks } = await this.daysDomain.dayFor(userId, date);
-        const window = (habit: IHabits) =>
-            this.habitsUtil.habitWindow(habit.block, habit.minutes, blocks);
-        const withStatus = (
-            habit: IHabits,
-            check: IHabitCheck | undefined,
-        ): IHabitsToday => {
-            const today = window(habit);
+        const { settings } = await this.usersDomain.getOneById(userId);
 
-            return {
-                ...habit,
-                window: today,
-                status: this.habitsUtil.status(today, minute, check),
-            };
+        return {
+            now,
+            day: await this.daysDomain.dayFor(userId, localDate(now, timezone)),
+            minute: localMinute(now, timezone),
+            weekStartDow: settings.weekStartDow as Weekday,
         };
-
-        return { now, date, minute, window, withStatus };
     }
 
     private async requireActive(userId: string, id: string): Promise<IHabits> {
@@ -61,28 +53,98 @@ export class HabitsDomain {
         return habit;
     }
 
-    /** Active habits by position, with today's window and status. */
-    async getList(userId: string): Promise<IHabitsToday[]> {
-        const { date, withStatus } = await this.today(userId);
+    private async getOne(userId: string, id: string): Promise<IHabitsItem> {
+        const habit = (await this.getList(userId)).find(
+            candidate => candidate.id === id,
+        );
+        if (!habit) {
+            throw new HabitsNotFoundException();
+        }
+
+        return habit;
+    }
+
+    /** The user's active habits and their checks; Today caches this and computes the list per request. */
+    async getRecords(userId: string): Promise<IHabitsRecords> {
         const [habits, checks] = await Promise.all([
             this.habitsRepository.findActive(userId),
-            this.habitsRepository.findChecks(userId, date),
+            this.habitsRepository.findChecks(userId),
         ]);
 
-        return habits.map(habit =>
-            withStatus(
-                habit,
-                checks.find(check => check.habitId === habit.id),
-            ),
+        return { habits, checks };
+    }
+
+    /** Each habit with today's window, status, streak, week and slipping flag, at one instant. */
+    listAt(
+        { habits, checks }: IHabitsRecords,
+        { day, minute, weekStartDow }: IHabitsAt,
+    ): IHabitsItem[] {
+        const today = day.date;
+
+        return habits.map(habit => {
+            const own = checks.filter(check => check.habitId === habit.id);
+            const window = this.habitsUtil.habitWindow(
+                habit.block,
+                habit.minutes,
+                day.blocks,
+            );
+            const { days, ...streak } = this.habitsUtil.streaks(
+                own,
+                today,
+                weekStartDow,
+                localDate(habit.createdAt, day.timezone),
+            );
+
+            return {
+                ...habit,
+                window,
+                status: this.habitsUtil.status(
+                    window,
+                    minute,
+                    own.find(check => check.localDate === today),
+                ),
+                streak,
+                week: this.habitsUtil.week(days, today, weekStartDow),
+                slipping: this.habitsUtil.slipping(own, today),
+            };
+        });
+    }
+
+    /** FR-02: active habits by position. */
+    async getList(userId: string): Promise<IHabitsItem[]> {
+        const [records, at] = await Promise.all([
+            this.getRecords(userId),
+            this.at(userId),
+        ]);
+
+        return this.listAt(records, at);
+    }
+
+    /** FR-03: the habit's record from its creation to today, for its 365-day history. */
+    async getHistory(
+        userId: string,
+        id: string,
+    ): Promise<{ days: IHabitDay[]; today: string }> {
+        const habit = await this.requireActive(userId, id);
+        const [checks, { day, weekStartDow }] = await Promise.all([
+            this.habitsRepository.findChecks(userId, id),
+            this.at(userId),
+        ]);
+        const { days } = this.habitsUtil.streaks(
+            checks,
+            day.date,
+            weekStartDow,
+            localDate(habit.createdAt, day.timezone),
         );
+
+        return { days, today: day.date };
     }
 
     /** Placed last; without a swatch it gets the first one. */
     async create(
         userId: string,
         { name, swatch, block, minutes }: HabitsCreateRequestDto,
-    ): Promise<IHabitsToday> {
-        const { withStatus } = await this.today(userId);
+    ): Promise<IHabitsItem> {
         const created = await this.habitsRepository.create(userId, {
             name,
             swatch: swatch ?? SWATCHES[0],
@@ -90,7 +152,7 @@ export class HabitsDomain {
             minutes,
         });
 
-        return withStatus(created, undefined);
+        return this.getOne(userId, created.id);
     }
 
     /** Changes only what is given. */
@@ -98,18 +160,12 @@ export class HabitsDomain {
         userId: string,
         id: string,
         changes: HabitsUpdateRequestDto,
-    ): Promise<IHabitsToday> {
-        const { date, withStatus } = await this.today(userId);
-        const updated = await this.habitsRepository.update(userId, id, changes);
-        if (!updated) {
+    ): Promise<IHabitsItem> {
+        if (!(await this.habitsRepository.update(userId, id, changes))) {
             throw new HabitsNotFoundException();
         }
-        const checks = await this.habitsRepository.findChecks(userId, date);
 
-        return withStatus(
-            updated,
-            checks.find(check => check.habitId === id),
-        );
+        return this.getOne(userId, id);
     }
 
     /** Archives the habit; its checks stay on record. */
@@ -120,15 +176,19 @@ export class HabitsDomain {
     }
 
     /** Checks the habit off for today; late once its window has ended. */
-    async check(userId: string, id: string): Promise<IHabitsToday> {
+    async check(userId: string, id: string): Promise<IHabitsItem> {
         const habit = await this.requireActive(userId, id);
-        const { now, date, minute, window, withStatus } =
-            await this.today(userId);
+        const { now, day, minute } = await this.at(userId);
+        const window = this.habitsUtil.habitWindow(
+            habit.block,
+            habit.minutes,
+            day.blocks,
+        );
         const check = await this.habitsRepository.createCheck(userId, {
             habitId: id,
-            localDate: date,
+            localDate: day.date,
             checkedAt: now,
-            late: minute >= window(habit).endMinute,
+            late: minute >= window.endMinute,
         });
         if (!check) {
             // Archived since it was read, or checked already today.
@@ -136,17 +196,17 @@ export class HabitsDomain {
             throw new HabitsAlreadyCheckedException();
         }
 
-        return withStatus(habit, check);
+        return this.getOne(userId, id);
     }
 
     /** Undoes today's check; an older one cannot be undone. */
-    async uncheck(userId: string, id: string): Promise<IHabitsToday> {
-        const habit = await this.requireActive(userId, id);
-        const { date, withStatus } = await this.today(userId);
-        if (!(await this.habitsRepository.deleteCheck(userId, id, date))) {
+    async uncheck(userId: string, id: string): Promise<IHabitsItem> {
+        await this.requireActive(userId, id);
+        const { day } = await this.at(userId);
+        if (!(await this.habitsRepository.deleteCheck(userId, id, day.date))) {
             throw new HabitsNotTodayException();
         }
 
-        return withStatus(habit, undefined);
+        return this.getOne(userId, id);
     }
 }

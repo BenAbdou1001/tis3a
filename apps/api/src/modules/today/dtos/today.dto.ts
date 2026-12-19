@@ -1,5 +1,6 @@
 import { BLOCKS, PRAYERS, TODAY_NOW_KINDS } from '@tis3a/contracts';
 import { z } from 'zod';
+import { HabitsSchema } from '@modules/habits/dtos/habits.dto';
 import { DaysResponseSchema } from '@modules/days/dtos/response/days.response.dto';
 import {
     SessionsSchema,
@@ -31,6 +32,7 @@ export const TodaySchema = z.object({
         prayer: z.enum(PRAYERS).nullable(),
         nextPrayer: z.enum(PRAYERS).nullable(),
         minutesToNextPrayer: z.number().int().nullable(),
+        habit: HabitsSchema.nullable(),
     }),
     timer: SessionsTimerSchema.nullable(),
     plan: z
@@ -70,6 +72,7 @@ export const TodaySchema = z.object({
             }),
         ])
         .nullable(),
+    habits: z.array(HabitsSchema),
 });
 
 /**

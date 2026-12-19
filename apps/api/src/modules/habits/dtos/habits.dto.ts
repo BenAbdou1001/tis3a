@@ -2,12 +2,13 @@ import {
     BLOCKS,
     HABIT_MINUTES,
     HABIT_STATUSES,
+    HABIT_WEEK_STATES,
     SWATCHES,
 } from '@tis3a/contracts';
 import { z } from 'zod';
 
 /**
- * Shapes a habit with today's window and status on the wire (contracts `HabitDto`).
+ * Shapes a habit with today's window, status, streak, week and slipping flag on the wire (contracts `HabitDto`).
  * @public
  */
 export const HabitsSchema = z.object({
@@ -24,6 +25,16 @@ export const HabitsSchema = z.object({
         moved: z.boolean(),
     }),
     status: z.enum(HABIT_STATUSES),
+    streak: z.object({
+        current: z.int(),
+        best: z.int(),
+        restDayUsedThisWeek: z.boolean(),
+        consistency: z.number(),
+    }),
+    week: z.array(
+        z.object({ date: z.iso.date(), state: z.enum(HABIT_WEEK_STATES) }),
+    ),
+    slipping: z.boolean(),
 });
 
 /**

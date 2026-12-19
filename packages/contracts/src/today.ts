@@ -1,4 +1,5 @@
 import type { DayBlockDto, DayPrayerDto } from './days.js'
+import type { HabitDto } from './habits.js'
 import type { SessionDto, TimerDto } from './sessions.js'
 import type { Block, Prayer } from './shared.js'
 import type { TaskDto } from './tasks.js'
@@ -21,6 +22,8 @@ export interface TodayNowDto {
   prayer: Prayer | null
   nextPrayer: Prayer | null
   minutesToNextPrayer: number | null
+  /** The undone habit whose window holds now (the one ending first when windows overlap), else `null`: "Habit time". */
+  habit: HabitDto | null
 }
 
 /** Minutes logged on one area. */
@@ -81,4 +84,6 @@ export interface TodayDto {
   /** Oldest first. */
   sessionsToday: SessionDto[]
   recommendation: TodayRecommendationDto | null
+  /** The active habits as in GET /v1/habits/list. */
+  habits: HabitDto[]
 }
