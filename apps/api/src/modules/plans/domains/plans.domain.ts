@@ -9,10 +9,12 @@ import { PrayerService } from '@common/prayer/services/prayer.service';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
+import type { PlansRebalanceRequestDto } from '@modules/plans/dtos/request/plans.rebalance.request.dto';
 import { PlansAlreadyExistsException } from '@modules/plans/exceptions/plans.already-exists.exception';
 import { PlansGoalTooShortException } from '@modules/plans/exceptions/plans.goal-too-short.exception';
 import { PlansNotFoundException } from '@modules/plans/exceptions/plans.not-found.exception';
 import { PlansPointsNotNineException } from '@modules/plans/exceptions/plans.points-not-nine.exception';
+import { PlansRebalanceUnchangedException } from '@modules/plans/exceptions/plans.rebalance-unchanged.exception';
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
 import { PlansWeekOverException } from '@modules/plans/exceptions/plans.week-over.exception';
 import type {
@@ -39,13 +41,14 @@ export class PlansDomain implements OnApplicationBootstrap {
         private readonly daysDomain: DaysDomain,
     ) {}
 
-    /** The start of the week holding the user's today. */
+    /** The start of the week holding the user's today (at `at`). */
     private currentWeekStart(
         timezone: string,
         { weekStartDow }: Pick<IUsersSettings, 'weekStartDow'>,
+        at: Date = this.clockService.now(),
     ): string {
         return this.prayerService.weekStartOf(
-            localDate(this.clockService.now(), timezone),
+            localDate(at, timezone),
             weekStartDow as Weekday,
         );
     }
@@ -201,6 +204,95 @@ export class PlansDomain implements OnApplicationBootstrap {
                 userId,
                 plan.id,
                 [...goalTaskIds, ...newGoalTaskIds],
+                tx,
+            );
+        });
+
+        return (await this.getOne(userId, weekStart)) as IPlansDetail;
+    }
+
+    /**
+     * A3.2 FR-01: one transaction stores the rebalance (effective from the user's today) and replaces the plan's points.
+     * Areas left out drop to 0 but stay in the plan, so earlier days keep the points they were planned with.
+     */
+    async rebalance(
+        userId: string,
+        weekStart: string,
+        { points }: PlansRebalanceRequestDto,
+    ): Promise<IPlansDetail> {
+        if (this.plansUtil.total(points) !== FOCUS_POINTS) {
+            throw new PlansPointsNotNineException();
+        }
+        const { timezone } = await this.usersDomain.requireLocation(userId);
+        const { settings } = await this.usersDomain.getOneById(userId);
+
+        await this.databaseService.withTransaction(async tx => {
+            // Locks the plan, so overlapping rebalances run one after the other.
+            const plan = await this.plansRepository.findOneByWeek(
+                userId,
+                weekStart,
+                tx,
+            );
+            // Read after the lock: one instant for the week check, the effective day and the history order.
+            const appliedAt = this.clockService.now();
+            const current = this.currentWeekStart(
+                timezone,
+                settings,
+                appliedAt,
+            );
+            if (weekStart < current) {
+                throw new PlansWeekOverException();
+            }
+            if (weekStart !== current) {
+                throw new PlansWeekInvalidException();
+            }
+            if (!plan) {
+                throw new PlansNotFoundException();
+            }
+            const areas = await this.areasDomain.getList(userId, tx);
+            if (!points.every(p => areas.some(area => area.id === p.areaId))) {
+                throw new PlansNotFoundException();
+            }
+            const stored = await this.plansRepository.findPoints(
+                userId,
+                plan.id,
+                tx,
+            );
+            const before = Object.fromEntries(
+                stored.map(point => [point.areaId, point.points]),
+            );
+            const after: Record<string, number> = {
+                ...Object.fromEntries(stored.map(point => [point.areaId, 0])),
+                ...Object.fromEntries(
+                    points.map(point => [point.areaId, point.points]),
+                ),
+            };
+            if (
+                Object.entries(after).every(
+                    ([areaId, value]) => value === (before[areaId] ?? 0),
+                )
+            ) {
+                throw new PlansRebalanceUnchangedException();
+            }
+            await this.plansRepository.createRebalance(
+                userId,
+                {
+                    planId: plan.id,
+                    effectiveDate: localDate(appliedAt, timezone),
+                    appliedAt,
+                    before,
+                    after,
+                },
+                tx,
+            );
+            await this.plansRepository.deletePoints(userId, plan.id, tx);
+            await this.plansRepository.createPoints(
+                userId,
+                plan.id,
+                Object.entries(after).map(([areaId, value]) => ({
+                    areaId,
+                    points: value,
+                })),
                 tx,
             );
         });

@@ -52,6 +52,16 @@ export interface PlanCreateRequest {
   scheduleMode: ScheduleMode
 }
 
+/**
+ * Body of POST /v1/plans/rebalance/:weekStart; the response is the updated `PlanDto`. Only the current week (422
+ * `plans.weekOver` when past, `plans.weekInvalid` otherwise; 404 `plans.notFound` without a plan or for an unknown
+ * area). `points` total exactly 9 (422 `plans.pointsNotNine`) and differ from the current points (422
+ * `plans.rebalanceUnchanged`). Plan areas left out drop to 0. Applies from the user's today; earlier days keep theirs.
+ */
+export interface PlanRebalanceRequest {
+  points: { areaId: string; points: number }[]
+}
+
 /** One block of a scheduled day in local `HH:MM`; `areaId` is the area that owns a focus block (arrange), else `null`. */
 export interface ScheduleBlockDto {
   name: Block

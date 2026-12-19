@@ -8,6 +8,7 @@ describe('PlansHttpService', () => {
     const plansDomain = {
         getOne: vi.fn(),
         create: vi.fn(),
+        rebalance: vi.fn(),
         getSchedule: vi.fn(),
     };
     const service = new PlansHttpService(
@@ -59,6 +60,37 @@ describe('PlansHttpService', () => {
             goalTasks: [{ id: 't', title: 'Draft', state: 'pending' }],
             rebalances: [],
         });
+    });
+
+    it('maps the rebalanced plan with its history', async () => {
+        plansDomain.rebalance.mockResolvedValue({
+            ...detail,
+            rebalances: [
+                {
+                    effectiveDate: '2026-12-16',
+                    appliedAt: new Date('2026-12-16T10:00:00.000Z'),
+                    before: { a: 4, b: 5 },
+                    after: { a: 9, b: 0 },
+                },
+            ],
+        });
+        const body = { points: [{ areaId: 'a', points: 9 }] };
+
+        const { data } = await service.rebalance('u', '2026-12-14', body);
+
+        expect(plansDomain.rebalance).toHaveBeenCalledWith(
+            'u',
+            '2026-12-14',
+            body,
+        );
+        expect(data.rebalances).toEqual([
+            {
+                effectiveDate: '2026-12-16',
+                appliedAt: '2026-12-16T10:00:00.000Z',
+                before: { a: 4, b: 5 },
+                after: { a: 9, b: 0 },
+            },
+        ]);
     });
 
     const times = {

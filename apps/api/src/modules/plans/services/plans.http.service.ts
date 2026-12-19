@@ -5,6 +5,7 @@ import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import type { PlansDto } from '@modules/plans/dtos/plans.dto';
 import type { PlansScheduleDto } from '@modules/plans/dtos/plans.schedule.dto';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
+import type { PlansRebalanceRequestDto } from '@modules/plans/dtos/request/plans.rebalance.request.dto';
 import type { IPlansDetail } from '@modules/plans/interfaces/plans.interface';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { TasksUtil } from '@modules/tasks/utils/tasks.util';
@@ -39,6 +40,16 @@ export class PlansHttpService {
         body: PlansCreateRequestDto,
     ): Promise<IResponseReturn<PlansDto>> {
         const plan = await this.plansDomain.create(userId, body);
+
+        return { data: this.mapDto(plan) };
+    }
+
+    async rebalance(
+        userId: string,
+        weekStart: string,
+        body: PlansRebalanceRequestDto,
+    ): Promise<IResponseReturn<PlansDto>> {
+        const plan = await this.plansDomain.rebalance(userId, weekStart, body);
 
         return { data: this.mapDto(plan) };
     }

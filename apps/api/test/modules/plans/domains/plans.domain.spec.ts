@@ -11,6 +11,7 @@ import { PlansAlreadyExistsException } from '@modules/plans/exceptions/plans.alr
 import { PlansGoalTooShortException } from '@modules/plans/exceptions/plans.goal-too-short.exception';
 import { PlansNotFoundException } from '@modules/plans/exceptions/plans.not-found.exception';
 import { PlansPointsNotNineException } from '@modules/plans/exceptions/plans.points-not-nine.exception';
+import { PlansRebalanceUnchangedException } from '@modules/plans/exceptions/plans.rebalance-unchanged.exception';
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
 import { PlansWeekOverException } from '@modules/plans/exceptions/plans.week-over.exception';
 import type { PlansRepository } from '@modules/plans/repositories/plans.repository';
@@ -31,6 +32,8 @@ describe('PlansDomain', () => {
         create: vi.fn(),
         createPoints: vi.fn(),
         createGoalTasks: vi.fn(),
+        deletePoints: vi.fn(),
+        createRebalance: vi.fn(),
     };
     const areasDomain = { getList: vi.fn(), create: vi.fn() };
     const tasksDomain = {
@@ -377,6 +380,120 @@ describe('PlansDomain', () => {
                 { areaId: 'a', minutes: 1140 },
                 { areaId: 'b', minutes: 0 },
             ]);
+        });
+    });
+
+    describe('rebalance', () => {
+        const rebalance = (points: { areaId: string; points: number }[]) =>
+            domain.rebalance('u', '2026-12-14', { points });
+
+        beforeEach(() => {
+            plansRepository.findPoints.mockResolvedValue([
+                { areaId: 'a', points: 4 },
+                { areaId: 'b', points: 5 },
+            ]);
+        });
+
+        it('stores the history from today (Wednesday) and replaces the points in one transaction', async () => {
+            await rebalance([
+                { areaId: 'a', points: 6 },
+                { areaId: 'b', points: 3 },
+            ]);
+
+            expect(databaseService.withTransaction).toHaveBeenCalledOnce();
+            expect(plansRepository.createRebalance).toHaveBeenCalledWith(
+                'u',
+                {
+                    planId: 'p',
+                    effectiveDate: '2026-12-16',
+                    appliedAt: now,
+                    before: { a: 4, b: 5 },
+                    after: { a: 6, b: 3 },
+                },
+                'tx',
+            );
+            expect(plansRepository.deletePoints).toHaveBeenCalledWith(
+                'u',
+                'p',
+                'tx',
+            );
+            expect(plansRepository.createPoints).toHaveBeenCalledWith(
+                'u',
+                'p',
+                [
+                    { areaId: 'a', points: 6 },
+                    { areaId: 'b', points: 3 },
+                ],
+                'tx',
+            );
+        });
+
+        it('keeps a plan area left out at 0, so earlier days keep its points', async () => {
+            await rebalance([{ areaId: 'a', points: 9 }]);
+
+            expect(
+                plansRepository.createRebalance.mock.calls[0]?.[1],
+            ).toMatchObject({ after: { a: 9, b: 0 } });
+        });
+
+        it('refuses the current points with rebalanceUnchanged and writes nothing', async () => {
+            for (const points of [
+                [
+                    { areaId: 'b', points: 5 },
+                    { areaId: 'a', points: 4 },
+                ],
+                // A new area at 0 changes nothing either.
+                [
+                    { areaId: 'a', points: 4 },
+                    { areaId: 'b', points: 5 },
+                    { areaId: 'c', points: 0 },
+                ],
+            ]) {
+                areasDomain.getList.mockResolvedValue([
+                    { id: 'a' },
+                    { id: 'b' },
+                    { id: 'c' },
+                ]);
+                await expect(rebalance(points)).rejects.toThrow(
+                    PlansRebalanceUnchangedException,
+                );
+            }
+            expect(plansRepository.createRebalance).not.toHaveBeenCalled();
+            expect(plansRepository.deletePoints).not.toHaveBeenCalled();
+        });
+
+        it.each([8, 10])(
+            'refuses %i points with pointsNotNine',
+            async total => {
+                await expect(
+                    rebalance([{ areaId: 'a', points: total }]),
+                ).rejects.toThrow(PlansPointsNotNineException);
+                expect(databaseService.withTransaction).not.toHaveBeenCalled();
+            },
+        );
+
+        it('refuses a past week with weekOver, any other week with weekInvalid', async () => {
+            const points = [{ areaId: 'a', points: 9 }];
+            await expect(
+                domain.rebalance('u', '2026-12-07', { points }),
+            ).rejects.toThrow(PlansWeekOverException);
+            for (const weekStart of ['2026-12-21', '2026-12-15']) {
+                await expect(
+                    domain.rebalance('u', weekStart, { points }),
+                ).rejects.toThrow(PlansWeekInvalidException);
+            }
+            expect(plansRepository.createRebalance).not.toHaveBeenCalled();
+        });
+
+        it('refuses a week without a plan or an unknown area with notFound', async () => {
+            await expect(
+                rebalance([{ areaId: 'z', points: 9 }]),
+            ).rejects.toThrow(PlansNotFoundException);
+            plansRepository.findOneByWeek.mockResolvedValue(null);
+            await expect(
+                rebalance([{ areaId: 'a', points: 9 }]),
+            ).rejects.toThrow(PlansNotFoundException);
+            expect(plansRepository.createRebalance).not.toHaveBeenCalled();
         });
     });
 });

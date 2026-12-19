@@ -9,4 +9,5 @@ export enum EnumPlansStatusCodeError {
     goalTooShort = 51803,
     weekOver = 51804,
     weekInvalid = 51805,
+    rebalanceUnchanged = 51806,
 }
