@@ -14,7 +14,7 @@ Claude Code hooks. **If two rules conflict, or a rule is unclear: stop and ask t
 3. Create API modules and web/mobile features with the generators only. [how-to-add-a-module](guides/backend/how-to-add-a-module.md) · [feature-modules](guides/frontend/feature-modules.md) · [mobile feature-modules](guides/mobile/feature-modules.md)
 4. The stack is fixed: no second HTTP client, state library, UI kit, ORM or validator; no `forwardRef`; nothing new in a `package.json` without the owner. [principles](guides/general/principles.md)
 5. Wire types live in `packages/contracts` and are shared by all three apps. [contracts](guides/contracts.md)
-6. Secrets: never read or write `.env` / `.env.*` (only `.env.example`); nothing secret in `EXPO_PUBLIC_*`. [security](guides/backend/security.md)
+6. Secrets: never read or write `.env` / `.env.*` (only `.env.example`); change keys only through `scripts/env-manager.sh`; nothing secret in `EXPO_PUBLIC_*`. [security](guides/backend/security.md)
 7. Never edit protected or generated files, never disable a lint rule or check to get green. [quality-gates](guides/general/quality-gates.md)
 8. `pnpm check` passes before you report done, and the report is honest. [definition-of-done](guides/general/definition-of-done.md)
 9. Branch `feat/<ID>-<slug>`, Conventional Commits, PR to `develop` with `Refs #<n>`; no Co-Authored-By or "generated with" lines; never commit or push unless asked. [git-and-commits](guides/general/git-and-commits.md)
