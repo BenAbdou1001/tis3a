@@ -31,11 +31,12 @@ import { TaskSelect } from './TaskSelect'
 interface LogFormProps {
   data: LogWorkData
   block?: LogBlock
+  date?: string
   onClose: () => void
 }
 
 /** What (area, then an open task of it), then when (day, then a preset or custom start–end); the footer says what is saved. */
-export function LogForm({ data, block, onClose }: LogFormProps) {
+export function LogForm({ data, block, date, onClose }: LogFormProps) {
   const { week, areas, tasks, sessions } = data
   const log = useLogSession()
   // Until the user picks a length or types a time, a new day gets its own default times.
@@ -54,13 +55,16 @@ export function LogForm({ data, block, onClose }: LogFormProps) {
     logDefaults(window, busyOn(date), latestOn(date))
   // Computed once: a form whose defaults change resets itself, so a refetch or a new minute must not move them.
   const [defaultValues] = useState((): LogFormValues => {
-    const first = defaultsOn(week.today)
+    // A day outside this week's elapsed days falls back to today.
+    const day =
+      date && date >= week.weekStart && date <= week.today ? date : week.today
+    const first = defaultsOn(day)
     const areaId =
       areas.find((area) => area.id === block?.areaId)?.id ?? areas[0]?.id ?? ''
     return {
       areaId,
       taskId: pickTask(tasks, areaId),
-      date: week.today,
+      date: day,
       preset: first.preset,
       start: hm(first.start),
       end: hm(first.end),

@@ -11,14 +11,16 @@ interface LogWorkDialogProps {
   onClose: () => void
   /** Opened from a block of today: the form starts at its first free minute, in its planned area. */
   block?: LogBlock
+  /** Opened from a day of the Week time log: the form starts on that day (`YYYY-MM-DD`, today or earlier this week). */
+  date?: string
 }
 
 /** "تسجيل عمل": mounted to open. Shows the form once the week, areas, tasks and sessions have loaded. */
-export function LogWorkDialog({ onClose, block }: LogWorkDialogProps) {
+export function LogWorkDialog({ onClose, block, date }: LogWorkDialogProps) {
   const { data, error, retry } = useLogWorkData()
 
   if (data && data.areas.length > 0) {
-    return <LogForm data={data} block={block} onClose={onClose} />
+    return <LogForm data={data} block={block} date={date} onClose={onClose} />
   }
   return (
     <FormDialog

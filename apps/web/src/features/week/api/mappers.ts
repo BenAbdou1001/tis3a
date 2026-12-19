@@ -2,6 +2,7 @@ import type {
   AreaDto,
   BlockSettingDto,
   Block,
+  DayDto,
   HabitDto,
   MeDto,
   TaskDto,
@@ -9,7 +10,9 @@ import type {
 } from '@tis3a/contracts'
 import { addDays, currentWeekStart } from '@/shared/lib/week'
 import type {
+  FocusBand,
   WeekArea,
+  WeekSession,
   WeekHabit,
   WeekPlan,
   WeekTask,
@@ -103,8 +106,52 @@ export const toWeekView = (
         minutes: session.minutes,
       })),
     ),
+    days: dto.days.map((day) => ({
+      date: day.date,
+      prayers: day.prayers.map((prayer) => ({
+        name: prayer.name,
+        minute: toMinute(prayer.time),
+      })),
+      sessions: day.sessions.map((session): WeekSession => ({
+        id: session.id,
+        areaId: session.areaId,
+        areaName: session.areaName,
+        taskTitle: session.taskTitle,
+        date: session.date,
+        start: session.startMinute,
+        end: session.startMinute + session.minutes,
+        minutes: session.minutes,
+        block: session.block,
+        swatch: areaOf(session.areaId)?.swatch,
+      })),
+    })),
+    gridRange: {
+      start: dto.gridRange.startMinute,
+      end: dto.gridRange.endMinute,
+    },
   }
 }
+
+/** Local `HH:MM` (`24:00` for the end of the day) as minutes since midnight. */
+const toMinute = (time: string): number =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+
+/** Each day's focus blocks (blocks that exist), by date. */
+export const toFocusBands = (
+  days: readonly DayDto[],
+): Record<string, FocusBand[]> =>
+  Object.fromEntries(
+    days.map((day) => [
+      day.date,
+      day.blocks
+        .filter((block) => block.exists && block.type === 'focus')
+        .map((block) => ({
+          block: block.name,
+          start: toMinute(block.start),
+          end: toMinute(block.end),
+        })),
+    ]),
+  )
 
 export const toWeekHabit = (dto: HabitDto): WeekHabit => ({
   id: dto.id,

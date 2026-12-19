@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { WeekDto } from '@tis3a/contracts'
 import type { HttpHandler } from 'msw'
@@ -19,6 +19,7 @@ import {
   weekAreaFixture,
   weekDtoFixture,
 } from '../../../mocks/fixtures/weeks'
+import { dayFixture, sessionDtoFixture } from '../../../mocks/fixtures/sessions'
 import { taskFixture } from '../../../mocks/fixtures/tasks'
 import { apiUrl } from '../../../mocks/handlers'
 import { renderWithRouter } from '../../../mocks/render-with-router'
@@ -40,6 +41,9 @@ function mockApi(week: WeekDto | (() => Response) = weekDtoFixture()) {
     http.get(url('/habits/list'), () =>
       HttpResponse.json({ data: [habitFixture()] }),
     ),
+    http.get(url('/days/range'), () =>
+      HttpResponse.json({ data: [dayFixture({ date: '2026-12-14' })] }),
+    ),
     http.get(url('/blocks/settings'), () =>
       HttpResponse.json({
         data: [
@@ -60,6 +64,8 @@ const slots = () => ({
   editArea: vi.fn((areaId: string) => <p>area editor {areaId}</p>),
   editTask: vi.fn((task: { title: string }) => <p>task editor {task.title}</p>),
   addTask: vi.fn((areaId: string) => <p>add task {areaId}</p>),
+  logWork: vi.fn((date: string) => <p>log work {date}</p>),
+  session: vi.fn((session: { id: string }) => <p>session {session.id}</p>),
 })
 
 async function renderPage(
@@ -397,5 +403,257 @@ describe('WeekPage', () => {
     fail = false
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
     expect(await screen.findByText('11 س من 19 س هدف التركيز')).toBeVisible()
+  })
+  describe('time log', () => {
+    // Monday 14th holds a 00:30 session, a 20-minute and a 90-minute one; today is Wednesday 16th.
+    const logWeek = () => {
+      const week = weekDtoFixture()
+      return weekDtoFixture({
+        days: week.days.map((day, index) =>
+          index === 0
+            ? {
+                ...day,
+                prayers: [
+                  {
+                    name: 'fajr',
+                    time: '06:10',
+                    at: '2026-12-14T05:10:00.000Z',
+                  },
+                ],
+                sessions: [
+                  sessionDtoFixture({
+                    id: 'night',
+                    date: day.date,
+                    startMinute: 30,
+                    minutes: 30,
+                  }),
+                  sessionDtoFixture({
+                    id: 'short',
+                    date: day.date,
+                    startMinute: 9 * 60,
+                    minutes: 20,
+                  }),
+                  sessionDtoFixture({
+                    id: 'long',
+                    date: day.date,
+                    startMinute: 13 * 60,
+                    minutes: 90,
+                    taskTitle: 'تصميم الشعار',
+                  }),
+                ],
+              }
+            : day,
+        ),
+      })
+    }
+
+    it('puts a 00:30 session in the night band, and only there', async () => {
+      await renderPage(logWeek())
+      const night = await screen.findByRole('button', {
+        name: /^العمل · .*00:30–01:00/,
+      })
+      expect(night.closest('[data-night]')).not.toBeNull()
+      expect(screen.getAllByText('الليل')).toHaveLength(1)
+    })
+
+    it('gives each night session its own row, in time order', async () => {
+      const week = weekDtoFixture()
+      await renderPage(
+        weekDtoFixture({
+          days: week.days.map((day, index) =>
+            index === 5
+              ? {
+                  ...day,
+                  sessions: [149, 178, 192].map((startMinute) =>
+                    sessionDtoFixture({
+                      id: `n${startMinute}`,
+                      date: day.date,
+                      startMinute,
+                      minutes: 6,
+                    }),
+                  ),
+                }
+              : day,
+          ),
+        }),
+      )
+      const night = await screen.findByRole('button', { name: /02:29–02:35/ })
+      const tops = [/02:29/, /02:58/, /03:12/].map(
+        (name) => screen.getByRole('button', { name }).style.top,
+      )
+      expect(tops).toEqual(['2px', '26px', '50px'])
+      // 20 px rows: tall enough for the area name.
+      expect(night).toHaveTextContent('العمل')
+    })
+
+    it('says when the focus bands fail and retries them', async () => {
+      const user = userEvent.setup()
+      let fail = true
+      await renderPage(
+        logWeek(),
+        http.get(url('/days/range'), () =>
+          fail
+            ? HttpResponse.json(errorFixture('users', 'settingsIncomplete'), {
+                status: 422,
+              })
+            : HttpResponse.json({
+                data: [dayFixture({ date: '2026-12-14' })],
+              }),
+        ),
+      )
+      const section = (await screen.findByText('سجل الوقت')).closest('section')!
+      const alert = await within(section).findByRole('alert')
+      // The rest of the log still renders.
+      expect(
+        within(section).getByRole('button', { name: /13:00–14:30/ }),
+      ).toBeVisible()
+      fail = false
+      await user.click(
+        within(alert).getByRole('button', { name: 'إعادة المحاولة' }),
+      )
+      await waitFor(() =>
+        expect(within(section).queryByRole('alert')).toBeNull(),
+      )
+      expect(
+        section.querySelectorAll('[data-focus-band]').length,
+      ).toBeGreaterThan(0)
+    })
+
+    it('reads its label on every area colour: ink on ochre and khaki in light mode', async () => {
+      const week = logWeek()
+      await renderPage(
+        week,
+        http.get(url('/areas/list'), () =>
+          HttpResponse.json({
+            data: areasFixture().map((area) =>
+              area.id === WORK_ID ? { ...area, swatch: 'ochre' } : area,
+            ),
+          }),
+        ),
+      )
+      const long = await screen.findByRole('button', { name: /13:00–14:30/ })
+      expect(long).toHaveClass(
+        'bg-swatch-ochre',
+        'text-foreground',
+        'dark:text-card',
+      )
+    })
+
+    it('draws no night band when no session needs it', async () => {
+      await renderPage()
+      await screen.findByText('سجل الوقت')
+      expect(screen.queryByText('الليل')).toBeNull()
+      expect(document.querySelector('[data-night]')).toBeNull()
+    })
+
+    it('labels a 90-minute session with its area and task, a 20-minute one not at all', async () => {
+      await renderPage(logWeek())
+      const long = await screen.findByRole('button', {
+        name: /تصميم الشعار · .*13:00–14:30/,
+      })
+      expect(long).toHaveTextContent('العملتصميم الشعار')
+      const short = screen.getByRole('button', { name: /09:00–09:20/ })
+      expect(short).toHaveTextContent('')
+    })
+
+    it('opens the session dialog from the keyboard', async () => {
+      const user = userEvent.setup()
+      const props = await renderPage(logWeek())
+      const long = await screen.findByRole('button', { name: /13:00–14:30/ })
+      long.focus()
+      await user.keyboard('{Enter}')
+      expect(await screen.findByText('session long')).toBeVisible()
+      expect(props.session.mock.calls[0]?.[0]).toMatchObject({
+        id: 'long',
+        start: 780,
+        end: 870,
+        areaName: 'العمل',
+        swatch: 'violet',
+      })
+    })
+
+    it('draws prayers, focus bands and the legend', async () => {
+      await renderPage(logWeek())
+      await screen.findByText('سجل الوقت')
+      expect(screen.getByText('جلسة مسجّلة')).toBeVisible()
+      expect(screen.getByText('فترة تركيز')).toBeVisible()
+      expect(screen.getByText('صلاة')).toBeVisible()
+      const monday = document.querySelector('[data-day="2026-12-14"]')!
+      expect(monday.querySelector('[data-prayer="fajr"]')).not.toBeNull()
+      expect(
+        await within(monday as HTMLElement).findAllByText(
+          (_, element) => element?.hasAttribute('data-focus-band') ?? false,
+        ),
+      ).toHaveLength(2)
+    })
+
+    it('says what an empty day is: nothing logged before today, ahead after', async () => {
+      await renderPage(logWeek())
+      const tuesday = await screen.findByRole('button', {
+        name: 'سجّل جلسة يوم الثلاثاء 15 ديسمبر',
+      })
+      const column = tuesday.closest('[data-day]') as HTMLElement
+      expect(within(column).getByText('لا شيء مسجّل')).toBeVisible()
+      const thursday = document.querySelector(
+        '[data-day="2026-12-17"]',
+      ) as HTMLElement
+      expect(within(thursday).getByText('قادم')).toBeVisible()
+      expect(within(thursday).getByRole('button')).toBeDisabled()
+    })
+
+    it('logs work on an elapsed day from its header, and on today from the card', async () => {
+      const user = userEvent.setup()
+      const props = await renderPage(logWeek())
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'سجّل جلسة يوم الثلاثاء 15 ديسمبر',
+        }),
+      )
+      expect(await screen.findByText('log work 2026-12-15')).toBeVisible()
+      expect(props.logWork).toHaveBeenLastCalledWith(
+        '2026-12-15',
+        expect.any(Function),
+      )
+      await user.click(screen.getByRole('button', { name: 'سجّل جلسة' }))
+      expect(props.logWork).toHaveBeenLastCalledWith(
+        '2026-12-16',
+        expect.any(Function),
+      )
+    })
+
+    it('offers no logging on a past week', async () => {
+      await renderPage(
+        weekDtoFixture({ isCurrent: false, isPast: true, elapsedDays: 7 }),
+      )
+      await screen.findByText('سجل الوقت')
+      expect(screen.queryByRole('button', { name: 'سجّل جلسة' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^سجّل جلسة يوم/ })).toBeNull()
+    })
+
+    it('opens the phone day tabs on today and switches the day shown', async () => {
+      const user = userEvent.setup()
+      await renderPage(logWeek())
+      const tabs = await screen.findByRole('radiogroup', {
+        name: 'أيام الأسبوع',
+      })
+      expect(
+        within(tabs).getByRole('radio', { name: 'الأربعاء · اليوم' }),
+      ).toHaveAttribute('aria-checked', 'true')
+      const monday = document.querySelector('[data-day="2026-12-14"]')!
+      expect(monday).toHaveClass('max-sm:hidden')
+      await user.click(within(tabs).getByRole('radio', { name: /الاثنين/ }))
+      expect(monday).not.toHaveClass('max-sm:hidden')
+    })
+
+    it('lists each day’s sessions for screen readers', async () => {
+      await renderPage(logWeek())
+      const heading = await screen.findByRole('heading', {
+        name: 'الجلسات حسب اليوم',
+      })
+      const list = heading.nextElementSibling as HTMLElement
+      expect(within(list).getAllByRole('listitem')).toHaveLength(10)
+      expect(list).toHaveTextContent('الثلاثاء 15 ديسمبر · لا شيء مسجّل')
+      expect(list).toHaveTextContent('الخميس 17 ديسمبر · قادم')
+    })
   })
 })

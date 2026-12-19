@@ -802,6 +802,24 @@ export const ar = {
       unused: 'لم تُستخدم: {blocks}',
       empty: 'لا جلسات في فترات التركيز هذا الأسبوع.',
     },
+    timeLog: {
+      title: 'سجل الوقت',
+      log: 'سجّل جلسة',
+      logDay: 'سجّل جلسة يوم {day}',
+      legend: {
+        session: 'جلسة مسجّلة',
+        focus: 'فترة تركيز',
+        prayer: 'صلاة',
+      },
+      night: 'الليل',
+      today: '{day} · اليوم',
+      days: 'أيام الأسبوع',
+      ahead: 'قادم',
+      nothing: 'لا شيء مسجّل',
+      // "العمل · إطلاق الصفحة · 14:00–15:30 · 1 س 30 د"
+      session: '{what} · {range} · {length}',
+      list: 'الجلسات حسب اليوم',
+    },
     wrapUp: {
       // FR-06
       closes: 'يُختم الأسبوع {day}',

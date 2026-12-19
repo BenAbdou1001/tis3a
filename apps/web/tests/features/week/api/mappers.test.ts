@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  toFocusBands,
   toFocusBlocks,
   toWeekHabit,
   toWeekStart,
@@ -9,6 +10,7 @@ import {
 import { areasFixture, STUDY_ID, WORK_ID } from '../../../mocks/fixtures/areas'
 import { meFixture } from '../../../mocks/fixtures/auth'
 import { planFixture } from '../../../mocks/fixtures/plans'
+import { dayFixture } from '../../../mocks/fixtures/sessions'
 import { taskFixture } from '../../../mocks/fixtures/tasks'
 import {
   habitFixture,
@@ -89,6 +91,55 @@ describe('toWeekView', () => {
       { block: 'after_fajr', minutes: 90 },
       { block: 'after_dhuhr', minutes: 30 },
     ])
+  })
+})
+
+describe('toWeekView days', () => {
+  it('turns prayer times and sessions into minutes, with the area swatch', () => {
+    const dto = weekDtoFixture()
+    const view = toWeekView(
+      {
+        ...dto,
+        days: dto.days.map((day, index) =>
+          index === 0
+            ? {
+                ...day,
+                prayers: [
+                  { name: 'fajr', time: '06:10', at: '2026-12-14T05:10:00Z' },
+                ],
+              }
+            : day,
+        ),
+      },
+      areasFixture().filter((area) => area.id !== STUDY_ID),
+    )
+    const [monday] = view.days
+    expect(monday?.prayers).toEqual([{ name: 'fajr', minute: 370 }])
+    expect(monday?.sessions[0]).toMatchObject({
+      id: 's1',
+      start: 780,
+      end: 870,
+      swatch: 'violet',
+    })
+    expect(view.gridRange).toEqual({ start: 300, end: 1440 })
+  })
+})
+
+describe('toFocusBands', () => {
+  it('keeps the existing focus blocks of each day, in minutes', () => {
+    const [first, second] = dayFixture().blocks
+    const bands = toFocusBands([
+      dayFixture({
+        blocks: [
+          first!,
+          { ...second!, type: 'rest' },
+          { ...first!, name: 'before_dhuhr', exists: false },
+        ],
+      }),
+    ])
+    expect(bands).toEqual({
+      '2026-12-18': [{ block: 'after_dhuhr', start: 770, end: 880 }],
+    })
   })
 })
 
