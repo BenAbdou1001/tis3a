@@ -61,43 +61,46 @@ function TimerChip({
   }, [title])
 
   return (
-    <span className="flex min-h-11 items-center rounded-full border bg-card sm:pe-1">
-      <Link
-        to="/today"
-        aria-label={t('sessions.timer.label', {
-          time,
-          area: area?.name ?? t('sessions.timer.focus'),
-        })}
-        className="flex min-h-11 items-center gap-2 rounded-full px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        {area ? (
-          <Dot
-            swatch={area.swatch}
-            className="size-2 motion-safe:animate-pulse"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="size-2 shrink-0 rounded-full bg-primary motion-safe:animate-pulse"
-          />
-        )}
-        <span className="hidden text-xs text-muted-foreground md:inline">
-          {area?.name ?? t('sessions.timer.focus')}
-        </span>
-        <span dir="ltr" className="font-num text-sm">
-          {time}
-        </span>
-      </Link>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={t('sessions.timer.stop')}
-        disabled={stopping}
-        onClick={onStop}
-        className="hidden size-11 rounded-full sm:inline-flex"
-      >
-        <Square aria-hidden="true" className="size-3 fill-current" />
-      </Button>
+    // Below lg the top bar has no room for it beside the tabs: a line of its own, after quick add and account.
+    <span className="flex justify-end max-lg:order-last max-lg:basis-full">
+      <span className="flex min-h-11 items-center rounded-full border bg-card sm:pe-1">
+        <Link
+          to="/today"
+          aria-label={t('sessions.timer.label', {
+            time,
+            area: area?.name ?? t('sessions.timer.focus'),
+          })}
+          className="flex min-h-11 items-center gap-2 rounded-full px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {area ? (
+            <Dot
+              swatch={area.swatch}
+              className="size-2 motion-safe:animate-pulse"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full bg-primary motion-safe:animate-pulse"
+            />
+          )}
+          <span className="hidden text-xs text-muted-foreground md:inline">
+            {area?.name ?? t('sessions.timer.focus')}
+          </span>
+          <span dir="ltr" className="font-num text-sm">
+            {time}
+          </span>
+        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('sessions.timer.stop')}
+          disabled={stopping}
+          onClick={onStop}
+          className="hidden size-11 rounded-full sm:inline-flex"
+        >
+          <Square aria-hidden="true" className="size-3 fill-current" />
+        </Button>
+      </span>
     </span>
   )
 }
