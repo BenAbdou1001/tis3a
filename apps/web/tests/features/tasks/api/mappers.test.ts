@@ -38,6 +38,15 @@ describe('tasks mappers', () => {
     })
   })
 
+  it('starts quick add in the given area, else the first one', () => {
+    const areas = [
+      toTaskArea(areaFixture()),
+      toTaskArea(areaFixture({ id: STUDY_ID, name: 'الدراسة' })),
+    ]
+    expect(toFormValues(undefined, areas, STUDY_ID).areaId).toBe(STUDY_ID)
+    expect(toFormValues(undefined, areas, 'unknown').areaId).toBe(WORK_ID)
+  })
+
   it('creates without empty notes or sub-category, trimmed', () => {
     expect(
       toCreateRequest({

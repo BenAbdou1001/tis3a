@@ -25,19 +25,26 @@ import { SwitchRow } from './SwitchRow'
 interface TaskFormProps {
   /** Absent in quick add. */
   task?: Task
+  /** Quick add: the area picked at first; else the first area. */
+  initialAreaId?: string
   /** Never empty: the dialog shows its empty state instead. */
   areas: readonly TaskArea[]
   onClose: () => void
 }
 
-export function TaskForm({ task, areas, onClose }: TaskFormProps) {
+export function TaskForm({
+  task,
+  initialAreaId,
+  areas,
+  onClose,
+}: TaskFormProps) {
   const notesId = useId()
   const create = useCreateTask()
   const update = useUpdateTask(task?.id ?? '')
   const remove = useDeleteTask()
   const save = task ? update : create
   const form = useForm({
-    defaultValues: toFormValues(task, areas),
+    defaultValues: toFormValues(task, areas, initialAreaId),
     validators: { onChange: taskFormSchema },
     onSubmit: async ({ value }) => {
       try {

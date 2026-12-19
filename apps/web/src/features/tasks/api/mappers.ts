@@ -28,6 +28,7 @@ export const toTask = (dto: TaskDto): Task => ({
 export const toFormValues = (
   task: Task | undefined,
   areas: readonly TaskArea[],
+  areaId?: string,
 ): TaskFormValues =>
   task
     ? {
@@ -42,7 +43,8 @@ export const toFormValues = (
     : {
         title: '',
         notes: '',
-        areaId: areas[0]?.id ?? '',
+        areaId:
+          areas.find((area) => area.id === areaId)?.id ?? areas[0]?.id ?? '',
         subCategoryId: null,
         thisWeek: true,
         isGoal: false,
