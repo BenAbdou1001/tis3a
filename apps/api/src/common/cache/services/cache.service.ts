@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
 
@@ -21,6 +22,10 @@ export class CacheService {
     /** Bumped by every clear, so a value read before a write is never stored after it. */
     private readonly generations = new Map<string, number>();
     private lastSweep = 0;
+    /** Loads shared inside one `readScope`, keyed by what they load. */
+    private readonly scope = new AsyncLocalStorage<
+        Map<string, Promise<unknown>>
+    >();
 
     constructor(private readonly clockService: ClockService) {}
 
@@ -81,5 +86,25 @@ export class CacheService {
     clearUser(userId: string): void {
         this.users.delete(userId);
         this.generations.set(userId, this.generation(userId) + 1);
+    }
+
+    /**
+     * Runs a read-only build in which `once` loads each key a single time, however many domains ask for it.
+     * Never wrap a write: a value loaded before the write would be returned after it.
+     */
+    readScope<T>(build: () => Promise<T>): Promise<T> {
+        return this.scope.run(new Map(), build);
+    }
+
+    /** Inside `readScope`, the first load of a key is shared; outside it, loads every time. */
+    once<T>(key: string, load: () => Promise<T>): Promise<T> {
+        const loads = this.scope.getStore();
+        if (!loads) {
+            return load();
+        }
+        const shared = loads.get(key) ?? load();
+        loads.set(key, shared);
+
+        return shared as Promise<T>;
     }
 }

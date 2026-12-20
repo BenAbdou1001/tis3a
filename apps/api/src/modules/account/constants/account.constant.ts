@@ -1,5 +1,5 @@
 /**
- * FR-03: three exports per hour. Per IP, like every throttler here: the throttler guard runs before the auth guard.
+ * FR-03: three exports per hour, per signed-in user (the `default` policy's tracker).
  * @public
  */
 export const AccountExportThrottle = {

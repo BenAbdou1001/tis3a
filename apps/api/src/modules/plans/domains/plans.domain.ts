@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import { FOCUS_POINTS, GOAL_MIN_LENGTH } from '@tis3a/contracts';
 import type { Weekday } from '@tis3a/contracts';
+import { CacheService } from '@common/cache/services/cache.service';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate } from '@common/clock/utils/clock.util';
 import type {
@@ -45,6 +46,7 @@ export class PlansDomain implements OnApplicationBootstrap {
         private readonly clockService: ClockService,
         private readonly prayerService: PrayerService,
         private readonly daysDomain: DaysDomain,
+        private readonly cacheService: CacheService,
     ) {}
 
     /** The start of the week holding the user's today (at `at`). */
@@ -59,6 +61,26 @@ export class PlansDomain implements OnApplicationBootstrap {
         );
     }
 
+    /** Reads shared inside a `CacheService.readScope` (A6.3 TR-06): Today asks for the same plan from several domains. */
+    private findPlan(userId: string, weekStart: string) {
+        return this.cacheService.once(`plans:${userId}:${weekStart}`, () =>
+            this.plansRepository.findOneByWeek(userId, weekStart),
+        );
+    }
+
+    private findPoints(userId: string, planId: string) {
+        return this.cacheService.once(`plans:points:${userId}:${planId}`, () =>
+            this.plansRepository.findPoints(userId, planId),
+        );
+    }
+
+    private findRebalances(userId: string, planId: string) {
+        return this.cacheService.once(
+            `plans:rebalances:${userId}:${planId}`,
+            () => this.plansRepository.findRebalances(userId, planId),
+        );
+    }
+
     /** FR-06: the area points of the current week's plan; `undefined` without a location or a plan. */
     private async currentPoints(
         userId: string,
@@ -67,14 +89,14 @@ export class PlansDomain implements OnApplicationBootstrap {
         if (!settings.timezone) {
             return undefined;
         }
-        const plan = await this.plansRepository.findOneByWeek(
+        const plan = await this.findPlan(
             userId,
             this.currentWeekStart(settings.timezone, settings),
         );
         if (!plan) {
             return undefined;
         }
-        const points = await this.plansRepository.findPoints(userId, plan.id);
+        const points = await this.findPoints(userId, plan.id);
 
         return new Map(points.map(point => [point.areaId, point.points]));
     }
@@ -94,18 +116,15 @@ export class PlansDomain implements OnApplicationBootstrap {
         userId: string,
         weekStart: string,
     ): Promise<IPlansDetail | null> {
-        const plan = await this.plansRepository.findOneByWeek(
-            userId,
-            weekStart,
-        );
+        const plan = await this.findPlan(userId, weekStart);
         if (!plan) {
             return null;
         }
         const [points, goalTaskIds, rebalances, { settings }] =
             await Promise.all([
-                this.plansRepository.findPoints(userId, plan.id),
+                this.findPoints(userId, plan.id),
                 this.plansRepository.findGoalTaskIds(userId, plan.id),
-                this.plansRepository.findRebalances(userId, plan.id),
+                this.findRebalances(userId, plan.id),
                 this.usersDomain.getOneById(userId),
             ]);
         const tasks = await this.tasksDomain.getList(userId, {
@@ -375,17 +394,14 @@ export class PlansDomain implements OnApplicationBootstrap {
         userId: string,
         weekStart: string,
     ): Promise<IPlansSchedule> {
-        const plan = await this.plansRepository.findOneByWeek(
-            userId,
-            weekStart,
-        );
+        const plan = await this.findPlan(userId, weekStart);
         if (!plan) {
             throw new PlansNotFoundException();
         }
         const [stored, rebalances, areas, { settings }, days] =
             await Promise.all([
-                this.plansRepository.findPoints(userId, plan.id),
-                this.plansRepository.findRebalances(userId, plan.id),
+                this.findPoints(userId, plan.id),
+                this.findRebalances(userId, plan.id),
                 this.areasDomain.getList(userId),
                 this.usersDomain.getOneById(userId),
                 this.daysDomain.rangeFor(

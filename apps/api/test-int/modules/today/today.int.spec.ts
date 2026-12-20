@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { VersioningType } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Client } from 'pg';
 import request from 'supertest';
 import { TodaySchema } from '@modules/today/dtos/today.dto';
 import { readDatabaseUrl } from '@testint/support/database-url';
@@ -242,6 +243,35 @@ describe('/v1/today (HTTP + PostgreSQL)', () => {
             prayer: 'dhuhr',
         });
         expect(body.data.recommendation).toBeNull();
+    });
+
+    // A6.3 TR-06, owner decision: repeated loads are shared (33 down to 16); each module still reads its own tables.
+    it('runs at most 16 queries uncached and none cached for a full Today: plan, session, task and habit', async () => {
+        const auth = await signUp();
+        const work = await area(auth, 'Work');
+        await plan(auth, [{ areaId: work, points: 9 }], 'arrange', [
+            'The goal task',
+        ]);
+        await log(auth, work, '2026-12-15', 600, 30);
+        await post(auth, '/v1/habits/create', {
+            name: 'Quran',
+            block: 'before_asr',
+            minutes: 60,
+        });
+
+        // The write above cleared the cache: this read builds the snapshot from the database.
+        const query = vi.spyOn(Client.prototype, 'query');
+        try {
+            expect((await today(auth)).status).toBe(200);
+            const uncached = query.mock.calls.length;
+            query.mockClear();
+            expect((await today(auth)).status).toBe(200);
+
+            expect(uncached).toBeLessThanOrEqual(16);
+            expect(query.mock.calls.length).toBe(0);
+        } finally {
+            query.mockRestore();
+        }
     });
 
     it('is fresh right after any write of the user, inside the 30 s cache', async () => {

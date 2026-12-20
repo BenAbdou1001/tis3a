@@ -3,6 +3,7 @@ import type {
     IDatabaseTableRows,
     IDatabaseTransactionClient,
 } from '@common/database/interfaces/database.interface';
+import { CacheService } from '@common/cache/services/cache.service';
 import { DatabaseService } from '@common/database/services/database.service';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import type { AreasCreateRequestDto } from '@modules/areas/dtos/request/areas.create.request.dto';
@@ -20,10 +21,10 @@ export class AreasDomain {
         private readonly areasUtil: AreasUtil,
         private readonly databaseService: DatabaseService,
         private readonly databaseUtil: DatabaseUtil,
+        private readonly cacheService: CacheService,
     ) {}
 
-    /** Active areas by position, each with its sub-categories. */
-    async getList(
+    private async loadList(
         userId: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IAreasWithSubCategories[]> {
@@ -35,6 +36,19 @@ export class AreasDomain {
         );
 
         return this.areasUtil.withSubCategories(areas, subCategories);
+    }
+
+    /** Active areas by position, each with its sub-categories. */
+    async getList(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IAreasWithSubCategories[]> {
+        // Shared inside a read scope; never inside a transaction, which may have changed the areas.
+        return tx
+            ? this.loadList(userId, tx)
+            : this.cacheService.once(`areas:${userId}`, () =>
+                  this.loadList(userId),
+              );
     }
 
     /** FR-03: the least used swatch unless one is given; placed last. Inside `outer` it joins that transaction. */

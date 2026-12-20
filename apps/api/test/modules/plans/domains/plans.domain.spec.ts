@@ -1,3 +1,4 @@
+import { CacheService } from '@common/cache/services/cache.service';
 import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
@@ -69,6 +70,7 @@ describe('PlansDomain', () => {
         { now: () => now } as unknown as ClockService,
         new PrayerService(),
         daysDomain as unknown as DaysDomain,
+        new CacheService({ now: () => now } as unknown as ClockService),
     );
     const body = (
         changes: Partial<PlansCreateRequestDto> = {},

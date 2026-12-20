@@ -7,4 +7,5 @@ export enum EnumAppStatusCodeError {
     unauthorized = 50001,
     http = 50002,
     forbidden = 50003,
+    tooManyRequests = 50004,
 }

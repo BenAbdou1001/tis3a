@@ -1,3 +1,5 @@
+import { CacheService } from '@common/cache/services/cache.service';
+import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
@@ -26,6 +28,7 @@ describe('AreasDomain', () => {
         new AreasUtil(),
         databaseService as unknown as DatabaseService,
         new DatabaseUtil(),
+        new CacheService({ now: () => new Date() } as ClockService),
     );
     const work = { id: 'a', name: 'Work', swatch: 'violet', position: 0 };
     const study = { id: 'b', name: 'Study', swatch: 'slate', position: 3 };
@@ -36,6 +39,28 @@ describe('AreasDomain', () => {
         areasRepository.findSubCategories.mockResolvedValue([
             { id: 's', areaId: 'a', name: 'Email' },
         ]);
+    });
+
+    it('shares the list inside a read scope, but never inside a transaction', async () => {
+        const cache = new CacheService({
+            now: () => new Date(),
+        } as ClockService);
+        const scoped = new AreasDomain(
+            areasRepository as unknown as AreasRepository,
+            new AreasUtil(),
+            databaseService as unknown as DatabaseService,
+            new DatabaseUtil(),
+            cache,
+        );
+
+        await cache.readScope(async () => {
+            await scoped.getList('u');
+            await scoped.getList('u');
+            await scoped.getList('u', 'tx' as never);
+        });
+
+        expect(areasRepository.findActive).toHaveBeenCalledTimes(2);
+        expect(areasRepository.findActive).toHaveBeenLastCalledWith('u', 'tx');
     });
 
     it('creates with the next swatch, placed after the last position', async () => {

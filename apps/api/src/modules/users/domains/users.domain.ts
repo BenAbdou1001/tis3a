@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Theme } from '@tis3a/contracts';
+import { CacheService } from '@common/cache/services/cache.service';
 import { ClockService } from '@common/clock/services/clock.service';
 import type {
     IDatabaseTableRows,
@@ -36,6 +37,7 @@ export class UsersDomain {
         private readonly usersRepository: UsersRepository,
         private readonly databaseService: DatabaseService,
         private readonly clockService: ClockService,
+        private readonly cacheService: CacheService,
     ) {}
 
     /** A failing listener is logged and never undoes the saved change; its own reconciliation repairs it. */
@@ -67,7 +69,9 @@ export class UsersDomain {
     }
 
     async getOneById(id: string): Promise<IUsersWithSettings> {
-        const found = await this.usersRepository.findOneById(id);
+        const found = await this.cacheService.once(`users:${id}`, () =>
+            this.usersRepository.findOneById(id),
+        );
         if (!found) {
             throw new UsersNotFoundException();
         }

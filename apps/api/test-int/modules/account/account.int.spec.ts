@@ -270,9 +270,20 @@ describe('Account: /v1/account (HTTP + PostgreSQL)', () => {
             JSON.parse((invalid.body as Buffer).toString('utf8')),
         ).toMatchObject({ module: 'request', statusCodeKey: 'validation' });
 
-        // The limit counts per IP (every test request shares one): the fourth export within the hour is refused.
-        const fourth = await exportOf(other.auth, 'json');
+        // The limit counts per user: the owner's fourth export within the hour is refused, with the retry time.
+        const fourth = await exportOf(owner.auth, 'json');
         expect(fourth.status).toBe(429);
+        expect(Number(fourth.headers['retry-after'])).toBeGreaterThan(0);
+        expect(
+            JSON.parse((fourth.body as Buffer).toString('utf8')),
+        ).toMatchObject({
+            module: 'app',
+            statusCodeKey: 'tooManyRequests',
+            metadata: { retryAfterSeconds: expect.any(Number) },
+        });
+
+        // Another user behind the same IP keeps the full budget.
+        expect((await exportOf(other.auth, 'json')).status).toBe(200);
     });
 
     it('refuses a wrong or missing phrase and changes nothing', async () => {

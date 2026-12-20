@@ -106,3 +106,26 @@ describe('AppThrottlers public tracker', () => {
         expect(track('2001:db8::1', 'a')).toBe(track('2001:db8::2', 'a'));
     });
 });
+
+describe('AppThrottlers default tracker', () => {
+    const defaultPolicy = AppThrottlers.find(t => t.name === 'default');
+    const track = (ip: string, userId?: string): unknown =>
+        defaultPolicy?.getTracker?.(
+            { ip, user: userId ? { id: userId, permissions: [] } : undefined },
+            {} as ExecutionContext,
+        );
+
+    it('allows 200 requests a minute', () => {
+        expect(defaultPolicy).toMatchObject({ ttl: 60000, limit: 200 });
+    });
+
+    it('keys a signed-in caller by user, so two users behind one IP are separate', () => {
+        expect(track('203.0.113.7', 'u1')).not.toBe(track('203.0.113.7', 'u2'));
+        expect(track('203.0.113.7', 'u1')).toBe(track('198.51.100.1', 'u1'));
+    });
+
+    it('keys a signed-out caller by IP', () => {
+        expect(track('2001:db8::1')).toBe(track('2001:db8::2'));
+        expect(track('203.0.113.7')).not.toBe(track('203.0.113.8'));
+    });
+});

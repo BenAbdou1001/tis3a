@@ -52,3 +52,32 @@ describe('CacheService', () => {
         ).toBe(false);
     });
 });
+
+describe('CacheService read scope', () => {
+    const service = new CacheService({
+        now: () => new Date('2026-12-20T10:00:00.000Z'),
+    } as unknown as ClockService);
+
+    it('loads a key once inside a read scope, every time outside it', async () => {
+        const load = vi.fn().mockResolvedValue('row');
+
+        const inside = await service.readScope(() =>
+            Promise.all([service.once('k', load), service.once('k', load)]),
+        );
+        expect(inside).toEqual(['row', 'row']);
+        expect(load).toHaveBeenCalledTimes(1);
+
+        await service.once('k', load);
+        await service.once('k', load);
+        expect(load).toHaveBeenCalledTimes(3);
+    });
+
+    it('starts each read scope empty', async () => {
+        const load = vi.fn().mockResolvedValue('row');
+
+        await service.readScope(() => service.once('k', load));
+        await service.readScope(() => service.once('k', load));
+
+        expect(load).toHaveBeenCalledTimes(2);
+    });
+});

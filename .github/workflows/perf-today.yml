@@ -1,0 +1,32 @@
+name: Perf /v1/today
+
+# A6.3 FR-03: manual k6 run against a deployed API (staging). Seeds `users` fresh accounts, then 2 min cached and
+# 2 min uncached at 50 RPS; the job fails when a p95 target is missed (200 ms cached, 800 ms uncached).
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: API base URL, without /v1 (e.g. https://api.staging.example)
+        required: true
+        type: string
+      users:
+        description: Users to seed
+        required: false
+        default: '200'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  today:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: k6 run
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          USERS: ${{ inputs.users }}
+        run: k6 run -e BASE_URL="$BASE_URL" -e USERS="$USERS" apps/api/perf/today.k6.js
