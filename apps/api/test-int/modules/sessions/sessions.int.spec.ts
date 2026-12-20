@@ -670,17 +670,20 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
         expect((await timer(other.auth)).body.data.pausedAt).toBeNull();
     });
 
-    // Last: the throttler budget is per route and IP, shared by every start above.
-    it('limits timer starts to 30 a minute', async () => {
+    it('limits timer starts to 30 a minute per user', async () => {
         const { auth, areaId } = await signUp();
         const statuses: number[] = [];
         for (let i = 0; i < 31; i += 1) {
             statuses.push((await timer(auth, 'start', { areaId })).status);
         }
 
-        expect(statuses.at(-1)).toBe(429);
-        expect(statuses.filter(status => status !== 429).length).toBeLessThan(
-            31,
-        );
+        expect(statuses.slice(0, 30)).not.toContain(429);
+        expect(statuses[30]).toBe(429);
+
+        // Another user behind the same IP keeps the full budget.
+        const other = await signUp();
+        expect(
+            (await timer(other.auth, 'start', { areaId: other.areaId })).status,
+        ).toBe(200);
     });
 });

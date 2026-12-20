@@ -1,3 +1,4 @@
+import { CacheService } from '@common/cache/services/cache.service';
 import type { ClockService } from '@common/clock/services/clock.service';
 import type { DatabaseService } from '@common/database/services/database.service';
 import { UsersDomain } from '@modules/users/domains/users.domain';
@@ -54,6 +55,7 @@ describe('UsersDomain', () => {
         repo as unknown as UsersRepository,
         database as unknown as DatabaseService,
         { now: () => now } as ClockService,
+        new CacheService({ now: () => now } as ClockService),
     );
     const google = {
         sub: 'g1',
@@ -204,6 +206,7 @@ describe('UsersDomain', () => {
                 repo as unknown as UsersRepository,
                 database as unknown as DatabaseService,
                 { now: () => now } as ClockService,
+                new CacheService({ now: () => now } as ClockService),
             );
             const listener = vi.fn().mockResolvedValue(undefined);
             local.onPrayerTimesChanged(listener);
@@ -226,6 +229,7 @@ describe('UsersDomain', () => {
                 repo as unknown as UsersRepository,
                 database as unknown as DatabaseService,
                 { now: () => now } as ClockService,
+                new CacheService({ now: () => now } as ClockService),
             );
             local.onPrayerTimesChanged(() => Promise.reject(new Error('down')));
             repo.findOneById.mockResolvedValue(aggregate());

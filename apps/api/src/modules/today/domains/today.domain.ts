@@ -100,7 +100,9 @@ export class TodayDomain {
             snapshot.day.date !== localDate(at, snapshot.timezone)
         ) {
             const generation = this.cacheService.generation(userId);
-            snapshot = await this.snapshot(userId, at);
+            snapshot = await this.cacheService.readScope(() =>
+                this.snapshot(userId, at),
+            );
             this.cacheService.set(
                 userId,
                 TodayCacheKey,

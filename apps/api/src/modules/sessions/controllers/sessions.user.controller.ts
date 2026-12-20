@@ -109,7 +109,6 @@ export class SessionsUserController {
 
     @Post('/timer/start')
     @HttpCode(200)
-    // shortcut: tracked per IP like every route; A6.3 adds the per-user tracker (NFR-10).
     @Throttle({ default: { limit: 30, ttl: 60_000 } })
     @ApiSuccessResponse(
         'Start the timer now (30/min); refused while one runs',
