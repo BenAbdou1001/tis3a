@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AreaEditorDialog } from '@/features/areas'
 import { RebalanceSheet } from '@/features/plans'
+import { LogWorkDialog, SessionDialog } from '@/features/sessions'
 import { TaskEditorDialog } from '@/features/tasks'
 import { WeekPage, prefetchWeek } from '@/features/week'
 
@@ -34,6 +35,16 @@ function WeekRoute() {
       )}
       addTask={(areaId, onClose) => (
         <TaskEditorDialog open areaId={areaId} onOpenChange={onClose} />
+      )}
+      logWork={(date, onClose) => (
+        <LogWorkDialog date={date} onClose={onClose} />
+      )}
+      session={(session, onClose) => (
+        <SessionDialog
+          session={session}
+          swatch={session.swatch}
+          onClose={onClose}
+        />
       )}
     />
   )

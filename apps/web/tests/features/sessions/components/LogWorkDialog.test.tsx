@@ -283,4 +283,27 @@ describe('LogWorkDialog', () => {
       ),
     ).toBeVisible()
   })
+  it('starts on the day it was opened for (the Week time log)', async () => {
+    mockApi({
+      sessions: [
+        sessionDtoFixture({
+          date: '2026-12-16',
+          startMinute: 770,
+          minutes: 30,
+        }),
+      ],
+    })
+    await renderWithRouter(
+      <LogWorkDialog date="2026-12-16" onClose={onClose} />,
+    )
+    const dialog = await form()
+    expect(
+      within(dialog).getByRole('radio', { name: 'الأربعاء 16 ديسمبر' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    expect(
+      within(dialog).getByText(
+        'العمل · كتابة صفحة الهبوط · الأربعاء \u206613:20–14:20\u2069 (1 س)',
+      ),
+    ).toBeVisible()
+  })
 })

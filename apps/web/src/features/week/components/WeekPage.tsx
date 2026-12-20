@@ -6,9 +6,16 @@ import { errorMessage, t } from '@/shared/i18n/t'
 import { addDays } from '@/shared/lib/week'
 import { useSetTaskDone } from '../api/mutations'
 import { useWeekStart, useWeekView } from '../api/queries'
-import type { WeekPlan, WeekRebalanceInput, WeekTask, WeekView } from '../types'
+import type {
+  WeekPlan,
+  WeekRebalanceInput,
+  WeekSession,
+  WeekTask,
+  WeekView,
+} from '../types'
 import { FocusCard } from './FocusCard'
 import { HabitsCard } from './HabitsCard'
+import { TimeLog } from './TimeLog'
 import { WeekHeader } from './WeekHeader'
 import { WeekSummary } from './WeekSummary'
 import { WeeklyPlan } from './WeeklyPlan'
@@ -25,9 +32,15 @@ interface WeekPageProps {
   editTask: (task: WeekTask, onClose: () => void) => ReactNode
   /** The task editor creating a task in an area (tasks feature). */
   addTask: (areaId: string, onClose: () => void) => ReactNode
+  /** Log work preset to a day of this week (sessions feature). */
+  logWork: (date: string, onClose: () => void) => ReactNode
+  /** The session dialog (sessions feature). */
+  session: (session: WeekSession, onClose: () => void) => ReactNode
 }
 
 type Opened =
+  | { kind: 'log'; date: string }
+  | { kind: 'session'; id: string }
   | { kind: 'rebalance' }
   | { kind: 'area'; id: string }
   | { kind: 'task'; id: string }
@@ -55,6 +68,8 @@ export function WeekPage({
   editArea,
   editTask,
   addTask,
+  logWork,
+  session,
 }: WeekPageProps) {
   const weekStart = useWeekStart(week)
   const view = useWeekView(weekStart)
@@ -97,6 +112,13 @@ export function WeekPage({
           .flatMap((area) => area.tasks)
           .find((task) => task.id === opened.id)
       : undefined
+  // Read from the fresh week: a deleted session closes its dialog.
+  const openedSession =
+    opened?.kind === 'session'
+      ? data.days
+          .flatMap((day) => day.sessions)
+          .find((entry) => entry.id === opened.id)
+      : undefined
   // Only this week can be rebalanced.
   const activePlan = data.isCurrent ? data.plan : null
   return (
@@ -121,7 +143,6 @@ export function WeekPage({
             onEditTask={(task) => setOpened({ kind: 'task', id: task.id })}
             onToggleTask={(task, done) => setDone.mutate({ id: task.id, done })}
           />
-          {/* The time log (W3.2) follows the plan. */}
         </div>
         <div className="flex flex-col gap-6">
           {/* Habit days exist for this week only. */}
@@ -129,6 +150,16 @@ export function WeekPage({
           <FocusCard sessions={data.sessions} />
         </div>
       </div>
+      <TimeLog
+        view={data}
+        // Log work only reaches days of this week.
+        onLog={
+          data.isCurrent
+            ? (date) => setOpened({ kind: 'log', date })
+            : undefined
+        }
+        onOpenSession={(id) => setOpened({ kind: 'session', id })}
+      />
       <WrapUpRow view={data} />
       {opened?.kind === 'rebalance' && activePlan
         ? rebalance(toRebalanceInput(data, activePlan), close)
@@ -136,6 +167,8 @@ export function WeekPage({
       {opened?.kind === 'area' ? editArea(opened.id, close) : null}
       {openedTask ? editTask(openedTask, close) : null}
       {opened?.kind === 'add' ? addTask(opened.areaId, close) : null}
+      {opened?.kind === 'log' ? logWork(opened.date, close) : null}
+      {openedSession ? session(openedSession, close) : null}
     </div>
   )
 }

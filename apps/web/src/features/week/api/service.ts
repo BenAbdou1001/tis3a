@@ -2,6 +2,7 @@ import type {
   ApiResponse,
   AreaDto,
   BlockSettingDto,
+  DayDto,
   HabitDto,
   MeDto,
   TaskDto,
@@ -26,6 +27,10 @@ export const weekService = {
   blocks: () =>
     apiClient
       .get<ApiResponse<BlockSettingDto[]>>('/v1/blocks/settings')
+      .then((res) => res.data.data),
+  days: (from: string, to: string) =>
+    apiClient
+      .get<ApiResponse<DayDto[]>>('/v1/days/range', { params: { from, to } })
       .then((res) => res.data.data),
   me: () =>
     apiClient.get<ApiResponse<MeDto>>('/v1/me').then((res) => res.data.data),

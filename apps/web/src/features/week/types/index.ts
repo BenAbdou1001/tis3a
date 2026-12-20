@@ -1,4 +1,10 @@
-import type { Block, HabitWeekState, Swatch, TaskState } from '@tis3a/contracts'
+import type {
+  Block,
+  HabitWeekState,
+  Prayer,
+  Swatch,
+  TaskState,
+} from '@tis3a/contracts'
 
 /** A task as the plan lists it; the shape the task editor takes (tasks feature), plus its derived state. */
 export interface WeekTask {
@@ -63,6 +69,44 @@ export interface WeekView {
   areas: WeekArea[]
   /** Every session of the week, for "When you focus". */
   sessions: { block: Block; minutes: number }[]
+  /** Seven days from the week start, for the time log. */
+  days: WeekDay[]
+  /** The time log's rows, in minutes since local midnight. */
+  gridRange: { start: number; end: number }
+}
+
+/** A session as the time log draws it; the shape the session dialog (sessions feature) takes. */
+export interface WeekSession {
+  id: string
+  areaId: string
+  /** `null` once the area is archived. */
+  areaName: string | null
+  taskTitle: string | null
+  /** `YYYY-MM-DD`. */
+  date: string
+  /** Minutes since local midnight, `end` excluded. */
+  start: number
+  end: number
+  minutes: number
+  block: Block
+  /** Absent once the area is archived. */
+  swatch?: Swatch
+}
+
+export interface WeekDay {
+  /** `YYYY-MM-DD`. */
+  date: string
+  /** Adhans in minutes since local midnight. */
+  prayers: { name: Prayer; minute: number }[]
+  /** Oldest first. */
+  sessions: WeekSession[]
+}
+
+/** A focus block of a day, in minutes since local midnight. */
+export interface FocusBand {
+  block: Block
+  start: number
+  end: number
 }
 
 export interface WeekHabit {

@@ -1,7 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { weekKeys } from './keys'
-import { toFocusBlocks, toWeekHabit, toWeekStart, toWeekView } from './mappers'
+import { addDays } from '@/shared/lib/week'
+import {
+  toFocusBands,
+  toFocusBlocks,
+  toWeekHabit,
+  toWeekStart,
+  toWeekView,
+} from './mappers'
 import { weekService } from './service'
 
 const ME_STALE_MS = 5 * 60_000
@@ -75,6 +82,16 @@ export const useWeekHabits = () =>
     queryFn: () => weekService.habits(),
     select: (dtos) => dtos.map(toWeekHabit),
   })
+
+/** The week's focus blocks per date, for the time log's bands. */
+export const useFocusBands = (weekStart: string) => {
+  const to = addDays(weekStart, 6)
+  return useQuery({
+    queryKey: weekKeys.days(weekStart, to),
+    queryFn: () => weekService.days(weekStart, to),
+    select: toFocusBands,
+  })
+}
 
 export const useFocusBlocks = () =>
   useQuery({
