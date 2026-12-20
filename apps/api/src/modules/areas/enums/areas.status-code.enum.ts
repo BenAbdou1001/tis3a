@@ -5,4 +5,5 @@
 export enum EnumAreasStatusCodeError {
     notFound = 51600,
     nameTaken = 51601,
+    hasOpenTasks = 51602,
 }

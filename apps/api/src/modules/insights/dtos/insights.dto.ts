@@ -1,4 +1,4 @@
-import { PRAYER_PERIODS } from '@tis3a/contracts';
+import { PRAYER_PERIODS, SWATCHES } from '@tis3a/contracts';
 import { z } from 'zod';
 
 const FocusSchema = z.object({
@@ -21,6 +21,8 @@ export const InsightsSchema = z.object({
     areas: z.array(
         z.object({
             areaId: z.uuid(),
+            name: z.string(),
+            swatch: z.enum(SWATCHES),
             plannedMinutes: z.number().int(),
             loggedMinutes: z.number().int(),
         }),

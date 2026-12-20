@@ -1,4 +1,5 @@
 import type { ClockService } from '@common/clock/services/clock.service';
+import type { AreasDomain } from '@modules/areas/domains/areas.domain';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { InsightsDomain } from '@modules/insights/domains/insights.domain';
@@ -17,6 +18,7 @@ describe('InsightsDomain.getInsights', () => {
     const plansDomain = { getRange: vi.fn(), firstWeekStart: vi.fn() };
     const sessionsDomain = { getList: vi.fn() };
     const habitsDomain = { getRecords: vi.fn() };
+    const areasDomain = { getAll: vi.fn() };
     const domain = new InsightsDomain(
         usersDomain as unknown as UsersDomain,
         daysDomain as unknown as DaysDomain,
@@ -24,6 +26,7 @@ describe('InsightsDomain.getInsights', () => {
         new PlansUtil(),
         sessionsDomain as unknown as SessionsDomain,
         habitsDomain as unknown as HabitsDomain,
+        areasDomain as unknown as AreasDomain,
         new InsightsUtil(),
         clock as unknown as ClockService,
     );
@@ -47,6 +50,7 @@ describe('InsightsDomain.getInsights', () => {
         plansDomain.firstWeekStart.mockResolvedValue('2026-12-14');
         sessionsDomain.getList.mockResolvedValue([]);
         habitsDomain.getRecords.mockResolvedValue({ habits: [], checks: [] });
+        areasDomain.getAll.mockResolvedValue([]);
     });
 
     it('refuses a range longer than 366 days before reading anything', async () => {

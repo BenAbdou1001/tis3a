@@ -10,7 +10,7 @@ import {
   restoreBrowserGlobals,
   stubBrowserGlobals,
 } from '../../../mocks/browser-globals'
-import { areasFixture } from '../../../mocks/fixtures/areas'
+import { areasFixture, STUDY_ID } from '../../../mocks/fixtures/areas'
 import { errorFixture, meFixture } from '../../../mocks/fixtures/auth'
 import { planFixture } from '../../../mocks/fixtures/plans'
 import { taskFixture } from '../../../mocks/fixtures/tasks'
@@ -263,6 +263,27 @@ describe('TodayPage', () => {
     expect(
       within(week).getByRole('link', { name: 'افتح الأسبوع' }),
     ).toHaveAttribute('href', '/week')
+  })
+
+  it('keeps the name of an area archived today from its sessions', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    mockApi()
+    server.use(
+      http.get(url('/areas/list'), () =>
+        HttpResponse.json({
+          data: areasFixture().filter((area) => area.id !== STUDY_ID),
+        }),
+      ),
+    )
+    await renderWithRouter(<TodayPage name="أحمد" {...slots()} />)
+    const week = (
+      await screen.findByRole('heading', { name: 'هذا الأسبوع' })
+    ).closest('section')!
+    expect(
+      await within(week).findByText(
+        'اليوم +2 س 15 د · العمل 1 س 45 د · الدراسة 30 د',
+      ),
+    ).toBeVisible()
   })
 
   it('asks to plan the week without a plan', async () => {

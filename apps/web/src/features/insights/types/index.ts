@@ -26,9 +26,8 @@ export interface Named {
   swatch: Swatch
 }
 
-/** The API figures joined with area and habit names. */
-export interface Insights extends Omit<InsightsDto, 'areas' | 'habits'> {
-  areas: (InsightsDto['areas'][number] & Named)[]
+/** The API figures joined with habit names. */
+export interface Insights extends Omit<InsightsDto, 'habits'> {
   habits: (InsightsHabitDto & Named)[]
   /** Observation sentences, in the API's priority order. */
   sentences: string[]

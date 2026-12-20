@@ -23,7 +23,10 @@ export function WeekCard({
     plan.targetMinutes > 0
       ? Math.min(1, plan.weekMinutes / plan.targetMinutes)
       : 0
-  const areaName = (id: string) => areas.find((area) => area.id === id)?.name
+  // An area archived today is gone from the active list; today's sessions still carry its name.
+  const areaName = (id: string) =>
+    areas.find((area) => area.id === id)?.name ??
+    sessions.find((s) => s.areaId === id)?.areaName
   const goalToday = new Set(
     sessions.flatMap((s) =>
       s.taskId && goalTaskIds.includes(s.taskId) ? [s.taskId] : [],

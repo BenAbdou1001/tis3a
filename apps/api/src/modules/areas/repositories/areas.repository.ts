@@ -83,6 +83,52 @@ export class AreasRepository implements IAreasRepository {
             .where(and(eq(areasTable.userId, userId), eq(areasTable.id, id)));
     }
 
+    async findAll(userId: string): Promise<IAreas[]> {
+        return this.databaseService.client
+            .select()
+            .from(areasTable)
+            .where(eq(areasTable.userId, userId))
+            .orderBy(asc(areasTable.position), asc(areasTable.createdAt));
+    }
+
+    async lockActive(
+        userId: string,
+        id: string,
+        strength: 'update' | 'key share',
+        tx: IDatabaseTransactionClient,
+    ): Promise<boolean> {
+        const rows = await tx
+            .select({ id: areasTable.id })
+            .from(areasTable)
+            .where(
+                and(
+                    eq(areasTable.userId, userId),
+                    eq(areasTable.id, id),
+                    isNull(areasTable.archivedAt),
+                ),
+            )
+            .for(strength);
+
+        return rows.length > 0;
+    }
+
+    async archive(
+        userId: string,
+        id: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .update(areasTable)
+            .set({ archivedAt: sql`now()`, updatedAt: sql`now()` })
+            .where(
+                and(
+                    eq(areasTable.userId, userId),
+                    eq(areasTable.id, id),
+                    isNull(areasTable.archivedAt),
+                ),
+            );
+    }
+
     async setPositions(
         userId: string,
         orderedIds: string[],

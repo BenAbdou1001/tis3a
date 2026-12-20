@@ -7,7 +7,7 @@ export type SessionSource = (typeof SESSION_SOURCES)[number]
 export interface SessionDto {
   id: string
   areaId: string
-  /** `null` once the area is archived. */
+  /** Archived areas keep their name here; `null` only when the area cannot be found. */
   areaName: string | null
   subCategoryId: string | null
   subCategoryName: string | null

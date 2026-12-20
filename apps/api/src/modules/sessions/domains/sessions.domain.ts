@@ -119,8 +119,7 @@ export class SessionsDomain implements OnApplicationBootstrap {
     }
 
     /**
-     * The names the list shows. `startMinute` reads the start in the user's current zone.
-     * shortcut: an archived area (A6.5) reads `areaName: null`; read archived areas too once archiving exists.
+     * The names the list shows, archived areas included. `startMinute` reads the start in the user's current zone.
      */
     private async details(
         userId: string,
@@ -131,7 +130,7 @@ export class SessionsDomain implements OnApplicationBootstrap {
             ...new Set(sessions.flatMap(session => session.taskId ?? [])),
         ];
         const [areas, tasks] = await Promise.all([
-            this.areasDomain.getList(userId),
+            this.areasDomain.getAll(userId),
             taskIds.length > 0
                 ? this.tasksDomain.getList(userId, { ids: taskIds })
                 : [],

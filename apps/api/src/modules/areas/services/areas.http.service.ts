@@ -37,4 +37,8 @@ export class AreasHttpService {
 
         return { data: this.areasUtil.mapDto(area) };
     }
+
+    async archive(userId: string, id: string): Promise<void> {
+        await this.areasDomain.archive(userId, id);
+    }
 }

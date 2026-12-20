@@ -19,6 +19,7 @@ import {
     InsightsRangeMaxDays,
 } from '@modules/insights/constants/insights.constant';
 import type {
+    IInsightsAreaFigures,
     IInsightsSession,
     IInsightsSource,
 } from '@modules/insights/interfaces/insights.interface';
@@ -167,7 +168,7 @@ export class InsightsUtil {
         planned: { areaId: string; minutes: number }[],
         planDates: string[],
         sessions: IInsightsSession[],
-    ): InsightsAreaDto[] {
+    ): IInsightsAreaFigures[] {
         const onPlan = sessions.filter(session =>
             planDates.includes(session.localDate),
         );
@@ -279,7 +280,7 @@ export class InsightsUtil {
         focus: InsightsFocusDto;
         previous: InsightsFocusDto | null;
         periods: InsightsPeriodDto[];
-        areas: InsightsAreaDto[];
+        areas: IInsightsAreaFigures[];
         planned: { areaId: string }[];
         habits: InsightsHabitDto[];
     }): InsightsObservationDto[] {
@@ -305,7 +306,7 @@ export class InsightsUtil {
             });
         }
 
-        const gap = (area: InsightsAreaDto): number =>
+        const gap = (area: IInsightsAreaFigures): number =>
             Math.abs(area.loggedMinutes - area.plannedMinutes);
         const widest = areas
             .filter(area => planned.some(entry => entry.areaId === area.areaId))
@@ -316,7 +317,7 @@ export class InsightsUtil {
                         PlanGapPct *
                             Math.max(area.loggedMinutes, area.plannedMinutes),
             )
-            .reduce<InsightsAreaDto | undefined>(
+            .reduce<IInsightsAreaFigures | undefined>(
                 (best, area) => (!best || gap(area) > gap(best) ? area : best),
                 undefined,
             );
@@ -416,11 +417,19 @@ export class InsightsUtil {
             ? this.focus(source.previousSessions)
             : null;
         const periods = this.periods(sessions, source.days);
-        const areas = this.areas(
+        const figures = this.areas(
             source.plannedMinutes,
             source.planDates,
             sessions,
         );
+        // Areas are never deleted, only archived, so every id is found; a missing one is dropped, never nameless.
+        const areas: InsightsAreaDto[] = figures.flatMap(row => {
+            const area = source.areas.find(({ id }) => id === row.areaId);
+
+            return area
+                ? [{ ...row, name: area.name, swatch: area.swatch }]
+                : [];
+        });
         const habits = this.habits(
             source.habits,
             from,

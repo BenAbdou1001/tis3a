@@ -11,7 +11,6 @@ import {
   restoreBrowserGlobals,
   stubBrowserGlobals,
 } from '../../../mocks/browser-globals'
-import { areasFixture } from '../../../mocks/fixtures/areas'
 import { errorFixture, meFixture } from '../../../mocks/fixtures/auth'
 import { HABIT_ID, insightsFixture } from '../../../mocks/fixtures/insights'
 import { todayFixture } from '../../../mocks/fixtures/today'
@@ -28,9 +27,6 @@ function mockApi(insights: InsightsDto | (() => Response) = insightsFixture()) {
     http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
     http.get(url('/today'), () =>
       HttpResponse.json({ data: todayFixture({ date: '2026-12-20' }) }),
-    ),
-    http.get(url('/areas/list'), () =>
-      HttpResponse.json({ data: areasFixture() }),
     ),
     http.get(url('/habits/list'), () =>
       HttpResponse.json({ data: [habitFixture({ id: HABIT_ID })] }),

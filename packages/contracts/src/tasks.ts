@@ -35,7 +35,8 @@ export interface TaskCreateRequest {
 
 /**
  * Body of PUT /v1/tasks/update/:id; every key is optional. `null` clears `notes` or `subCategoryId`.
- * A new `areaId` without `subCategoryId` clears the sub-category. `done` sets or clears `doneAt`.
+ * A new `areaId` without `subCategoryId` clears the sub-category. `done` sets or clears `doneAt`; reopening a task
+ * (`done: false`) of an archived area answers 404 `tasks.notFound`.
  */
 export interface TaskUpdateRequest {
   title?: string

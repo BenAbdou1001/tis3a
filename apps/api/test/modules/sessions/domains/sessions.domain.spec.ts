@@ -53,7 +53,7 @@ describe('SessionsDomain', () => {
         })),
         hashToken: (token: string) => `#${token}`,
     };
-    const areasDomain = { getList: vi.fn() };
+    const areasDomain = { getList: vi.fn(), getAll: vi.fn() };
     const tasksDomain = { getList: vi.fn(), useSessionCounts: vi.fn() };
     const daysDomain = { dayFor: vi.fn() };
     const usersDomain = { getOneById: vi.fn(), requireLocation: vi.fn() };
@@ -112,13 +112,13 @@ describe('SessionsDomain', () => {
         usersDomain.getOneById.mockResolvedValue({
             settings: { weekStartDow: 0 },
         });
-        areasDomain.getList.mockResolvedValue([
-            {
-                id: 'a',
-                name: 'Work',
-                subCategories: [{ id: 'sub', name: 'Writing' }],
-            },
-        ]);
+        const work = {
+            id: 'a',
+            name: 'Work',
+            subCategories: [{ id: 'sub', name: 'Writing' }],
+        };
+        areasDomain.getList.mockResolvedValue([work]);
+        areasDomain.getAll.mockResolvedValue([work]);
         tasksDomain.getList.mockResolvedValue([{ id: 't', title: 'Draft' }]);
         daysDomain.dayFor.mockResolvedValue({
             blocks: blocksForDay(
@@ -244,8 +244,20 @@ describe('SessionsDomain', () => {
         expect(sessionsRepository.create).toHaveBeenCalledTimes(2);
     });
 
-    it('reads names as null once the area or task is gone', async () => {
+    it('keeps the names of an archived area', async () => {
         areasDomain.getList.mockResolvedValue([]);
+        sessionsRepository.findByDates.mockResolvedValue([stored()]);
+
+        const [session] = await domain.getList('u', '2026-12-14', '2026-12-20');
+
+        expect(session).toMatchObject({
+            areaName: 'Work',
+            subCategoryName: 'Writing',
+        });
+    });
+
+    it('reads names as null once the area or task is gone', async () => {
+        areasDomain.getAll.mockResolvedValue([]);
         tasksDomain.getList.mockResolvedValue([]);
         sessionsRepository.findByDates.mockResolvedValue([stored()]);
 

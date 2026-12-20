@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate } from '@common/clock/utils/clock.util';
+import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { InsightsRangeTooLongException } from '@modules/insights/exceptions/insights.range-too-long.exception';
@@ -15,7 +16,7 @@ import { UsersDomain } from '@modules/users/domains/users.domain';
 
 const WeekDays = 7;
 
-/** Composes users, days, plans, sessions and habits into the Insights page. Reads only, no storage. */
+/** Composes users, areas, days, plans, sessions and habits into the Insights page. Reads only, no storage. */
 @Injectable()
 export class InsightsDomain {
     constructor(
@@ -25,6 +26,7 @@ export class InsightsDomain {
         private readonly plansUtil: PlansUtil,
         private readonly sessionsDomain: SessionsDomain,
         private readonly habitsDomain: HabitsDomain,
+        private readonly areasDomain: AreasDomain,
         private readonly insightsUtil: InsightsUtil,
         private readonly clockService: ClockService,
     ) {}
@@ -90,7 +92,7 @@ export class InsightsDomain {
         const today = localDate(this.clockService.now(), timezone);
         const end = to < today ? to : today;
         const previous = this.insightsUtil.previousRange(from, to, today);
-        const [firstWeek, plans, habits] = await Promise.all([
+        const [firstWeek, plans, habits, areas] = await Promise.all([
             this.plansDomain.firstWeekStart(userId),
             this.plansDomain.getRange(
                 userId,
@@ -98,6 +100,7 @@ export class InsightsDomain {
                 end,
             ),
             this.habitsDomain.getRecords(userId),
+            this.areasDomain.getAll(userId),
         ]);
         const comparable =
             previous !== null &&
@@ -130,6 +133,7 @@ export class InsightsDomain {
                 settings.weeklyTargetMinutes,
             ),
             habits,
+            areas,
         };
     }
 }
