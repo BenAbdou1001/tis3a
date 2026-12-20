@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
 import { DatabaseService } from '@common/database/services/database.service';
@@ -177,5 +178,10 @@ export class RemindersDomain {
         );
 
         return [...new Set(results.filter(kind => kind !== null))];
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.remindersRepository.findAllForExport(userId);
     }
 }

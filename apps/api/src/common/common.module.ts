@@ -1,3 +1,4 @@
+import { AnalyticsModule } from '@common/analytics/analytics.module';
 import { RenderModule } from '@common/render/render.module';
 import { CacheModule } from '@common/cache/cache.module';
 import { GeocodingModule } from '@common/geocoding/geocoding.module';
@@ -27,6 +28,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         PushModule,
         CacheModule,
         RenderModule,
+        AnalyticsModule,
     ],
     exports: [
         PaginationModule,
@@ -40,6 +42,7 @@ import { WorkerModule } from '@common/worker/worker.module';
         PushModule,
         CacheModule,
         RenderModule,
+        AnalyticsModule,
     ],
 })
 export class CommonModule {}

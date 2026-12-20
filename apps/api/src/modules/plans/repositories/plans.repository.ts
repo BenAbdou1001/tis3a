@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     IPlans,
@@ -266,5 +269,28 @@ export class PlansRepository implements IPlansRepository {
                     position,
                 })),
             );
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            weekly_plans: await db
+                .select()
+                .from(weeklyPlansTable)
+                .where(eq(weeklyPlansTable.userId, userId)),
+            plan_points: await db
+                .select()
+                .from(planPointsTable)
+                .where(eq(planPointsTable.userId, userId)),
+            plan_goal_tasks: await db
+                .select()
+                .from(planGoalTasksTable)
+                .where(eq(planGoalTasksTable.userId, userId)),
+            plan_rebalances: await db
+                .select()
+                .from(planRebalancesTable)
+                .where(eq(planRebalancesTable.userId, userId)),
+        };
     }
 }

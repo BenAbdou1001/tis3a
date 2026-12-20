@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import type { ShareFormat } from '@tis3a/contracts';
 import type {
     ICloses,
@@ -46,4 +47,6 @@ export interface IClosesRepository {
     findImagePng(id: string): Promise<Buffer | null>;
     /** Deletes images created before `before`; returns how many. */
     purgeExpiredImages(before: Date): Promise<number>;
+    /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
+    findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

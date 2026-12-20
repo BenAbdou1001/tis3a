@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import { SWATCHES } from '@tis3a/contracts';
 import type { Weekday } from '@tis3a/contracts';
@@ -208,5 +209,10 @@ export class HabitsDomain {
         }
 
         return this.getOne(userId, id);
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.habitsRepository.findAllForExport(userId);
     }
 }

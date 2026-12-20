@@ -85,6 +85,23 @@ export class AuthUtil {
         return { httpOnly: true, secure, sameSite: 'lax', path };
     }
 
+    /** The three session cookies with the options that clear them (logout, account deletion). */
+    clearedSessionCookies(
+        secure: boolean,
+    ): { name: string; options: IAuthCookieOptions }[] {
+        return [
+            { name: 'tis3a_at', options: this.cookieOptions(secure) },
+            {
+                name: 'tis3a_rt',
+                options: this.cookieOptions(secure, AuthRefreshCookiePath),
+            },
+            {
+                name: 'tis3a_csrf',
+                options: { ...this.cookieOptions(secure), httpOnly: false },
+            },
+        ];
+    }
+
     /** `tis3a_at` (/ , access ttl), `tis3a_rt` (/v1/auth, refresh ttl) and the readable `tis3a_csrf`. */
     sessionCookies(
         session: IAuthSession,

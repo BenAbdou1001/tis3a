@@ -10,7 +10,6 @@ import type { ITokenConfig } from '@configs/token.config';
 import {
     AuthOauthCookie,
     AuthOauthCookiePath,
-    AuthRefreshCookiePath,
 } from '@modules/auth/constants/auth.constant';
 import { AuthDomain } from '@modules/auth/domains/auth.domain';
 import type { AuthForgotPasswordRequestDto } from '@modules/auth/dtos/request/auth.forgot-password.request.dto';
@@ -153,19 +152,11 @@ export class AuthHttpService {
         const { client } = body;
         await this.authDomain.logout(this.presentedToken(body, cookieHeader));
         if (client === 'web') {
-            const secure = this.secure();
-            response.clearCookie(
-                'tis3a_at',
-                this.authUtil.cookieOptions(secure),
-            );
-            response.clearCookie(
-                'tis3a_rt',
-                this.authUtil.cookieOptions(secure, AuthRefreshCookiePath),
-            );
-            response.clearCookie('tis3a_csrf', {
-                ...this.authUtil.cookieOptions(secure),
-                httpOnly: false,
-            });
+            for (const { name, options } of this.authUtil.clearedSessionCookies(
+                this.secure(),
+            )) {
+                response.clearCookie(name, options);
+            }
         }
     }
 

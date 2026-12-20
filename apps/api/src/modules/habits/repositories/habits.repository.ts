@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
@@ -159,5 +160,20 @@ export class HabitsRepository implements IHabitsRepository {
             .returning({ habitId: habitChecksTable.habitId });
 
         return rows.length > 0;
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            habits: await db
+                .select()
+                .from(habitsTable)
+                .where(eq(habitsTable.userId, userId)),
+            habit_checks: await db
+                .select()
+                .from(habitChecksTable)
+                .where(eq(habitChecksTable.userId, userId)),
+        };
     }
 }

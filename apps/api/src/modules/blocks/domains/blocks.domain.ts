@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import { BLOCKS } from '@tis3a/contracts';
 import { BlocksInvalidLayoutException } from '@modules/blocks/exceptions/blocks.invalid-layout.exception';
@@ -38,5 +39,10 @@ export class BlocksDomain {
         await this.blocksRepository.upsertMany(userId, blocks);
 
         return this.blocksRepository.findByUserId(userId);
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.blocksRepository.findAllForExport(userId);
     }
 }

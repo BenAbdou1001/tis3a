@@ -28,6 +28,10 @@ export const AppEnvSchema = z
             z.url().optional(),
         ),
 
+        // Account deletion asks PostHog to forget the user (FR-05): both set, or both unset = nothing is sent
+        POSTHOG_PERSONAL_API_KEY: optionalText,
+        POSTHOG_PROJECT_ID: optionalText,
+
         // Secrets encryption (AES-256-GCM key as 64 hex characters)
         SECRETS_ENCRYPTION_KEY: z
             .string()
@@ -129,6 +133,12 @@ export const AppEnvSchema = z
             requireVars(
                 ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'],
                 'when any VAPID_* variable is set',
+            );
+        }
+        if (data.POSTHOG_PERSONAL_API_KEY || data.POSTHOG_PROJECT_ID) {
+            requireVars(
+                ['POSTHOG_PERSONAL_API_KEY', 'POSTHOG_PROJECT_ID'],
+                'when any POSTHOG_* variable is set',
             );
         }
         if (data.NODE_ENV !== 'development') {

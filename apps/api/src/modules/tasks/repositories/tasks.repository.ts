@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     ITasks,
@@ -101,5 +104,16 @@ export class TasksRepository implements ITasksRepository {
             .returning({ id: tasksTable.id });
 
         return rows.length > 0;
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            tasks: await db
+                .select()
+                .from(tasksTable)
+                .where(eq(tasksTable.userId, userId)),
+        };
     }
 }

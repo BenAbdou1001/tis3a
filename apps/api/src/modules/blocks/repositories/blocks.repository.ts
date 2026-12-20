@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
@@ -43,5 +44,16 @@ export class BlocksRepository implements IBlocksRepository {
                     updatedAt: sql`now()`,
                 },
             });
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            block_settings: await db
+                .select()
+                .from(blockSettingsTable)
+                .where(eq(blockSettingsTable.userId, userId)),
+        };
     }
 }

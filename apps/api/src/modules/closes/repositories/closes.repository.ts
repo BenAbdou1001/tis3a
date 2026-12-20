@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import type { ShareFormat } from '@tis3a/contracts';
 import {
@@ -232,5 +233,16 @@ export class ClosesRepository implements IClosesRepository {
             .returning({ id: shareImagesTable.id });
 
         return rows.length;
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            daily_closes: await db
+                .select()
+                .from(dailyClosesTable)
+                .where(eq(dailyClosesTable.userId, userId)),
+        };
     }
 }

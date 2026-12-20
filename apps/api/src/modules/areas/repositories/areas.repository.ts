@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     IAreas,
@@ -134,5 +137,20 @@ export class AreasRepository implements IAreasRepository {
                     .values({ userId, areaId, name: item.name, position });
             }
         }
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            areas: await db
+                .select()
+                .from(areasTable)
+                .where(eq(areasTable.userId, userId)),
+            sub_categories: await db
+                .select()
+                .from(subCategoriesTable)
+                .where(eq(subCategoriesTable.userId, userId)),
+        };
     }
 }

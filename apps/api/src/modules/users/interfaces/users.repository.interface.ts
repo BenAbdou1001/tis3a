@@ -1,4 +1,7 @@
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import type {
     IUsers,
     IUsersCreate,
@@ -56,4 +59,8 @@ export interface IUsersRepository {
         at: Date,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null>;
+    /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
+    findAllForExport(userId: string): Promise<IDatabaseTableRows>;
+    /** Deletes the user and, by cascade, every owned row; `false` when there was none. */
+    deleteOne(userId: string): Promise<boolean>;
 }

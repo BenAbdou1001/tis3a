@@ -1,4 +1,7 @@
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import type {
     IAreas,
     IAreasChange,
@@ -44,4 +47,6 @@ export interface IAreasRepository {
         items: ISubCategoryInput[],
         tx?: IDatabaseTransactionClient,
     ): Promise<void>;
+    /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
+    findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

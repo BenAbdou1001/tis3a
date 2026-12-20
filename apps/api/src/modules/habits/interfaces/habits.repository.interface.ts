@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import type {
     IHabitCheck,
     IHabitCheckDay,
@@ -36,4 +37,6 @@ export interface IHabitsRepository {
         habitId: string,
         localDate: string,
     ): Promise<boolean>;
+    /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
+    findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

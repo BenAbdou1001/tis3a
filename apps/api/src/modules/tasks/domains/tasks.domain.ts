@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import type { TasksCreateRequestDto } from '@modules/tasks/dtos/request/tasks.create.request.dto';
@@ -215,5 +218,10 @@ export class TasksDomain {
         if (!(await this.tasksRepository.delete(userId, id))) {
             throw new TasksNotFoundException();
         }
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.tasksRepository.findAllForExport(userId);
     }
 }
