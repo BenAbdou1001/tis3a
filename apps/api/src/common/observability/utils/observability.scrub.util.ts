@@ -45,7 +45,10 @@ export function scrubSentryEvent<T extends object>(event: T): T {
         delete request.cookies;
         delete request.query_string;
         if (typeof request.url === 'string') {
-            request.url = request.url.split('?')[0];
+            // A share link carries its signed token in the path.
+            request.url = request.url
+                .split('?')[0]
+                .replace(/\/v1\/share\/[^/]+$/, '/v1/share/[redacted]');
         }
     }
     return scrubbed as T;

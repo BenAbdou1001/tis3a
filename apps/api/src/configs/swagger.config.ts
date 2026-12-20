@@ -21,6 +21,7 @@ import { EnumAppStatusCodeError } from '@app/enums/app.status-code.enum';
 import { EnumGeocodingStatusCodeError } from '@common/geocoding/enums/geocoding.status-code.enum';
 import { EnumPrayerStatusCodeError } from '@common/prayer/enums/prayer.status-code.enum';
 import { EnumPushStatusCodeError } from '@common/push/enums/push.status-code.enum';
+import { EnumRenderStatusCodeError } from '@common/render/enums/render.status-code.enum';
 import { EnumRequestStatusCodeError } from '@common/request/enums/request.status-code.enum';
 import { EnumSecretStatusCodeError } from '@common/secret/enums/secret.status-code.enum';
 import { EnumTokenStatusCodeError } from '@common/token/enums/token.status-code.enum';
@@ -34,6 +35,7 @@ export const SwaggerStatusCodeEnums: Record<string, object> = {
     prayer: EnumPrayerStatusCodeError,
     geocoding: EnumGeocodingStatusCodeError,
     push: EnumPushStatusCodeError,
+    render: EnumRenderStatusCodeError,
     health: EnumHealthStatusCodeError,
     users: EnumUsersStatusCodeError,
     auth: EnumAuthStatusCodeError,

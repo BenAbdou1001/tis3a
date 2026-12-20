@@ -15,6 +15,10 @@ import { ClosesDateRequestSchema } from '@modules/closes/dtos/request/closes.dat
 import type { ClosesDateRequestDto } from '@modules/closes/dtos/request/closes.date.request.dto';
 import { ClosesIdRequestSchema } from '@modules/closes/dtos/request/closes.id.request.dto';
 import type { ClosesIdRequestDto } from '@modules/closes/dtos/request/closes.id.request.dto';
+import { ClosesShareRequestSchema } from '@modules/closes/dtos/request/closes.share.request.dto';
+import type { ClosesShareRequestDto } from '@modules/closes/dtos/request/closes.share.request.dto';
+import { ClosesShareResponseSchema } from '@modules/closes/dtos/response/closes.share.response.dto';
+import type { ClosesShareResponseDto } from '@modules/closes/dtos/response/closes.share.response.dto';
 import { ClosesPreviewResponseSchema } from '@modules/closes/dtos/response/closes.preview.response.dto';
 import type { ClosesPreviewResponseDto } from '@modules/closes/dtos/response/closes.preview.response.dto';
 import { ClosesHttpService } from '@modules/closes/services/closes.http.service';
@@ -60,5 +64,22 @@ export class ClosesUserController {
         params: ClosesIdRequestDto,
     ): Promise<void> {
         return this.closesHttpService.undo(user.id, params.id);
+    }
+
+    @Post('/share/:id')
+    @HttpCode(200)
+    @ApiSuccessResponse(
+        "Render the close's day card (story or post) and sign a 15-minute link; pending after 2 s, poll by sending it again",
+        ClosesShareResponseSchema,
+        200,
+    )
+    async share(
+        @AppUser() user: IAppRequestUser,
+        @Param({ schema: ClosesIdRequestSchema })
+        params: ClosesIdRequestDto,
+        @Body({ schema: ClosesShareRequestSchema })
+        body: ClosesShareRequestDto,
+    ): Promise<IResponseReturn<ClosesShareResponseDto>> {
+        return this.closesHttpService.share(user.id, params.id, body);
     }
 }

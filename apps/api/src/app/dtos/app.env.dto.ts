@@ -63,6 +63,12 @@ export const AppEnvSchema = z
         VAPID_SUBJECT: optionalText,
         EXPO_ACCESS_TOKEN: optionalText,
 
+        // Share links (closes): HMAC-SHA256 key of the 15-minute image links (required in production)
+        SHARE_URL_SECRET: z.preprocess(
+            value => (value === '' ? undefined : value),
+            z.string().min(32).optional(),
+        ),
+
         // Background workers
         WORKERS_ENABLED: z
             .union([z.boolean(), z.string()])
@@ -140,7 +146,11 @@ export const AppEnvSchema = z
                 });
             }
             requireVars(
-                ['SECRETS_ENCRYPTION_KEY', 'NOMINATIM_USER_AGENT'],
+                [
+                    'SECRETS_ENCRYPTION_KEY',
+                    'NOMINATIM_USER_AGENT',
+                    'SHARE_URL_SECRET',
+                ],
                 'in production',
             );
         }

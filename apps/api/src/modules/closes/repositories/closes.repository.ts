@@ -1,16 +1,43 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import type { ShareFormat } from '@tis3a/contracts';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    getTableColumns,
+    gt,
+    isNull,
+    lt,
+    ne,
+    sql,
+} from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     ICloses,
     IClosesCreate,
+    IClosesShareImageRow,
 } from '@modules/closes/interfaces/closes.interface';
 import type { IClosesRepository } from '@modules/closes/interfaces/closes.repository.interface';
 import { dailyClosesTable } from '@modules/closes/tables/closes.daily-closes.table';
+import { shareImagesTable } from '@modules/closes/tables/closes.share-images.table';
+
+// Every column but the PNG bytes.
+const { png: _png, ...imageRow } = getTableColumns(shareImagesTable);
 
 @Injectable()
 export class ClosesRepository implements IClosesRepository {
     constructor(private readonly databaseService: DatabaseService) {}
+
+    /** Only the run that holds the claim writes: a late result of an older attempt changes nothing. */
+    private claimedBy(id: string, attempts: number): SQL | undefined {
+        return and(
+            eq(shareImagesTable.id, id),
+            eq(shareImagesTable.status, 'pending'),
+            eq(shareImagesTable.attempts, attempts),
+        );
+    }
 
     private async findOne(
         userId: string,
@@ -69,5 +96,141 @@ export class ClosesRepository implements IClosesRepository {
                     isNull(dailyClosesTable.undoneAt),
                 ),
             );
+    }
+
+    async findLatestImage(
+        userId: string,
+        closeId: string,
+        format: ShareFormat,
+        since: Date,
+    ): Promise<IClosesShareImageRow | null> {
+        const rows = await this.databaseService.client
+            .select(imageRow)
+            .from(shareImagesTable)
+            .where(
+                and(
+                    eq(shareImagesTable.userId, userId),
+                    eq(shareImagesTable.closeId, closeId),
+                    eq(shareImagesTable.format, format),
+                    ne(shareImagesTable.status, 'failed'),
+                    gt(shareImagesTable.createdAt, since),
+                ),
+            )
+            .orderBy(desc(shareImagesTable.createdAt))
+            .limit(1);
+
+        return rows[0] ?? null;
+    }
+
+    async findImage(
+        userId: string,
+        id: string,
+    ): Promise<IClosesShareImageRow | null> {
+        const rows = await this.databaseService.client
+            .select(imageRow)
+            .from(shareImagesTable)
+            .where(
+                and(
+                    eq(shareImagesTable.userId, userId),
+                    eq(shareImagesTable.id, id),
+                ),
+            )
+            .limit(1);
+
+        return rows[0] ?? null;
+    }
+
+    async createImage(
+        userId: string,
+        closeId: string,
+        format: ShareFormat,
+        createdAt: Date,
+    ): Promise<IClosesShareImageRow> {
+        const rows = await this.databaseService.client
+            .insert(shareImagesTable)
+            .values({ userId, closeId, format, createdAt })
+            .returning(imageRow);
+
+        return rows[0] as IClosesShareImageRow;
+    }
+
+    async findDueImages(limit: number): Promise<IClosesShareImageRow[]> {
+        return this.databaseService.client
+            .select(imageRow)
+            .from(shareImagesTable)
+            .where(eq(shareImagesTable.status, 'pending'))
+            .orderBy(asc(shareImagesTable.createdAt))
+            .limit(limit);
+    }
+
+    async claimImage(
+        id: string,
+        attempts: number,
+    ): Promise<IClosesShareImageRow | null> {
+        const rows = await this.databaseService.client
+            .update(shareImagesTable)
+            .set({ attempts: sql`${shareImagesTable.attempts} + 1` })
+            .where(
+                and(
+                    eq(shareImagesTable.id, id),
+                    eq(shareImagesTable.status, 'pending'),
+                    eq(shareImagesTable.attempts, attempts),
+                ),
+            )
+            .returning(imageRow);
+
+        return rows[0] ?? null;
+    }
+
+    async completeImage(
+        id: string,
+        attempts: number,
+        png: Buffer,
+    ): Promise<void> {
+        await this.databaseService.client
+            .update(shareImagesTable)
+            .set({ status: 'ready', png, error: null })
+            .where(this.claimedBy(id, attempts));
+    }
+
+    async failImage(
+        id: string,
+        attempts: number,
+        error: string,
+        failed: boolean,
+    ): Promise<void> {
+        await this.databaseService.client
+            .update(shareImagesTable)
+            .set({ error, ...(failed ? { status: 'failed' as const } : {}) })
+            .where(this.claimedBy(id, attempts));
+    }
+
+    async findImagePng(id: string): Promise<Buffer | null> {
+        const rows = await this.databaseService.client
+            .select({ png: shareImagesTable.png })
+            .from(shareImagesTable)
+            .innerJoin(
+                dailyClosesTable,
+                eq(dailyClosesTable.id, shareImagesTable.closeId),
+            )
+            .where(
+                and(
+                    eq(shareImagesTable.id, id),
+                    eq(shareImagesTable.status, 'ready'),
+                    isNull(dailyClosesTable.undoneAt),
+                ),
+            )
+            .limit(1);
+
+        return rows[0]?.png ?? null;
+    }
+
+    async purgeExpiredImages(before: Date): Promise<number> {
+        const rows = await this.databaseService.client
+            .delete(shareImagesTable)
+            .where(lt(shareImagesTable.createdAt, before))
+            .returning({ id: shareImagesTable.id });
+
+        return rows.length;
     }
 }

@@ -79,6 +79,16 @@ describe('scrubValue', () => {
 });
 
 describe('scrubSentryEvent', () => {
+    it('redacts the signed token of a share link in the path', () => {
+        expect(
+            scrubSentryEvent({
+                request: {
+                    url: 'https://api.tis3a.app/v1/share/abc.123.sig.png',
+                },
+            }).request.url,
+        ).toBe('https://api.tis3a.app/v1/share/[redacted]');
+    });
+
     it('drops the user, body, cookies and query string', () => {
         const event = scrubSentryEvent({
             message: 'failed for ana@example.com',

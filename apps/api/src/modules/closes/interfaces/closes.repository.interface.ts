@@ -1,6 +1,8 @@
+import type { ShareFormat } from '@tis3a/contracts';
 import type {
     ICloses,
     IClosesCreate,
+    IClosesShareImageRow,
 } from '@modules/closes/interfaces/closes.interface';
 
 /** Reads see only closes that are not undone. */
@@ -10,4 +12,38 @@ export interface IClosesRepository {
     /** `null` when the day already has a close. */
     create(userId: string, values: IClosesCreate): Promise<ICloses | null>;
     undo(userId: string, id: string, at: Date): Promise<void>;
+    /** The newest image of the close in that format that is not failed, created after `since`. */
+    findLatestImage(
+        userId: string,
+        closeId: string,
+        format: ShareFormat,
+        since: Date,
+    ): Promise<IClosesShareImageRow | null>;
+    findImage(userId: string, id: string): Promise<IClosesShareImageRow | null>;
+    /** `createdAt` comes from the app clock, which the backoff and the purge read too. */
+    createImage(
+        userId: string,
+        closeId: string,
+        format: ShareFormat,
+        createdAt: Date,
+    ): Promise<IClosesShareImageRow>;
+    /** Pending images of every user, oldest first: the worker's queue. */
+    findDueImages(limit: number): Promise<IClosesShareImageRow[]>;
+    /** Counts an attempt when the image is still pending with `attempts` tries; `null` when another worker took it. */
+    claimImage(
+        id: string,
+        attempts: number,
+    ): Promise<IClosesShareImageRow | null>;
+    completeImage(id: string, attempts: number, png: Buffer): Promise<void>;
+    /** Records the error; `failed` ends the retries. */
+    failImage(
+        id: string,
+        attempts: number,
+        error: string,
+        failed: boolean,
+    ): Promise<void>;
+    /** The PNG of a rendered image, read by its signed link (the link is the proof of ownership). */
+    findImagePng(id: string): Promise<Buffer | null>;
+    /** Deletes images created before `before`; returns how many. */
+    purgeExpiredImages(before: Date): Promise<number>;
 }

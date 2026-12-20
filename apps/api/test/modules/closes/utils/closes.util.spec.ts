@@ -69,4 +69,108 @@ describe('ClosesUtil', () => {
             locksAt: '2026-12-20T05:20:00.000Z',
         });
     });
+
+    describe('share links', () => {
+        const id = '0b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11';
+        const secret = 'a-test-secret-of-at-least-32-characters';
+        const expiresAt = new Date('2026-12-19T20:15:00.000Z');
+        const before = new Date('2026-12-19T20:14:59.000Z');
+        const token = util.signToken(id, expiresAt, secret);
+
+        it('reads the image id back from a valid token before it expires', () => {
+            expect(token).toMatch(new RegExp(`^${id}\\.1797711300\\.[\\w-]+$`));
+            expect(util.verifyToken(token, before, secret)).toBe(id);
+        });
+
+        it('refuses an expired, tampered, foreign or malformed token', () => {
+            const [, expires, signature] = token.split('.');
+            const otherId = '1b0b8b6e-8f0f-4a53-9a43-2a5f3f2d9e11';
+
+            expect(util.verifyToken(token, expiresAt, secret)).toBeNull();
+            expect(
+                util.verifyToken(
+                    `${otherId}.${expires}.${signature}`,
+                    before,
+                    secret,
+                ),
+            ).toBeNull();
+            expect(
+                util.verifyToken(
+                    `${id}.${Number(expires) + 60}.${signature}`,
+                    before,
+                    secret,
+                ),
+            ).toBeNull();
+            expect(
+                util.verifyToken(
+                    token,
+                    before,
+                    'another-secret-of-32-characters!!',
+                ),
+            ).toBeNull();
+            for (const bad of [
+                '',
+                'x.y.z',
+                `${id}.${expires}`,
+                `${token}.x`,
+                `${id}.soon.${signature}`,
+            ]) {
+                expect(util.verifyToken(bad, before, secret)).toBeNull();
+            }
+        });
+    });
+
+    it('retries a pending image after 0, 2 and 10 s from its creation, then never again', () => {
+        const createdAt = new Date('2026-12-19T20:00:00.000Z');
+        const image = (
+            attempts: number,
+            status: 'pending' | 'ready' = 'pending',
+        ) => ({
+            id: 'i1',
+            closeId: 'c1',
+            userId: 'u1',
+            format: 'story' as const,
+            status,
+            attempts,
+            error: null,
+            createdAt,
+        });
+        const at = (seconds: number) =>
+            new Date(createdAt.getTime() + seconds * 1000);
+
+        expect(util.shareDue(image(0), at(0))).toBe(true);
+        expect(util.shareDue(image(1), at(1))).toBe(false);
+        expect(util.shareDue(image(1), at(2))).toBe(true);
+        expect(util.shareDue(image(2), at(9))).toBe(false);
+        expect(util.shareDue(image(2), at(10))).toBe(true);
+        expect(util.shareDue(image(3), at(3600))).toBe(false);
+        expect(util.shareDue(image(0, 'ready'), at(0))).toBe(false);
+    });
+
+    it('calls a pending image stuck 60 s after its last try was due', () => {
+        const createdAt = new Date('2026-12-19T20:00:00.000Z');
+        const row = (attempts: number) => ({
+            id: 'i1',
+            closeId: 'c1',
+            userId: 'u1',
+            format: 'story' as const,
+            status: 'pending' as const,
+            attempts,
+            error: null,
+            createdAt,
+        });
+        const at = (seconds: number) =>
+            new Date(createdAt.getTime() + seconds * 1000);
+
+        expect(util.shareStuck(row(3), at(69))).toBe(false);
+        expect(util.shareStuck(row(3), at(70))).toBe(true);
+        expect(util.shareStuck(row(2), at(3600))).toBe(false);
+    });
+
+    it('puts the note on the card only under 80 characters', () => {
+        expect(util.cardNote(null)).toBeNull();
+        expect(util.cardNote('')).toBeNull();
+        expect(util.cardNote('x'.repeat(79))).toBe('x'.repeat(79));
+        expect(util.cardNote('x'.repeat(80))).toBeNull();
+    });
 });

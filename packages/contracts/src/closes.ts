@@ -59,3 +59,24 @@ export interface CloseCreateRequest {
   note?: string
   mode: CloseMode
 }
+
+/** Story 9:16 (1080×1920) or Post 3:4 (1080×1440). */
+export const SHARE_FORMATS = ['story', 'post'] as const
+export type ShareFormat = (typeof SHARE_FORMATS)[number]
+
+/** Minutes a share link stays valid. */
+export const SHARE_LINK_MINUTES = 15
+
+/**
+ * Body of POST /v1/closes/share/:id. The image is rendered in the background; the request waits up to 2 s. A failed
+ * render answers 503 `render.failed` (retry with a new request).
+ */
+export interface ShareRequest {
+  format: ShareFormat
+}
+
+/**
+ * Response of POST /v1/closes/share/:id. `ready`: `url` is a signed link (`/v1/share/<token>.png` on the API origin)
+ * valid until `expiresAt`; `pending`: send the same request again to poll.
+ */
+export type ShareDto = { status: 'ready'; url: string; expiresAt: string } | { status: 'pending' }
