@@ -21,7 +21,7 @@ the domain module of".
 | `reviews`   | weekly_reviews                                              | plans, tasks                                | user                        | A3.3                    |
 | `habits`    | habits, habit_checks                                        | users, days                                 | user                        | A4.1–A4.4               |
 | `closes`    | daily_closes, share_images                                  | users, days, sessions, habits, tasks, plans | user, public (signed image) | A5.1, A5.2              |
-| `insights`  | —                                                           | sessions, plans, habits, days               | user                        | A5.3, A5.4              |
+| `insights`  | —                                                           | users, sessions, plans, habits, days        | user                        | A5.3, A5.4              |
 | `account`   | —                                                           | every module above                          | user                        | A6.1, A6.2              |
 
 Kits added by the issues: `common/token` (A1.2), `common/prayer` (A0.4, A0.5), `common/geocoding` (A1.7),

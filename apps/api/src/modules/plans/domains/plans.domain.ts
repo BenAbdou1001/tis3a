@@ -22,6 +22,7 @@ import type {
     IPlans,
     IPlansDetail,
     IPlansSchedule,
+    IPlansWithPoints,
 } from '@modules/plans/interfaces/plans.interface';
 import { PlansRepository } from '@modules/plans/repositories/plans.repository';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
@@ -118,6 +119,20 @@ export class PlansDomain implements OnApplicationBootstrap {
             rebalances,
             weeklyTargetMinutes: settings.weeklyTargetMinutes,
         };
+    }
+
+    /** A5.3: the plans of the weeks starting from `fromWeek` to `toWeek`, oldest first, with points and rebalances. */
+    async getRange(
+        userId: string,
+        fromWeek: string,
+        toWeek: string,
+    ): Promise<IPlansWithPoints[]> {
+        return this.plansRepository.findByWeekRange(userId, fromWeek, toWeek);
+    }
+
+    /** A5.3: where the user's record starts, the week of their first plan; `null` without a plan. */
+    async firstWeekStart(userId: string): Promise<string | null> {
+        return this.plansRepository.findFirstWeekStart(userId);
     }
 
     /**

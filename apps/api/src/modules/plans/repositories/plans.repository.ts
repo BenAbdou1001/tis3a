@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
 import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
@@ -8,6 +8,7 @@ import type {
     IPlansPoints,
     IPlansRebalance,
     IPlansRebalanceCreate,
+    IPlansWithPoints,
 } from '@modules/plans/interfaces/plans.interface';
 import type { IPlansRepository } from '@modules/plans/interfaces/plans.repository.interface';
 import { planGoalTasksTable } from '@modules/plans/tables/plans.plan-goal-tasks.table';
@@ -106,6 +107,77 @@ export class PlansRepository implements IPlansRepository {
                 ),
             )
             .orderBy(asc(planRebalancesTable.appliedAt));
+    }
+
+    async findByWeekRange(
+        userId: string,
+        from: string,
+        to: string,
+    ): Promise<IPlansWithPoints[]> {
+        const db = this.databaseService.client;
+        const plans = await db
+            .select()
+            .from(weeklyPlansTable)
+            .where(
+                and(
+                    eq(weeklyPlansTable.userId, userId),
+                    between(weeklyPlansTable.weekStart, from, to),
+                ),
+            )
+            .orderBy(asc(weeklyPlansTable.weekStart));
+        if (plans.length === 0) {
+            return [];
+        }
+        const ids = plans.map(plan => plan.id);
+        const [points, rebalances] = await Promise.all([
+            db
+                .select({
+                    planId: planPointsTable.planId,
+                    areaId: planPointsTable.areaId,
+                    points: planPointsTable.points,
+                })
+                .from(planPointsTable)
+                .where(
+                    and(
+                        eq(planPointsTable.userId, userId),
+                        inArray(planPointsTable.planId, ids),
+                    ),
+                ),
+            db
+                .select()
+                .from(planRebalancesTable)
+                .where(
+                    and(
+                        eq(planRebalancesTable.userId, userId),
+                        inArray(planRebalancesTable.planId, ids),
+                    ),
+                )
+                .orderBy(asc(planRebalancesTable.appliedAt)),
+        ]);
+
+        return plans.map(plan => ({
+            plan,
+            points: points
+                .filter(point => point.planId === plan.id)
+                .map(({ areaId, points: areaPoints }) => ({
+                    areaId,
+                    points: areaPoints,
+                })),
+            rebalances: rebalances.filter(
+                rebalance => rebalance.planId === plan.id,
+            ),
+        }));
+    }
+
+    async findFirstWeekStart(userId: string): Promise<string | null> {
+        const rows = await this.databaseService.client
+            .select({ weekStart: weeklyPlansTable.weekStart })
+            .from(weeklyPlansTable)
+            .where(eq(weeklyPlansTable.userId, userId))
+            .orderBy(asc(weeklyPlansTable.weekStart))
+            .limit(1);
+
+        return rows[0]?.weekStart ?? null;
     }
 
     async create(
