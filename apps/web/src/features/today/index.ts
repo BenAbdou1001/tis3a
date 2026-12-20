@@ -2,4 +2,4 @@
 export * from './components'
 export { todayKeys } from './api/keys'
 export { todayQueryOptions } from './api/queries'
-export type { TodayHabit, TodayLogBlock } from './types'
+export type { TodayEvening, TodayHabit, TodayLogBlock } from './types'

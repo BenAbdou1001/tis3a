@@ -88,6 +88,7 @@ async function renderAt(
         habits={() => null}
         habitCheck={() => null}
         habitDone={() => null}
+        evening={() => null}
       />
       <AppToaster />
     </>,

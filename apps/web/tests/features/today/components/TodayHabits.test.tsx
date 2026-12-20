@@ -77,6 +77,7 @@ async function renderAt(time: string, status: HabitStatus) {
       habits={(habits) => <HabitsCard habits={habits} />}
       habitCheck={(habit) => <HabitCheck habit={habit} />}
       habitDone={(habit) => <HabitDoneButton habit={habit} />}
+      evening={() => null}
     />,
   )
   const panel = await screen.findByRole('region', { name: 'التركيز الآن' })

@@ -12,7 +12,12 @@ import {
 } from '../api/queries'
 import { useNow } from '@/shared/hooks/use-now'
 import { localMinute } from '../lib/now'
-import type { TodayHabit, TodayLogBlock, TodayTask } from '../types'
+import type {
+  TodayEvening,
+  TodayHabit,
+  TodayLogBlock,
+  TodayTask,
+} from '../types'
 import { BlockDialog } from './BlockDialog'
 import { DayAgenda } from './DayAgenda'
 import { FocusPanel } from './FocusPanel'
@@ -39,6 +44,8 @@ interface TodayPageProps {
   habitCheck: (habit: TodayHabit) => ReactNode
   /** "تمّت" on the focus panel during a habit's time (habits feature). */
   habitDone: (habit: TodayHabit) => ReactNode
+  /** The evening review of the side column, from Maghrib on (close feature). */
+  evening: (day: TodayEvening) => ReactNode
 }
 
 type Opened =
@@ -59,6 +66,7 @@ export function TodayPage({
   habits,
   habitCheck,
   habitDone,
+  evening,
 }: TodayPageProps) {
   const today = useToday()
   const areas = useTodayAreas()
@@ -102,6 +110,11 @@ export function TodayPage({
   const view = today.data
   const minute = localMinute(view, today.dataUpdatedAt, now)
   const areaList = areas.data ?? []
+  const prayerMinute = (name: 'maghrib' | 'isha') =>
+    view.prayers.find((p) => p.name === name)?.minute ?? Infinity
+  const openTasks = (tasks.data ?? []).filter(
+    (task) => !task.done && view.sessions.some((s) => s.taskId === task.id),
+  ).length
   const openedBlock =
     opened?.kind === 'block'
       ? view.blocks.find((b) => b.name === opened.name)
@@ -139,8 +152,21 @@ export function TodayPage({
             />
           </div>
         </div>
-        {/* The evening review (W5.1, order-2) joins this column. */}
         <div className="contents lg:flex lg:flex-col lg:gap-6">
+          {minute >= prayerMinute('maghrib') ? (
+            <div className="order-2 lg:order-none">
+              {evening({
+                date: view.date,
+                afterIsha: minute >= prayerMinute('isha'),
+                sessions: view.sessions,
+                prayers: view.prayers.map((p) => p.minute),
+                habits: view.habits,
+                areas: areaList,
+                openTasks,
+                now: view.serverNow + Math.max(0, now - today.dataUpdatedAt),
+              })}
+            </div>
+          ) : null}
           <div className="order-3 lg:order-none">{habits(view.habits)}</div>
           {view.plan ? (
             <div className="order-5 lg:order-none">

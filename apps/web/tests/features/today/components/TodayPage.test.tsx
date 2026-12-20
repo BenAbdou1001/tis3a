@@ -4,6 +4,7 @@ import type { PlanStatus } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayPage } from '@/features/today'
+import type { TodayEvening } from '@/features/today'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
   restoreBrowserGlobals,
@@ -65,6 +66,7 @@ const slots = () => ({
   habits: () => null,
   habitCheck: () => null,
   habitDone: () => null,
+  evening: vi.fn((_day: TodayEvening) => null),
 })
 
 /** 18 June 2026 at `time` in Algiers (UTC+1). */
@@ -108,6 +110,28 @@ describe('TodayPage', () => {
     expect(screen.getByText('العصر 16:50 · بعد 2 س 30 د')).toBeVisible()
     expect(screen.queryByText('اكتمل اليوم')).toBeNull()
   })
+
+  it('keeps the evening review away before Maghrib', async () => {
+    expect((await renderAt('20:05')).evening).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['20:20', false],
+    ['22:00', true],
+  ])(
+    'gives the evening review today at %s (after Isha: %s)',
+    async (time, afterIsha) => {
+      const { evening } = await renderAt(time)
+      expect(evening).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          date: '2026-06-18',
+          afterIsha,
+          prayers: [255, 785, 1010, 1211, 1305],
+        }),
+      )
+      expect(evening.mock.lastCall?.[0].sessions).toHaveLength(3)
+    },
+  )
 
   it('marks the day complete once no focus block is left', async () => {
     await renderAt('22:30')

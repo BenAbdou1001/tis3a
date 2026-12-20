@@ -54,6 +54,8 @@ export interface TodayView {
   date: string
   /** The local minute (fractional) when the server answered: "now" moves on from it with the device clock. */
   serverMinute: number
+  /** The server clock when it answered, in ms. */
+  serverNow: number
   prayers: TodayPrayer[]
   blocks: TodayBlock[]
   /** Oldest first. */
@@ -140,4 +142,19 @@ export interface TodayLogBlock {
   start: number
   end: number
   areaId: string | null
+}
+
+/** What the evening review (close feature) reads of today, from Maghrib on; minutes since local midnight. */
+export interface TodayEvening {
+  date: string
+  /** The close opens at Isha. */
+  afterIsha: boolean
+  sessions: { start: number; minutes: number }[]
+  prayers: number[]
+  habits: TodayHabit[]
+  areas: TodayArea[]
+  /** Open tasks with a session today. */
+  openTasks: number
+  /** Now in ms on the server clock, moved on by the device clock since the answer. */
+  now: number
 }

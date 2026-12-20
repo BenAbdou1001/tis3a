@@ -23,6 +23,7 @@ export const toToday = (dto: TodayDto): TodayView => {
   return {
     date: dto.date,
     serverMinute,
+    serverNow: Date.parse(dto.serverNow),
     prayers,
     blocks: dto.blocks
       .filter((b) => b.exists)
