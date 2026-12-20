@@ -70,6 +70,16 @@ export const toToday = (dto: TodayDto): TodayView => {
               minutesLeft,
             })),
           }),
+    habits: dto.habits.map((h) => ({
+      id: h.id,
+      name: h.name,
+      swatch: h.swatch,
+      block: h.window.block,
+      minutes: h.minutes,
+      start: toMinute(h.window.start),
+      end: toMinute(h.window.end),
+      status: h.status,
+    })),
   }
 }
 

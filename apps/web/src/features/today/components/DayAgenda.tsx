@@ -1,6 +1,8 @@
 import { ChevronDown, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
+import { HabitState } from '@/shared/components/common/HabitState'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { duration, hm, hmRange } from '@/shared/lib/date'
@@ -10,6 +12,7 @@ import type {
   AgendaRow,
   TodayArea,
   TodayBlock,
+  TodayHabit,
   TodaySession,
   TodayView,
 } from '../types'
@@ -21,6 +24,8 @@ interface DayAgendaProps {
   onBlock: (block: TodayBlock) => void
   onSession: (id: string) => void
   onLogEarlier: () => void
+  /** A habit's check (habits feature), the same control as on the habits card. */
+  habitCheck: (habit: TodayHabit) => ReactNode
 }
 
 const GUTTER = 'grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3'
@@ -33,6 +38,7 @@ export function DayAgenda({
   onBlock,
   onSession,
   onLogEarlier,
+  habitCheck,
 }: DayAgendaProps) {
   const [showPast, setShowPast] = useState(false)
   const agenda = toAgenda(view, minute)
@@ -44,10 +50,12 @@ export function DayAgenda({
         key={r.block.name}
         block={r.block}
         sessions={r.sessions}
+        habits={view.habits.filter((h) => h.block === r.block.name)}
         minute={minute}
         areas={areas}
         onOpen={() => onBlock(r.block)}
         onSession={onSession}
+        habitCheck={habitCheck}
       />
     ) : (
       <PrayerRow
@@ -167,19 +175,24 @@ function PrayerRow({ name, minute, isNow, nowMinute, left }: PrayerRowProps) {
 interface BlockGroupProps {
   block: TodayBlock
   sessions: TodaySession[]
+  /** Habit slices at their fixed time (FR-03, W4.1). */
+  habits: TodayHabit[]
   minute: number
   areas: TodayArea[]
   onOpen: () => void
   onSession: (id: string) => void
+  habitCheck: (habit: TodayHabit) => ReactNode
 }
 
 function BlockGroup({
   block,
   sessions,
+  habits,
   minute,
   areas,
   onOpen,
   onSession,
+  habitCheck,
 }: BlockGroupProps) {
   const isNow = block.start <= minute && minute < block.end
   const area =
@@ -187,10 +200,45 @@ function BlockGroup({
       ? areas.find((a) => a.id === block.areaId)
       : undefined
   const name = t(`blocks.${block.name}`)
-  // Sessions at their start time, the now line among them.
+  // Sessions and habit slices at their start time, the now line among them.
   const items = [
-    ...sessions.map((session) => ({ at: session.start, session })),
-    ...(isNow ? [{ at: minute, session: null }] : []),
+    ...sessions.map((session) => ({
+      at: session.start,
+      node: (
+        <SessionRow
+          key={session.id}
+          session={session}
+          areas={areas}
+          onOpen={() => onSession(session.id)}
+        />
+      ),
+    })),
+    ...habits.map((habit) => ({
+      at: habit.start,
+      node: (
+        <div
+          key={habit.id}
+          className="flex min-h-11 flex-wrap items-center gap-x-1 ps-2"
+        >
+          <span className="w-10 shrink-0 font-num text-xs text-muted-foreground">
+            {hm(habit.start)}
+          </span>
+          {habitCheck(habit)}
+          <Dot swatch={habit.swatch} className="size-2" />
+          {/* Wraps rather than truncates: "· عادة · 30 د" is what tells a habit from a session. */}
+          <span className="min-w-0 flex-1 text-sm">
+            {t('today.agenda.habit', {
+              habit: habit.name,
+              length: duration(habit.minutes),
+            })}
+          </span>
+          <HabitState habit={habit} quiet />
+        </div>
+      ),
+    })),
+    ...(isNow
+      ? [{ at: minute, node: <NowLine key="now" minute={minute} /> }]
+      : []),
   ].sort((a, b) => a.at - b.at)
 
   return (
@@ -234,18 +282,7 @@ function BlockGroup({
         </button>
         {items.length > 0 ? (
           <div className="flex flex-col px-1.5 pb-1.5">
-            {items.map(({ session }) =>
-              session ? (
-                <SessionRow
-                  key={session.id}
-                  session={session}
-                  areas={areas}
-                  onOpen={() => onSession(session.id)}
-                />
-              ) : (
-                <NowLine key="now" minute={minute} />
-              ),
-            )}
+            {items.map(({ node }) => node)}
           </div>
         ) : null}
       </div>

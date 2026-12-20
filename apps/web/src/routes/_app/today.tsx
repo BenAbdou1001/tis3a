@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useAccount } from '@/features/auth'
+import { HabitCheck, HabitDoneButton, HabitsCard } from '@/features/habits'
 import {
   FinishQuestion,
   LogWorkDialog,
@@ -31,6 +32,9 @@ function TodayRoute() {
       editTask={(task, onClose) => (
         <TaskEditorDialog open task={task} onOpenChange={onClose} />
       )}
+      habits={(habits) => <HabitsCard habits={habits} />}
+      habitCheck={(habit) => <HabitCheck habit={habit} />}
+      habitDone={(habit) => <HabitDoneButton habit={habit} />}
     />
   )
 }

@@ -12,7 +12,7 @@ import {
 } from '../api/queries'
 import { useNow } from '@/shared/hooks/use-now'
 import { localMinute } from '../lib/now'
-import type { TodayLogBlock, TodayTask } from '../types'
+import type { TodayHabit, TodayLogBlock, TodayTask } from '../types'
 import { BlockDialog } from './BlockDialog'
 import { DayAgenda } from './DayAgenda'
 import { FocusPanel } from './FocusPanel'
@@ -33,6 +33,12 @@ interface TodayPageProps {
   editTask: (task: TodayTask, onClose: () => void) => ReactNode
   /** The finish question after a stop (sessions feature). */
   finishQuestion: ReactNode
+  /** The habits card of the side column (habits feature). */
+  habits: (habits: TodayHabit[]) => ReactNode
+  /** A habit's check in the agenda (habits feature). */
+  habitCheck: (habit: TodayHabit) => ReactNode
+  /** "تمّت" on the focus panel during a habit's time (habits feature). */
+  habitDone: (habit: TodayHabit) => ReactNode
 }
 
 type Opened =
@@ -50,6 +56,9 @@ export function TodayPage({
   blockType,
   editTask,
   finishQuestion,
+  habits,
+  habitCheck,
+  habitDone,
 }: TodayPageProps) {
   const today = useToday()
   const areas = useTodayAreas()
@@ -113,6 +122,7 @@ export function TodayPage({
               tasks={tasks}
               editTask={editTask}
               finishQuestion={finishQuestion}
+              habitDone={habitDone}
             />
           </div>
           <div className="order-4 min-w-0 lg:order-none">
@@ -125,11 +135,13 @@ export function TodayPage({
               }
               onSession={(id) => setOpened({ kind: 'session', id })}
               onLogEarlier={() => setOpened({ kind: 'log' })}
+              habitCheck={habitCheck}
             />
           </div>
         </div>
-        {/* The evening review (W5.1, order-2) and habits (W4.1, order-3) join this column. */}
+        {/* The evening review (W5.1, order-2) joins this column. */}
         <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <div className="order-3 lg:order-none">{habits(view.habits)}</div>
           {view.plan ? (
             <div className="order-5 lg:order-none">
               <WeekCard

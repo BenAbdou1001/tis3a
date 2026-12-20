@@ -62,6 +62,9 @@ const slots = () => ({
   blockType: vi.fn((block: string) => <p>block type {block}</p>),
   editTask: vi.fn(() => null),
   finishQuestion: null,
+  habits: () => null,
+  habitCheck: () => null,
+  habitDone: () => null,
 })
 
 /** 18 June 2026 at `time` in Algiers (UTC+1). */

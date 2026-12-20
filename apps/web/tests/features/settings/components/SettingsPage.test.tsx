@@ -141,6 +141,19 @@ describe('SettingsPage', () => {
     ])
   })
 
+  it('puts the habits sub-list inside Your day, above the blocks', async () => {
+    mockApi()
+    await renderWithRouter(<SettingsPage habits={<p>habits list</p>} />)
+    const yourDay = (
+      await screen.findByRole('heading', { level: 2, name: 'يومك' })
+    ).closest('section')!
+    expect(within(yourDay).getByText('habits list')).toBeVisible()
+    const subtitles = within(yourDay)
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent)
+    expect(subtitles).toEqual(['العادات', 'الفترات'])
+  })
+
   it('shows a pending state, then the page', async () => {
     mockApi()
     await renderPage()
