@@ -107,6 +107,10 @@ export const ar = {
     },
     users: {
       emailTaken: 'هذا البريد مسجّل بالفعل.',
+      settingsIncomplete: 'أضف موقعك في الإعدادات لتظهر أوقات الصلاة.',
+    },
+    insights: {
+      rangeTooLong: 'اختر مدة لا تتجاوز 366 يومًا.',
     },
     areas: {
       notFound: 'لم نعثر على هذا المجال.',
@@ -1094,6 +1098,112 @@ export const ar = {
       // "الرابط صالح 15 دقيقة."
       linkNote: 'الرابط صالح {minutes} دقيقة.',
       done: 'تم',
+    },
+  },
+  insights: {
+    title: 'رؤى',
+    period: {
+      label: 'الفترة',
+      week: 'هذا الأسبوع',
+      lastWeek: 'الأسبوع الماضي',
+      '30d': 'آخر 30 يومًا',
+      custom: 'مخصّص',
+      from: 'من',
+      to: 'إلى',
+      // `{max}` is 366.
+      tooLong: 'اختر مدة لا تتجاوز {max} يومًا.',
+    },
+    stats: {
+      label: 'نظرة عامة',
+      focus: 'وقت التركيز',
+      sessions: 'الجلسات',
+      activeDays: 'أيام نشطة',
+      average: 'متوسط الجلسة',
+      // `{delta}` is "+1 س 20 د" or "−3".
+      vsPrevious: '{delta} مقارنة بالفترة السابقة',
+    },
+    planned: {
+      title: 'المخطط مقابل الفعلي',
+      planned: 'المخطط',
+      logged: 'الفعلي',
+      noPlan: 'لا توجد خطة أسبوعية لهذه الفترة.',
+      // `{logged}` and `{planned}` are durations ("2 س 30 د").
+      row: '{logged} من {planned}',
+      notPlanned: 'غير مخطّط',
+    },
+    when: {
+      title: 'متى تركّز',
+      // `{minutes}` a duration, `{count}` the sessions started there, `{average}` a duration.
+      row: {
+        zero: '{minutes}، لا جلسات بدأت فيها',
+        one: '{minutes}، جلسة واحدة، المتوسط {average}',
+        two: '{minutes}، جلستان، المتوسط {average}',
+        few: '{minutes}، {count} جلسات، المتوسط {average}',
+        other: '{minutes}، {count} جلسة، المتوسط {average}',
+      },
+    },
+    progress: {
+      day: 'التقدّم يومًا بيوم',
+      week: 'التقدّم أسبوعًا بأسبوع',
+      // `{day}` a date, `{minutes}` a duration.
+      bar: '{day}: {minutes}',
+    },
+    observations: { title: 'ملاحظات' },
+    distribution: {
+      title: 'أين ذهب الوقت',
+      // `{name}` an area, `{pct}` a whole percentage.
+      share: '{name} {pct}٪',
+      idle: 'لا وقت مسجّل: {names}',
+    },
+    habits: {
+      title: 'العادات',
+      // `{onTime}` and `{late}` count days.
+      split: 'في وقتها {onTime} · متأخرة {late}',
+      none: 'لا سجلّ في هذه الفترة',
+    },
+    noSessions: 'لا جلسات تركيز في هذه الفترة.',
+    empty: {
+      title: 'لا شيء مسجّل في هذه الفترة',
+      description: 'ابدأ جلسة تركيز أو سجّل عادة، وتظهر رؤاك هنا.',
+    },
+    // `{pct}` a whole percentage.
+    percent: '{pct}٪',
+    removedArea: 'مجال محذوف',
+    removedHabit: 'عادة',
+    prayerPeriods: {
+      beforeFajr: 'قبل الفجر',
+      fajrDhuhr: 'بين الفجر والظهر',
+      dhuhrAsr: 'بين الظهر والعصر',
+      asrMaghrib: 'بين العصر والمغرب',
+      maghribIsha: 'بين المغرب والعشاء',
+      afterIsha: 'بعد العشاء',
+    },
+    // One calm sentence per API observation key; durations print as "2 س 30 د".
+    observation: {
+      periodShare: 'تركيزك الأقوى {period}: {pct}٪ من وقتك',
+      planGapOver: 'أعطيتَ {area} أكثر مما خطّطت: {logged} مقابل {planned}',
+      planGapUnder: 'نال {area} أقل مما خطّطت: {logged} من {planned}',
+      habitSteady: '{habit} ثابتة: {done} من {days} يومًا',
+      habitWeak: '{habit} تحتاج عناية: فاتتك {missed} من {days} يومًا',
+      habitLate: '{habit} تأتي متأخرة غالبًا: {late} من {done} مرة',
+      changeLonger: 'جلساتك أطول من الفترة السابقة: {average} مقابل {previous}',
+      changeShorter:
+        'جلساتك أقصر من الفترة السابقة: {average} مقابل {previous}',
+    },
+    method: {
+      title: 'كيف تُحسب',
+      focus:
+        'وقت التركيز مجموع جلساتك، بالمؤقّت أو المسجّلة يدويًا. إتمام المهام لا يضيف وقتًا.',
+      active:
+        'اليوم النشط يوم مضى فيه جلسة واحدة على الأقل، ومتوسط الجلسة هو وقت التركيز مقسومًا على عدد الجلسات.',
+      planned:
+        'الوقت المخطط يأتي من نقاط أسبوعك: ساعات كل مجال موزّعة بالتساوي على سبعة أيام، وإعادة التوازن تسري من يومها.',
+      periods:
+        'فترات الصلاة تتبع أوقات صلاة كل يوم، والجلسة التي تعبر صلاةً تُقسَم عندها بالدقائق.',
+      habits:
+        'نسبة العادة تحسب الأيام منذ إنشائها حتى اليوم، واليوم لا يُحسب فائتًا قبل أن ينتهي.',
+      compare:
+        'المقارنة تظهر فقط حين تكون الفترتان مسجّلتين بالكامل، وتُقطع الفترة السابقة عند المسافة نفسها من اليوم.',
     },
   },
   shell: {
