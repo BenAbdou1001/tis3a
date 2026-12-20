@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
@@ -173,5 +174,10 @@ export class ClosesDomain {
             throw new ClosesLockedException();
         }
         await this.closesRepository.undo(userId, id, now);
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.closesRepository.findAllForExport(userId);
     }
 }

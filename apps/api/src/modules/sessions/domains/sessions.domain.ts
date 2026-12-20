@@ -9,7 +9,10 @@ import {
     localInstant,
     localMinute,
 } from '@common/clock/utils/clock.util';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { TokenService } from '@common/token/services/token.service';
@@ -523,5 +526,10 @@ export class SessionsDomain implements OnApplicationBootstrap {
         await (action === 'pause'
             ? this.pauseTimer(userId)
             : this.stopTimer(userId));
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.sessionsRepository.findAllForExport(userId);
     }
 }

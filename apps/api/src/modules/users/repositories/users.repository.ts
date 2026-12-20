@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     IUsers,
@@ -145,5 +148,33 @@ export class UsersRepository implements IUsersRepository {
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null> {
         return this.updateUser(userId, { onboardedAt: at }, tx);
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            // FR-02 / AC-2: the password hash never leaves the database.
+            users: (
+                await db
+                    .select()
+                    .from(usersTable)
+                    .where(eq(usersTable.id, userId))
+            ).map(({ passwordHash: _passwordHash, ...profile }) => profile),
+            user_settings: await db
+                .select()
+                .from(userSettingsTable)
+                .where(eq(userSettingsTable.userId, userId)),
+        };
+    }
+
+    /** Deletes the user; every owned row goes with it through `ON DELETE CASCADE`. `false` when there was none. */
+    async deleteOne(userId: string): Promise<boolean> {
+        const rows = await this.databaseService.client
+            .delete(usersTable)
+            .where(eq(usersTable.id, userId))
+            .returning({ id: usersTable.id });
+
+        return rows.length > 0;
     }
 }

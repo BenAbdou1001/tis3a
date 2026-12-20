@@ -1,3 +1,4 @@
+import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@common/database/services/database.service';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
@@ -128,5 +129,10 @@ export class ReviewsDomain {
                 nextPlan.weekStart,
             )) as IPlansDetail,
         };
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.reviewsRepository.findAllForExport(userId);
     }
 }

@@ -1,5 +1,9 @@
+import { eq } from 'drizzle-orm';
 import { Injectable } from '@nestjs/common';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type {
     IReviews,
@@ -24,5 +28,16 @@ export class ReviewsRepository implements IReviewsRepository {
             .returning();
 
         return rows[0] ?? null;
+    }
+
+    async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
+        const db = this.databaseService.client;
+
+        return {
+            weekly_reviews: await db
+                .select()
+                .from(weeklyReviewsTable)
+                .where(eq(weeklyReviewsTable.userId, userId)),
+        };
     }
 }

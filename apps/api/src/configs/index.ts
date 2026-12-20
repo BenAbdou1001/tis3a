@@ -1,3 +1,4 @@
+import analyticsConfig from '@configs/analytics.config';
 import appConfig from '@configs/app.config';
 import databaseConfig from '@configs/database.config';
 import emailConfig from '@configs/email.config';
@@ -18,4 +19,5 @@ export const Configs = [
     geocodingConfig,
     pushConfig,
     shareConfig,
+    analyticsConfig,
 ];

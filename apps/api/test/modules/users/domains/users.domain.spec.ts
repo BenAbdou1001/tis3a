@@ -45,6 +45,7 @@ describe('UsersDomain', () => {
         updateProfile: vi.fn(),
         updateSettings: vi.fn(),
         markOnboarded: vi.fn(),
+        deleteOne: vi.fn(),
     };
     const database = {
         withTransaction: vi.fn((cb: (tx: object) => unknown) => cb({})),
@@ -437,6 +438,21 @@ describe('UsersDomain', () => {
             await domain.completeOnboarding('u1');
 
             expect(repo.markOnboarded).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('deleteAccount', () => {
+        it('deletes the user row', async () => {
+            repo.deleteOne.mockResolvedValue(true);
+            await domain.deleteAccount('u1');
+            expect(repo.deleteOne).toHaveBeenCalledWith('u1');
+        });
+
+        it('throws UsersNotFoundException when there was no user', async () => {
+            repo.deleteOne.mockResolvedValue(false);
+            await expect(domain.deleteAccount('u1')).rejects.toThrow(
+                UsersNotFoundException,
+            );
         });
     });
 });

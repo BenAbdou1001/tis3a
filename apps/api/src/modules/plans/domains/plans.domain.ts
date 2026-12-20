@@ -4,7 +4,10 @@ import { FOCUS_POINTS, GOAL_MIN_LENGTH } from '@tis3a/contracts';
 import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate } from '@common/clock/utils/clock.util';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
@@ -426,5 +429,10 @@ export class PlansDomain implements OnApplicationBootstrap {
                       settings.weeklyTargetMinutes,
                   ),
         };
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.plansRepository.findAllForExport(userId);
     }
 }

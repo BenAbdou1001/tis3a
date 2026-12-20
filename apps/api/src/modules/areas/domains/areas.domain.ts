@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { IDatabaseTransactionClient } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import type { AreasCreateRequestDto } from '@modules/areas/dtos/request/areas.create.request.dto';
@@ -116,5 +119,10 @@ export class AreasDomain {
             }
             throw error;
         }
+    }
+
+    /** Every row this module stores for the user, keyed by table name, for the account export. */
+    async exportOf(userId: string): Promise<IDatabaseTableRows> {
+        return this.areasRepository.findAllForExport(userId);
     }
 }
