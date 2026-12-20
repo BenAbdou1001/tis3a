@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { PlanStatus } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayPage } from '@/features/today'
@@ -9,7 +10,8 @@ import {
   stubBrowserGlobals,
 } from '../../../mocks/browser-globals'
 import { areasFixture } from '../../../mocks/fixtures/areas'
-import { errorFixture } from '../../../mocks/fixtures/auth'
+import { errorFixture, meFixture } from '../../../mocks/fixtures/auth'
+import { planFixture } from '../../../mocks/fixtures/plans'
 import { taskFixture } from '../../../mocks/fixtures/tasks'
 import { todayFixture } from '../../../mocks/fixtures/today'
 import { apiUrl } from '../../../mocks/handlers'
@@ -18,8 +20,24 @@ import { server } from '../../../mocks/server'
 
 const url = (path: string) => `${apiUrl}/v1${path}`
 
-function mockApi(overrides: Parameters<typeof todayFixture>[0] = {}) {
+function mockApi(
+  overrides: Parameters<typeof todayFixture>[0] = {},
+  /** Plan status per week start; a week left out has no plan. */
+  plans: Record<string, PlanStatus> = {},
+) {
+  const planCalls = { count: 0 }
   server.use(
+    // Monday week start: Sunday is the week's last day.
+    http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
+    http.get(url('/plans/get/:weekStart'), ({ params }) => {
+      planCalls.count += 1
+      const status = plans[String(params.weekStart)]
+      return HttpResponse.json({
+        data: status
+          ? planFixture({ weekStart: String(params.weekStart), status })
+          : null,
+      })
+    }),
     // Built per request, so `serverNow` follows the faked clock.
     http.get(url('/today'), () =>
       HttpResponse.json({ data: todayFixture(overrides) }),
@@ -33,6 +51,7 @@ function mockApi(overrides: Parameters<typeof todayFixture>[0] = {}) {
       }),
     ),
   )
+  return planCalls
 }
 
 const slots = () => ({
@@ -261,6 +280,49 @@ describe('TodayPage', () => {
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
     expect(
       await screen.findByRole('heading', { name: 'بقية يومك' }),
+    ).toBeVisible()
+  })
+
+  it('offers the wrap-up on the last day of the week', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    mockApi({ date: '2026-06-21' }, { '2026-06-15': 'active' })
+    await renderWithRouter(<TodayPage {...slots()} />)
+    expect(
+      await screen.findByText('ينتهي أسبوعك الليلة. دقيقتان لختمه.'),
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'اختم الأسبوع' })).toHaveAttribute(
+      'href',
+      '/wrapup',
+    )
+  })
+
+  it('hides the wrap-up before the last day and once the week is wrapped', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    const planCalls = mockApi(
+      { date: '2026-06-21' },
+      { '2026-06-15': 'wrapped' },
+    )
+    const { unmount } = await renderWithRouter(<TodayPage {...slots()} />)
+    await screen.findByRole('heading', { level: 1 })
+    // Last week's plan and this week's.
+    await vi.waitFor(() => expect(planCalls.count).toBe(2))
+    expect(screen.queryByRole('link', { name: 'اختم الأسبوع' })).toBeNull()
+    unmount()
+
+    mockApi()
+    await renderWithRouter(<TodayPage {...slots()} />)
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('link', { name: 'اختم الأسبوع' })).toBeNull()
+  })
+
+  it("offers last week's wrap-up while it is still open", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    mockApi({}, { '2026-06-08': 'active', '2026-06-15': 'active' })
+    await renderWithRouter(<TodayPage {...slots()} />)
+    expect(
+      await screen.findByText(
+        'لم يُختم الأسبوع الماضي بعد. دقيقتان لختمه وبدء هذا الأسبوع.',
+      ),
     ).toBeVisible()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { weekNumber } from '@/features/week/lib/week-number'
+import { weekNumber } from '@/shared/lib/week'
 
 describe('weekNumber', () => {
   it('numbers a Monday week as ISO 8601 does', () => {

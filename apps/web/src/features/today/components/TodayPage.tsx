@@ -18,6 +18,7 @@ import { DayAgenda } from './DayAgenda'
 import { FocusPanel } from './FocusPanel'
 import { TodayHeader } from './TodayHeader'
 import { WeekCard } from './WeekCard'
+import { WrapUpCard } from './WrapUpCard'
 
 interface TodayPageProps {
   /** The user's display name, for the greeting. */
@@ -99,6 +100,7 @@ export function TodayPage({
   return (
     <div className="flex flex-col gap-6">
       <TodayHeader view={view} minute={minute} name={name} />
+      <WrapUpCard date={view.date} />
       {/* Wide: focus and agenda | the side column (340 px). Phones: focus, (review), (habits), agenda, this week. */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">

@@ -9,8 +9,10 @@ import type {
 } from '@tis3a/contracts'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
 import { PlanForm } from '@/features/plans'
 import type { PlanFormMode } from '@/features/plans'
+import type { PlanFormValues } from '@/shared/types'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
   restoreBrowserGlobals,
@@ -176,6 +178,123 @@ describe('PlanForm', () => {
     expect(screen.getByText('~6.5 س')).toBeVisible()
   })
 
+  it('sends through `send` instead of creating, with Back on the button line', async () => {
+    const creates = mockApi()
+    const send = vi.fn((body: PlanCreateRequest) =>
+      Promise.resolve(
+        planFixture({ weekStart: WEEK, goalText: body.goalText }),
+      ),
+    )
+    const onSaved = vi.fn()
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <PlanForm
+        mode="first"
+        weekStart={WEEK}
+        send={send}
+        onSaved={onSaved}
+        back={<button type="button">رجوع</button>}
+      />,
+    )
+    await user.type(
+      await screen.findByLabelText('هدف الأسبوع'),
+      'إنهاء الفصل الأول',
+    )
+    await addPoints(user, 'العمل', 9)
+    expect(screen.getByRole('button', { name: 'رجوع' })).toBeVisible()
+    await user.click(save())
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weekStart: WEEK,
+        goalText: 'إنهاء الفصل الأول',
+      }),
+    )
+    expect(creates).toEqual([])
+  })
+
+  it('leaves out a failed send that another part of the page shows', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <PlanForm
+        mode="first"
+        weekStart={WEEK}
+        send={() => Promise.reject(new Error('shown elsewhere'))}
+        isShownElsewhere={() => true}
+        onSaved={vi.fn()}
+      />,
+    )
+    await user.type(
+      await screen.findByLabelText('هدف الأسبوع'),
+      'إنهاء الفصل الأول',
+    )
+    await addPoints(user, 'العمل', 9)
+    await user.click(save())
+    await waitFor(() => expect(save()).toBeEnabled())
+    expect(screen.queryByText('تعذّر إكمال العملية. حاول مرة أخرى.')).toBeNull()
+  })
+
+  it('starts from a kept draft and reports each change', async () => {
+    mockApi({ tasks: [taskFixture({ id: TASK_ID })] })
+    const onDraftChange = vi.fn()
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <PlanForm
+        mode="first"
+        weekStart={WEEK}
+        onSaved={vi.fn()}
+        draft={{
+          goalText: 'إنهاء الفصل الأول',
+          // The second goal task was done since: it is dropped.
+          goalTaskIds: [TASK_ID, 'gone-task'],
+          newGoalTasks: [],
+          points: { [WORK_ID]: 9 },
+          drafts: [],
+          scheduleMode: 'own',
+        }}
+        onDraftChange={onDraftChange}
+      />,
+    )
+    expect(await screen.findByLabelText('هدف الأسبوع')).toHaveValue(
+      'إنهاء الفصل الأول',
+    )
+    expect(screen.getByLabelText('مجموع النقاط')).toHaveTextContent('9 / 9')
+    expect(onDraftChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ goalTaskIds: [TASK_ID] }),
+    )
+    await user.type(screen.getByLabelText('هدف الأسبوع'), '!')
+    expect(onDraftChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ goalText: 'إنهاء الفصل الأول!' }),
+    )
+  })
+
+  it('settles when the page feeds each draft back in', async () => {
+    mockApi()
+    const renders = { count: 0 }
+    // The wrap-up keeps the draft in a store and passes it back on every render.
+    function Page() {
+      const [draft, setDraft] = useState<PlanFormValues | null>(null)
+      renders.count += 1
+      return (
+        <PlanForm
+          mode="first"
+          weekStart={WEEK}
+          onSaved={vi.fn()}
+          draft={draft}
+          onDraftChange={setDraft}
+        />
+      )
+    }
+    const user = userEvent.setup()
+    await renderWithRouter(<Page />)
+    await user.type(await screen.findByLabelText('هدف الأسبوع'), 'أ')
+    const settled = renders.count
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(renders.count).toBe(settled)
+    expect(screen.getByLabelText('هدف الأسبوع')).toHaveValue('أ')
+  })
+
   it('creates new goal tasks and draft areas with the plan in one request', async () => {
     const creates = mockApi()
     const user = userEvent.setup()
@@ -286,7 +405,7 @@ describe('PlanForm', () => {
     expect(screen.getByText('هذا الأسبوع: 6')).toBeVisible()
     expect(screen.getByRole('radio', { name: 'ساعاتي فقط' })).toBeChecked()
     expect(
-      screen.getByRole('button', { name: 'ابدأ الأسبوع القادم' }),
+      screen.getByRole('button', { name: 'ابدأ الأسبوع 52' }),
     ).toBeDisabled()
   })
 

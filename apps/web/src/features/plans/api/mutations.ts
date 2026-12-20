@@ -1,20 +1,23 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { PlanCreateRequest, PlanDto } from '@tis3a/contracts'
 import type { PlanArea, PlanFormValues } from '../types'
 import { staleAfterPlanCreate, staleAfterRebalance } from './keys'
 import { toCreateRequest, toPlan } from './mappers'
 import { plansService } from './service'
 
-/** One request creates the plan with its new areas and goal tasks. */
+/**
+ * One request creates the plan with its new areas and goal tasks. `send` replaces that request (the wrap-up sends the
+ * body inside its review); it answers with the created plan.
+ */
 export const useCreatePlan = (
   weekStart: string,
   areas: readonly PlanArea[],
+  send: (body: PlanCreateRequest) => Promise<PlanDto> = plansService.create,
 ) => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (values: PlanFormValues) =>
-      toPlan(
-        await plansService.create(toCreateRequest(weekStart, areas, values)),
-      ),
+      toPlan(await send(toCreateRequest(weekStart, areas, values))),
     onSuccess: () =>
       Promise.all(
         staleAfterPlanCreate.map((queryKey) =>
