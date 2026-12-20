@@ -11,8 +11,20 @@ export const insightsFixture = (
   focus: { minutes: 600, sessions: 8, activeDays: 5, averageMinutes: 75 },
   previous: null,
   areas: [
-    { areaId: WORK_ID, plannedMinutes: 420, loggedMinutes: 450 },
-    { areaId: STUDY_ID, plannedMinutes: 300, loggedMinutes: 150 },
+    {
+      areaId: WORK_ID,
+      name: 'العمل',
+      swatch: 'violet',
+      plannedMinutes: 420,
+      loggedMinutes: 450,
+    },
+    {
+      areaId: STUDY_ID,
+      name: 'الدراسة',
+      swatch: 'slate',
+      plannedMinutes: 300,
+      loggedMinutes: 150,
+    },
   ],
   periods: [
     { period: 'beforeFajr', minutes: 0, sessions: 0, averageMinutes: 0 },

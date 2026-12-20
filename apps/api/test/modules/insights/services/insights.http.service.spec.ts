@@ -22,6 +22,7 @@ describe('InsightsHttpService', () => {
             planDates: [],
             plannedMinutes: [],
             habits: { habits: [], checks: [] },
+            areas: [],
         });
 
         const { data } = await service.get('u1', {

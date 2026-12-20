@@ -27,12 +27,6 @@ const insightsOptions = (range: InsightsRange) =>
     queryFn: () => insightsService.get(range),
   })
 
-const areasOptions = () =>
-  queryOptions({
-    queryKey: insightsKeys.areas,
-    queryFn: () => insightsService.areas(),
-  })
-
 const habitsOptions = () =>
   queryOptions({
     queryKey: insightsKeys.habits,
@@ -57,7 +51,6 @@ export async function prefetchInsights(
   const range = rangeOf(search, today.date, me.settings.weekStartDow)
   await Promise.all([
     isTooLong(range) ? null : queryClient.prefetchQuery(insightsOptions(range)),
-    queryClient.prefetchQuery(areasOptions()),
     queryClient.prefetchQuery(habitsOptions()),
   ])
 }
@@ -80,18 +73,17 @@ export function useInsights(search: InsightsSearch) {
         ...insightsOptions(range ?? { from: '', to: '' }),
         enabled: range !== null && !tooLong,
       },
-      areasOptions(),
       habitsOptions(),
     ],
-    combine: ([insights, areas, habits]) => {
-      const all = tooLong ? [me, today] : [me, today, insights, areas, habits]
+    combine: ([insights, habits]) => {
+      const all = tooLong ? [me, today] : [me, today, insights, habits]
       return {
         range,
         today: today.data?.date,
         tooLong,
         data:
-          !tooLong && insights.data && areas.data && habits.data
-            ? toInsights(insights.data, areas.data, habits.data)
+          !tooLong && insights.data && habits.data
+            ? toInsights(insights.data, habits.data)
             : undefined,
         error: all.find((query) => query.error)?.error ?? null,
         retry: () => {

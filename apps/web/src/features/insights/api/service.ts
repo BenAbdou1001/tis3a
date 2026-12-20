@@ -1,6 +1,5 @@
 import type {
   ApiResponse,
-  AreaDto,
   HabitDto,
   InsightsDto,
   MeDto,
@@ -21,10 +20,6 @@ export const insightsService = {
   today: () =>
     apiClient
       .get<ApiResponse<TodayDto>>('/v1/today')
-      .then((res) => res.data.data),
-  areas: () =>
-    apiClient
-      .get<ApiResponse<AreaDto[]>>('/v1/areas/list')
       .then((res) => res.data.data),
   habits: () =>
     apiClient

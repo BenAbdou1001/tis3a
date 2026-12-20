@@ -35,6 +35,23 @@ describe('/v1/areas (HTTP + PostgreSQL)', () => {
             .set('Authorization', auth)
             .send(body);
 
+    const archive = (auth: string, id: string) =>
+        request(server())
+            .post(`/v1/areas/archive/${id}`)
+            .set('Authorization', auth);
+    const createTask = async (auth: string, areaId: string, title: string) =>
+        (
+            await request(server())
+                .post('/v1/tasks/create')
+                .set('Authorization', auth)
+                .send({ areaId, title })
+        ).body.data as { id: string; title: string };
+    const markDone = (auth: string, id: string) =>
+        request(server())
+            .put(`/v1/tasks/update/${id}`)
+            .set('Authorization', auth)
+            .send({ done: true });
+
     beforeAll(async () => {
         process.env.NODE_ENV = 'test';
         process.env.DATABASE_URL = readDatabaseUrl();
@@ -70,6 +87,99 @@ describe('/v1/areas (HTTP + PostgreSQL)', () => {
             (await request(server()).put(`/v1/areas/update/${id}`).send({}))
                 .status,
         ).toBe(401);
+        expect(
+            (await request(server()).post(`/v1/areas/archive/${id}`)).status,
+        ).toBe(401);
+    });
+
+    it('refuses to archive an area with open tasks (409 listing them), then archives it once they are done', async () => {
+        const auth = await signUp();
+        const work = (await create(auth, { name: 'Work' })).body.data;
+        const home = (await create(auth, { name: 'Home' })).body.data;
+        const draft = await createTask(auth, work.id, 'Draft');
+        const finished = await createTask(auth, work.id, 'Finished');
+        expect((await markDone(auth, finished.id)).status).toBe(200);
+
+        const refused = await archive(auth, work.id);
+
+        expect(refused.status).toBe(409);
+        expect(refused.body).toMatchObject({
+            module: 'areas',
+            statusCodeKey: 'hasOpenTasks',
+            statusCode: 51602,
+            metadata: { tasks: [{ id: draft.id, title: 'Draft' }] },
+        });
+
+        expect((await markDone(auth, draft.id)).status).toBe(200);
+        expect((await archive(auth, work.id)).status).toBe(204);
+        expect((await list(auth)).body.data).toEqual([home]);
+        // Archived: no longer addressable, and its name is free again.
+        expect((await archive(auth, work.id)).status).toBe(404);
+        expect((await create(auth, { name: 'Work' })).status).toBe(201);
+        // Reopening a task of the archived area would leave it with an open task.
+        const reopen = await request(server())
+            .put(`/v1/tasks/update/${draft.id}`)
+            .set('Authorization', auth)
+            .send({ done: false });
+        expect(reopen.status).toBe(404);
+        expect(reopen.body).toMatchObject({
+            module: 'tasks',
+            statusCodeKey: 'notFound',
+        });
+    });
+
+    it('never leaves an open task in an archived area when a task create races the archive', async () => {
+        const auth = await signUp();
+        for (let round = 0; round < 5; round += 1) {
+            const area = (await create(auth, { name: `Race ${round}` })).body
+                .data;
+
+            const [archived, task] = await Promise.all([
+                archive(auth, area.id),
+                request(server())
+                    .post('/v1/tasks/create')
+                    .set('Authorization', auth)
+                    .send({ areaId: area.id, title: 'Late' }),
+            ]);
+
+            // Either the task wins (409, task kept) or the archive wins (204, task refused): never both through.
+            expect(
+                [archived.status, task.status].sort((a, b) => a - b),
+            ).toEqual(archived.status === 204 ? [204, 404] : [201, 409]);
+        }
+    });
+
+    it('refuses an invalid id with 422 request.validation and an unknown one with 404 areas.notFound', async () => {
+        const auth = await signUp();
+
+        const invalid = await archive(auth, 'not-a-uuid');
+        const unknown = await archive(auth, randomUUID());
+
+        expect(invalid.status).toBe(422);
+        expect(invalid.body).toMatchObject({
+            module: 'request',
+            statusCodeKey: 'validation',
+        });
+        expect(unknown.status).toBe(404);
+        expect(unknown.body).toMatchObject({
+            module: 'areas',
+            statusCodeKey: 'notFound',
+        });
+    });
+
+    it("never archives another user's area", async () => {
+        const owner = await signUp();
+        const other = await signUp();
+        const area = (await create(owner, { name: 'Work' })).body.data;
+
+        const response = await archive(other, area.id);
+
+        expect(response.status).toBe(404);
+        expect(response.body).toMatchObject({
+            module: 'areas',
+            statusCodeKey: 'notFound',
+        });
+        expect((await list(owner)).body.data).toEqual([area]);
     });
 
     it('gives 9 areas 8 distinct swatches then reuses the first, in creation order', async () => {

@@ -1,5 +1,4 @@
 import type {
-    InsightsAreaDto,
     InsightsFocusDto,
     InsightsHabitDto,
     InsightsPeriodDto,
@@ -7,7 +6,10 @@ import type {
 import { PRAYER_PERIODS } from '@tis3a/contracts';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IHabitsRecords } from '@modules/habits/interfaces/habits.interface';
-import type { IInsightsSession } from '@modules/insights/interfaces/insights.interface';
+import type {
+    IInsightsAreaFigures,
+    IInsightsSession,
+} from '@modules/insights/interfaces/insights.interface';
 import { InsightsUtil } from '@modules/insights/utils/insights.util';
 
 const util = new InsightsUtil();
@@ -65,7 +67,7 @@ const area = (
     areaId: string,
     plannedMinutes: number,
     loggedMinutes: number,
-): InsightsAreaDto => ({ areaId, plannedMinutes, loggedMinutes });
+): IInsightsAreaFigures => ({ areaId, plannedMinutes, loggedMinutes });
 /** Observation keys for inputs that fire nothing but what is given. */
 const keys = (
     input: Partial<Parameters<InsightsUtil['observations']>[0]>,
@@ -415,7 +417,7 @@ describe('InsightsUtil.observations thresholds', () => {
 });
 
 describe('InsightsUtil.mapDto', () => {
-    it('assembles the response from the source', () => {
+    it('assembles the response from the source, naming archived areas too', () => {
         const dto = util.mapDto({
             from: '2026-12-14',
             to: '2026-12-20',
@@ -428,6 +430,7 @@ describe('InsightsUtil.mapDto', () => {
             planDates: ['2026-12-14'],
             plannedMinutes: [{ areaId: 'a1', minutes: 100 }],
             habits: { habits: [], checks: [] },
+            areas: [{ id: 'a1', name: 'Old work', swatch: 'teal' }],
         });
 
         expect(dto).toMatchObject({
@@ -435,7 +438,9 @@ describe('InsightsUtil.mapDto', () => {
             to: '2026-12-20',
             focus: { minutes: 60, sessions: 1 },
             previous: null,
-            areas: [area('a1', 100, 60)],
+            areas: [
+                { ...area('a1', 100, 60), name: 'Old work', swatch: 'teal' },
+            ],
             barUnit: 'day',
             habits: [],
             observations: [],

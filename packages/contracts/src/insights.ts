@@ -1,3 +1,5 @@
+import type { Swatch } from './shared.js'
+
 /** The six parts of a day bounded by its five prayers, in day order. */
 export const PRAYER_PERIODS = ['beforeFajr', 'fajrDhuhr', 'dhuhrAsr', 'asrMaghrib', 'maghribIsha', 'afterIsha'] as const
 export type PrayerPeriod = (typeof PRAYER_PERIODS)[number]
@@ -20,6 +22,9 @@ export interface InsightsFocusDto {
  */
 export interface InsightsAreaDto {
   areaId: string
+  /** The area's name and swatch, archived areas included. */
+  name: string
+  swatch: Swatch
   plannedMinutes: number
   loggedMinutes: number
 }

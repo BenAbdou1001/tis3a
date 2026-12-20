@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { OnApplicationBootstrap } from '@nestjs/common';
 import { ClockService } from '@common/clock/services/clock.service';
 import type {
     IDatabaseTableRows,
@@ -21,7 +22,7 @@ import { TasksRepository } from '@modules/tasks/repositories/tasks.repository';
 import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 
 @Injectable()
-export class TasksDomain {
+export class TasksDomain implements OnApplicationBootstrap {
     private areaPoints?: ITasksAreaPointsLookup;
     private sessionCounts?: ITasksSessionCountsLookup;
 
@@ -39,6 +40,7 @@ export class TasksDomain {
         subCategoryId: string | null,
         tx: IDatabaseTransactionClient,
     ): Promise<void> {
+        await this.areasDomain.holdActive(userId, areaId, tx);
         const areas = await this.areasDomain.getList(userId, tx);
         const area = areas.find(candidate => candidate.id === areaId);
         if (!area) {
@@ -91,6 +93,19 @@ export class TasksDomain {
         const [withState] = await this.withStates(userId, [task], outer);
 
         return withState as ITasksWithState;
+    }
+
+    /** Areas reads an area's open tasks before archiving it, without importing this module. */
+    onApplicationBootstrap(): void {
+        this.areasDomain.useOpenTasks(async (userId, areaId, tx) =>
+            (
+                await this.tasksRepository.findMany(
+                    userId,
+                    { areaId, open: true },
+                    tx,
+                )
+            ).map(({ id, title }) => ({ id, title })),
+        );
     }
 
     /**
@@ -183,9 +198,12 @@ export class TasksDomain {
                     : areaId === current.areaId
                       ? current.subCategoryId
                       : null;
+            // Reopening counts as adding an open task: the area must still be active (A6.5).
+            const reopens = done === false && current.doneAt !== null;
             if (
                 changes.areaId !== undefined ||
-                changes.subCategoryId !== undefined
+                changes.subCategoryId !== undefined ||
+                reopens
             ) {
                 await this.checkArea(userId, areaId, subCategoryId, tx);
             }

@@ -8,14 +8,20 @@ import { DatabaseService } from '@common/database/services/database.service';
 import { DatabaseUtil } from '@common/database/utils/database.util';
 import type { AreasCreateRequestDto } from '@modules/areas/dtos/request/areas.create.request.dto';
 import type { AreasUpdateRequestDto } from '@modules/areas/dtos/request/areas.update.request.dto';
+import { AreasHasOpenTasksException } from '@modules/areas/exceptions/areas.has-open-tasks.exception';
 import { AreasNameTakenException } from '@modules/areas/exceptions/areas.name-taken.exception';
 import { AreasNotFoundException } from '@modules/areas/exceptions/areas.not-found.exception';
-import type { IAreasWithSubCategories } from '@modules/areas/interfaces/areas.interface';
+import type {
+    IAreasOpenTasksLookup,
+    IAreasWithSubCategories,
+} from '@modules/areas/interfaces/areas.interface';
 import { AreasRepository } from '@modules/areas/repositories/areas.repository';
 import { AreasUtil } from '@modules/areas/utils/areas.util';
 
 @Injectable()
 export class AreasDomain {
+    private openTasks?: IAreasOpenTasksLookup;
+
     constructor(
         private readonly areasRepository: AreasRepository,
         private readonly areasUtil: AreasUtil,
@@ -43,11 +49,11 @@ export class AreasDomain {
         userId: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IAreasWithSubCategories[]> {
-        // Shared inside a read scope; never inside a transaction, which may have changed the areas.
+        // Shared inside a read scope (one read with `getAll`); never inside a transaction, which may have changed the areas.
         return tx
             ? this.loadList(userId, tx)
-            : this.cacheService.once(`areas:${userId}`, () =>
-                  this.loadList(userId),
+            : (await this.getAll(userId)).filter(
+                  area => area.archivedAt === null,
               );
     }
 
@@ -133,6 +139,64 @@ export class AreasDomain {
             }
             throw error;
         }
+    }
+
+    /** The tasks module registers its open-task lookup at bootstrap (it depends on areas). */
+    useOpenTasks(lookup: IAreasOpenTasksLookup): void {
+        this.openTasks = lookup;
+    }
+
+    /** Every area of the user, archived ones included, by position, with sub-categories: names for past records. */
+    async getAll(userId: string): Promise<IAreasWithSubCategories[]> {
+        return this.cacheService.once(`areas:all:${userId}`, async () => {
+            const areas = await this.areasRepository.findAll(userId);
+            const subCategories = await this.areasRepository.findSubCategories(
+                userId,
+                areas.map(({ id }) => id),
+            );
+
+            return this.areasUtil.withSubCategories(areas, subCategories);
+        });
+    }
+
+    /**
+     * Holds the area against archiving until `tx` ends (`for key share`: blocks archive's `for update`, not renames), so a task added inside `tx` never lands in an
+     * area archived meanwhile. Call before reading the area in `tx`.
+     */
+    async holdActive(
+        userId: string,
+        id: string,
+        tx: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await this.areasRepository.lockActive(userId, id, 'key share', tx);
+    }
+
+    /**
+     * A6.5 FR-01: an active area of the user without open tasks leaves the lists; its sessions stay. The row lock
+     * waits for task writes holding the area (`holdActive`), so the open-task check sees them.
+     */
+    async archive(userId: string, id: string): Promise<void> {
+        await this.databaseService.withTransaction(async tx => {
+            if (
+                !(await this.areasRepository.lockActive(
+                    userId,
+                    id,
+                    'update',
+                    tx,
+                ))
+            ) {
+                throw new AreasNotFoundException();
+            }
+            // Fail closed: without the tasks lookup the open-task rule cannot be checked.
+            if (!this.openTasks) {
+                throw new Error('Open-task lookup missing');
+            }
+            const tasks = await this.openTasks(userId, id, tx);
+            if (tasks.length > 0) {
+                throw new AreasHasOpenTasksException({ tasks });
+            }
+            await this.areasRepository.archive(userId, id, tx);
+        });
     }
 
     /** Every row this module stores for the user, keyed by table name, for the account export. */

@@ -1,6 +1,9 @@
-import { Controller, Get, Post, Put } from '@nestjs/common';
+import { Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { AppUser } from '@app/decorators/app.decorator';
-import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
+import {
+    ApiNoContentResponse,
+    ApiSuccessResponse,
+} from '@app/decorators/app.swagger.decorator';
 import type { IAppRequestUser } from '@app/interfaces/app.interface';
 import { Body, Param } from '@common/request/decorators/request.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
@@ -56,5 +59,18 @@ export class AreasUserController {
         @Body({ schema: AreasUpdateRequestSchema }) body: AreasUpdateRequestDto,
     ): Promise<IResponseReturn<AreasDto>> {
         return this.areasHttpService.update(user.id, params.id, body);
+    }
+
+    @Post('/archive/:id')
+    @HttpCode(204)
+    @ApiNoContentResponse(
+        'Archive an area without open tasks; its sessions stay for Insights',
+        204,
+    )
+    async archive(
+        @AppUser() user: IAppRequestUser,
+        @Param({ schema: AreasIdRequestSchema }) params: AreasIdRequestDto,
+    ): Promise<void> {
+        return this.areasHttpService.archive(user.id, params.id);
     }
 }

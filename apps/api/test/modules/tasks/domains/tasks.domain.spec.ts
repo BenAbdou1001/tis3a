@@ -15,7 +15,11 @@ describe('TasksDomain', () => {
         update: vi.fn(),
         delete: vi.fn(),
     };
-    const areasDomain = { getList: vi.fn() };
+    const areasDomain = {
+        getList: vi.fn(),
+        useOpenTasks: vi.fn(),
+        holdActive: vi.fn(),
+    };
     const databaseService = {
         withTransaction: vi.fn(
             async (callback: (tx: unknown) => Promise<unknown>) =>
@@ -166,6 +170,11 @@ describe('TasksDomain', () => {
             },
             'tx',
         );
+        // Holds the area before reading it, so an archive cannot slip in between.
+        expect(areasDomain.holdActive).toHaveBeenCalledWith('u', 'a', 'tx');
+        expect(areasDomain.holdActive.mock.invocationCallOrder[0]).toBeLessThan(
+            areasDomain.getList.mock.invocationCallOrder[0] ?? 0,
+        );
     });
 
     it('refuses an area that is not one of the user', async () => {
@@ -199,7 +208,7 @@ describe('TasksDomain', () => {
         );
     });
 
-    it('sets doneAt on done, keeps the first doneAt, clears it on undone', async () => {
+    it('sets doneAt on done, keeps the first doneAt, clears it on undone (checking the area is still active)', async () => {
         const result = await domain.update('u', 't', { done: true });
         expect(result.state).toBe('done');
         expect(tasksRepository.update.mock.calls[0]?.[2].doneAt).toBe(now);
@@ -213,7 +222,9 @@ describe('TasksDomain', () => {
             doneAt: null,
             notes: null,
         });
-        expect(areasDomain.getList).not.toHaveBeenCalled();
+        // Only the reopen checks the area: a done task must not come back open in an archived area.
+        expect(areasDomain.getList).toHaveBeenCalledTimes(1);
+        expect(areasDomain.holdActive).toHaveBeenCalledWith('u', 'a', 'tx');
     });
 
     it('throws notFound on update or delete of a task that is not the user', async () => {
@@ -225,6 +236,28 @@ describe('TasksDomain', () => {
         );
         await expect(domain.delete('u', 't')).rejects.toThrow(
             TasksNotFoundException,
+        );
+    });
+
+    it("registers the area's open tasks, as id and title, for archiving", async () => {
+        tasksRepository.findMany.mockResolvedValue([
+            { id: 't', title: 'Draft', areaId: 'a', doneAt: null },
+        ]);
+
+        domain.onApplicationBootstrap();
+        const lookup = areasDomain.useOpenTasks.mock.calls[0]?.[0] as (
+            userId: string,
+            areaId: string,
+            tx: unknown,
+        ) => Promise<unknown>;
+
+        await expect(lookup('u', 'a', 'tx')).resolves.toEqual([
+            { id: 't', title: 'Draft' },
+        ]);
+        expect(tasksRepository.findMany).toHaveBeenCalledWith(
+            'u',
+            { areaId: 'a', open: true },
+            'tx',
         );
     });
 });

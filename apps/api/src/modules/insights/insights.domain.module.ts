@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AreasDomainModule } from '@modules/areas/areas.domain.module';
 import { DaysDomainModule } from '@modules/days/days.domain.module';
 import { HabitsDomainModule } from '@modules/habits/habits.domain.module';
 import { InsightsDomain } from '@modules/insights/domains/insights.domain';
@@ -12,6 +13,7 @@ import { UsersDomainModule } from '@modules/users/users.domain.module';
     providers: [InsightsDomain, InsightsUtil],
     exports: [InsightsDomain, InsightsUtil],
     imports: [
+        AreasDomainModule,
         UsersDomainModule,
         DaysDomainModule,
         PlansDomainModule,

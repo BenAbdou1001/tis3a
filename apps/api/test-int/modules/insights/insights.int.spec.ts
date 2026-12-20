@@ -199,6 +199,33 @@ describe('/v1/insights/get (HTTP + PostgreSQL)', () => {
         });
     });
 
+    it("keeps an archived area's time and name, in Insights and the session list", async () => {
+        const { auth, work } = await recorded();
+        const archived = await request(server())
+            .post(`/v1/areas/archive/${work}`)
+            .set('Authorization', auth);
+        expect(archived.status).toBe(204);
+
+        const response = await insights(auth, '2026-12-14', '2026-12-20');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.focus.minutes).toBe(270);
+        expect(response.body.data.areas).toContainEqual(
+            expect.objectContaining({
+                areaId: work,
+                name: 'Work',
+                loggedMinutes: 270,
+            }),
+        );
+        const sessions = await request(server())
+            .get('/v1/sessions/list?from=2026-12-14&to=2026-12-20')
+            .set('Authorization', auth);
+        expect(sessions.status).toBe(200);
+        expect(
+            sessions.body.data.map((s: { areaName: string }) => s.areaName),
+        ).toEqual(['Work', 'Work', 'Work']);
+    });
+
     it("never returns another user's sessions, plans or habits", async () => {
         await recorded();
         const other = await signUp();

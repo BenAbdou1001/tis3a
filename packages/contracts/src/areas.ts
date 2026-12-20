@@ -31,3 +31,11 @@ export interface AreaUpdateRequest {
   position?: number
   subCategories?: { id?: string; name: string }[]
 }
+
+/**
+ * `metadata` of 409 `areas.hasOpenTasks`, answered by POST /v1/areas/archive/:id (204 otherwise) while the area has
+ * open tasks. An archived area leaves the area list and plan forms; its sessions stay and count in Insights.
+ */
+export interface AreaHasOpenTasksMetadata {
+  tasks: { id: string; title: string }[]
+}

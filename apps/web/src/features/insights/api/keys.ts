@@ -6,7 +6,6 @@ export const insightsKeys = {
   me: ['me'] as const,
   // Owned by today; read here under the same key for the user's local date, as the server counts it.
   today: ['today'] as const,
-  // Owned by areas and habits; read here under the same keys for names and dots.
-  areas: ['areas', 'list'] as const,
+  // Owned by habits; read here under the same key for names and dots.
   habits: ['habits', 'list'] as const,
 }

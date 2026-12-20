@@ -1,4 +1,5 @@
-import type { Weekday } from '@tis3a/contracts';
+import type { InsightsAreaDto, Weekday } from '@tis3a/contracts';
+import type { IAreas } from '@modules/areas/interfaces/areas.interface';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IHabitsRecords } from '@modules/habits/interfaces/habits.interface';
 import type { ISessions } from '@modules/sessions/interfaces/sessions.interface';
@@ -8,6 +9,9 @@ export type IInsightsSession = Pick<
     ISessions,
     'areaId' | 'localDate' | 'minutes'
 > & { startMinute: number };
+
+/** An area's figures before its name and swatch are joined. */
+export type IInsightsAreaFigures = Omit<InsightsAreaDto, 'name' | 'swatch'>;
 
 /** Everything a period's insights are computed from; the domain applies the rules that need data or settings. */
 export interface IInsightsSource {
@@ -28,4 +32,6 @@ export interface IInsightsSource {
     /** Planned minutes per area over `planDates`, areas in first-seen plan order. */
     plannedMinutes: { areaId: string; minutes: number }[];
     habits: IHabitsRecords;
+    /** Every area of the user, archived ones included, for names and swatches. */
+    areas: Pick<IAreas, 'id' | 'name' | 'swatch'>[];
 }

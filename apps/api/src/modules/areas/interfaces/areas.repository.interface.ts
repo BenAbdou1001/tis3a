@@ -34,6 +34,21 @@ export interface IAreasRepository {
         changes: IAreasChange,
         tx?: IDatabaseTransactionClient,
     ): Promise<void>;
+    /** Every area of the user, archived ones included, by position. */
+    findAll(userId: string): Promise<IAreas[]>;
+    /** Locks the active area's row until `tx` ends; `false` when it is not an active area of the user. */
+    lockActive(
+        userId: string,
+        id: string,
+        strength: 'update' | 'key share',
+        tx: IDatabaseTransactionClient,
+    ): Promise<boolean>;
+    /** Sets `archivedAt` on an active area of the user. */
+    archive(
+        userId: string,
+        id: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
     /** Sets each area's position to its index in `orderedIds`. */
     setPositions(
         userId: string,
