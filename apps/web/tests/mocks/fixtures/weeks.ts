@@ -1,4 +1,9 @@
-import type { HabitDto, WeekAreaDto, WeekDto } from '@tis3a/contracts'
+import type {
+  HabitDto,
+  WeekAreaDto,
+  WeekDto,
+  WeekRecapDto,
+} from '@tis3a/contracts'
 import { STUDY_ID, WORK_ID } from './areas'
 import { planFixture } from './plans'
 import { sessionDtoFixture } from './sessions'
@@ -127,5 +132,60 @@ export const habitFixture = (overrides: Partial<HabitDto> = {}): HabitDto => ({
     { date: '2026-12-20', state: 'ahead' },
   ],
   slipping: false,
+  ...overrides,
+})
+
+export const CARRY_TASK_ID = 'c1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f610'
+export const DROP_TASK_ID = 'c1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f611'
+
+/**
+ * The recap of the week of 14 December 2026: Work planned 67 % got 80 %, Study planned 33 % got 20 %; the goal has
+ * 1 of 2 tasks done; two open tasks to carry over, one per area.
+ */
+export const recapFixture = (
+  overrides: Partial<WeekRecapDto> = {},
+): WeekRecapDto => ({
+  weekStart: '2026-12-14',
+  goal: {
+    goalText: 'إطلاق النسخة الأولى من الموقع',
+    doneCount: 1,
+    totalCount: 2,
+  },
+  areas: [
+    {
+      areaId: WORK_ID,
+      points: 6,
+      plannedMinutes: 750,
+      loggedMinutes: 480,
+      plannedPct: 67,
+      actualPct: 80,
+      gap: 13,
+    },
+    {
+      areaId: STUDY_ID,
+      points: 3,
+      plannedMinutes: 390,
+      loggedMinutes: 120,
+      plannedPct: 33,
+      actualPct: 20,
+      gap: -13,
+    },
+  ],
+  carryOver: [
+    {
+      areaId: WORK_ID,
+      tasks: [taskFixture({ id: CARRY_TASK_ID, title: 'تصميم الشعار' })],
+    },
+    {
+      areaId: STUDY_ID,
+      tasks: [
+        taskFixture({
+          id: DROP_TASK_ID,
+          title: 'قراءة الفصل الثالث',
+          areaId: STUDY_ID,
+        }),
+      ],
+    },
+  ],
   ...overrides,
 })

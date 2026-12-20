@@ -1,5 +1,7 @@
 import type { Block, ScheduleMode, Swatch } from '@tis3a/contracts'
 
+export type { DraftArea, PlanFormValues } from '@/shared/types'
+
 /** `first` in onboarding; `next` in the wrap-up: points prefilled from this week, its goal shown faded. */
 export type PlanFormMode = 'first' | 'next'
 
@@ -40,29 +42,12 @@ export interface Plan {
   mode: ScheduleMode
 }
 
-/** An area the plan creates on save. `key` stands for it in `points` until it has an id. */
-export interface DraftArea {
-  key: string
-  name: string
-  swatch: Swatch
-}
-
 /** One row of the points list and the preview: an area, or a draft (by its key). */
 export interface PlanRow {
   key: string
   name: string
   swatch: Swatch
   draft: boolean
-}
-
-export interface PlanFormValues {
-  goalText: string
-  goalTaskIds: string[]
-  newGoalTasks: string[]
-  /** Area id or draft key → points. */
-  points: Record<string, number>
-  drafts: DraftArea[]
-  scheduleMode: ScheduleMode
 }
 
 /** Everything the form needs before it can render. */

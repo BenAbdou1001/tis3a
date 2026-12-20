@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, currentWeekStart, minuteIn } from '@/shared/lib/week'
+import {
+  addDays,
+  currentWeekStart,
+  minuteIn,
+  daysIntoWeek,
+  wrapUpWeekStart,
+} from '@/shared/lib/week'
 
 // Friday 18 December 2026, 10:00 UTC.
 const FRIDAY = new Date('2026-12-18T10:00:00Z')
@@ -46,5 +52,28 @@ describe('minuteIn', () => {
   it('reads the minute of the day at the place', () => {
     // 10:00 UTC is 11:00 in Algiers (UTC+1).
     expect(minuteIn('Africa/Algiers', FRIDAY)).toBe(660)
+  })
+})
+
+describe('daysIntoWeek', () => {
+  it('counts from the week start: Sunday is the last day of a Monday week', () => {
+    expect(daysIntoWeek('2026-12-14', 0)).toBe(0)
+    expect(daysIntoWeek('2026-12-20', 0)).toBe(6)
+  })
+
+  it('follows another week start day', () => {
+    // Saturday weeks (5): Friday 25 December is the last day.
+    expect(daysIntoWeek('2026-12-25', 5)).toBe(6)
+    expect(daysIntoWeek('2026-12-19', 5)).toBe(0)
+  })
+})
+
+describe('wrapUpWeekStart', () => {
+  it('closes this week while last week is wrapped', () => {
+    expect(wrapUpWeekStart('2026-12-20', 0, false)).toBe('2026-12-14')
+  })
+
+  it('closes last week first while it is still open', () => {
+    expect(wrapUpWeekStart('2026-12-22', 0, true)).toBe('2026-12-14')
   })
 })

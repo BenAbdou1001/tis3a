@@ -1,6 +1,8 @@
 import type {
   ApiResponse,
   AreaDto,
+  MeDto,
+  PlanDto,
   TaskDto,
   TimerDto,
   TimerRestoreRequest,
@@ -18,6 +20,12 @@ export const todayService = {
   areas: () =>
     apiClient
       .get<ApiResponse<AreaDto[]>>('/v1/areas/list')
+      .then((res) => res.data.data),
+  me: () =>
+    apiClient.get<ApiResponse<MeDto>>('/v1/me').then((res) => res.data.data),
+  plan: (weekStart: string) =>
+    apiClient
+      .get<ApiResponse<PlanDto | null>>(`/v1/plans/get/${weekStart}`)
       .then((res) => res.data.data),
   tasks: () =>
     apiClient

@@ -1,8 +1,9 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useForm, useStore } from '@tanstack/react-form'
 import { CheckCircle } from 'lucide-react'
 import { GOAL_MIN_LENGTH } from '@tis3a/contracts'
-import type { ScheduleMode } from '@tis3a/contracts'
+import type { PlanCreateRequest, PlanDto, ScheduleMode } from '@tis3a/contracts'
 import { Segmented } from '@/shared/components/common/Segmented'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
@@ -11,7 +12,9 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Textarea } from '@/shared/components/ui/textarea'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { cn } from '@/shared/lib/utils'
+import { weekNumber } from '@/shared/lib/week'
 import { ApiError } from '@/shared/types'
+import type { PlanFormValues } from '@/shared/types'
 import { toFormValues } from '../api/mappers'
 import { useCreatePlan } from '../api/mutations'
 import { usePlanFormData } from '../api/queries'
@@ -28,10 +31,29 @@ interface PlanFormProps {
   /** `YYYY-MM-DD`: the week being planned. */
   weekStart: string
   onSaved: (plan: Plan) => void
+  /** Sends the plan instead of `POST /v1/plans/create` (the wrap-up's review); errors show as the form's own. */
+  send?: (body: PlanCreateRequest) => Promise<PlanDto>
+  /** Beside the submit button, on its line (the wrap-up's Back). */
+  back?: ReactNode
+  /** A failed send that another part of the page shows; the form leaves it out. */
+  isShownElsewhere?: (error: unknown) => boolean
+  /** Values to start from instead of the defaults: a draft kept from an earlier visit (wrap-up). */
+  draft?: PlanFormValues | null
+  /** Each change of the values, so the page can keep them as a draft. */
+  onDraftChange?: (values: PlanFormValues) => void
 }
 
 /** Goal, goal tasks, 9 points and the schedule mode of a week, saved in one request (onboarding and wrap-up). */
-export function PlanForm({ mode, weekStart, onSaved }: PlanFormProps) {
+export function PlanForm({
+  mode,
+  weekStart,
+  onSaved,
+  send,
+  back,
+  isShownElsewhere,
+  draft,
+  onDraftChange,
+}: PlanFormProps) {
   const { data, error, retry } = usePlanFormData(weekStart, mode)
   if (error) {
     return (
@@ -72,6 +94,11 @@ export function PlanForm({ mode, weekStart, onSaved }: PlanFormProps) {
       weekStart={weekStart}
       data={data}
       onSaved={onSaved}
+      send={send}
+      back={back}
+      isShownElsewhere={isShownElsewhere}
+      draft={draft}
+      onDraftChange={onDraftChange}
     />
   )
 }
@@ -88,12 +115,30 @@ function PlanFormBody({
   weekStart,
   data,
   onSaved,
+  send,
+  back,
+  isShownElsewhere,
+  draft,
+  onDraftChange,
 }: PlanFormProps & { data: PlanFormData }) {
   const goalId = useId()
   const goalNoteId = useId()
-  const create = useCreatePlan(weekStart, data.areas)
+  const create = useCreatePlan(weekStart, data.areas, send)
+  // Once, at mount: new defaults on a later render would reset an untouched form, and the draft it reports back
+  // would loop through the page's store.
+  const [defaultValues] = useState(() =>
+    draft
+      ? {
+          ...draft,
+          // A goal task done or deleted since the draft was kept is no longer offered.
+          goalTaskIds: draft.goalTaskIds.filter((id) =>
+            data.tasks.some((task) => task.id === id),
+          ),
+        }
+      : toFormValues(data.areas, data.previous),
+  )
   const form = useForm({
-    defaultValues: toFormValues(data.areas, data.previous),
+    defaultValues,
     onSubmit: async ({ value }) => {
       try {
         onSaved(await create.mutateAsync(value))
@@ -103,6 +148,10 @@ function PlanFormBody({
     },
   })
   const values = useStore(form.store, (state) => state.values)
+  // The draft outlives the form (the wrap-up's store): hand it each new set of values.
+  useEffect(() => {
+    onDraftChange?.(values)
+  }, [values, onDraftChange])
   const ready = planFormSchema.safeParse(values).success
   const total = totalPoints(values.points)
   const goalLength = values.goalText.trim().length
@@ -117,7 +166,8 @@ function PlanFormBody({
     ...values.drafts.map((draft) => ({ ...draft, draft: true })),
   ]
   const unnamed = values.drafts.some((draft) => !draft.name.trim())
-  const failure = create.error
+  const failure =
+    create.error && !isShownElsewhere?.(create.error) ? create.error : null
   const failureField =
     failure instanceof ApiError
       ? FIELD_OF_ERROR[failure.statusCodeKey ?? '']
@@ -293,7 +343,8 @@ function PlanFormBody({
           <AlertDescription>{failureText}</AlertDescription>
         </Alert>
       ) : null}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-between gap-3">
+        {back ?? <span />}
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button
@@ -305,7 +356,7 @@ function PlanFormBody({
               {isSubmitting
                 ? t('common.pending')
                 : mode === 'next'
-                  ? t('plans.form.startNext')
+                  ? t('plans.form.startNext', { n: weekNumber(weekStart) })
                   : t('plans.form.startFirst')}
             </Button>
           )}

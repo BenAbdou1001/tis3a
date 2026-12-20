@@ -5,6 +5,10 @@ export const todayKeys = {
   tasks: ['tasks', 'all'] as const,
   // Owned by sessions (the top bar's timer); written here so both show the same timer at once.
   timer: ['sessions', 'timer'] as const,
+  // The signed-in user: owned by auth, read here under the same key for the week start.
+  me: ['me'] as const,
+  // Owned by plans; read here under the same key, so a wrap-up (which invalidates `['plans']`) hides the card.
+  plan: (weekStart: string) => ['plans', 'week', weekStart] as const,
 }
 
 // A timer change moves what these show (data-layer: "timer start/pause/resume/stop" row).

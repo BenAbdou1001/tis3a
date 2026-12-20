@@ -3,8 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { dayMonth } from '@/shared/lib/date'
-import { addDays } from '@/shared/lib/week'
-import { weekNumber } from '../lib/week-number'
+import { addDays, weekNumber } from '@/shared/lib/week'
 
 interface WeekHeaderProps {
   weekStart: string
