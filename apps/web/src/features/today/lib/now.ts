@@ -1,4 +1,10 @@
-import type { Agenda, AgendaRow, TodayNow, TodayView } from '../types'
+import type {
+  Agenda,
+  AgendaRow,
+  TodayHabit,
+  TodayNow,
+  TodayView,
+} from '../types'
 
 /** The 30 minutes after an adhan before the next block (domain rule, as the API's `PrayerGapMinutes`). */
 const PRAYER_GAP = 30
@@ -32,6 +38,29 @@ export function whereIsNow(view: TodayView, minute: number): TodayNow {
     }
   }
   return { kind: 'night' }
+}
+
+/**
+ * "Habit time": the undone habit whose window holds `minute` (the one ending first when windows overlap), as the API's
+ * `now.habit`, moved on with the device clock. `skip` drops the habits set aside with "Focus instead".
+ */
+export function habitNow(
+  view: TodayView,
+  minute: number,
+  skip: (habit: TodayHabit) => boolean,
+): TodayHabit | null {
+  return (
+    view.habits
+      .filter(
+        (h) =>
+          h.status !== 'done' &&
+          h.status !== 'late' &&
+          h.start <= minute &&
+          minute < h.end &&
+          !skip(h),
+      )
+      .sort((a, b) => a.end - b.end)[0] ?? null
+  )
 }
 
 /** The next adhan of today and the minutes to it; `null` after Isha. */

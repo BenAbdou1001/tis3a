@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { TimerTargetMinutes } from '@tis3a/contracts'
 import { Clock, Pause, Pencil, Play, Repeat, Square } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
 import { Segmented } from '@/shared/components/common/Segmented'
 import { Badge } from '@/shared/components/ui/badge'
@@ -10,6 +10,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { duration, hm } from '@/shared/lib/date'
+import { hasSessionFlag, setSessionFlag } from '@/shared/lib/session-flags'
 import { cn } from '@/shared/lib/utils'
 import { useFinishPromptStore } from '@/shared/stores/finish-prompt-store'
 import {
@@ -19,9 +20,15 @@ import {
   useStopTimer,
 } from '../api/mutations'
 import { useNow } from '@/shared/hooks/use-now'
-import { nextPrayer, whereIsNow } from '../lib/now'
+import { habitNow, nextPrayer, whereIsNow } from '../lib/now'
 import { countdownEnd, elapsedSeconds, readout } from '@/shared/lib/timer'
-import type { TodayArea, TodayTask, TodayTimer, TodayView } from '../types'
+import type {
+  TodayArea,
+  TodayHabit,
+  TodayTask,
+  TodayTimer,
+  TodayView,
+} from '../types'
 import { ChangeFocusDialog } from './ChangeFocusDialog'
 import type { FocusChoice } from './ChangeFocusDialog'
 
@@ -33,6 +40,7 @@ type FocusState =
   | 'pick'
   | 'rest'
   | 'prayer'
+  | 'habit'
   | 'no-plan'
 
 const DURATIONS = ['open', '30', '60', '90', '120'] as const
@@ -50,7 +58,14 @@ const TAG_TONE: Record<Exclude<FocusState, 'no-plan'>, string> = {
   saved: 'bg-success/10 text-foreground',
   paused: 'bg-warning/10 text-foreground',
   prayer: 'bg-primary/10 text-primary',
+  habit: 'bg-primary/10 text-primary',
 }
+
+// "Focus instead" sets a habit aside for the rest of its window today; a reload keeps it.
+const focusInsteadKey = (date: string, habit: TodayHabit) =>
+  `tis3a.habitFocusInstead.${date}.${habit.id}`
+// Storage has no change event here: "Focus instead" re-renders the panel itself.
+const noSubscribe = () => () => undefined
 
 interface FocusPanelProps {
   view: TodayView
@@ -64,6 +79,8 @@ interface FocusPanelProps {
   editTask: (task: TodayTask, onClose: () => void) => ReactNode
   /** "Finished «task»?" after a stop (sessions feature), inline in the saved line. */
   finishQuestion: ReactNode
+  /** "تمّت" on the habit whose time it is (habits feature). */
+  habitDone: (habit: TodayHabit) => ReactNode
 }
 
 /**
@@ -78,6 +95,7 @@ export function FocusPanel({
   tasks,
   editTask,
   finishQuestion,
+  habitDone,
 }: FocusPanelProps) {
   const [length, setLength] = useState<Duration>('open')
   // "This session only" (Change) or a pick in own mode; dropped once a session starts.
@@ -92,6 +110,18 @@ export function FocusPanel({
   } | null>(null)
   const finishPending = useFinishPromptStore((s) => s.pending !== null)
   const [opened, setOpened] = useState<'change' | 'edit' | null>(null)
+  // Bumped by "Focus instead" so the panel reads the session flag again.
+  const [, setSetAside] = useState(0)
+  // The ids set aside today. The server render reads none (no storage), so hydration matches; the client reads them next.
+  const setAside = useSyncExternalStore(
+    noSubscribe,
+    () =>
+      view.habits
+        .filter((h) => hasSessionFlag(focusInsteadKey(view.date, h)))
+        .map((h) => h.id)
+        .join(' '),
+    () => '',
+  )
   const start = useStartTimer()
   const pause = usePauseTimer()
   const resume = useResumeTimer()
@@ -125,6 +155,12 @@ export function FocusPanel({
       ? areas.find((a) => a.id === now.nextBlock?.areaId)
       : undefined
 
+  // FR-05 (W4.1): a habit's time takes the panel unless a session runs or a pick was made.
+  const habit =
+    timer || choice
+      ? null
+      : habitNow(view, minute, (h) => setAside.split(' ').includes(h.id))
+
   // What the panel shows; the saved line sits on top of it until Next or the next start (prototype).
   const body: FocusState = timer
     ? timer.pausedAt === null
@@ -132,13 +168,15 @@ export function FocusPanel({
       : 'paused'
     : now.kind === 'prayer' && !choice
       ? 'prayer'
-      : !view.plan
-        ? 'no-plan'
-        : pickable.length > 0
-          ? 'pick'
-          : areaId
-            ? 'ready'
-            : 'rest'
+      : habit
+        ? 'habit'
+        : !view.plan
+          ? 'no-plan'
+          : pickable.length > 0
+            ? 'pick'
+            : areaId
+              ? 'ready'
+              : 'rest'
 
   // FR-08: the next adhan within 15 min; a session that would end after it.
   const next = nextPrayer(view, minute)
@@ -249,7 +287,22 @@ export function FocusPanel({
       ) : null}
       {asking ? finishQuestion : null}
 
-      {body === 'prayer' && now.kind === 'prayer' ? (
+      {body === 'habit' && habit ? (
+        <div>
+          <div className="mb-1.5 flex items-center gap-2.5">
+            <Dot swatch={habit.swatch} />
+            <h2 className="text-2xl font-medium leading-tight">
+              {t('today.focus.habit', {
+                habit: habit.name,
+                time: hm(habit.end),
+              })}
+            </h2>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {t('today.focus.habitHint')}
+          </p>
+        </div>
+      ) : body === 'prayer' && now.kind === 'prayer' ? (
         <div>
           <h2 className="text-2xl font-medium">
             {t('today.focus.prayer', {
@@ -378,7 +431,22 @@ export function FocusPanel({
         </p>
       ) : null}
 
-      {body === 'prayer' ? (
+      {body === 'habit' && habit ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {habitDone(habit)}
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
+              setSessionFlag(focusInsteadKey(view.date, habit))
+              setSetAside((count) => count + 1)
+            }}
+          >
+            <Repeat aria-hidden="true" />
+            {t('today.focus.focusInstead')}
+          </Button>
+        </div>
+      ) : body === 'prayer' ? (
         <Button
           variant="ghost"
           className="min-h-11 self-start"

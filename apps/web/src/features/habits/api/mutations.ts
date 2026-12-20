@@ -1,0 +1,95 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
+import type { HabitDto, TodayDto } from '@tis3a/contracts'
+import { errorMessage } from '@/shared/i18n/t'
+import { toast } from '@/shared/stores/toast-store'
+import type { HabitFormValues } from '../types'
+import { habitsKeys, staleAfterHabit } from './keys'
+import { checkedNow, toHabit } from './mappers'
+import { habitsService } from './service'
+
+const refresh = (queryClient: QueryClient) =>
+  Promise.all(
+    staleAfterHabit.map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
+  )
+
+/** Writes one habit into the list and into the cached Today (its list, and "Habit time" once it is done). */
+const putHabit = (queryClient: QueryClient, habit: HabitDto) => {
+  const swap = (list: HabitDto[]) =>
+    list.map((entry) => (entry.id === habit.id ? habit : entry))
+  queryClient.setQueryData<HabitDto[]>(
+    habitsKeys.lists(),
+    (list) => list && swap(list),
+  )
+  queryClient.setQueryData<TodayDto>(
+    habitsKeys.today,
+    (today) =>
+      today && {
+        ...today,
+        habits: swap(today.habits),
+        now:
+          today.now.habit?.id === habit.id &&
+          (habit.status === 'done' || habit.status === 'late')
+            ? { ...today.now, habit: null }
+            : today.now,
+      },
+  )
+}
+
+/** Creates the habit (`id` absent) or updates it. */
+export const useSaveHabit = (id?: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (values: HabitFormValues) => {
+      const body = { ...values, name: values.name.trim() }
+      return toHabit(
+        await (id
+          ? habitsService.update(id, body)
+          : habitsService.create(body)),
+      )
+    },
+    onSuccess: () => refresh(queryClient),
+  })
+}
+
+/**
+ * Checks a habit off for today, or undoes today's check (FR-04). The check is an instant control: optimistic, rolled
+ * back on an error (data-layer); the undo waits for the server.
+ */
+export const useToggleHabit = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) =>
+      done ? habitsService.check(id) : habitsService.uncheck(id),
+    onMutate: async ({ id, done }) => {
+      if (!done) {
+        return undefined
+      }
+      await Promise.all(
+        staleAfterHabit.map((queryKey) =>
+          queryClient.cancelQueries({ queryKey }),
+        ),
+      )
+      const list = queryClient.getQueryData<HabitDto[]>(habitsKeys.lists())
+      const today = queryClient.getQueryData<TodayDto>(habitsKeys.today)
+      const habit = [...(today?.habits ?? []), ...(list ?? [])].find(
+        (entry) => entry.id === id,
+      )
+      if (habit) {
+        putHabit(queryClient, checkedNow(habit))
+      }
+      return { habit }
+    },
+    onSuccess: (habit) => putHabit(queryClient, habit),
+    onError: (error, _variables, before) => {
+      // Only the failed habit goes back: another check made meanwhile keeps its state.
+      if (before?.habit) {
+        putHabit(queryClient, before.habit)
+      }
+      toast(errorMessage(error))
+    },
+    onSettled: () => refresh(queryClient),
+  })
+}

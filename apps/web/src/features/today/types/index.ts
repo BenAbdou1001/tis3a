@@ -1,6 +1,8 @@
 import type {
   Block,
   BlockType,
+  HabitMinutes,
+  HabitStatus,
   Prayer,
   Swatch,
   TimerTargetMinutes,
@@ -59,6 +61,20 @@ export interface TodayView {
   plan: TodayPlan | null
   timer: TodayTimer | null
   recommendation: TodayRecommendation | null
+  /** The active habits, by position. */
+  habits: TodayHabit[]
+}
+
+/** A habit of today; its window in minutes since local midnight (`end` excluded), in `block` (the one used today). */
+export interface TodayHabit {
+  id: string
+  name: string
+  swatch: Swatch
+  block: Block
+  minutes: HabitMinutes
+  start: number
+  end: number
+  status: HabitStatus
 }
 
 /** The running timer; instants in ms. Elapsed = (`pausedAt` ?? server now) − `startedAt` − `pausedSeconds`. */

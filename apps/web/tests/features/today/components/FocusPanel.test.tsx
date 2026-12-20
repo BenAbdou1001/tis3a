@@ -85,6 +85,9 @@ async function renderAt(
         blockType={() => null}
         editTask={editTask}
         finishQuestion={<FinishQuestion />}
+        habits={() => null}
+        habitCheck={() => null}
+        habitDone={() => null}
       />
       <AppToaster />
     </>,

@@ -45,7 +45,7 @@ describe('errorMessage', () => {
 
   it.each([
     ['an unknown key of a known module', apiError('app', 'nope')],
-    ['an unknown module', apiError('habits', 'notFound')],
+    ['an unknown module', apiError('nope', 'notFound')],
     ['a prototype member', apiError('constructor', 'name')],
     ['an error without an envelope', new ApiError(500, 'x')],
     ['something that is not an ApiError', new Error('x')],

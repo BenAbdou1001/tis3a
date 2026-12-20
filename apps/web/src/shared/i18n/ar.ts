@@ -137,6 +137,11 @@ export const ar = {
       alreadyCompleted: 'خُتم هذا الأسبوع بالفعل.',
       carryInvalid: 'تغيّرت مهام هذا الأسبوع. راجع الترحيل وحاول مرة أخرى.',
     },
+    habits: {
+      notFound: 'لم نعثر على هذه العادة.',
+      alreadyChecked: 'أُنجزت هذه العادة اليوم بالفعل.',
+      notToday: 'يمكنك إنجاز العادة أو التراجع عنه لليوم فقط.',
+    },
   },
   auth: {
     layout: { home: 'تسعة، الصفحة الرئيسية' },
@@ -524,7 +529,12 @@ export const ar = {
         pick: 'اختيارك',
         rest: 'راحة',
         prayer: 'وقت الصلاة',
+        habit: 'وقت العادة',
       },
+      // FR-05 (W4.1): "{habit} حتى HH:MM" under the "وقت العادة" tag.
+      habit: '{habit} حتى {time}',
+      habitHint: 'في الوقت نفسه كل يوم.',
+      focusInstead: 'ركّز بدلًا من ذلك',
       goalTask: 'مهمة الهدف',
       oneOff: 'لهذه الجلسة فقط',
       focusTime: 'وقت تركيز',
@@ -596,6 +606,8 @@ export const ar = {
       blockLabel: '{block}، {range}',
       done: 'انتهت فترات اليوم.',
       archivedArea: 'مجال مؤرشف',
+      // FR-03 (W4.1): "القرآن · عادة · 30 د"
+      habit: '{habit} · عادة · {length}',
     },
     block: {
       description: 'فترة من يومك: سجّل فيها عملًا، واجعلها للتركيز أو للراحة.',
@@ -881,6 +893,57 @@ export const ar = {
       title: 'لا خطة لهذا الأسبوع',
       description: 'تُختم الأسابيع التي لها خطة.',
       action: 'إلى اليوم',
+    },
+  },
+  habits: {
+    card: {
+      title: 'العادات',
+      // FR-02: "1 من 3"
+      count: '{done} من {total}',
+      add: 'إضافة عادة',
+      empty: 'لا عادات بعد',
+      emptyDescription: 'عادة صغيرة في الوقت نفسه كل يوم.',
+      open: 'تعديل {habit}',
+    },
+    status: {
+      now: 'الآن · حتى {time}',
+      done: 'تمّت',
+      late: 'تمّت متأخرة',
+      missed: 'فات وقتها {time} · أنجزها اليوم',
+    },
+    check: '{habit} في {time}',
+    done: 'تمّت',
+    settings: {
+      // "بعد الفجر · 30 د · 05:15–05:45"
+      row: '{block} · {length} · {range}',
+      edit: 'تعديل',
+      failed: 'تعذّر تحميل العادات.',
+    },
+    editor: {
+      // FR-01: "وقت {habit}"
+      editTitle: 'وقت {habit}',
+      createTitle: 'عادة جديدة',
+      pendingTitle: 'وقت العادة',
+      description: 'اسم العادة ولونها ووقتها كل يوم.',
+      name: 'الاسم',
+      namePlaceholder: 'مثلًا: القرآن',
+      swatch: 'اللون',
+      block: 'متى',
+      blockOption: '{block} · {range}',
+      absent: '{block} · لا يوجد اليوم',
+      length: 'المدة',
+      lengths: { '30': '30 د', '60': '1 س', '90': '1 س 30 د' },
+      // FR-01: "يوميًا HH:MM–HH:MM"
+      preview: 'يوميًا {range}',
+      previewNote: 'إن فاتك وقتها فما زال بإمكانك إنجازها في اليوم نفسه.',
+      blocksFailed: 'تعذّر تحميل فترات اليوم.',
+      save: 'حفظ',
+      create: 'إضافة',
+      saved: 'حُفظت {habit}',
+      errors: {
+        nameRequired: 'اكتب اسم العادة.',
+        nameTooLong: 'الاسم أطول من 40 حرفًا.',
+      },
     },
   },
   shell: {
