@@ -1,0 +1,50 @@
+import type { ClosesDomain } from '@modules/closes/domains/closes.domain';
+import type { IClosesPreview } from '@modules/closes/interfaces/closes.interface';
+import { ClosesHttpService } from '@modules/closes/services/closes.http.service';
+import { ClosesUtil } from '@modules/closes/utils/closes.util';
+import type { HabitsUtil } from '@modules/habits/utils/habits.util';
+import type { TasksUtil } from '@modules/tasks/utils/tasks.util';
+
+describe('ClosesHttpService', () => {
+    const closesDomain = { preview: vi.fn() };
+    const habitsUtil = { mapDto: vi.fn(habit => ({ habit: habit.id })) };
+    const tasksUtil = { mapDto: vi.fn(task => ({ task: task.id })) };
+    const service = new ClosesHttpService(
+        closesDomain as unknown as ClosesDomain,
+        new ClosesUtil(),
+        habitsUtil as unknown as HabitsUtil,
+        tasksUtil as unknown as TasksUtil,
+    );
+
+    it('maps the preview with the habits and tasks mapped by their utils', async () => {
+        closesDomain.preview.mockResolvedValue({
+            date: '2026-12-19',
+            sessionCount: 1,
+            minutes: 90,
+            habits: [{ id: 'h1' }],
+            unfinishedTasks: [{ id: 't1' }],
+            cells: [],
+            tomorrow: {
+                block: 'after_fajr',
+                startMinute: 420,
+                areaId: 'a1',
+                task: { id: 't2' },
+            },
+            streak: null,
+            close: null,
+        } as unknown as IClosesPreview);
+
+        const { data } = await service.preview('u1', '2026-12-19');
+
+        expect(data).toMatchObject({
+            habits: [{ habit: 'h1' }],
+            unfinishedTasks: [{ task: 't1' }],
+            tomorrow: {
+                block: 'after_fajr',
+                areaId: 'a1',
+                task: { task: 't2' },
+            },
+            close: null,
+        });
+    });
+});

@@ -11,6 +11,7 @@ import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import { TasksDomain } from '@modules/tasks/domains/tasks.domain';
+import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 import {
     TodayCacheKey,
     TodayCacheSeconds,
@@ -33,6 +34,7 @@ export class TodayDomain {
         private readonly plansUtil: PlansUtil,
         private readonly sessionsDomain: SessionsDomain,
         private readonly tasksDomain: TasksDomain,
+        private readonly tasksUtil: TasksUtil,
         private readonly habitsDomain: HabitsDomain,
         private readonly prayerService: PrayerService,
         private readonly clockService: ClockService,
@@ -127,7 +129,8 @@ export class TodayDomain {
                 ? this.todayUtil.recommend(
                       now.kind === 'block' ? now.block : null,
                       schedule,
-                      snapshot.openTasks,
+                      areaId =>
+                          this.tasksUtil.nextTask(areaId, snapshot.openTasks),
                       snapshot.points,
                       this.todayUtil.minutesByArea(snapshot.weekSessions),
                   )
