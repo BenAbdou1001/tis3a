@@ -3,6 +3,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
 import type { ITasksWithState } from '@modules/tasks/interfaces/tasks.interface';
 import type { dailyClosesTable } from '@modules/closes/tables/closes.daily-closes.table';
+import type { shareImagesTable } from '@modules/closes/tables/closes.share-images.table';
 
 export type ICloses = InferSelectModel<typeof dailyClosesTable>;
 
@@ -28,4 +29,18 @@ export interface IClosesPreview {
     } | null;
     streak: { habitId: string; habitName: string; days: number } | null;
     close: ICloses | null;
+}
+
+export type IClosesShareImage = InferSelectModel<typeof shareImagesTable>;
+/** A queued image without its PNG bytes. */
+export type IClosesShareImageRow = Omit<IClosesShareImage, 'png'>;
+
+/** What POST /v1/closes/share/:id answers. */
+export type IClosesShare =
+    { status: 'ready'; url: string; expiresAt: Date } | { status: 'pending' };
+
+/** What GET /v1/share/:token.png needs of the Express response. */
+export interface IClosesImageWriter {
+    setHeader(name: string, value: string): void;
+    send(body: Buffer): void;
 }

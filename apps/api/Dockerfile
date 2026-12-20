@@ -38,6 +38,8 @@ COPY --from=build --chown=node:node /out/node_modules ./node_modules
 COPY --from=build --chown=node:node /out/package.json ./package.json
 COPY --from=build --chown=node:node /repo/apps/api/dist ./dist
 COPY --from=build --chown=node:node /repo/apps/api/drizzle ./drizzle
+# Fonts and the brand mark of the share card (common/render reads them from ../../../../assets).
+COPY --from=build --chown=node:node /repo/apps/api/assets ./assets
 COPY --from=build --chown=node:node /repo/apps/api/scripts/db-migrate.mjs ./scripts/
 USER node
 EXPOSE 4000

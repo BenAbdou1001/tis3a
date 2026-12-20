@@ -53,6 +53,23 @@ export const ApiRedirectResponse = (summary: string): MethodDecorator =>
     );
 
 /**
+ * Documents a PNG image response.
+ * @public
+ */
+export const ApiPngResponse = (summary: string): MethodDecorator =>
+    applyDecorators(
+        ApiOperation({ summary }),
+        ApiResponse({
+            status: 200,
+            description: 'PNG image.',
+            content: {
+                'image/png': { schema: { type: 'string', format: 'binary' } },
+            },
+        }),
+        ApiErrorResponse('default'),
+    );
+
+/**
  * Documents empty responses using the actual HTTP status and a shared error
  * envelope.
  * @public

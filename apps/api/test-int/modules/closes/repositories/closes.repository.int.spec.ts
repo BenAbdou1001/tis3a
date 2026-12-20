@@ -51,4 +51,86 @@ describe('ClosesRepository (PostgreSQL)', () => {
             expect(await repository.create(owner, values)).not.toBeNull();
         });
     });
+
+    it('queues share images: one claim per attempt, reads scoped to the owner, the PNG once done, and the purge', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = new ClosesRepository(as(database));
+            const owner = await makeUser(database, 'a@example.com');
+            const other = await makeUser(database, 'b@example.com');
+            const close = await repository.create(owner, values);
+            const closeId = close?.id as string;
+            const past = new Date('2000-01-01T00:00:00.000Z');
+            const future = new Date('2999-01-01T00:00:00.000Z');
+
+            const image = await repository.createImage(
+                owner,
+                closeId,
+                'story',
+                new Date(),
+            );
+            expect(image).toMatchObject({ status: 'pending', attempts: 0 });
+            expect(image).not.toHaveProperty('png');
+            expect(await repository.findImage(other, image.id)).toBeNull();
+            expect(
+                await repository.findLatestImage(other, closeId, 'story', past),
+            ).toBeNull();
+            expect(
+                await repository.findLatestImage(owner, closeId, 'post', past),
+            ).toBeNull();
+            expect(
+                (await repository.findDueImages(10)).map(({ id }) => id),
+            ).toContain(image.id);
+
+            expect(await repository.claimImage(image.id, 0)).toMatchObject({
+                attempts: 1,
+            });
+            expect(await repository.claimImage(image.id, 0)).toBeNull();
+            expect(await repository.findImagePng(image.id)).toBeNull();
+
+            await repository.completeImage(image.id, 0, Buffer.from('stale'));
+            expect(await repository.findImagePng(image.id)).toBeNull();
+            await repository.completeImage(image.id, 1, Buffer.from('png'));
+            expect(await repository.findImage(owner, image.id)).toMatchObject({
+                status: 'ready',
+            });
+            expect((await repository.findImagePng(image.id))?.toString()).toBe(
+                'png',
+            );
+            expect(
+                await repository.findLatestImage(owner, closeId, 'story', past),
+            ).toMatchObject({ id: image.id });
+            expect(
+                await repository.findLatestImage(
+                    owner,
+                    closeId,
+                    'story',
+                    future,
+                ),
+            ).toBeNull();
+
+            const failed = await repository.createImage(
+                owner,
+                closeId,
+                'post',
+                new Date(),
+            );
+            await repository.claimImage(failed.id, 0);
+            await repository.failImage(failed.id, 1, 'boom', true);
+            expect(await repository.findImage(owner, failed.id)).toMatchObject({
+                status: 'failed',
+                error: 'boom',
+            });
+            expect(
+                await repository.findLatestImage(owner, closeId, 'post', past),
+            ).toBeNull();
+
+            expect(await repository.purgeExpiredImages(past)).toBe(0);
+            // The purge is global: rows other specs left in the test database go too.
+            expect(
+                await repository.purgeExpiredImages(future),
+            ).toBeGreaterThanOrEqual(2);
+            expect(await repository.findImage(owner, image.id)).toBeNull();
+            expect(await repository.findImage(owner, failed.id)).toBeNull();
+        });
+    });
 });

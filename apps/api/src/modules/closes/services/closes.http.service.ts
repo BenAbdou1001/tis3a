@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { ClosesDomain } from '@modules/closes/domains/closes.domain';
+import { ClosesShareDomain } from '@modules/closes/domains/closes.share.domain';
+import type { ClosesShareRequestDto } from '@modules/closes/dtos/request/closes.share.request.dto';
+import type { ClosesShareResponseDto } from '@modules/closes/dtos/response/closes.share.response.dto';
 import type { ClosesDto } from '@modules/closes/dtos/closes.dto';
 import type { ClosesCreateRequestDto } from '@modules/closes/dtos/request/closes.create.request.dto';
 import type { ClosesPreviewResponseDto } from '@modules/closes/dtos/response/closes.preview.response.dto';
@@ -12,6 +15,7 @@ import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 export class ClosesHttpService {
     constructor(
         private readonly closesDomain: ClosesDomain,
+        private readonly closesShareDomain: ClosesShareDomain,
         private readonly closesUtil: ClosesUtil,
         private readonly habitsUtil: HabitsUtil,
         private readonly tasksUtil: TasksUtil,
@@ -50,5 +54,21 @@ export class ClosesHttpService {
 
     async undo(userId: string, id: string): Promise<void> {
         await this.closesDomain.undo(userId, id);
+    }
+
+    async share(
+        userId: string,
+        id: string,
+        { format }: ClosesShareRequestDto,
+    ): Promise<IResponseReturn<ClosesShareResponseDto>> {
+        return {
+            data: this.closesUtil.mapShareDto(
+                await this.closesShareDomain.share(userId, id, format),
+            ),
+        };
+    }
+
+    async image(token: string): Promise<Buffer> {
+        return this.closesShareDomain.image(token);
     }
 }

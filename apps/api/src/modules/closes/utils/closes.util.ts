@@ -1,22 +1,38 @@
+import { createHmac } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { CLOSE_CELLS } from '@tis3a/contracts';
+import { CLOSE_CELLS, SHARE_NOTE_MAX } from '@tis3a/contracts';
 import type {
     CloseDto,
     ClosePreviewDto,
     HabitDto,
+    ShareDto,
     TaskDto,
 } from '@tis3a/contracts';
+import { safeEqual } from '@app/utils/app.request.util';
+import {
+    ClosesShareBackoffSeconds,
+    ClosesShareStuckSeconds,
+} from '@modules/closes/constants/closes.constant';
 import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
 import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
 import type {
     ICloses,
     IClosesPreview,
+    IClosesShare,
+    IClosesShareImageRow,
 } from '@modules/closes/interfaces/closes.interface';
 
 const CellMinutes = 30;
+const Uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 @Injectable()
 export class ClosesUtil {
+    private signature(id: string, expires: number, secret: string): string {
+        return createHmac('sha256', secret)
+            .update(`${id}.${expires}`)
+            .digest('base64url');
+    }
+
     /**
      * FR-02: the day's 30-minute cells from local midnight. A session fills `round(minutes / 30)` cells (at least one)
      * from the cell nearest its start; a cell already filled keeps its area.
@@ -97,5 +113,71 @@ export class ClosesUtil {
             streak: preview.streak,
             close: close && this.mapDto(close),
         };
+    }
+
+    /** FR-02, NFR-11: `<imageId>.<expiry in epoch seconds>.<HMAC-SHA256 of both>`. */
+    signToken(id: string, expiresAt: Date, secret: string): string {
+        const expires = Math.floor(expiresAt.getTime() / 1000);
+
+        return `${id}.${expires}.${this.signature(id, expires, secret)}`;
+    }
+
+    /** FR-03: the image id of a token signed with `secret` that has not expired at `now`, else `null`. */
+    verifyToken(token: string, now: Date, secret: string): string | null {
+        const [id, expires, signature, ...rest] = token.split('.');
+        const seconds = Number(expires);
+        if (
+            rest.length > 0 ||
+            !id ||
+            !Uuid.test(id) ||
+            !Number.isSafeInteger(seconds) ||
+            seconds * 1000 <= now.getTime()
+        ) {
+            return null;
+        }
+
+        return safeEqual(signature, this.signature(id, seconds, secret))
+            ? id
+            : null;
+    }
+
+    /** FR-04: a pending image is tried again once its backoff has passed, at most `ClosesShareBackoffSeconds.length` times. */
+    /** FR-04: a pending image out of tries whose last run never finished. */
+    shareStuck(
+        { status, attempts, createdAt }: IClosesShareImageRow,
+        now: Date,
+    ): boolean {
+        const last = ClosesShareBackoffSeconds.at(-1) ?? 0;
+
+        return (
+            status === 'pending' &&
+            attempts >= ClosesShareBackoffSeconds.length &&
+            createdAt.getTime() + (last + ClosesShareStuckSeconds) * 1000 <=
+                now.getTime()
+        );
+    }
+
+    shareDue(
+        { status, attempts, createdAt }: IClosesShareImageRow,
+        now: Date,
+    ): boolean {
+        const delay = ClosesShareBackoffSeconds[attempts];
+
+        return (
+            status === 'pending' &&
+            delay !== undefined &&
+            createdAt.getTime() + delay * 1000 <= now.getTime()
+        );
+    }
+
+    /** Domain rule: the note goes on the card only when shorter than 80 characters. */
+    cardNote(note: string | null): string | null {
+        return note && note.length <= SHARE_NOTE_MAX ? note : null;
+    }
+
+    mapShareDto(share: IClosesShare): ShareDto {
+        return share.status === 'ready'
+            ? { ...share, expiresAt: share.expiresAt.toISOString() }
+            : share;
     }
 }

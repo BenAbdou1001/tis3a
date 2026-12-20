@@ -5,7 +5,7 @@
 - `apps/api/.env.example` lists every variable with a safe development value; real `.env` files are never committed or
   read by an AI session.
 - Production requires real values for every secret (`SECRETS_ENCRYPTION_KEY`, `JWT_SECRET`, Google credentials, VAPID
-  keys, Expo access token, SMTP) and refuses the development defaults.
+  keys, Expo access token, SMTP, `SHARE_URL_SECRET`) and refuses the development defaults.
 
 | Variable                                                                                               | Used by            | Issue  |
 | ------------------------------------------------------------------------------------------------------ | ------------------ | ------ |

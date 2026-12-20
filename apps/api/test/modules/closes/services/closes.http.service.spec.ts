@@ -1,4 +1,5 @@
 import type { ClosesDomain } from '@modules/closes/domains/closes.domain';
+import type { ClosesShareDomain } from '@modules/closes/domains/closes.share.domain';
 import type { IClosesPreview } from '@modules/closes/interfaces/closes.interface';
 import { ClosesHttpService } from '@modules/closes/services/closes.http.service';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
@@ -7,10 +8,12 @@ import type { TasksUtil } from '@modules/tasks/utils/tasks.util';
 
 describe('ClosesHttpService', () => {
     const closesDomain = { preview: vi.fn() };
+    const closesShareDomain = { share: vi.fn() };
     const habitsUtil = { mapDto: vi.fn(habit => ({ habit: habit.id })) };
     const tasksUtil = { mapDto: vi.fn(task => ({ task: task.id })) };
     const service = new ClosesHttpService(
         closesDomain as unknown as ClosesDomain,
+        closesShareDomain as unknown as ClosesShareDomain,
         new ClosesUtil(),
         habitsUtil as unknown as HabitsUtil,
         tasksUtil as unknown as TasksUtil,
@@ -46,5 +49,30 @@ describe('ClosesHttpService', () => {
             },
             close: null,
         });
+    });
+
+    it('maps a ready share with its expiry as ISO, and a pending one as is', async () => {
+        closesShareDomain.share.mockResolvedValueOnce({
+            status: 'ready',
+            url: 'http://localhost:4000/v1/share/t.png',
+            expiresAt: new Date('2026-12-19T20:15:00.000Z'),
+        });
+        expect(
+            (await service.share('u1', 'c1', { format: 'story' })).data,
+        ).toEqual({
+            status: 'ready',
+            url: 'http://localhost:4000/v1/share/t.png',
+            expiresAt: '2026-12-19T20:15:00.000Z',
+        });
+        expect(closesShareDomain.share).toHaveBeenCalledWith(
+            'u1',
+            'c1',
+            'story',
+        );
+
+        closesShareDomain.share.mockResolvedValueOnce({ status: 'pending' });
+        expect(
+            (await service.share('u1', 'c1', { format: 'post' })).data,
+        ).toEqual({ status: 'pending' });
     });
 });
