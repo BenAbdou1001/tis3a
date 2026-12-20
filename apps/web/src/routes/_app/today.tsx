@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useAccount } from '@/features/auth'
+import { EveningReview } from '@/features/close'
 import { HabitCheck, HabitDoneButton, HabitsCard } from '@/features/habits'
 import {
   FinishQuestion,
@@ -35,6 +36,12 @@ function TodayRoute() {
       habits={(habits) => <HabitsCard habits={habits} />}
       habitCheck={(habit) => <HabitCheck habit={habit} />}
       habitDone={(habit) => <HabitDoneButton habit={habit} />}
+      evening={(day) => (
+        <EveningReview
+          day={day}
+          habitCheck={(habit) => <HabitCheck habit={habit} />}
+        />
+      )}
     />
   )
 }

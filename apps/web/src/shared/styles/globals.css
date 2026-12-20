@@ -221,7 +221,9 @@
   line-height: 18px;
 }
 
-/* tis3a light (docs/brand/brand.css): paper page, white cards, ink text, lapis is the only accent colour. */
+/* tis3a light (docs/brand/brand.css): paper page, white cards, ink text, lapis is the only accent colour.
+   `.theme-light` sets the same tokens on an element: the share card preview is light whatever the theme. */
+.theme-light,
 :root {
   /* fontsource registers the variable families under these names */
   --font-alexandria: 'Alexandria Variable';
