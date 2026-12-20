@@ -19,6 +19,9 @@ describe('toHabit', () => {
       start: 390,
       end: 420,
       status: 'upcoming',
+      streak: habitFixture().streak,
+      week: habitFixture().week,
+      slipping: false,
     })
   })
 })

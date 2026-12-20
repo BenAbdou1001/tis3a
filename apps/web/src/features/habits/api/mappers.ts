@@ -16,6 +16,9 @@ export const toHabit = (dto: HabitDto): Habit => ({
   start: toMinute(dto.window.start),
   end: toMinute(dto.window.end),
   status: dto.status,
+  streak: dto.streak,
+  week: dto.week,
+  slipping: dto.slipping,
 })
 
 export const toHabitBlocks = (dto: TodayDto): HabitBlock[] =>

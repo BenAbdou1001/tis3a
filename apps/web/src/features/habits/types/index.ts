@@ -1,4 +1,12 @@
-import type { Block, HabitMinutes, HabitStatus, Swatch } from '@tis3a/contracts'
+import type {
+  Block,
+  HabitHistoryDayDto,
+  HabitMinutes,
+  HabitStatus,
+  HabitStreakDto,
+  HabitWeekState,
+  Swatch,
+} from '@tis3a/contracts'
 
 /** A habit as a row shows it today (Today passes the same shape); minutes since local midnight, `end` excluded. */
 export interface HabitRow {
@@ -10,11 +18,18 @@ export interface HabitRow {
   status: HabitStatus
 }
 
-/** A habit with what the editor changes: the block it is set to and its length. */
+/** A habit with what the editor changes (block, length) and what the sheet shows (streak, this week, slipping). */
 export interface Habit extends HabitRow {
   block: Block
   minutes: HabitMinutes
+  streak: HabitStreakDto
+  /** This week's seven days from the user's week start. */
+  week: { date: string; state: HabitWeekState }[]
+  slipping: boolean
 }
+
+/** One day of the last 365, oldest first, as GET /v1/habits/history/:id gives it. */
+export type HabitHistoryDay = HabitHistoryDayDto
 
 /** A block of today for the editor's select; `null` times when the block does not exist today. */
 export interface HabitBlock {

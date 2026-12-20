@@ -919,6 +919,49 @@ export const ar = {
       edit: 'تعديل',
       failed: 'تعذّر تحميل العادات.',
     },
+    sheet: {
+      // "بعد الفجر · يوميًا 05:15–05:45"
+      subtitle: '{block} · يوميًا {range}',
+      description: 'سلسلة العادة وأسبوعها وسنتها.',
+      current: 'السلسلة الحالية',
+      best: 'أفضل سلسلة',
+      consistency: 'الالتزام',
+      percent: '{value}%',
+      days: {
+        zero: '0 يوم',
+        one: 'يوم واحد',
+        two: 'يومان',
+        few: '{count} أيام',
+        many: '{count} يومًا',
+        other: '{count} يوم',
+      },
+      restAvailable: 'يوم راحة متاح',
+      restUsed: 'استُخدم يوم الراحة هذا الأسبوع',
+      restRule: 'غياب يوم واحد في الأسبوع لا يكسر السلسلة.',
+      // FR-01: "في الوقت N من آخر M أيام"; {count} is M.
+      onTime: {
+        one: 'في الوقت {onTime} من آخر يوم',
+        two: 'في الوقت {onTime} من آخر يومين',
+        few: 'في الوقت {onTime} من آخر {count} أيام',
+        many: 'في الوقت {onTime} من آخر {count} يومًا',
+        other: 'في الوقت {onTime} من آخر {count} يوم',
+      },
+      // FR-02
+      slipping: '{habit} تتأخر عن {time}. حافظ على الوقت أو غيّره من الإعدادات.',
+      edit: 'تعديل',
+      close: 'إغلاق',
+      week: 'هذا الأسبوع',
+      year: 'آخر سنة',
+      less: 'أقل',
+      more: 'أكثر',
+      rest: 'يوم راحة',
+      // FR-03: the heatmap for screen readers.
+      summary:
+        'آخر 365 يومًا: أيام منجزة {done}، منها متأخرة {late}، وأيام راحة {rest}. أفضل سلسلة {best}.',
+      cell: '{date}: {state}',
+      empty: 'لا سجل لهذه العادة بعد. أول إنجاز يبدأ السلسلة.',
+      failed: 'تعذّر تحميل سجل العادة.',
+    },
     editor: {
       // FR-01: "وقت {habit}"
       editTitle: 'وقت {habit}',

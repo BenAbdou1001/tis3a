@@ -7,11 +7,14 @@ import { t } from '@/shared/i18n/t'
 import type { HabitRow } from '../types'
 import { HabitCheck } from './HabitCheck'
 import { HabitEditorDialog } from './HabitEditorDialog'
+import { HabitSheet } from './HabitSheet'
 import { HabitState } from '@/shared/components/common/HabitState'
 
 /** Today's side card "العادات": each habit with its check and its state, missed ones first (they still need a slot). */
 export function HabitsCard({ habits }: { habits: HabitRow[] }) {
+  // "إضافة عادة" opens the editor; a row opens the habit's sheet (W4.2), which leads to the editor.
   const [editing, setEditing] = useState<{ id?: string } | null>(null)
+  const [sheet, setSheet] = useState<string | null>(null)
   const done = habits.filter(
     (h) => h.status === 'done' || h.status === 'late',
   ).length
@@ -49,7 +52,7 @@ export function HabitsCard({ habits }: { habits: HabitRow[] }) {
               <HabitCheck habit={habit} />
               <button
                 type="button"
-                onClick={() => setEditing({ id: habit.id })}
+                onClick={() => setSheet(habit.id)}
                 className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg px-2 py-1 text-start hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -64,6 +67,9 @@ export function HabitsCard({ habits }: { habits: HabitRow[] }) {
           ))}
         </ul>
       )}
+      {sheet ? (
+        <HabitSheet habitId={sheet} onClose={() => setSheet(null)} />
+      ) : null}
       {editing ? (
         <HabitEditorDialog
           habitId={editing.id}

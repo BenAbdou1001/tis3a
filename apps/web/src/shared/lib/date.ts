@@ -44,6 +44,10 @@ const dayMonthFormat = new Intl.DateTimeFormat('ar', {
   day: 'numeric',
   month: 'long',
 })
+const monthFormat = new Intl.DateTimeFormat('ar', {
+  ...dayOptions,
+  month: 'short',
+})
 const fullDateFormat = new Intl.DateTimeFormat('ar', {
   ...dayOptions,
   weekday: 'long',
@@ -63,6 +67,11 @@ export function weekdayName(day: CalendarDay): string {
 /** "9 ديسمبر" */
 export function dayMonth(day: CalendarDay): string {
   return dayMonthFormat.format(new Date(day))
+}
+
+/** "ديسمبر" */
+export function monthName(day: CalendarDay): string {
+  return monthFormat.format(new Date(day))
 }
 
 /** "الأربعاء، 9 ديسمبر 2026" */
