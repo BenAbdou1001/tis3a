@@ -12,6 +12,18 @@ export const SWATCH_BG: Readonly<Record<Swatch, string>> = {
   khaki: 'bg-swatch-khaki',
 }
 
+// An outline in the swatch (a forgiven rest day on the heatmap).
+export const SWATCH_RING: Readonly<Record<Swatch, string>> = {
+  violet: 'ring-swatch-violet',
+  slate: 'ring-swatch-slate',
+  ochre: 'ring-swatch-ochre',
+  rose: 'ring-swatch-rose',
+  forest: 'ring-swatch-forest',
+  teal: 'ring-swatch-teal',
+  brick: 'ring-swatch-brick',
+  khaki: 'ring-swatch-khaki',
+}
+
 // Text on a swatch fill, at least 4.5:1 in both themes: `card` is white in light and near-black in dark; ochre and
 // khaki are too light for white in light mode, so they take the ink there.
 export const SWATCH_TEXT: Readonly<Record<Swatch, string>> = {

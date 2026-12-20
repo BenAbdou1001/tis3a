@@ -2,6 +2,7 @@ import type {
   ApiResponse,
   HabitCreateRequest,
   HabitDto,
+  HabitHistoryDayDto,
   HabitUpdateRequest,
   TodayDto,
 } from '@tis3a/contracts'
@@ -19,6 +20,10 @@ export const habitsService = {
   update: (id: string, body: HabitUpdateRequest) =>
     apiClient
       .put<ApiResponse<HabitDto>>(`/v1/habits/update/${id}`, body)
+      .then((res) => res.data.data),
+  history: (id: string) =>
+    apiClient
+      .get<ApiResponse<HabitHistoryDayDto[]>>(`/v1/habits/history/${id}`)
       .then((res) => res.data.data),
   check: (id: string) =>
     apiClient

@@ -3,7 +3,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { useWeekHabits } from '../api/queries'
-import { HabitDay } from './HabitDay'
+import { HabitDay } from '@/shared/components/common/HabitDay'
 
 /** "العادات": each habit's seven days of this week as compact dots, with a one-line key. */
 export function HabitsCard() {
