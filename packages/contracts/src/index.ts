@@ -18,6 +18,7 @@ export * from './weeks.js'
 export * from './reviews.js'
 export * from './habits.js'
 export * from './closes.js'
+export * from './insights.js'
 
 export interface ApiResponse<T> {
   data: T

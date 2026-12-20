@@ -58,8 +58,12 @@ export class DaysDomain {
         if (this.daysUtil.countDays(from, to) > DaysRangeMaxDays) {
             throw new DaysRangeTooLongException();
         }
-        const build = await this.dayBuilder(userId);
 
-        return this.daysUtil.datesBetween(from, to).map(build);
+        return this.daysFor(userId, this.daysUtil.datesBetween(from, to));
+    }
+
+    /** `dayFor` for each of `dates`, with no limit (callers bound them); the user is read once. */
+    async daysFor(userId: string, dates: string[]): Promise<IDay[]> {
+        return dates.map(await this.dayBuilder(userId));
     }
 }

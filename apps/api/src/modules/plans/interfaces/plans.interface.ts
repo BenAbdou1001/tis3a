@@ -27,6 +27,13 @@ export type IPlansPoints = Pick<
     'areaId' | 'points'
 >;
 
+/** A plan with what `pointsOnDay` reads (insights). */
+export interface IPlansWithPoints {
+    plan: IPlans;
+    points: IPlansPoints[];
+    rebalances: IPlansRebalance[];
+}
+
 /** A plan with everything GET /v1/plans/get/:weekStart shows. */
 export interface IPlansDetail {
     plan: IPlans;

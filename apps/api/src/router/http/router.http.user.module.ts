@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { InsightsUserController } from '@modules/insights/controllers/insights.user.controller';
+import { InsightsHttpModule } from '@modules/insights/insights.http.module';
 import { ClosesUserController } from '@modules/closes/controllers/closes.user.controller';
 import { ClosesHttpModule } from '@modules/closes/closes.http.module';
 import { HabitsUserController } from '@modules/habits/controllers/habits.user.controller';
@@ -45,6 +47,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         ReviewsUserController,
         HabitsUserController,
         ClosesUserController,
+        InsightsUserController,
     ],
     imports: [
         UsersHttpModule,
@@ -61,6 +64,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         ReviewsHttpModule,
         HabitsHttpModule,
         ClosesHttpModule,
+        InsightsHttpModule,
     ],
     providers: [],
     exports: [],

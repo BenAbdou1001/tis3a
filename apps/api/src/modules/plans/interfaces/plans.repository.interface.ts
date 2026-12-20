@@ -5,6 +5,7 @@ import type {
     IPlansPoints,
     IPlansRebalance,
     IPlansRebalanceCreate,
+    IPlansWithPoints,
 } from '@modules/plans/interfaces/plans.interface';
 
 export interface IPlansRepository {
@@ -33,6 +34,14 @@ export interface IPlansRepository {
         planId: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IPlansRebalance[]>;
+    /** The plans whose week starts from `from` to `to`, oldest first, each with its points and rebalances. */
+    findByWeekRange(
+        userId: string,
+        from: string,
+        to: string,
+    ): Promise<IPlansWithPoints[]>;
+    /** The week start of the user's first plan, or `null`. */
+    findFirstWeekStart(userId: string): Promise<string | null>;
     /** `null` when the week already has a plan. */
     create(
         userId: string,
