@@ -2,11 +2,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { OnboardingPage } from '@/features/onboarding'
 import { requireSession, useLocaleSync } from '@/features/auth'
-import { PlanForm } from '@/features/plans'
 
-// Step 1 (signing in) is done, so the flow starts at 2. A bad `step` falls back to it.
+// The intro plays first; "Skip" or its last scene opens the place. A bad `step` falls back to the intro.
 const onboardingSearch = z.object({
-  step: z.literal([2, 3]).default(2).catch(2),
+  step: z.enum(['intro', 'place']).default('intro').catch('intro'),
 })
 
 export const Route = createFileRoute('/_auth/onboarding')({
@@ -20,17 +19,5 @@ export const Route = createFileRoute('/_auth/onboarding')({
 function OnboardingRoute() {
   const { step } = Route.useSearch()
   useLocaleSync()
-  return (
-    <OnboardingPage
-      step={step}
-      planForm={({ weekStart, onSaved, back }) => (
-        <PlanForm
-          mode="first"
-          weekStart={weekStart}
-          onSaved={onSaved}
-          back={back}
-        />
-      )}
-    />
-  )
+  return <OnboardingPage step={step} />
 }

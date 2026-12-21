@@ -61,7 +61,7 @@ export class UsersUserController {
     @Post('/onboarding/complete')
     @HttpCode(200)
     @ApiSuccessResponse(
-        'Mark onboarding done once a location and a plan are set',
+        'Mark onboarding done once a location is set',
         UsersMeResponseSchema,
         200,
     )

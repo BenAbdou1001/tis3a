@@ -232,7 +232,7 @@ export function FocusPanel({
           {t('today.focus.noPlanDescription')}
         </p>
         <Button asChild className="min-h-11 self-start">
-          <Link to="/week">{t('today.focus.plan')}</Link>
+          <Link to="/plan">{t('today.focus.plan')}</Link>
         </Button>
       </Panel>
     )

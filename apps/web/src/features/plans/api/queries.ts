@@ -1,5 +1,9 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
-import { addDays, adjacentPlannableWeek } from '@/shared/lib/week'
+import {
+  addDays,
+  adjacentPlannableWeek,
+  currentWeekStart,
+} from '@/shared/lib/week'
 import type { PlanFormData, PlanFormMode } from '../types'
 import { plansKeys } from './keys'
 import { toPlan, toPlanArea, toPlanTask, toPreviewDay } from './mappers'
@@ -36,6 +40,16 @@ export const weekDaysOptions = (weekStart: string) => {
     select: (dtos) => dtos.map(toPreviewDay),
   })
 }
+
+/** The week a first plan is for: this week at the saved place. `null` while no place is saved. */
+export const useCurrentWeekStart = () =>
+  useQuery({
+    queryKey: plansKeys.me,
+    queryFn: () => plansService.me(),
+    select: ({ settings }) =>
+      settings.timezone ? currentWeekStart(settings.timezone, settings) : null,
+    staleTime: ME_STALE_MS,
+  })
 
 export const weeklyTargetOptions = () =>
   queryOptions({

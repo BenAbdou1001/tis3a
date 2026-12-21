@@ -104,11 +104,6 @@ export class PlansDomain implements OnApplicationBootstrap {
     /** FR-05, FR-06: tasks and users read plans without importing this module (it depends on them). */
     onApplicationBootstrap(): void {
         this.tasksDomain.useAreaPoints(userId => this.currentPoints(userId));
-        this.usersDomain.useOnboardingCheck(async userId => {
-            if (!(await this.plansRepository.exists(userId))) {
-                throw new PlansNotFoundException();
-            }
-        });
         this.usersDomain.useLastPlannedWeek(userId =>
             this.plansRepository.findLastWeekStart(userId),
         );

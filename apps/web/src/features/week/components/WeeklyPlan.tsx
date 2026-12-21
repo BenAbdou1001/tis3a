@@ -1,4 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { EmptyState } from '@/shared/components/common/EmptyState'
+import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { hmIn, weekdayName } from '@/shared/lib/date'
 import type { WeekArea, WeekPlan, WeekTask } from '../types'
@@ -6,6 +8,8 @@ import { AreaBlock } from './AreaBlock'
 
 interface WeeklyPlanProps {
   plan: WeekPlan | null
+  /** This week without a plan: offers to plan it. */
+  canPlan?: boolean
   areas: WeekArea[]
   /** Only for the current week with a plan. */
   onRebalance?: () => void
@@ -18,6 +22,7 @@ interface WeeklyPlanProps {
 /** "خطة الأسبوع": the goal and its tasks, then the areas with their tasks, then this week's rebalances on one line. */
 export function WeeklyPlan({
   plan,
+  canPlan = false,
   areas,
   onRebalance,
   onEditArea,
@@ -53,6 +58,13 @@ export function WeeklyPlan({
         <EmptyState
           title={t('week.plan.noPlanTitle')}
           description={t('week.plan.noPlanDescription')}
+          action={
+            canPlan ? (
+              <Button asChild className="min-h-11">
+                <Link to="/plan">{t('today.focus.plan')}</Link>
+              </Button>
+            ) : undefined
+          }
         />
       )}
       {areas.length > 0 ? (

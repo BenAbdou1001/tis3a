@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LandingPage } from '@/features/landing'
 import { renderWithRouter } from '../../../mocks/render-with-router'
@@ -25,39 +26,40 @@ describe('LandingPage', () => {
     expect(h1s[0]).toHaveTextContent('مُتّسَعٌ لما يهمّ')
   })
 
-  it('orders its headings: the day, the week, the close, then the four principles', async () => {
+  it('tells the story in order, one section per chapter', async () => {
     await renderWithRouter(<LandingPage />)
-    const h2s = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((heading) => heading.textContent)
-    expect(h2s).toEqual([
-      'يومُك يتقسّم عند الصلوات الخمس.',
-      'وأسبوعُك له تسع نقاط.',
-      'وبعد العشاء تُغلق يومك.',
-      'وما يجعله هادئًا',
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
+    ).toEqual([
+      'المشكلة ليست في الوقت.',
+      'تسع نقاط، لا أكثر.',
+      'يومك على إيقاع الصلاة.',
+      'ما تعمله يُكتب وحده.',
+      'تغيّرت الأولويات؟ أعِد التوازن.',
+      'تسع نقاط. خمس صلوات. أسبوعٌ واضح.',
     ])
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4)
   })
 
-  it('describes the example day in a labelled figure that names the prayers and their times', async () => {
+  it('lets a block of the day switch between focus and rest', async () => {
+    const user = userEvent.setup()
     await renderWithRouter(<LandingPage />)
-    const day = screen.getByRole('figure', { name: /مثال ليوم واحد/ })
-    for (const text of ['الفجر 04:30', 'الظهر 13:10', 'العصر 17:15']) {
-      expect(day).toHaveAccessibleName(expect.stringContaining(text))
-    }
+    const [first] = screen.getAllByRole('button', { pressed: false })
+    expect(first).toHaveTextContent('راحة')
+    await user.click(first!)
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    expect(first).toHaveTextContent('تركيز')
   })
 
-  it('shows the nine-point ring with its three areas', async () => {
+  it('moves points between areas with the slider, and the hours follow', async () => {
     await renderWithRouter(<LandingPage />)
-    expect(screen.getByRole('img', { name: '9 من 9' })).toBeInTheDocument()
-    for (const [name, points] of [
-      ['العمل', '4'],
-      ['الدراسة', '3'],
-      ['الرياضة', '2'],
-    ]) {
-      const row = screen.getByText(name).closest('li')
-      expect(row).toHaveTextContent(points)
-    }
+    const line = screen.getByRole('slider', {
+      name: 'الحدّ بين العمل والدراسة',
+    })
+    expect(line).toHaveValue('4')
+    fireEvent.change(line, { target: { value: '6' } })
+    expect(line).toHaveValue('6')
+    // Work went from 4 to 6 points: 12 h 30 min of the 19 h target.
+    expect(screen.getByText('12 س 30 د')).toBeInTheDocument()
   })
 
   it('points both "ابدأ الآن" buttons at the sign-in page', async () => {

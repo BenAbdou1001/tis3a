@@ -14,6 +14,7 @@ import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AppInsightsRouteImport } from './routes/_app/insights'
+import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
 import { Route as AppWeekRouteImport } from './routes/_app/week'
@@ -46,6 +47,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const AppInsightsRoute = AppInsightsRouteImport.update({
   id: '/insights',
   path: '/insights',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPlanRoute = AppPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/insights': typeof AppInsightsRoute
+  '/plan': typeof AppPlanRoute
   '/settings': typeof AppSettingsRoute
   '/today': typeof AppTodayRoute
   '/week': typeof AppWeekRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/insights': typeof AppInsightsRoute
+  '/plan': typeof AppPlanRoute
   '/settings': typeof AppSettingsRoute
   '/today': typeof AppTodayRoute
   '/week': typeof AppWeekRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/_app/insights': typeof AppInsightsRoute
+  '/_app/plan': typeof AppPlanRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/today': typeof AppTodayRoute
   '/_app/week': typeof AppWeekRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy'
     | '/insights'
+    | '/plan'
     | '/settings'
     | '/today'
     | '/week'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy'
     | '/insights'
+    | '/plan'
     | '/settings'
     | '/today'
     | '/week'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/privacy'
     | '/_app/insights'
+    | '/_app/plan'
     | '/_app/settings'
     | '/_app/today'
     | '/_app/week'
@@ -239,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/insights'
       fullPath: '/insights'
       preLoaderRoute: typeof AppInsightsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/plan': {
+      id: '/_app/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof AppPlanRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/settings': {
@@ -316,6 +335,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteRouteChildren {
   AppInsightsRoute: typeof AppInsightsRoute
+  AppPlanRoute: typeof AppPlanRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTodayRoute: typeof AppTodayRoute
   AppWeekRoute: typeof AppWeekRoute
@@ -324,6 +344,7 @@ interface AppRouteRouteChildren {
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppInsightsRoute: AppInsightsRoute,
+  AppPlanRoute: AppPlanRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTodayRoute: AppTodayRoute,
   AppWeekRoute: AppWeekRoute,

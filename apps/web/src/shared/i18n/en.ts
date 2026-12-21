@@ -236,6 +236,40 @@ export const en: Catalogue = {
     },
   },
   onboarding: {
+    intro: {
+      label: 'A short tour of tis3a',
+      scene: 'Scene {current} of {total}: {title}',
+      pause: 'Pause the tour',
+      play: 'Resume the tour',
+      skip: 'Skip',
+      next: 'Next',
+      start: 'Set my city',
+      example: 'An example; nothing here is saved',
+      points: {
+        title: 'Nine points for your week',
+        body: 'Your focus is limited. Give your nine points to what matters, and they become focus hours in your week.',
+        hint: 'Try it: tap an area to give it a point.',
+        areas: { work: 'Work', study: 'Study', sport: 'Sport' },
+        give: 'Give {area} a point',
+        points: '{count} of 9',
+      },
+      day: {
+        title: 'Your day follows the prayers',
+        body: 'The five prayers split your day into blocks, and you choose for each one: focus or rest.',
+        hint: 'Try it: tap a block to switch it.',
+        toggle: '{block}: {kind}',
+        legend: {
+          focus: 'Focus',
+          rest: 'Rest',
+          gap: '30 minutes after each adhan',
+        },
+      },
+      session: {
+        title: 'Your sessions write your week',
+        body: 'Pick a task and start the timer. When you stop, the session lands in your week by itself, so you see what you really did.',
+        task: 'Draft chapter three',
+      },
+    },
     step: '{current} of {total}',
     stepLabel: 'Step {current} of {total}',
     location: {
@@ -246,6 +280,7 @@ export const en: Catalogue = {
       locating: 'Finding your location…',
       timesLabel: "Today's prayer times",
       looksRight: 'Confirm city',
+      more: 'Calculation method and week start',
       chooseOther: 'Choose another city',
       saving: 'Saving…',
       timesFailed: "We couldn't load the prayer times.",
@@ -655,6 +690,12 @@ export const en: Catalogue = {
     },
   },
   plans: {
+    page: {
+      title: 'Plan your week',
+      description:
+        'One goal, the tasks that mean it is done, and 9 points across your areas. You can rebalance whenever priorities change.',
+      ready: 'Your week is ready',
+    },
     form: {
       loadFailed: "We couldn't load your plan.",
       startFirst: 'Start my week',
@@ -1186,50 +1227,61 @@ export const en: Catalogue = {
       latin: 'TIS3A — MAKE ROOM FOR WHAT MATTERS',
     },
     hero: {
+      hint: 'Drag what distracts you out of the way',
       sentence:
-        'A weekly focus planner that splits your day at the five prayers and gives your week just 9 points.',
+        'Plan your week with nine points of focus, and your day around the five prayers.',
     },
-    cta: 'Get started',
-    day: {
-      title: 'Your day splits at the five prayers.',
-      body: 'Ten blocks, each for focus or rest, and 30 minutes without work after every adhan.',
-      summary:
-        'An example day: ten blocks between the five prayers, six for focus and four for rest, with a 30-minute gap after each adhan.',
-      example: 'Example',
-      legend: {
+    cta: 'Start now',
+    story: {
+      label: 'How tis3a works',
+      realize: {
+        title: 'The problem is not time.',
+        body: 'It is focus with no direction. Your week is not short of hours; it is short of one decision: where does your attention go?',
+      },
+      points: {
+        title: 'Nine points, no more.',
+        body: 'They are your focus for the week. Give them to what matters, and they become counted hours for each area.',
+      },
+      rhythm: {
+        title: 'Your day keeps the rhythm of prayer.',
+        body: 'The five prayers split your day into blocks, and you make each one focus or rest. After each adhan, half an hour stays free of work.',
+        hint: 'Tap a block to switch it between focus and rest.',
         focus: 'Focus',
         rest: 'Rest',
-        gap: '30 minutes after each adhan',
+        gap: 'After the adhan',
       },
-    },
-    week: {
-      title: 'And your week has 9 points.',
-      body: 'Spread them across your areas, and rebalance when you need to.',
+      action: {
+        title: 'What you do writes itself down.',
+        body: 'Pick a task and start the timer. When you stop it, the session appears in your week, so your calendar shows what you really did, not only what you meant to.',
+        replay: 'Play again',
+        today: 'Today',
+        start: 'Start',
+      },
+      adapt: {
+        title: 'Priorities changed? Rebalance.',
+        body: 'Something urgent came up? Move your remaining points; the rest of the week adapts and what is done stays as it was.',
+        hint: 'Drag the line between two areas to move points.',
+        handle: 'The line between {first} and {second}',
+        past: 'Done',
+        ahead: 'The rest of the week',
+      },
+      chips: {
+        mail: 'Unread mail',
+        meeting: 'Meeting',
+        report: 'Late report',
+        gym: 'Workout',
+        book: 'Half-read book',
+        call: 'Call back',
+        deadline: 'Deadline',
+        alerts: '12 notifications',
+      },
       areas: { work: 'Work', study: 'Study', sport: 'Sport' },
+      task: 'Draft chapter three',
+      interruption: 'Urgent work project',
     },
-    close: {
-      title: 'After Isha, you close your day.',
-      body: 'A short look at what you did, then your first focus block tomorrow.',
-      moments: { close: 'Daily close', next: 'First focus block' },
-    },
-    principles: {
-      title: 'What keeps it calm',
-      habits: {
-        title: "Habits that don't punish you",
-        body: "One rest day a week doesn't break your streak.",
-      },
-      wrapup: {
-        title: 'Weekly wrap-up',
-        body: 'What you did against what you planned, then next week’s plan.',
-      },
-      reminder: {
-        title: 'A reminder before prayer',
-        body: 'You choose how many minutes before the adhan it reaches you.',
-      },
-      private: {
-        title: 'Yours alone',
-        body: "No ads, and we don't sell your data.",
-      },
+    closing: {
+      title: 'Nine points. Five prayers. A clear week.',
+      body: 'Start with your city; your points wait until you are ready.',
     },
     footer: {
       line: 'tis3a · Make room for what matters',
