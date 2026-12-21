@@ -26,7 +26,6 @@ describe('PlansDomain', () => {
     const plan = { id: 'p', weekStart: '2026-12-14' };
     const plansRepository = {
         findOneByWeek: vi.fn(),
-        exists: vi.fn(),
         findPoints: vi.fn(),
         findGoalTaskIds: vi.fn(),
         findRebalances: vi.fn(),
@@ -51,7 +50,6 @@ describe('PlansDomain', () => {
     const usersDomain = {
         getOneById: vi.fn(),
         requireLocation: vi.fn(),
-        useOnboardingCheck: vi.fn(),
         useLastPlannedWeek: vi.fn(),
     };
     const daysDomain = { rangeFor: vi.fn() };
@@ -288,8 +286,6 @@ describe('PlansDomain', () => {
                 areaPoints: tasksDomain.useAreaPoints.mock.calls[0]?.[0] as (
                     userId: string,
                 ) => Promise<ReadonlyMap<string, number> | undefined>,
-                onboardingCheck: usersDomain.useOnboardingCheck.mock
-                    .calls[0]?.[0] as (userId: string) => Promise<void>,
             };
         };
 
@@ -316,17 +312,6 @@ describe('PlansDomain', () => {
                 settings: { ...settings, timezone: null },
             });
             expect(await areaPoints('u')).toBeUndefined();
-        });
-
-        it('refuses onboarding without any plan', async () => {
-            const { onboardingCheck } = registered();
-            plansRepository.exists.mockResolvedValue(false);
-            await expect(onboardingCheck('u')).rejects.toThrow(
-                PlansNotFoundException,
-            );
-
-            plansRepository.exists.mockResolvedValue(true);
-            await expect(onboardingCheck('u')).resolves.toBeUndefined();
         });
     });
 

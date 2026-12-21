@@ -19,7 +19,6 @@ import type {
     IUsersGoogleProfile,
     IUsersLastPlannedWeek,
     IUsersLocation,
-    IUsersOnboardingCheck,
     IUsersPrayerTimesListener,
     IUsersSettings,
     IUsersSettingsChange,
@@ -36,7 +35,6 @@ const PrayerTimesKeys = ['location', 'calcMethod', 'madhab', 'highLatRule'];
 export class UsersDomain {
     private readonly logger = new Logger(UsersDomain.name);
     private readonly prayerTimesListeners: IUsersPrayerTimesListener[] = [];
-    private onboardingCheck?: IUsersOnboardingCheck;
     private lastPlannedWeek?: IUsersLastPlannedWeek;
 
     constructor(
@@ -264,14 +262,13 @@ export class UsersDomain {
         return { ...(await this.getOneById(userId)), refetch: [...refetch] };
     }
 
-    /** Needs a location and passes the registered check (a plan). Repeating it keeps the first completion time. */
+    /** Needs a location only: the first plan is made later, from Week. Repeating it keeps the first completion time. */
     async completeOnboarding(userId: string): Promise<IUsersWithSettings> {
         const found = await this.getOneById(userId);
         if (found.user.onboardedAt !== null) {
             return found;
         }
         await this.requireLocation(userId);
-        await this.onboardingCheck?.(userId);
         await this.usersRepository.markOnboarded(
             userId,
             this.clockService.now(),
@@ -286,14 +283,6 @@ export class UsersDomain {
      */
     onPrayerTimesChanged(listener: IUsersPrayerTimesListener): void {
         this.prayerTimesListeners.push(listener);
-    }
-
-    /**
-     * Registers the check onboarding completion also needs. The plans module (which depends on `users`) registers
-     * "has a plan" at bootstrap, so `users` never imports it; the check throws to refuse.
-     */
-    useOnboardingCheck(check: IUsersOnboardingCheck): void {
-        this.onboardingCheck = check;
     }
 
     /** Registers where the latest plan is read from (the plans module, which depends on `users`, at bootstrap). */

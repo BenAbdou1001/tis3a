@@ -44,19 +44,6 @@ export class PlansRepository implements IPlansRepository {
         return rows[0] ?? null;
     }
 
-    async exists(
-        userId: string,
-        tx?: IDatabaseTransactionClient,
-    ): Promise<boolean> {
-        const rows = await (tx ?? this.databaseService.client)
-            .select({ id: weeklyPlansTable.id })
-            .from(weeklyPlansTable)
-            .where(eq(weeklyPlansTable.userId, userId))
-            .limit(1);
-
-        return rows.length > 0;
-    }
-
     async findPoints(
         userId: string,
         planId: string,

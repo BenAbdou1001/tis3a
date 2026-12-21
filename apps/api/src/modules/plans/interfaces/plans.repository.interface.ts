@@ -18,8 +18,6 @@ export interface IPlansRepository {
         weekStart: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IPlans | null>;
-    /** Whether the user has any plan. */
-    exists(userId: string, tx?: IDatabaseTransactionClient): Promise<boolean>;
     findPoints(
         userId: string,
         planId: string,

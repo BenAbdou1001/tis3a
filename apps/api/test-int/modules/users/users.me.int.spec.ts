@@ -3,8 +3,6 @@ import { VersioningType } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { localDate } from '@common/clock/utils/clock.util';
-import { weekStartOf } from '@common/prayer/utils/prayer.week.util';
 import { readDatabaseUrl } from '@testint/support/database-url';
 
 describe('GET /v1/me (HTTP + PostgreSQL)', () => {
@@ -147,7 +145,7 @@ describe('GET /v1/me (HTTP + PostgreSQL)', () => {
         ).toBe(401);
     });
 
-    it('onboarding is refused without a location or a plan, then completes once both are set', async () => {
+    it('onboarding is refused without a location, then completes once it is set, with no plan', async () => {
         const { token } = await signUp('First');
 
         const refused = await request(server())
@@ -164,31 +162,6 @@ describe('GET /v1/me (HTTP + PostgreSQL)', () => {
             .set(authed(token))
             .send({ location: algiers });
         expect(located.status).toBe(200);
-
-        const noPlan = await request(server())
-            .post('/v1/me/onboarding/complete')
-            .set(authed(token));
-        expect(noPlan.status).toBe(404);
-        expect(noPlan.body).toMatchObject({
-            module: 'plans',
-            statusCodeKey: 'notFound',
-        });
-        const planned = await request(server())
-            .post('/v1/plans/create')
-            .set(authed(token))
-            .send({
-                weekStart: weekStartOf(
-                    localDate(new Date(), algiers.timezone),
-                    0,
-                ),
-                goalText: 'Settle into the week',
-                goalTaskIds: [],
-                newGoalTasks: [],
-                points: [],
-                newAreas: [{ name: 'Work', points: 9 }],
-                scheduleMode: 'own',
-            });
-        expect(planned.status).toBe(201);
 
         const done = await request(server())
             .post('/v1/me/onboarding/complete')
