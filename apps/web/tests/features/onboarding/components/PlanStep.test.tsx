@@ -262,7 +262,9 @@ describe('OnboardingPage, step 3', () => {
     const { router } = await renderWithRouter(
       <OnboardingPage step={3} planForm={planForm} />,
     )
-    await user.click(await screen.findByRole('link', { name: 'رجوع' }))
+    // Back moves onto the form's action row once the form loads: click that one, not the one it replaces.
+    await screen.findByLabelText('هدف الأسبوع')
+    await user.click(screen.getByRole('link', { name: 'رجوع' }))
     await waitFor(() =>
       expect(router.state.location).toMatchObject({
         pathname: '/onboarding',
