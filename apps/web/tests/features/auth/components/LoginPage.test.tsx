@@ -186,7 +186,7 @@ describe('LoginPage', () => {
     expect(
       screen.getByRole('link', { name: 'نسيت كلمة المرور؟' }),
     ).toHaveAttribute('href', '/forgot-password')
-    expect(screen.getByRole('link', { name: 'أنشئ حسابًا' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'إنشاء حساب' })).toHaveAttribute(
       'href',
       '/register',
     )
@@ -196,7 +196,7 @@ describe('LoginPage', () => {
     await renderWithRouter(<LoginPage googleFailed expired />)
     const alerts = screen.getAllByRole('alert')
     expect(alerts).toHaveLength(2)
-    expect(alerts[0]).toHaveTextContent('تعذّر الدخول عبر Google')
+    expect(alerts[0]).toHaveTextContent('تعذّر تسجيل الدخول بحساب Google')
     expect(alerts[1]).toHaveTextContent('انتهت جلستك')
   })
 })

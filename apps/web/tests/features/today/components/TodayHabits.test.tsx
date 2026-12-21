@@ -117,17 +117,17 @@ describe('Today habits', () => {
     expect(panel.dataset.state).toBe('habit')
     expect(within(panel).getByText('وقت العادة')).toBeVisible()
     expect(within(panel).getByText('رياضة حتى 15:30')).toBeVisible()
-    await user.click(within(panel).getByRole('button', { name: 'تمّت' }))
+    await user.click(within(panel).getByRole('button', { name: 'أُنجزت' }))
     await waitFor(() => expect(panel.dataset.state).not.toBe('habit'))
     expect(calls).toEqual(['check'])
-    expect(within(habitsCard()).getByText('تمّت')).toBeVisible()
+    expect(within(habitsCard()).getByText('أُنجزت')).toBeVisible()
   })
 
   it('keeps the habit unchecked after «ركّز بدلًا من ذلك» and does not bring it back in that window', async () => {
     const user = userEvent.setup()
     const { calls, panel } = await renderAt('15:10', 'now')
     await user.click(
-      within(panel).getByRole('button', { name: 'ركّز بدلًا من ذلك' }),
+      within(panel).getByRole('button', { name: 'التركيز بدلًا من الراحة' }),
     )
     expect(panel.dataset.state).not.toBe('habit')
     expect(calls).toEqual([])
@@ -150,7 +150,7 @@ describe('Today habits', () => {
     await user.click(
       within(card).getByRole('checkbox', { name: 'رياضة في 15:00' }),
     )
-    expect(await within(card).findByText('تمّت متأخرة')).toBeVisible()
+    expect(await within(card).findByText('أُنجزت متأخرة')).toBeVisible()
     expect(calls).toEqual(['check'])
   })
 })

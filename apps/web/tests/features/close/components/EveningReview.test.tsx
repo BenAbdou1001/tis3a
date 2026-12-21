@@ -80,7 +80,7 @@ const preview = (data = closePreviewFixture()) =>
 
 async function openDialog() {
   await userEvent.click(
-    await screen.findByRole('button', { name: 'راجع واختم' }),
+    await screen.findByRole('button', { name: 'ختام اليوم' }),
   )
   return screen.findByRole('dialog', { name: /ختام اليوم/ })
 }
@@ -140,7 +140,7 @@ describe('EveningReview', () => {
       }),
     )
     await renderReview({ afterIsha: false })
-    expect(screen.getByRole('button', { name: 'راجع واختم' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'ختام اليوم' })).toBeDisabled()
     expect(screen.getByText('بعد العشاء')).toBeVisible()
     expect(asked).not.toHaveBeenCalled()
   })
@@ -167,13 +167,15 @@ describe('EveningReview', () => {
     )
     await renderReview()
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('قُفل اليوم عند الفجر، لم يعد ختامه يتغيّر.')
+    expect(alert).toHaveTextContent(
+      'قُفل اليوم عند الفجر، فلا يتغيّر ختامه بعد الآن.',
+    )
     fail = false
     await userEvent.click(
       within(alert).getByRole('button', { name: 'إعادة المحاولة' }),
     )
     expect(
-      await screen.findByRole('button', { name: 'راجع واختم' }),
+      await screen.findByRole('button', { name: 'ختام اليوم' }),
     ).toBeEnabled()
   })
 
@@ -226,7 +228,7 @@ describe('EveningReview', () => {
     const dialog = await openDialog()
     await userEvent.click(within(dialog).getByRole('button', { name: 'إلغاء' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('button', { name: 'راجع واختم' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'ختام اليوم' })).toBeVisible()
   })
 
   it('says nothing is left hanging without unfinished tasks', async () => {
@@ -266,7 +268,7 @@ describe('EveningReview', () => {
       'يوم هادئ',
     )
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'اختم بهدوء' }),
+      within(dialog).getByRole('button', { name: 'ختام اليوم' }),
     )
     expect(bodies).toEqual([
       { date: '2026-06-18', mode: 'quiet', note: 'يوم هادئ' },
@@ -332,7 +334,7 @@ describe('EveningReview share', () => {
     await renderReview()
     const dialog = await openDialog()
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'اختم وشارك' }),
+      within(dialog).getByRole('button', { name: 'الختام والمشاركة' }),
     )
     return {
       dialog: await screen.findByRole('dialog', { name: /شارك ختام اليوم/ }),
@@ -378,7 +380,7 @@ describe('EveningReview share', () => {
   it('shows the progress while the image renders', async () => {
     const { dialog } = await openShare(() => new Promise<Response>(() => {}))
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'جهّز الصورة' }),
+      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
     )
     expect(within(dialog).getByText('جارٍ تجهيز الصورة…')).toBeVisible()
   })
@@ -389,7 +391,7 @@ describe('EveningReview share', () => {
       ready,
     )
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'جهّز الصورة' }),
+      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
     )
     expect(
       await within(dialog).findByRole('button', { name: 'حفظ' }),
@@ -407,7 +409,7 @@ describe('EveningReview share', () => {
     stubNavigator({ canShare: () => true, share })
     const { dialog } = await openShare(ready)
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'جهّز الصورة' }),
+      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
     )
     await userEvent.click(
       await within(dialog).findByRole('button', { name: 'مشاركة' }),
@@ -422,7 +424,7 @@ describe('EveningReview share', () => {
     stubNavigator({ clipboard: { writeText } })
     const { dialog } = await openShare(ready)
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'جهّز الصورة' }),
+      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
     )
     await userEvent.click(
       await within(dialog).findByRole('button', { name: 'نسخ الرابط' }),
@@ -443,7 +445,7 @@ describe('EveningReview share', () => {
       ready,
     )
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'جهّز الصورة' }),
+      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
     )
     expect(await within(dialog).findByText('تعذّر تجهيز الصورة')).toBeVisible()
     await userEvent.click(

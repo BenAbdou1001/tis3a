@@ -93,15 +93,16 @@ describe('WeekPage', () => {
     expect(screen.getByText('11 س من 19 س هدف التركيز')).toBeVisible()
     expect(screen.getByText('58٪ من هدف الساعات')).toBeVisible()
     expect(
-      screen.getByText('جلستان · نشِط 2 من 3 أيام حتى الآن · 4 أيام قادمة'),
+      screen.getByText(
+        'جلستان · أيام نشطة: 2 من 3 أيام حتى الآن · 4 أيام قادمة',
+      ),
     ).toBeVisible()
     // This week: no way back to it, and the wrap-up waits for the last day.
     expect(screen.queryByRole('link', { name: 'هذا الأسبوع' })).toBeNull()
-    expect(screen.getByText('يُختم الأسبوع الأحد')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'اختم الأسبوع' })).toHaveAttribute(
-      'href',
-      '/wrapup',
-    )
+    expect(screen.getByText('مراجعة الأسبوع يوم الأحد')).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'مراجعة الأسبوع' }),
+    ).toHaveAttribute('href', '/wrapup')
   })
 
   it('sends no write request while browsing weeks', async () => {
@@ -346,7 +347,7 @@ describe('WeekPage', () => {
     ).toBeVisible()
     expect(screen.queryByRole('button', { name: 'إعادة التوازن' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'العادات' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'اختم الأسبوع' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'مراجعة الأسبوع' })).toBeNull()
   })
 
   it('makes wrapping up the primary action on the last day', async () => {
@@ -370,7 +371,7 @@ describe('WeekPage', () => {
     expect(
       screen.getByText('لم يُخطَّط بعد · تُخطَّط الأسابيع في المراجعة'),
     ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'افتح المراجعة' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'فتح المراجعة' })).toHaveAttribute(
       'href',
       '/wrapup',
     )
@@ -398,7 +399,7 @@ describe('WeekPage', () => {
         : HttpResponse.json({ data: weekDtoFixture() }),
     )
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'يمكنك التخطيط لهذا الأسبوع أو الأسبوع القادم فقط.',
+      'خطّط لهذا الأسبوع أو للأسبوع القادم فقط.',
     )
     fail = false
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
@@ -501,7 +502,7 @@ describe('WeekPage', () => {
               }),
         ),
       )
-      const section = (await screen.findByText('سجل الوقت')).closest('section')!
+      const section = (await screen.findByText('سجلّ الوقت')).closest('section')!
       const alert = await within(section).findByRole('alert')
       // The rest of the log still renders.
       expect(
@@ -541,7 +542,7 @@ describe('WeekPage', () => {
 
     it('draws no night band when no session needs it', async () => {
       await renderPage()
-      await screen.findByText('سجل الوقت')
+      await screen.findByText('سجلّ الوقت')
       expect(screen.queryByText('الليل')).toBeNull()
       expect(document.querySelector('[data-night]')).toBeNull()
     })
@@ -574,7 +575,7 @@ describe('WeekPage', () => {
 
     it('draws prayers, focus bands and the legend', async () => {
       await renderPage(logWeek())
-      await screen.findByText('سجل الوقت')
+      await screen.findByText('سجلّ الوقت')
       expect(screen.getByText('جلسة مسجّلة')).toBeVisible()
       expect(screen.getByText('فترة تركيز')).toBeVisible()
       expect(screen.getByText('صلاة')).toBeVisible()
@@ -590,7 +591,7 @@ describe('WeekPage', () => {
     it('says what an empty day is: nothing logged before today, ahead after', async () => {
       await renderPage(logWeek())
       const tuesday = await screen.findByRole('button', {
-        name: 'سجّل جلسة يوم الثلاثاء 15 ديسمبر',
+        name: 'تسجيل جلسة يوم الثلاثاء 15 ديسمبر',
       })
       const column = tuesday.closest('[data-day]') as HTMLElement
       expect(within(column).getByText('لا شيء مسجّل')).toBeVisible()
@@ -606,7 +607,7 @@ describe('WeekPage', () => {
       const props = await renderPage(logWeek())
       await user.click(
         await screen.findByRole('button', {
-          name: 'سجّل جلسة يوم الثلاثاء 15 ديسمبر',
+          name: 'تسجيل جلسة يوم الثلاثاء 15 ديسمبر',
         }),
       )
       expect(await screen.findByText('log work 2026-12-15')).toBeVisible()
@@ -614,7 +615,7 @@ describe('WeekPage', () => {
         '2026-12-15',
         expect.any(Function),
       )
-      await user.click(screen.getByRole('button', { name: 'سجّل جلسة' }))
+      await user.click(screen.getByRole('button', { name: 'تسجيل جلسة' }))
       expect(props.logWork).toHaveBeenLastCalledWith(
         '2026-12-16',
         expect.any(Function),
@@ -625,9 +626,11 @@ describe('WeekPage', () => {
       await renderPage(
         weekDtoFixture({ isCurrent: false, isPast: true, elapsedDays: 7 }),
       )
-      await screen.findByText('سجل الوقت')
-      expect(screen.queryByRole('button', { name: 'سجّل جلسة' })).toBeNull()
-      expect(screen.queryByRole('button', { name: /^سجّل جلسة يوم/ })).toBeNull()
+      await screen.findByText('سجلّ الوقت')
+      expect(screen.queryByRole('button', { name: 'تسجيل جلسة' })).toBeNull()
+      expect(
+        screen.queryByRole('button', { name: /^تسجيل جلسة يوم/ }),
+      ).toBeNull()
     })
 
     it('opens the phone day tabs on today and switches the day shown', async () => {

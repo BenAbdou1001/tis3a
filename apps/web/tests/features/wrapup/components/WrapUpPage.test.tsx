@@ -152,7 +152,7 @@ function FakePlanForm({
           )
         }
       >
-        ابدأ الأسبوع 52
+        بدء الأسبوع 52
       </button>
     </div>
   )
@@ -209,7 +209,7 @@ describe('WrapUpPage', () => {
     fail = false
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
     expect(
-      await screen.findByRole('heading', { name: 'اختم الأسبوع 51' }),
+      await screen.findByRole('heading', { name: 'مراجعة الأسبوع 51' }),
     ).toBeVisible()
   })
 
@@ -220,17 +220,16 @@ describe('WrapUpPage', () => {
     })
     await renderPage()
     expect(await screen.findByText('لا خطة لهذا الأسبوع')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'إلى اليوم' })).toHaveAttribute(
-      'href',
-      '/today',
-    )
+    expect(
+      screen.getByRole('link', { name: 'الانتقال إلى اليوم' }),
+    ).toHaveAttribute('href', '/today')
   })
 
   it('shows hours against the plan, the priority gap and the goal', async () => {
     mockApi()
     await renderPage()
     expect(
-      await screen.findByRole('heading', { name: 'اختم الأسبوع 51' }),
+      await screen.findByRole('heading', { name: 'مراجعة الأسبوع 51' }),
     ).toBeVisible()
     expect(screen.getByText('ثم الأسبوع 52')).toBeVisible()
     expect(currentStep()).toHaveTextContent('ملخّص')
@@ -271,10 +270,10 @@ describe('WrapUpPage', () => {
     expect(currentStep()).toHaveTextContent('ترحيل')
     expect(screen.getByRole('heading', { name: 'العمل' })).toBeVisible()
     expect(
-      screen.getByRole('checkbox', { name: 'رحّل «تصميم الشعار»' }),
+      screen.getByRole('checkbox', { name: 'ترحيل «تصميم الشعار»' }),
     ).toBeChecked()
     expect(
-      screen.getByRole('checkbox', { name: 'رحّل «قراءة الفصل الثالث»' }),
+      screen.getByRole('checkbox', { name: 'ترحيل «قراءة الفصل الثالث»' }),
     ).toBeChecked()
   })
 
@@ -294,14 +293,14 @@ describe('WrapUpPage', () => {
     await user.click(await screen.findByRole('radio', { name: 'لم يتحقّق' }))
     await user.click(next())
     await user.click(
-      screen.getByRole('checkbox', { name: 'رحّل «قراءة الفصل الثالث»' }),
+      screen.getByRole('checkbox', { name: 'ترحيل «قراءة الفصل الثالث»' }),
     )
     unmount()
 
     await renderPage()
     expect(
       await screen.findByRole('checkbox', {
-        name: 'رحّل «قراءة الفصل الثالث»',
+        name: 'ترحيل «قراءة الفصل الثالث»',
       }),
     ).not.toBeChecked()
     expect(currentStep()).toHaveTextContent('ترحيل')
@@ -316,14 +315,14 @@ describe('WrapUpPage', () => {
     await user.click(await screen.findByRole('radio', { name: 'جزئيًا' }))
     await user.click(next())
     await user.click(
-      screen.getByRole('checkbox', { name: 'رحّل «قراءة الفصل الثالث»' }),
+      screen.getByRole('checkbox', { name: 'ترحيل «قراءة الفصل الثالث»' }),
     )
     await user.click(next())
     expect(currentStep()).toHaveTextContent('الأسبوع القادم')
     expect(screen.getByText(`plan form ${NEXT}`)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'التالي' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'ابدأ الأسبوع 52' }))
+    await user.click(screen.getByRole('button', { name: 'بدء الأسبوع 52' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
     expect(completes).toEqual([
       { verdict: 'partly', carryTaskIds: [CARRY_TASK_ID], nextPlan: NEXT_PLAN },
@@ -354,7 +353,7 @@ describe('WrapUpPage', () => {
     })
     await renderPage()
     expect(
-      await screen.findByRole('heading', { name: 'اختم الأسبوع 51' }),
+      await screen.findByRole('heading', { name: 'مراجعة الأسبوع 51' }),
     ).toBeVisible()
     expect(screen.getByText(`plan form ${NEXT}`)).toBeInTheDocument()
   })
@@ -362,14 +361,13 @@ describe('WrapUpPage', () => {
   it('says the week is done once it is wrapped up', async () => {
     mockApi({ plans: { [WEEK]: 'wrapped' } })
     await renderPage()
-    expect(await screen.findByText('خُتم الأسبوع 51')).toBeVisible()
+    expect(await screen.findByText('اكتملت مراجعة الأسبوع 51')).toBeVisible()
     expect(
       screen.getByText('خطة الأسبوع 52 جاهزة. تابع من «اليوم».'),
     ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'إلى اليوم' })).toHaveAttribute(
-      'href',
-      '/today',
-    )
+    expect(
+      screen.getByRole('link', { name: 'الانتقال إلى اليوم' }),
+    ).toHaveAttribute('href', '/today')
   })
 
   it('shows a carry-over error on its step, refreshes the list and keeps every choice', async () => {
@@ -383,7 +381,7 @@ describe('WrapUpPage', () => {
     await renderPage()
     await toNextWeek(user)
     const before = recapCalls.count
-    await user.click(screen.getByRole('button', { name: 'ابدأ الأسبوع 52' }))
+    await user.click(screen.getByRole('button', { name: 'بدء الأسبوع 52' }))
     await waitFor(() => expect(currentStep()).toHaveTextContent('ترحيل'))
     expect(screen.getByRole('alert')).toHaveTextContent(
       'تغيّرت مهام هذا الأسبوع. راجع الترحيل وحاول مرة أخرى.',
@@ -404,7 +402,7 @@ describe('WrapUpPage', () => {
     const user = userEvent.setup()
     await renderPage()
     await toNextWeek(user)
-    await user.click(screen.getByRole('button', { name: 'ابدأ الأسبوع 52' }))
+    await user.click(screen.getByRole('button', { name: 'بدء الأسبوع 52' }))
     expect(
       await screen.findByText('plan error وزّع 9 نقاط بالضبط.'),
     ).toBeVisible()

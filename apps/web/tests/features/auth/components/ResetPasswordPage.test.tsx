@@ -86,7 +86,7 @@ describe('ResetPasswordPage', () => {
     await renderWithRouter(<ResetPasswordPage token="tok-1" />)
     await fill('short', 'short')
     expect(
-      await screen.findByText('كلمة المرور أقصر من 10 أحرف.'),
+      await screen.findByText('اكتب كلمة مرور من 10 أحرف على الأقل.'),
     ).toBeVisible()
   })
 
@@ -102,7 +102,7 @@ describe('ResetPasswordPage', () => {
     await fill('new-password-1', 'new-password-1')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'هذا الرابط غير صالح أو انتهت صلاحيته.',
+      'انتهت صلاحية هذا الرابط أو لم يعد صالحًا. اطلب رابطًا جديدًا.',
     )
     expect(
       screen.getByRole('link', { name: 'اطلب رابطًا جديدًا' }),

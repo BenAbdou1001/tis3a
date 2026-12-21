@@ -2,6 +2,13 @@
 // Keys are `<feature>.<area>.<name>`; read them with `t()` from './t'. A plural entry lists the CLDR forms of
 // Arabic (zero, one, two, few, many, other) and receives `{count}`; `other` is required.
 
+// Glossary (identical in web and mobile, guides/frontend/i18n-rtl.md): نقطة (9 نقاط)، فترة، جلسة، مجال، عادة،
+// ختام اليوم، مراجعة الأسبوع، إعادة التوازن، يوم راحة، سجلّ. A habit that is done is «أُنجزت».
+// Copy rules (C6.1, the Arabic content style guide): buttons, links and menu items use the verbal noun (حفظ، تسجيل
+// الدخول، بدء الجلسة); hints, placeholders and error fixes use the imperative (اكتب، اختر). No «تم + مصدر», no
+// «الخاص بـ», no «بشكل»، no «يرجى»، no exclamation mark, no «فشل», no blame or score. Errors say what to do next.
+// Digits are Latin. The landing CTA «ابدأ الآن» is the one imperative button (marketing).
+
 export type PluralForms = { readonly other: string } & {
   readonly [form in Exclude<Intl.LDMLPluralRule, 'other'>]?: string
 }
@@ -48,6 +55,7 @@ export const ar = {
   },
   common: {
     cancel: 'إلغاء',
+    close: 'إغلاق',
     retry: 'إعادة المحاولة',
     pending: 'جارٍ التنفيذ…',
     listSeparator: '، ',
@@ -61,7 +69,7 @@ export const ar = {
       '5': 'السبت',
       '6': 'الأحد',
     },
-    failed: 'لم تنجح العملية',
+    failed: 'تعذّر إكمال العملية. حاول مرة أخرى.',
     undo: 'تراجع',
     dirty: {
       title: 'تجاهل التغييرات؟',
@@ -89,7 +97,7 @@ export const ar = {
       placeholder: 'ابحث عن مدينة',
       hint: 'اكتب حرفين على الأقل.',
       pending: 'جارٍ البحث…',
-      emptyTitle: 'لا توجد نتائج',
+      emptyTitle: 'لم نجد مدينة بهذا الاسم',
       emptyDescription: 'جرّب كتابة اسم المدينة بطريقة أخرى.',
       results: 'نتائج البحث',
     },
@@ -100,30 +108,31 @@ export const ar = {
     app: {
       unauthorized: 'انتهت جلستك. سجّل الدخول من جديد.',
       forbidden: 'ليست لديك صلاحية لهذا الإجراء.',
-      tooManyRequests: 'طلبات كثيرة. جرّب بعد قليل.',
+      tooManyRequests: 'طلبات كثيرة في وقت قصير. حاول بعد قليل.',
     },
     request: {
-      validation: 'تحقّق من البيانات المُدخلة وحاول مرة أخرى.',
+      validation: 'راجع ما أدخلته ثم حاول مرة أخرى.',
     },
     auth: {
       invalidCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
-      useGoogle: 'هذا الحساب مرتبط بـ Google. ادخل بزر Google.',
-      tokenInvalid: 'هذا الرابط غير صالح أو انتهت صلاحيته.',
+      useGoogle: 'هذا الحساب مرتبط بـ Google، فسجّل الدخول بحساب Google.',
+      tokenInvalid:
+        'انتهت صلاحية هذا الرابط أو لم يعد صالحًا. اطلب رابطًا جديدًا.',
       // `{count}` is the minutes left before the next try.
       tooManyAttempts: {
-        zero: 'محاولات كثيرة. جرّب بعد قليل.',
-        one: 'محاولات كثيرة. جرّب بعد دقيقة.',
-        two: 'محاولات كثيرة. جرّب بعد دقيقتين.',
-        few: 'محاولات كثيرة. جرّب بعد {count} دقائق.',
-        many: 'محاولات كثيرة. جرّب بعد {count} دقيقة.',
-        other: 'محاولات كثيرة. جرّب بعد {count} دقيقة.',
+        zero: 'محاولات كثيرة. حاول بعد قليل.',
+        one: 'محاولات كثيرة. حاول بعد دقيقة.',
+        two: 'محاولات كثيرة. حاول بعد دقيقتين.',
+        few: 'محاولات كثيرة. حاول بعد {count} دقائق.',
+        many: 'محاولات كثيرة. حاول بعد {count} دقيقة.',
+        other: 'محاولات كثيرة. حاول بعد {count} دقيقة.',
       },
     },
     account: {
-      confirmationMismatch: 'العبارة غير مطابقة.',
+      confirmationMismatch: 'العبارة غير مطابقة. اكتبها كما تظهر.',
     },
     users: {
-      emailTaken: 'هذا البريد مسجّل بالفعل.',
+      emailTaken: 'لهذا البريد حساب بالفعل.',
       settingsIncomplete: 'أضف موقعك في الإعدادات لتظهر أوقات الصلاة.',
     },
     insights: {
@@ -136,7 +145,7 @@ export const ar = {
     },
     tasks: {
       notFound: 'لم نعثر على هذه المهمة.',
-      areaMismatch: 'الفئة الفرعية لا تتبع هذا المجال.',
+      areaMismatch: 'هذه الفئة الفرعية من مجال آخر. اختر فئة من هذا المجال.',
     },
     plans: {
       notFound: 'لا توجد خطة لهذا الأسبوع.',
@@ -144,30 +153,30 @@ export const ar = {
       pointsNotNine: 'وزّع 9 نقاط بالضبط.',
       goalTooShort: 'اكتب هدفًا من 10 أحرف على الأقل.',
       weekOver: 'انتهى هذا الأسبوع. خطّط للأسبوع الحالي أو القادم.',
-      weekInvalid: 'يمكنك التخطيط لهذا الأسبوع أو الأسبوع القادم فقط.',
+      weekInvalid: 'خطّط لهذا الأسبوع أو للأسبوع القادم فقط.',
       rebalanceUnchanged: 'غيّر نقاط مجال واحد على الأقل.',
     },
     sessions: {
       notFound: 'لم نعثر على هذه الجلسة أو مجالها أو مهمتها.',
       overlap: 'تتداخل مع جلسة أخرى مسجّلة.',
-      inFuture: 'لا يمكن أن تنتهي الجلسة بعد الآن.',
+      inFuture: 'اجعل نهاية الجلسة الآن أو قبله.',
       outOfWindow: 'سجّل عملًا من هذا الأسبوع فقط، حتى 7 أيام مضت.',
-      timerRunning: 'يعمل مؤقّت بالفعل.',
-      noTimer: 'لا يوجد مؤقّت يعمل الآن.',
+      timerRunning: 'لديك مؤقّت يعمل الآن. أوقفه أولًا.',
+      noTimer: 'لا مؤقّت يعمل الآن.',
     },
     reviews: {
-      alreadyCompleted: 'خُتم هذا الأسبوع بالفعل.',
+      alreadyCompleted: 'أنهيت مراجعة هذا الأسبوع بالفعل.',
       carryInvalid: 'تغيّرت مهام هذا الأسبوع. راجع الترحيل وحاول مرة أخرى.',
     },
     habits: {
       notFound: 'لم نعثر على هذه العادة.',
       alreadyChecked: 'أُنجزت هذه العادة اليوم بالفعل.',
-      notToday: 'يمكنك إنجاز العادة أو التراجع عنه لليوم فقط.',
+      notToday: 'أنجز العادة أو تراجع عن إنجازها لليوم فقط.',
     },
     closes: {
       notFound: 'لم نعثر على ختام هذا اليوم.',
       alreadyClosed: 'خُتم هذا اليوم بالفعل.',
-      locked: 'قُفل اليوم عند الفجر، لم يعد ختامه يتغيّر.',
+      locked: 'قُفل اليوم عند الفجر، فلا يتغيّر ختامه بعد الآن.',
       tooEarly: 'يُتاح ختام اليوم بعد العشاء.',
     },
     render: {
@@ -189,12 +198,12 @@ export const ar = {
     },
     validation: {
       nameRequired: 'أدخل اسمك.',
-      nameTooLong: 'الاسم أطول من 80 حرفًا.',
+      nameTooLong: 'اكتب اسمًا لا يتجاوز 80 حرفًا.',
       emailRequired: 'أدخل بريدك الإلكتروني.',
-      emailInvalid: 'صيغة البريد الإلكتروني غير صحيحة.',
+      emailInvalid: 'اكتب بريدًا صحيحًا، مثل name@example.com.',
       passwordRequired: 'أدخل كلمة المرور.',
-      passwordTooShort: 'كلمة المرور أقصر من 10 أحرف.',
-      passwordTooLong: 'كلمة المرور أطول من 128 حرفًا.',
+      passwordTooShort: 'اكتب كلمة مرور من 10 أحرف على الأقل.',
+      passwordTooLong: 'اكتب كلمة مرور لا تتجاوز 128 حرفًا.',
       confirmRequired: 'أعد كتابة كلمة المرور.',
       passwordMismatch: 'كلمتا المرور غير متطابقتين.',
     },
@@ -202,7 +211,7 @@ export const ar = {
       title: 'استعادة كلمة المرور',
       subtitle: 'أدخل بريدك الإلكتروني ونرسل لك رابط إعادة التعيين.',
       submit: 'إرسال الرابط',
-      sent: 'إن كان البريد مسجلًا فستصلك رسالة.',
+      sent: 'إن كان لهذا البريد حساب، فسيصله رابط إعادة التعيين.',
       back: 'العودة إلى تسجيل الدخول',
     },
     reset: {
@@ -214,12 +223,12 @@ export const ar = {
     },
     verify: {
       pendingTitle: 'جارٍ التحقق من بريدك…',
-      successTitle: 'تم التحقق من بريدك',
-      successBody: 'شكرًا لك، بريدك الإلكتروني مؤكَّد الآن.',
+      successTitle: 'تأكّد بريدك',
+      successBody: 'شكرًا لك، صار بريدك الإلكتروني مؤكَّدًا.',
       toToday: 'الانتقال إلى اليوم',
       failedTitle: 'تعذّر التحقق',
       toLogin: 'تسجيل الدخول',
-      banner: 'تحقق من بريدك',
+      banner: 'أكّد بريدك الإلكتروني',
       bannerBody: 'أرسلنا رابط التحقق إلى {email}. افتحه لتأكيد حسابك.',
     },
     login: {
@@ -228,9 +237,9 @@ export const ar = {
       submit: 'تسجيل الدخول',
       forgot: 'نسيت كلمة المرور؟',
       noAccount: 'ليس لديك حساب؟',
-      toRegister: 'أنشئ حسابًا',
+      toRegister: 'إنشاء حساب',
       googleFailed:
-        'تعذّر الدخول عبر Google. جرّب مرة أخرى أو ادخل ببريدك الإلكتروني.',
+        'تعذّر تسجيل الدخول بحساب Google. حاول مرة أخرى أو سجّل الدخول ببريدك.',
       expired: 'انتهت جلستك. سجّل الدخول من جديد.',
     },
     register: {
@@ -238,9 +247,9 @@ export const ar = {
       subtitle: 'حساب واحد، وأسبوع بتسع نقاط.',
       submit: 'إنشاء الحساب',
       hasAccount: 'لديك حساب بالفعل؟',
-      toLogin: 'سجّل الدخول',
-      emailTakenLogin: 'سجّل دخولك',
-      passwordHint: 'عشرة أحرف على الأقل.',
+      toLogin: 'تسجيل الدخول',
+      emailTakenLogin: 'تسجيل الدخول بهذا البريد',
+      passwordHint: '10 أحرف على الأقل.',
       passwordOk: 'كلمة مرور مناسبة.',
       // `{count}` is how many characters are still missing.
       passwordRemaining: {
@@ -264,8 +273,8 @@ export const ar = {
       // `{date}` is the full date; the method name follows in its own (often Latin) run.
       today: 'مواقيت اليوم · {date} · ',
       timesLabel: 'مواقيت الصلاة اليوم',
-      looksRight: 'تبدو صحيحة',
-      chooseOther: 'اختر مدينة أخرى',
+      looksRight: 'تأكيد المدينة',
+      chooseOther: 'اختيار مدينة أخرى',
       saving: 'جارٍ الحفظ…',
       timesFailed: 'تعذّر تحميل المواقيت.',
       placeFailed: 'تعذّر تحديد مدينتك. ابحث عنها بالاسم.',
@@ -296,7 +305,7 @@ export const ar = {
       back: 'رجوع',
       ready: 'أسبوعك جاهز',
       saved: 'خطة هذا الأسبوع محفوظة. أكمل للدخول إلى يومك.',
-      finish: 'أكمل',
+      finish: 'متابعة',
     },
   },
   settings: {
@@ -315,7 +324,7 @@ export const ar = {
       name: 'الاسم',
       saveName: 'حفظ الاسم',
       nameSaved: 'حُفظ الاسم',
-      verified: 'موثّق',
+      verified: 'مؤكَّد',
       signOut: 'تسجيل الخروج',
     },
     location: {
@@ -343,7 +352,7 @@ export const ar = {
       blockLabel: '{block}: استخدم هذا الوقت لـ',
       focus: 'تركيز',
       rest: 'راحة',
-      absent: 'لا يوجد اليوم',
+      absent: 'لا تأتي اليوم',
       applied: 'يُطبَّق من اليوم',
       alsoInSettings: 'تجده أيضًا في الإعدادات · يومك',
       failed: 'تعذّر تحميل الفترات.',
@@ -372,7 +381,7 @@ export const ar = {
         'يُحذف حسابك وكل بياناتك: الخطط والمهام والجلسات والعادات والمراجعات والإعدادات. لا يمكن التراجع عن ذلك.',
       // `{phrase}` is the word to type, "احذف".
       deletePhrase: 'اكتب «{phrase}» للتأكيد',
-      deleteConfirm: 'احذف حسابي',
+      deleteConfirm: 'حذف حسابي',
     },
   },
   reminders: {
@@ -398,11 +407,11 @@ export const ar = {
       editTitle: 'تعديل المجال',
       description: 'الاسم واللون والفئات الفرعية.',
       name: 'الاسم',
-      namePlaceholder: 'مثال: العمل',
+      namePlaceholder: 'مثلًا: العمل',
       swatch: 'لون المجال',
       create: 'إنشاء المجال',
       save: 'حفظ التغييرات',
-      saved: 'تم حفظ {area}',
+      saved: 'حُفظ {area}',
       archive: 'أرشفة المجال',
       // `{area}` is the area name.
       archiveTitle: 'أرشفة {area}؟',
@@ -427,9 +436,9 @@ export const ar = {
     },
     errors: {
       nameRequired: 'اكتب اسم المجال.',
-      nameTooLong: 'الاسم أطول من 40 حرفًا.',
+      nameTooLong: 'اكتب اسمًا لا يتجاوز 40 حرفًا.',
       subNameRequired: 'اكتب اسم الفئة الفرعية.',
-      subNameTooLong: 'اسم الفئة الفرعية أطول من 40 حرفًا.',
+      subNameTooLong: 'اكتب اسمًا لا يتجاوز 40 حرفًا.',
     },
   },
   tasks: {
@@ -461,8 +470,8 @@ export const ar = {
     },
     errors: {
       titleRequired: 'اكتب عنوان المهمة.',
-      titleTooLong: 'العنوان أطول من 200 حرف.',
-      notesTooLong: 'الملاحظات أطول من 2000 حرف.',
+      titleTooLong: 'اكتب عنوانًا لا يتجاوز 200 حرف.',
+      notesTooLong: 'اختصر الملاحظات إلى 2000 حرف أو أقل.',
       areaRequired: 'اختر مجالًا.',
     },
   },
@@ -470,7 +479,7 @@ export const ar = {
     // W2.7: the top-bar timer and the finish question.
     timer: {
       // FR-02: the chip's accessible name.
-      label: 'جلسة جارية، {area} {time}، اذهب إلى اليوم',
+      label: 'جلسة جارية، {area} {time}، الانتقال إلى اليوم',
       focus: 'تركيز',
       stop: 'إيقاف الجلسة',
       // Acceptance: the error state, with retry.
@@ -478,7 +487,7 @@ export const ar = {
       // FR-05
       title: '⏱ {time} · تسعة',
       // FR-03
-      discarded: 'أقل من 5 دقائق — لم تُحفظ',
+      discarded: 'أقل من 5 دقائق، فلم تُحفظ',
     },
     finish: {
       question: 'هل أنهيت «{task}»؟',
@@ -487,7 +496,7 @@ export const ar = {
       yes: 'نعم، أنجزتها',
     },
     log: {
-      open: 'سجّل عملًا سابقًا',
+      open: 'تسجيل عمل سابق',
       title: 'تسجيل عمل',
       description: 'عمل أنجزته هذا الأسبوع ولم توقّته.',
       what: 'على ماذا عملت؟',
@@ -511,16 +520,16 @@ export const ar = {
       placeholder: 'HH:MM',
       // FR-05: {area} · {task} · {day} HH:MM–HH:MM ({length}); {day} is "اليوم" for today; no task, no task part.
       summary: '{what} · {day} {range} ({length})',
-      submit: 'سجّلها',
+      submit: 'تسجيل العمل',
       logged: 'سُجّلت {length} · {area}',
       noAreasTitle: 'لا مجالات بعد',
       noAreasDescription: 'أنشئ مجالًا في خطة الأسبوع، ثم سجّل عملك فيه.',
       problems: {
         areaRequired: 'اختر مجالًا.',
-        startInvalid: 'البداية ليست وقتًا. اكتبها هكذا 14:05.',
-        endInvalid: 'النهاية ليست وقتًا. اكتبها هكذا 15:30.',
-        endBeforeStart: 'النهاية قبل البداية.',
-        inFuture: 'تنتهي بعد الآن ({time}). سجّل عملًا انتهى.',
+        startInvalid: 'اكتب وقت البداية هكذا: 14:05.',
+        endInvalid: 'اكتب وقت النهاية هكذا: 15:30.',
+        endBeforeStart: 'اجعل النهاية بعد البداية.',
+        inFuture: 'تنتهي بعد الآن ({time}). سجّل عملًا انتهى فقط.',
         overlap: 'تتداخل مع جلستك {range}.',
       },
       placement: {
@@ -529,9 +538,9 @@ export const ar = {
         crosses: 'تعبر {prayers}',
       },
       fixes: {
-        endAt: 'اجعل النهاية {time}',
+        endAt: 'إنهاء عند {time}',
         untilNow: 'حتى الآن',
-        startAfter: 'ابدأ بعد {time}',
+        startAfter: 'البدء بعد {time}',
       },
     },
     session: {
@@ -566,7 +575,7 @@ export const ar = {
       noPlan: 'لا خطة لهذا الأسبوع بعد',
       noPlanDescription:
         'ضع هدف الأسبوع ووزّع نقاطك التسع، فيظهر هنا ما تعمل عليه.',
-      plan: 'خطّط أسبوعك',
+      plan: 'تخطيط الأسبوع',
       night: 'لا فترة الآن.',
       // FR-01: the state tag.
       tag: {
@@ -582,7 +591,7 @@ export const ar = {
       // FR-05 (W4.1): "{habit} حتى HH:MM" under the "وقت العادة" tag.
       habit: '{habit} حتى {time}',
       habitHint: 'في الوقت نفسه كل يوم.',
-      focusInstead: 'ركّز بدلًا من ذلك',
+      focusInstead: 'التركيز بدلًا من الراحة',
       goalTask: 'مهمة الهدف',
       oneOff: 'لهذه الجلسة فقط',
       focusTime: 'وقت تركيز',
@@ -593,7 +602,7 @@ export const ar = {
       restHint: 'استرح حتى تنتهي الفترة، أو اختر شيئًا من «تغيير».',
       // FR-03: "{area} لها N من 9 نقاط"
       reason: '{area} لها {points} من 9 نقاط',
-      start: 'ابدأ',
+      start: 'بدء',
       duration: 'المدة',
       durations: {
         open: 'مفتوح',
@@ -610,7 +619,7 @@ export const ar = {
       timer: 'المؤقّت',
       countingUp: 'جلسة مفتوحة · يعدّ تصاعديًا',
       endsAt: 'ينتهي {time}',
-      over: 'تجاوزت الوقت الذي اخترته',
+      over: 'انتهى الوقت الذي اخترته',
       // FR-06: "حُفظ · 32 د · {area}"
       saved: 'حُفظ · {length} · {area}',
       next: 'التالي',
@@ -619,24 +628,24 @@ export const ar = {
       left: '{area} · {length} متبقية',
       // FR-08
       soon: '{prayer} بعد {minutes} د',
-      pastPrayer: 'ينتهي {time} — بعد {prayer} {prayerTime}',
-      startNow: 'ابدأ شيئًا الآن',
-      discarded: 'أقل من 5 دقائق — لم تُحفظ',
+      pastPrayer: 'ينتهي {time}، بعد {prayer} {prayerTime}',
+      startNow: 'بدء جلسة الآن',
+      discarded: 'أقل من 5 دقائق، فلم تُحفظ',
       // FR-09
       changeDialog: {
-        title: 'اعمل على شيء آخر',
-        description: 'لهذه الجلسة فقط — تبقى خطتك كما هي',
+        title: 'العمل على شيء آخر',
+        description: 'لهذه الجلسة فقط، وتبقى خطتك كما هي.',
         area: 'المجال',
         task: 'المهمة (اختياري)',
         noTasks: 'لا مهام مفتوحة في هذا المجال.',
-        done: 'تم',
+        done: 'تأكيد',
       },
     },
     agenda: {
       title: 'بقية يومك',
-      hint: 'الفترات بين الصلوات · اضغط فترة لتسجّل فيها عملًا أو تغيّرها',
-      logEarlier: 'سجّل عملًا سابقًا',
-      showEarlier: 'اعرض ما سبق اليوم',
+      hint: 'الفترات بين الصلوات · اختر فترة لتسجّل فيها عملًا أو تغيّرها',
+      logEarlier: 'تسجيل عمل سابق',
+      showEarlier: 'عرض ما سبق اليوم',
       focusTime: 'وقت تركيز',
       rest: 'راحة',
       now: 'الآن {time}',
@@ -659,7 +668,7 @@ export const ar = {
     },
     block: {
       description: 'فترة من يومك: سجّل فيها عملًا، واجعلها للتركيز أو للراحة.',
-      logHere: 'سجّل عملًا هنا',
+      logHere: 'تسجيل عمل هنا',
       notStarted: 'تبدأ هذه الفترة {time}. سجّل فيها عملًا بعد بدايتها.',
       close: 'إغلاق',
     },
@@ -685,19 +694,20 @@ export const ar = {
         many: '{count} مهمة من الهدف تقدّمت اليوم',
         other: '{count} مهمة من الهدف تقدّمت اليوم',
       },
-      open: 'افتح الأسبوع',
+      open: 'عرض الأسبوع',
     },
     wrapUp: {
-      text: 'ينتهي أسبوعك الليلة. دقيقتان لختمه.',
-      overdue: 'لم يُختم الأسبوع الماضي بعد. دقيقتان لختمه وبدء هذا الأسبوع.',
-      action: 'اختم الأسبوع',
+      text: 'ينتهي أسبوعك الليلة. دقيقتان لمراجعته.',
+      overdue:
+        'لم تراجع الأسبوع الماضي بعد. دقيقتان لمراجعته وبدء هذا الأسبوع.',
+      action: 'مراجعة الأسبوع',
     },
   },
   plans: {
     form: {
       loadFailed: 'تعذّر تحميل بيانات الخطة.',
-      startFirst: 'ابدأ أسبوعي',
-      startNext: 'ابدأ الأسبوع {n}',
+      startFirst: 'بدء الأسبوع',
+      startNext: 'بدء الأسبوع {n}',
     },
     goal: {
       title: 'الهدف',
@@ -720,7 +730,7 @@ export const ar = {
       newBadge: 'جديدة',
       emptyTitle: 'لا مهام مفتوحة',
       emptyDescription:
-        'اكتب مهمة جديدة، تُنشأ عند الحفظ في المجال الأعلى نقاطًا.',
+        'اكتب مهمة جديدة، وعند الحفظ تُضاف إلى المجال الأعلى نقاطًا.',
       noMatch: 'لا مهام تطابق البحث.',
     },
     points: {
@@ -743,7 +753,7 @@ export const ar = {
     },
     schedule: {
       title: 'كيف يُرتَّب الأسبوع؟',
-      arrange: 'رتّبه لي',
+      arrange: 'ترتيب تلقائي',
       own: 'ساعاتي فقط',
       arrangeHint:
         'يضع التطبيق مجالاتك في فترات التركيز حسب النقاط، ويخبرك «اليوم» بما يلي.',
@@ -774,7 +784,7 @@ export const ar = {
       area: 'نقاط {area}',
       total: '{total} / 9',
       confirm: 'الأيام السابقة تبقى كما هي، ويُحفظ التغيير في سجلّ هذا الأسبوع.',
-      apply: 'طبّق التوازن',
+      apply: 'تطبيق التوازن',
       applied: 'أُعيد التوازن',
     },
   },
@@ -802,11 +812,11 @@ export const ar = {
       },
       // {count} is the elapsed days; future days never count as inactive.
       active: {
-        one: 'نشِط {active} من يوم واحد حتى الآن',
-        two: 'نشِط {active} من يومين حتى الآن',
-        few: 'نشِط {active} من {count} أيام حتى الآن',
-        many: 'نشِط {active} من {count} يومًا حتى الآن',
-        other: 'نشِط {active} من {count} يوم حتى الآن',
+        one: 'أيام نشطة: {active} من يوم واحد حتى الآن',
+        two: 'أيام نشطة: {active} من يومين حتى الآن',
+        few: 'أيام نشطة: {active} من {count} أيام حتى الآن',
+        many: 'أيام نشطة: {active} من {count} يومًا حتى الآن',
+        other: 'أيام نشطة: {active} من {count} يوم حتى الآن',
       },
       ahead: {
         one: 'يوم واحد قادم',
@@ -872,9 +882,9 @@ export const ar = {
       empty: 'لا جلسات في فترات التركيز هذا الأسبوع.',
     },
     timeLog: {
-      title: 'سجل الوقت',
-      log: 'سجّل جلسة',
-      logDay: 'سجّل جلسة يوم {day}',
+      title: 'سجلّ الوقت',
+      log: 'تسجيل جلسة',
+      logDay: 'تسجيل جلسة يوم {day}',
       legend: {
         session: 'جلسة مسجّلة',
         focus: 'فترة تركيز',
@@ -891,15 +901,15 @@ export const ar = {
     },
     wrapUp: {
       // FR-06
-      closes: 'يُختم الأسبوع {day}',
+      closes: 'مراجعة الأسبوع يوم {day}',
       lastDay: 'ينتهي أسبوعك اليوم. راجعه وخطّط للقادم.',
-      action: 'اختم الأسبوع',
+      action: 'مراجعة الأسبوع',
       notPlanned: 'لم يُخطَّط بعد · تُخطَّط الأسابيع في المراجعة',
-      open: 'افتح المراجعة',
+      open: 'فتح المراجعة',
     },
   },
   wrapup: {
-    title: 'اختم الأسبوع {n}',
+    title: 'مراجعة الأسبوع {n}',
     eyebrow: 'ثم الأسبوع {n}',
     steps: {
       label: 'خطوات المراجعة',
@@ -928,19 +938,19 @@ export const ar = {
       title: 'ترحيل',
       hint: 'المهام غير المنجزة تبقى للأسبوع القادم ما لم تُلغِ تحديدها.',
       empty: 'أنجزتَ كل ما خطّطته هذا الأسبوع.',
-      task: 'رحّل «{title}»',
+      task: 'ترحيل «{title}»',
     },
     back: 'رجوع',
     next: 'التالي',
     ready: 'الأسبوع {n} جاهز',
     done: {
-      title: 'خُتم الأسبوع {n}',
+      title: 'اكتملت مراجعة الأسبوع {n}',
       description: 'خطة الأسبوع {next} جاهزة. تابع من «اليوم».',
     },
     empty: {
       title: 'لا خطة لهذا الأسبوع',
-      description: 'تُختم الأسابيع التي لها خطة.',
-      action: 'إلى اليوم',
+      description: 'تُراجَع الأسابيع التي لها خطة فقط.',
+      action: 'الانتقال إلى اليوم',
     },
   },
   habits: {
@@ -955,12 +965,12 @@ export const ar = {
     },
     status: {
       now: 'الآن · حتى {time}',
-      done: 'تمّت',
-      late: 'تمّت متأخرة',
+      done: 'أُنجزت',
+      late: 'أُنجزت متأخرة',
       missed: 'فات وقتها {time} · أنجزها اليوم',
     },
     check: '{habit} في {time}',
-    done: 'تمّت',
+    done: 'أُنجزت',
     settings: {
       // "بعد الفجر · 30 د · 05:15–05:45"
       row: '{block} · {length} · {range}',
@@ -1007,8 +1017,8 @@ export const ar = {
       summary:
         'آخر 365 يومًا: أيام منجزة {done}، منها متأخرة {late}، وأيام راحة {rest}. أفضل سلسلة {best}.',
       cell: '{date}: {state}',
-      empty: 'لا سجل لهذه العادة بعد. أول إنجاز يبدأ السلسلة.',
-      failed: 'تعذّر تحميل سجل العادة.',
+      empty: 'لا سجلّ لهذه العادة بعد. أول إنجاز يبدأ السلسلة.',
+      failed: 'تعذّر تحميل سجلّ العادة.',
     },
     editor: {
       // FR-01: "وقت {habit}"
@@ -1028,18 +1038,18 @@ export const ar = {
       preview: 'يوميًا {range}',
       previewNote: 'إن فاتك وقتها فما زال بإمكانك إنجازها في اليوم نفسه.',
       blocksFailed: 'تعذّر تحميل فترات اليوم.',
-      save: 'حفظ',
-      create: 'إضافة',
+      save: 'حفظ التغييرات',
+      create: 'إضافة العادة',
       saved: 'حُفظت {habit}',
       errors: {
         nameRequired: 'اكتب اسم العادة.',
-        nameTooLong: 'الاسم أطول من 40 حرفًا.',
+        nameTooLong: 'اكتب اسمًا لا يتجاوز 40 حرفًا.',
       },
     },
   },
   close: {
     sessions: {
-      zero: '0 جلسة',
+      zero: 'لا جلسات',
       one: 'جلسة واحدة',
       two: 'جلستان',
       few: '{count} جلسات',
@@ -1075,7 +1085,7 @@ export const ar = {
         many: '{count} مهمة عملت عليها ولم تنتهِ',
         other: '{count} مهمة عملت عليها ولم تنتهِ',
       },
-      action: 'راجع واختم',
+      action: 'ختام اليوم',
       afterIsha: 'بعد العشاء',
       closed: 'خُتم اليوم',
       locked: 'قُفل اليوم عند الفجر.',
@@ -1093,10 +1103,10 @@ export const ar = {
       grid: 'ما بنيته اليوم',
       gridLabel: 'خانات اليوم: {filled} من 48 فيها جلسات',
       legendCell: 'كل خانة = 30 د',
-      legendEmpty: 'دون جلسة',
+      legendEmpty: 'بلا جلسة',
       habits: 'العادات',
       noHabits: 'لا عادات بعد',
-      habitDone: '{habit} · تمّت',
+      habitDone: '{habit} · أُنجزت',
       unfinished: 'عملت عليها ولم تنتهِ',
       nothingLeft: 'لا شيء معلّق.',
       // Followed by "بعد الفجر 04:45 · العمل · كتابة صفحة الهبوط".
@@ -1106,8 +1116,8 @@ export const ar = {
       noteCount: '{count} / {max}',
       noteTooLong: 'السطر أطول من 280 حرفًا.',
       hint: 'بلا نقاط ولا لوم، ختمٌ فقط.',
-      quiet: 'اختم بهدوء',
-      share: 'اختم وشارك',
+      quiet: 'ختام اليوم',
+      share: 'الختام والمشاركة',
       closedToast: 'خُتم اليوم بهدوء',
     },
     share: {
@@ -1123,7 +1133,7 @@ export const ar = {
       streak: 'أطول سلسلة',
       day: 'يوم',
       consistency: 'الالتزام',
-      prepare: 'جهّز الصورة',
+      prepare: 'تجهيز الصورة',
       preparing: 'جارٍ تجهيز الصورة…',
       failed: 'تعذّر تجهيز الصورة',
       share: 'مشاركة',
@@ -1132,7 +1142,7 @@ export const ar = {
       copied: 'نُسخ الرابط',
       // "الرابط صالح 15 دقيقة."
       linkNote: 'الرابط صالح {minutes} دقيقة.',
-      done: 'تم',
+      done: 'إغلاق',
     },
   },
   insights: {
@@ -1161,7 +1171,7 @@ export const ar = {
       title: 'المخطط مقابل الفعلي',
       planned: 'المخطط',
       logged: 'الفعلي',
-      noPlan: 'لا توجد خطة أسبوعية لهذه الفترة.',
+      noPlan: 'لا خطة أسبوعية لهذه الفترة.',
       // `{logged}` and `{planned}` are durations ("2 س 30 د").
       row: '{logged} من {planned}',
       notPlanned: 'غير مخطّط',
@@ -1219,7 +1229,7 @@ export const ar = {
       planGapOver: 'أعطيتَ {area} أكثر مما خطّطت: {logged} مقابل {planned}',
       planGapUnder: 'نال {area} أقل مما خطّطت: {logged} من {planned}',
       habitSteady: '{habit} ثابتة: {done} من {days} يومًا',
-      habitWeak: '{habit} تحتاج عناية: فاتتك {missed} من {days} يومًا',
+      habitWeak: '{habit} تحتاج عناية: لم تُنجز في {missed} من {days} يومًا',
       habitLate: '{habit} تأتي متأخرة غالبًا: {late} من {done} مرة',
       changeLonger: 'جلساتك أطول من الفترة السابقة: {average} مقابل {previous}',
       changeShorter:

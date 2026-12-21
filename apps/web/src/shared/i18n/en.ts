@@ -35,6 +35,7 @@ export const en: Catalogue = {
   },
   common: {
     cancel: 'Cancel',
+    close: 'Close',
     retry: 'Try again',
     pending: 'Working…',
     listSeparator: ', ',
@@ -66,7 +67,7 @@ export const en: Catalogue = {
       placeholder: 'Search for a city',
       hint: 'Type at least 2 letters.',
       pending: 'Searching…',
-      emptyTitle: 'No cities found',
+      emptyTitle: 'No city by that name',
       emptyDescription: 'Try another spelling of the city name.',
       results: 'Search results',
     },
@@ -84,7 +85,8 @@ export const en: Catalogue = {
     auth: {
       invalidCredentials: "That email and password don't match.",
       useGoogle: 'This account uses Google. Continue with Google.',
-      tokenInvalid: 'This link has expired or is no longer valid.',
+      tokenInvalid:
+        'This link has expired or no longer works. Request a new one.',
       tooManyAttempts: {
         zero: 'Too many attempts. Try again in a moment.',
         one: 'Too many attempts. Try again in 1 minute.',
@@ -92,7 +94,8 @@ export const en: Catalogue = {
       },
     },
     account: {
-      confirmationMismatch: "The phrase doesn't match.",
+      confirmationMismatch:
+        "The phrase doesn't match. Type it exactly as shown.",
     },
     users: {
       emailTaken: 'An account with this email already exists.',
@@ -109,7 +112,8 @@ export const en: Catalogue = {
     },
     tasks: {
       notFound: "We couldn't find this task.",
-      areaMismatch: 'This subcategory belongs to a different area.',
+      areaMismatch:
+        'This subcategory belongs to another area. Choose one from this area.',
     },
     plans: {
       notFound: "This week doesn't have a plan yet.",
@@ -123,9 +127,9 @@ export const en: Catalogue = {
     sessions: {
       notFound: "We couldn't find this session, its area or its task.",
       overlap: 'This overlaps a session you already logged.',
-      inFuture: "A session can't end later than now.",
+      inFuture: 'End the session now or earlier.',
       outOfWindow: 'Log work from this week, up to 7 days back.',
-      timerRunning: 'A timer is already running.',
+      timerRunning: 'A timer is already running. Stop it first.',
       noTimer: "There's no timer running.",
     },
     reviews: {
@@ -213,7 +217,7 @@ export const en: Catalogue = {
       submit: 'Create account',
       hasAccount: 'Already have an account?',
       toLogin: 'Sign in',
-      emailTakenLogin: 'Sign in instead',
+      emailTakenLogin: 'Sign in with this email',
       passwordHint: 'At least 10 characters.',
       passwordOk: 'Good to go.',
       passwordRemaining: {
@@ -233,7 +237,7 @@ export const en: Catalogue = {
       locating: 'Finding your location…',
       today: "Today's times · {date} · ",
       timesLabel: "Today's prayer times",
-      looksRight: 'Looks right',
+      looksRight: 'Confirm city',
       chooseOther: 'Choose another city',
       saving: 'Saving…',
       timesFailed: "We couldn't load the prayer times.",
@@ -477,7 +481,7 @@ export const en: Catalogue = {
       end: 'End time',
       placeholder: 'HH:MM',
       summary: '{what} · {day} {range} ({length})',
-      submit: 'Log it',
+      submit: 'Log work',
       logged: '{length} logged · {area}',
       noAreasTitle: 'No areas yet',
       noAreasDescription:
@@ -486,7 +490,7 @@ export const en: Catalogue = {
         areaRequired: 'Choose an area.',
         startInvalid: 'Enter the start as a time, like 14:05.',
         endInvalid: 'Enter the end as a time, like 15:30.',
-        endBeforeStart: 'The end comes before the start.',
+        endBeforeStart: 'Set the end after the start.',
         inFuture: 'This ends after now ({time}). Log work that has finished.',
         overlap: 'This overlaps your session at {range}.',
       },
@@ -551,7 +555,7 @@ export const en: Catalogue = {
       oneOff: 'For this session only',
       focusTime: 'Focus time',
       restTime: 'Rest time',
-      noTask: 'No task planned, so the session counts toward the area',
+      noTask: 'No task planned. The session counts toward the area.',
       nothingPlanned: 'Nothing planned here',
       pickHint: 'Choose an area with “Change”.',
       restHint: 'Rest until the block ends, or choose something with “Change”.',
@@ -573,7 +577,7 @@ export const en: Catalogue = {
       timer: 'Timer',
       countingUp: 'Open session · counting up',
       endsAt: 'Ends at {time}',
-      over: "You've passed the time you chose",
+      over: 'The time you chose is up',
       saved: 'Saved · {length} · {area}',
       next: 'Next',
       pick: 'What are you working on?',
@@ -588,12 +592,12 @@ export const en: Catalogue = {
         area: 'Area',
         task: 'Task (optional)',
         noTasks: 'No open tasks in this area.',
-        done: 'Done',
+        done: 'Confirm',
       },
     },
     agenda: {
       title: 'Rest of your day',
-      hint: 'Blocks between prayers · select a block to log work or change it',
+      hint: 'Blocks between prayers · choose a block to log work or change it',
       logEarlier: 'Log earlier work',
       showEarlier: 'Show earlier today',
       focusTime: 'Focus time',
@@ -1007,7 +1011,7 @@ export const en: Catalogue = {
       noteCount: '{count} / {max}',
       noteTooLong: 'Use 280 characters or fewer.',
       hint: 'No score, no blame. Just a close.',
-      quiet: 'Close quietly',
+      quiet: 'Close the day',
       share: 'Close and share',
       closedToast: 'Day closed',
     },
@@ -1023,8 +1027,8 @@ export const en: Catalogue = {
       streak: 'Longest streak',
       day: 'day',
       consistency: 'Consistency',
-      prepare: 'Make image',
-      preparing: 'Making the image…',
+      prepare: 'Create image',
+      preparing: 'Creating the image…',
       failed: "We couldn't make the image",
       share: 'Share',
       save: 'Save',
@@ -1108,7 +1112,8 @@ export const en: Catalogue = {
       planGapOver: '{area} got more than you planned: {logged} vs {planned}',
       planGapUnder: '{area} got less than you planned: {logged} of {planned}',
       habitSteady: '{habit} is steady: {done} of {days} days',
-      habitWeak: '{habit} could use some care: missed {missed} of {days} days',
+      habitWeak:
+        '{habit} could use some care: not done on {missed} of {days} days',
       habitLate: '{habit} often comes late: {late} of {done} times',
       changeLonger:
         'Your sessions are longer than last period: {average} vs {previous}',

@@ -29,16 +29,16 @@ describe('toFormFailure', () => {
   it('puts a taken email on the email field', () => {
     expect(toFormFailure(apiError(409, 'users', 'emailTaken'))).toEqual({
       field: 'email',
-      message: 'هذا البريد مسجّل بالفعل.',
+      message: 'لهذا البريد حساب بالفعل.',
     })
   })
 
   it.each([
-    [1, 'جرّب بعد دقيقة'],
-    [60, 'جرّب بعد دقيقة'],
-    [61, 'جرّب بعد دقيقتين'],
-    [300, 'جرّب بعد 5 دقائق'],
-    [840, 'جرّب بعد 14 دقيقة'],
+    [1, 'حاول بعد دقيقة'],
+    [60, 'حاول بعد دقيقة'],
+    [61, 'حاول بعد دقيقتين'],
+    [300, 'حاول بعد 5 دقائق'],
+    [840, 'حاول بعد 14 دقيقة'],
   ])('says how long to wait after %i seconds', (seconds, text) => {
     const failure = toFormFailure(
       apiError(429, 'auth', 'tooManyAttempts', { retryAfterSeconds: seconds }),

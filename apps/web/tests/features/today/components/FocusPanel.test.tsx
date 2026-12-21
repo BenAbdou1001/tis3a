@@ -117,7 +117,7 @@ describe('FocusPanel', () => {
     ).toBeVisible()
     expect(within(panel).getByText('النسخة العربية أولًا')).toBeVisible()
     expect(within(panel).getByText('العمل لها 4 من 9 نقاط')).toBeVisible()
-    expect(within(panel).getByRole('button', { name: 'ابدأ' })).toBeEnabled()
+    expect(within(panel).getByRole('button', { name: 'بدء' })).toBeEnabled()
     expect(
       within(panel).getByRole('radiogroup', { name: 'المدة' }),
     ).toBeVisible()
@@ -151,7 +151,7 @@ describe('FocusPanel', () => {
       ),
     )
     await user.click(within(panel).getByRole('radio', { name: '1س' }))
-    await user.click(within(panel).getByRole('button', { name: 'ابدأ' }))
+    await user.click(within(panel).getByRole('button', { name: 'بدء' }))
     expect(body).toEqual({
       areaId: WORK_ID,
       taskId: 'goal-task',
@@ -174,7 +174,7 @@ describe('FocusPanel', () => {
       within(panel).getByRole('button', { name: 'إيقاف مؤقت' }),
     ).toBeVisible()
     expect(within(panel).getByRole('button', { name: 'إيقاف' })).toBeVisible()
-    expect(within(panel).queryByRole('button', { name: 'ابدأ' })).toBeNull()
+    expect(within(panel).queryByRole('button', { name: 'بدء' })).toBeNull()
   })
 
   it('running: past zero shows +MM:SS in the warning tone', async () => {
@@ -187,7 +187,7 @@ describe('FocusPanel', () => {
     const timer = within(panel).getByRole('timer')
     expect(timer).toHaveTextContent('+20:00')
     expect(timer).toHaveClass('text-warning')
-    expect(within(panel).getByText('تجاوزت الوقت الذي اخترته')).toBeVisible()
+    expect(within(panel).getByText('انتهى الوقت الذي اخترته')).toBeVisible()
   })
 
   it('pauses at once and resumes from the paused state', async () => {
@@ -220,9 +220,7 @@ describe('FocusPanel', () => {
       ),
     )
     await user.click(within(panel).getByRole('button', { name: 'إيقاف مؤقت' }))
-    expect(
-      (await screen.findAllByText('لا يوجد مؤقّت يعمل الآن.'))[0],
-    ).toBeVisible()
+    expect((await screen.findAllByText('لا مؤقّت يعمل الآن.'))[0]).toBeVisible()
   })
 
   it('saved: stop shows the saved line, Next returns to ready', async () => {
@@ -252,7 +250,7 @@ describe('FocusPanel', () => {
     expect(await within(panel).findByText('حُفظ · 32 د · العمل')).toBeVisible()
     expect(tag(panel)).toBe('saved')
     // The ready body stays under the saved line (prototype): Start works without Next.
-    expect(within(panel).getByRole('button', { name: 'ابدأ' })).toBeEnabled()
+    expect(within(panel).getByRole('button', { name: 'بدء' })).toBeEnabled()
     await user.click(within(panel).getByRole('button', { name: 'التالي' }))
     expect(tag(panel)).toBe('ready')
   })
@@ -327,7 +325,7 @@ describe('FocusPanel', () => {
         HttpResponse.json({ data: timerFixture() }),
       ),
     )
-    await user.click(within(panel).getByRole('button', { name: 'ابدأ' }))
+    await user.click(within(panel).getByRole('button', { name: 'بدء' }))
     await vi.waitFor(() =>
       expect(useFinishPromptStore.getState().pending).toBeNull(),
     )
@@ -357,7 +355,7 @@ describe('FocusPanel', () => {
     )
     await user.click(within(panel).getByRole('button', { name: 'إيقاف' }))
     expect(
-      (await screen.findAllByText('أقل من 5 دقائق — لم تُحفظ'))[0],
+      (await screen.findAllByText('أقل من 5 دقائق، فلم تُحفظ'))[0],
     ).toBeVisible()
     expect(tag(panel)).not.toBe('saved')
     expect(within(panel).queryByRole('timer')).toBeNull()
@@ -413,10 +411,10 @@ describe('FocusPanel', () => {
       'الدراسة · 3 س متبقية',
       'العمل · 1 س 30 د متبقية',
     ])
-    expect(within(panel).getByRole('button', { name: 'ابدأ' })).toBeDisabled()
+    expect(within(panel).getByRole('button', { name: 'بدء' })).toBeDisabled()
     await user.click(chips[0]!)
     expect(tag(panel)).toBe('ready')
-    expect(within(panel).getByRole('button', { name: 'ابدأ' })).toBeEnabled()
+    expect(within(panel).getByRole('button', { name: 'بدء' })).toBeEnabled()
   })
 
   it('rest: a rest block offers nothing to start', async () => {
@@ -426,7 +424,7 @@ describe('FocusPanel', () => {
     expect(
       within(panel).getByRole('heading', { name: 'وقت راحة' }),
     ).toBeVisible()
-    expect(within(panel).getByRole('button', { name: 'ابدأ' })).toBeDisabled()
+    expect(within(panel).getByRole('button', { name: 'بدء' })).toBeDisabled()
   })
 
   it('prayer: the gap offers to start something now', async () => {
@@ -435,10 +433,10 @@ describe('FocusPanel', () => {
     expect(tag(panel)).toBe('prayer')
     expect(within(panel).getByText('وقت الصلاة')).toBeVisible()
     await user.click(
-      within(panel).getByRole('button', { name: 'ابدأ شيئًا الآن' }),
+      within(panel).getByRole('button', { name: 'بدء جلسة الآن' }),
     )
     expect(
-      screen.getByRole('dialog', { name: 'اعمل على شيء آخر' }),
+      screen.getByRole('dialog', { name: 'العمل على شيء آخر' }),
     ).toBeVisible()
   })
 
@@ -446,7 +444,7 @@ describe('FocusPanel', () => {
     const panel = await renderAt('14:20', { plan: null })
     expect(tag(panel)).toBe('no-plan')
     expect(
-      within(panel).getByRole('link', { name: 'خطّط أسبوعك' }),
+      within(panel).getByRole('link', { name: 'تخطيط الأسبوع' }),
     ).toBeVisible()
   })
 
@@ -456,7 +454,7 @@ describe('FocusPanel', () => {
     expect(within(panel).queryByText(/بعد العصر/)).toBeNull()
     await user.click(within(panel).getByRole('radio', { name: '2س' }))
     expect(
-      within(panel).getByText('ينتهي 17:00 — بعد العصر 16:50'),
+      within(panel).getByText('ينتهي 17:00، بعد العصر 16:50'),
     ).toBeVisible()
   })
 
@@ -476,18 +474,18 @@ describe('FocusPanel', () => {
       }),
     )
     await user.click(within(panel).getByRole('button', { name: 'تغيير' }))
-    const dialog = screen.getByRole('dialog', { name: 'اعمل على شيء آخر' })
+    const dialog = screen.getByRole('dialog', { name: 'العمل على شيء آخر' })
     await user.click(within(dialog).getByRole('radio', { name: 'الدراسة' }))
     await user.click(
       within(dialog).getByRole('radio', { name: 'حل تمارين الفصل الثالث' }),
     )
-    await user.click(within(dialog).getByRole('button', { name: 'تم' }))
+    await user.click(within(dialog).getByRole('button', { name: 'تأكيد' }))
     expect(within(panel).getByText('لهذه الجلسة فقط')).toBeVisible()
     expect(
       within(panel).getByRole('heading', { name: 'حل تمارين الفصل الثالث' }),
     ).toBeVisible()
     expect(within(panel).queryByText(/من 9 نقاط/)).toBeNull()
-    await user.click(within(panel).getByRole('button', { name: 'ابدأ' }))
+    await user.click(within(panel).getByRole('button', { name: 'بدء' }))
     expect(body).toEqual({
       areaId: STUDY_ID,
       taskId: 'study-task',

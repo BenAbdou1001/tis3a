@@ -199,7 +199,7 @@ describe('HabitSheet', () => {
     )
     await open()
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('تعذّر تحميل سجل العادة.')
+    expect(alert).toHaveTextContent('تعذّر تحميل سجلّ العادة.')
     expect(alert).toHaveTextContent('ليست لديك صلاحية لهذا الإجراء.')
     fail = false
     await user.click(
@@ -214,7 +214,7 @@ describe('HabitSheet', () => {
     mockApi(habitFixture(), () => (fail ? 'error' : someDone()))
     await open()
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('تعذّر تحميل سجل العادة.')
+    expect(alert).toHaveTextContent('تعذّر تحميل سجلّ العادة.')
     expect(alert).toHaveTextContent('لم نعثر على هذه العادة.')
     fail = false
     await user.click(
@@ -228,7 +228,7 @@ describe('HabitSheet', () => {
     await open()
     expect(
       await screen.findByText(
-        'لا سجل لهذه العادة بعد. أول إنجاز يبدأ السلسلة.',
+        'لا سجلّ لهذه العادة بعد. أول إنجاز يبدأ السلسلة.',
       ),
     ).toBeVisible()
   })

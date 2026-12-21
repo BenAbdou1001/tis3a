@@ -195,7 +195,7 @@ describe('SettingsPage', () => {
     expect(
       screen.getAllByRole('radiogroup', { name: /استخدم هذا الوقت لـ/ }),
     ).toHaveLength(10)
-    expect(screen.getByText('لا يوجد اليوم')).toBeVisible()
+    expect(screen.getByText('لا تأتي اليوم')).toBeVisible()
   })
 
   it('saves a block change at once, all ten blocks, and says it applies from today', async () => {
@@ -235,7 +235,7 @@ describe('SettingsPage', () => {
       expect(within(group).getByRole('radio', { name: 'تركيز' })).toBeChecked(),
     )
     expect(
-      (await screen.findAllByText('لم تنجح العملية')).length,
+      (await screen.findAllByText('تعذّر إكمال العملية. حاول مرة أخرى.')).length,
     ).toBeGreaterThan(0)
   })
 
@@ -351,7 +351,7 @@ describe('SettingsPage', () => {
     await userEvent.click(save)
     await waitFor(() => expect(patches).toEqual([{ displayName: 'سلمى ب' }]))
     expect(await screen.findAllByText('حُفظ الاسم')).not.toHaveLength(0)
-    expect(screen.getByText('موثّق')).toBeVisible()
+    expect(screen.getByText('مؤكَّد')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
     expect(onSignOut).toHaveBeenCalledOnce()
   })
@@ -370,9 +370,7 @@ describe('SettingsPage', () => {
     await userEvent.type(name, ' 2')
     await userEvent.click(screen.getByRole('button', { name: 'حفظ الاسم' }))
     await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'))
-    expect(name).toHaveAccessibleDescription(
-      'تحقّق من البيانات المُدخلة وحاول مرة أخرى.',
-    )
+    expect(name).toHaveAccessibleDescription('راجع ما أدخلته ثم حاول مرة أخرى.')
   })
 
   it('downloads the JSON export and says the file is ready', async () => {
@@ -446,7 +444,7 @@ describe('SettingsPage', () => {
       await screen.findByRole('button', { name: 'حذف الحساب' }),
     )
     const dialog = await screen.findByRole('alertdialog')
-    const confirm = within(dialog).getByRole('button', { name: 'احذف حسابي' })
+    const confirm = within(dialog).getByRole('button', { name: 'حذف حسابي' })
     const phrase = within(dialog).getByLabelText('اكتب «احذف» للتأكيد')
     expect(confirm).toBeDisabled()
     await userEvent.type(phrase, 'احذ')
@@ -478,8 +476,10 @@ describe('SettingsPage', () => {
       'احذف',
     )
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'احذف حسابي' }),
+      within(dialog).getByRole('button', { name: 'حذف حسابي' }),
     )
-    expect(await within(dialog).findByText('العبارة غير مطابقة.')).toBeVisible()
+    expect(
+      await within(dialog).findByText('العبارة غير مطابقة. اكتبها كما تظهر.'),
+    ).toBeVisible()
   })
 })

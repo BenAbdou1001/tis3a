@@ -63,23 +63,23 @@ describe('logProblem', () => {
 
   it('says a start or an end that is not a time', () => {
     expect(logProblem(null, at('14:00'), [], now)?.message).toBe(
-      'البداية ليست وقتًا. اكتبها هكذا 14:05.',
+      'اكتب وقت البداية هكذا: 14:05.',
     )
     expect(logProblem(at('13:00'), null, [], now)?.message).toBe(
-      'النهاية ليست وقتًا. اكتبها هكذا 15:30.',
+      'اكتب وقت النهاية هكذا: 15:30.',
     )
   })
 
   it('fixes an end before the start with an hour after it, up to now', () => {
     expect(logProblem(at('14:00'), at('13:00'), [], now)).toEqual({
-      message: 'النهاية قبل البداية.',
-      fix: { label: 'اجعل النهاية 14:20', ...span('14:00', '14:20') },
+      message: 'اجعل النهاية بعد البداية.',
+      fix: { label: 'إنهاء عند 14:20', ...span('14:00', '14:20') },
     })
   })
 
   it('fixes an end in the future with now', () => {
     expect(logProblem(at('13:00'), at('15:00'), [], now)).toEqual({
-      message: 'تنتهي بعد الآن (14:20). سجّل عملًا انتهى.',
+      message: 'تنتهي بعد الآن (14:20). سجّل عملًا انتهى فقط.',
       fix: { label: 'حتى الآن', ...span('13:00', '14:20') },
     })
   })
@@ -89,7 +89,7 @@ describe('logProblem', () => {
       logProblem(at('13:10'), at('13:40'), [span('13:00', '13:30')], now),
     ).toEqual({
       message: 'تتداخل مع جلستك \u206613:00–13:30\u2069.',
-      fix: { label: 'ابدأ بعد 13:30', ...span('13:30', '14:00') },
+      fix: { label: 'البدء بعد 13:30', ...span('13:30', '14:00') },
     })
   })
 
@@ -101,7 +101,7 @@ describe('logProblem', () => {
         [span('13:00', '13:30'), span('13:30', '13:50')],
         now,
       )?.fix,
-    ).toEqual({ label: 'ابدأ بعد 13:50', ...span('13:50', '14:20') })
+    ).toEqual({ label: 'البدء بعد 13:50', ...span('13:50', '14:20') })
   })
 
   it('offers no overlap fix that would end after now', () => {

@@ -64,7 +64,7 @@ describe('HabitsCard', () => {
     const items = within(screen.getByRole('list')).getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('القرآن')
     expect(items[0]).toHaveTextContent('فات وقتها 06:30 · أنجزها اليوم')
-    expect(screen.getByText('تمّت متأخرة')).toBeVisible()
+    expect(screen.getByText('أُنجزت متأخرة')).toBeVisible()
     expect(screen.getByText('الآن · حتى 22:30')).toBeVisible()
     expect(screen.getByText('21:40')).toBeVisible()
   })

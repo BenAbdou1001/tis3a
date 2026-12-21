@@ -41,7 +41,7 @@ const cases: [InsightsObservationDto, string][] = [
   ],
   [
     { key: 'habitWeak', params: { habitId: 'h1', missed: 4, daysOnRecord: 7 } },
-    'القراءة تحتاج عناية: فاتتك 4 من 7 يومًا',
+    'القراءة تحتاج عناية: لم تُنجز في 4 من 7 يومًا',
   ],
   [
     { key: 'habitLate', params: { habitId: 'h1', late: 3, done: 5 } },

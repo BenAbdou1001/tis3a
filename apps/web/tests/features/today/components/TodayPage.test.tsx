@@ -204,7 +204,7 @@ describe('TodayPage', () => {
     const dialog = screen.getByRole('dialog', { name: 'بعد الظهر' })
     expect(within(dialog).getByText('block type after_dhuhr')).toBeVisible()
     await user.click(
-      within(dialog).getByRole('button', { name: 'سجّل عملًا هنا' }),
+      within(dialog).getByRole('button', { name: 'تسجيل عمل هنا' }),
     )
     expect(screen.getByText(/log dialog/)).toHaveTextContent(
       JSON.stringify({ start: 815, end: 950, areaId: areasFixture()[0]!.id }),
@@ -240,7 +240,7 @@ describe('TodayPage', () => {
       ),
     ).toBeVisible()
     expect(
-      within(dialog).queryByRole('button', { name: 'سجّل عملًا هنا' }),
+      within(dialog).queryByRole('button', { name: 'تسجيل عمل هنا' }),
     ).toBeNull()
   })
 
@@ -261,7 +261,7 @@ describe('TodayPage', () => {
       await within(week).findByText('مهمة من الهدف تقدّمت اليوم'),
     ).toBeVisible()
     expect(
-      within(week).getByRole('link', { name: 'افتح الأسبوع' }),
+      within(week).getByRole('link', { name: 'عرض الأسبوع' }),
     ).toHaveAttribute('href', '/week')
   })
 
@@ -288,7 +288,7 @@ describe('TodayPage', () => {
 
   it('asks to plan the week without a plan', async () => {
     await renderAt('14:20', { plan: null })
-    expect(screen.getByRole('link', { name: 'خطّط أسبوعك' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'تخطيط الأسبوع' })).toHaveAttribute(
       'href',
       '/week',
     )
@@ -336,12 +336,11 @@ describe('TodayPage', () => {
     mockApi({ date: '2026-06-21' }, { '2026-06-15': 'active' })
     await renderWithRouter(<TodayPage {...slots()} />)
     expect(
-      await screen.findByText('ينتهي أسبوعك الليلة. دقيقتان لختمه.'),
+      await screen.findByText('ينتهي أسبوعك الليلة. دقيقتان لمراجعته.'),
     ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'اختم الأسبوع' })).toHaveAttribute(
-      'href',
-      '/wrapup',
-    )
+    expect(
+      screen.getByRole('link', { name: 'مراجعة الأسبوع' }),
+    ).toHaveAttribute('href', '/wrapup')
   })
 
   it('hides the wrap-up before the last day and once the week is wrapped', async () => {
@@ -354,13 +353,13 @@ describe('TodayPage', () => {
     await screen.findByRole('heading', { level: 1 })
     // Last week's plan and this week's.
     await vi.waitFor(() => expect(planCalls.count).toBe(2))
-    expect(screen.queryByRole('link', { name: 'اختم الأسبوع' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'مراجعة الأسبوع' })).toBeNull()
     unmount()
 
     mockApi()
     await renderWithRouter(<TodayPage {...slots()} />)
     await screen.findByRole('heading', { level: 1 })
-    expect(screen.queryByRole('link', { name: 'اختم الأسبوع' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'مراجعة الأسبوع' })).toBeNull()
   })
 
   it("offers last week's wrap-up while it is still open", async () => {
@@ -369,7 +368,7 @@ describe('TodayPage', () => {
     await renderWithRouter(<TodayPage {...slots()} />)
     expect(
       await screen.findByText(
-        'لم يُختم الأسبوع الماضي بعد. دقيقتان لختمه وبدء هذا الأسبوع.',
+        'لم تراجع الأسبوع الماضي بعد. دقيقتان لمراجعته وبدء هذا الأسبوع.',
       ),
     ).toBeVisible()
   })
