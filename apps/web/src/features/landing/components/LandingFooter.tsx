@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { BrandMark } from '@/shared/components/common/BrandMark'
 import { t } from '@/shared/i18n/t'
 import { Container } from './Container'
@@ -13,7 +14,12 @@ export function LandingFooter() {
           <BrandMark className="size-6 text-foreground" />
           {t('landing.footer.line')}
         </span>
-        <span className="font-num">{YEAR}</span>
+        <span className="flex items-center gap-5">
+          <Link to="/privacy" className="underline-offset-4 hover:underline">
+            {t('landing.footer.privacy')}
+          </Link>
+          <span className="font-num">{YEAR}</span>
+        </span>
       </Container>
     </footer>
   )

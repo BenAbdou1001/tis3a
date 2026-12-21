@@ -8,6 +8,7 @@ Vite plugin) and protected.
 | URL                                                    | File                   | Guard                                       | Loader prefetches           | Page             |
 | ------------------------------------------------------ | ---------------------- | ------------------------------------------- | --------------------------- | ---------------- |
 | `/`                                                    | `index.tsx`            | signed in + onboarded → `/today`            | —                           | Landing (W0.6)   |
+| `/privacy`                                             | `privacy.tsx`          | —                                           | —                           | Privacy policy   |
 | `/login`                                               | `_auth/login.tsx`      | signed in → `/today`                        | —                           | sign-in          |
 | `/register`                                            | `_auth/register.tsx`   | signed in → `/today`                        | —                           | sign-up          |
 | `/forgot-password`, `/reset-password`, `/verify-email` | `_auth/*.tsx`          | —                                           | —                           | account recovery |

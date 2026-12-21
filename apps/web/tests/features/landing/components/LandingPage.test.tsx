@@ -79,7 +79,10 @@ describe('LandingPage', () => {
     const hrefs = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
-    expect(hrefs.every((href) => href === '/login')).toBe(true)
+    expect(
+      hrefs.every((href) => href === '/login' || href === '/privacy'),
+    ).toBe(true)
+    expect(hrefs).toContain('/privacy')
     expect(within(document.body).queryByText('لوحة التحكم')).toBeNull()
   })
 })
