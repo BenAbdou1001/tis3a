@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { CalcMethod, Weekday } from '@tis3a/contracts'
 import { CitySearch } from '@/shared/components/common/CitySearch'
@@ -45,11 +45,21 @@ export function LocationStep() {
   const place = picked ?? reverse.data ?? null
   const preview = usePrayerPreview(place, method)
   const save = useSaveLocation()
+  const chooseOtherRef = useRef<HTMLButtonElement>(null)
+
+  // After a pick, focus leaves the search box (on a phone the keyboard closes) for the button next to the city's name.
+  useEffect(() => {
+    if (picked) {
+      chooseOtherRef.current?.focus()
+    }
+  }, [picked])
 
   const locating =
     geo.status === 'locating' || (geo.status === 'granted' && reverse.isPending)
+  // A pick closes the search, whatever opened it.
   const showSearch =
-    wantsSearch || geo.status === 'unavailable' || reverse.isError
+    wantsSearch ||
+    (!picked && (geo.status === 'unavailable' || reverse.isError))
   const searchable = term.length >= MIN_SEARCH_LENGTH && term === text.trim()
 
   const onSelect = (key: string) => {
@@ -57,6 +67,7 @@ export function LocationStep() {
     if (found) {
       setPicked(found)
       setText('')
+      setWantsSearch(false)
     }
   }
 
@@ -83,6 +94,7 @@ export function LocationStep() {
         </h1>
         {showSearch ? null : (
           <Button
+            ref={chooseOtherRef}
             type="button"
             variant="outline"
             className="h-11 px-4"
