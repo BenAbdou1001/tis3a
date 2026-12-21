@@ -5,7 +5,12 @@ vi.mock('posthog-js', () => ({ default: posthog }))
 
 async function load(key: string | undefined) {
   vi.resetModules()
-  vi.doMock('@/shared/lib/env', () => ({ env: { VITE_POSTHOG_KEY: key } }))
+  vi.doMock('@/shared/lib/env', () => ({
+    env: {
+      VITE_POSTHOG_KEY: key,
+      VITE_POSTHOG_HOST: 'https://eu.i.posthog.com',
+    },
+  }))
   return import('@/integrations/observability/analytics')
 }
 

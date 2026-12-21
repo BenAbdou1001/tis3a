@@ -11,6 +11,11 @@ const schema = z.object({
   // Unset = Sentry / PostHog stay off and nothing is sent.
   VITE_SENTRY_DSN: optional,
   VITE_POSTHOG_KEY: optional,
+  // PostHog ingestion host of that project (EU by default; https://us.i.posthog.com for a US Cloud project)
+  VITE_POSTHOG_HOST: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url().default('https://eu.i.posthog.com'),
+  ),
 })
 
 export const env = schema.parse(import.meta.env)
