@@ -11,6 +11,7 @@ import { weekStartOptions } from '@/shared/lib/week'
 import { WEEKLY_TARGET } from '../lib/options'
 import type { SettingsView } from '../types'
 import { SaveError } from './SaveError'
+import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
 
 /** The first day of the week (saved at once) and the weekly target (set with the stepper, then saved). */
@@ -21,8 +22,19 @@ export function WeekRow({ settings }: { settings: SettingsView }) {
   const minutes = Math.round(hours * 60)
 
   return (
-    <SettingsRow title={t('settings.week.title')}>
-      <div className="flex flex-col gap-2">
+    <SettingsRow id="week" title={t('settings.week.title')}>
+      <SettingsItem
+        stacked
+        label={t('settings.week.start')}
+        description={
+          settings.weekStartFrom === null
+            ? t('settings.week.startNote')
+            : t('settings.week.startFrom', {
+                day: weekdayName(settings.weekStartFrom),
+                date: dayMonth(settings.weekStartFrom),
+              })
+        }
+      >
         <Segmented
           className="grid grid-cols-4 rounded-3xl sm:grid-cols-7"
           label={t('settings.week.start')}
@@ -32,37 +44,41 @@ export function WeekRow({ settings }: { settings: SettingsView }) {
             save.mutate({ weekStartDow: Number(day) as Weekday })
           }
         />
-        <p className="text-xs text-muted-foreground">
-          {settings.weekStartFrom === null
-            ? t('settings.week.startNote')
-            : t('settings.week.startFrom', {
-                day: weekdayName(settings.weekStartFrom),
-                date: dayMonth(settings.weekStartFrom),
-              })}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Stepper
-          label={t('settings.week.target')}
-          value={hours}
-          min={WEEKLY_TARGET.minHours}
-          max={WEEKLY_TARGET.maxHours}
-          step={WEEKLY_TARGET.stepHours}
-          onChange={setHours}
-        />
-        <p className="text-xs text-muted-foreground">
-          {t('settings.week.perPoint', { hours: hoursPerPoint(minutes) })}
-        </p>
-        <Button
-          type="button"
-          className="h-11"
-          disabled={save.isPending || minutes === settings.weeklyTargetMinutes}
-          onClick={() => save.mutate({ weeklyTargetMinutes: minutes })}
-        >
-          {save.isPending ? t('settings.week.saving') : t('settings.week.save')}
-        </Button>
-      </div>
-      {save.isError ? <SaveError error={save.error} /> : null}
+      </SettingsItem>
+      <SettingsItem
+        label={t('settings.week.target')}
+        description={t('settings.week.perPoint', {
+          hours: hoursPerPoint(minutes),
+        })}
+      >
+        <div className="flex items-center gap-3">
+          <Stepper
+            label={t('settings.week.target')}
+            value={hours}
+            min={WEEKLY_TARGET.minHours}
+            max={WEEKLY_TARGET.maxHours}
+            step={WEEKLY_TARGET.stepHours}
+            onChange={setHours}
+          />
+          <Button
+            type="button"
+            className="h-11"
+            disabled={
+              save.isPending || minutes === settings.weeklyTargetMinutes
+            }
+            onClick={() => save.mutate({ weeklyTargetMinutes: minutes })}
+          >
+            {save.isPending
+              ? t('settings.week.saving')
+              : t('settings.week.save')}
+          </Button>
+        </div>
+      </SettingsItem>
+      {save.isError ? (
+        <div className="px-5 py-4">
+          <SaveError error={save.error} />
+        </div>
+      ) : null}
     </SettingsRow>
   )
 }

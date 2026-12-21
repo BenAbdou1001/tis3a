@@ -4,6 +4,8 @@ export type ShellPage = 'today' | 'week' | 'insights' | 'settings' | 'wrapup'
 export interface AccountSession {
   name: string
   email: string
+  /** The picture from Google, `null` without one. */
+  avatarUrl: string | null
   onSignOut: () => void
   signingOut: boolean
 }

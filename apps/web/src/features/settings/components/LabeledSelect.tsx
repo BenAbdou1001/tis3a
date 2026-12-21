@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import { Label } from '@/shared/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -7,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select'
+import { SettingsItem } from './SettingsItem'
 
 interface LabeledSelectProps<Value extends string> {
   label: string
@@ -16,7 +16,7 @@ interface LabeledSelectProps<Value extends string> {
   disabled?: boolean
 }
 
-/** A labelled select that opens right to left (Radix reads `ltr` without a direction). */
+/** A settings row whose control is a select that opens right to left (Radix reads `ltr` without a direction). */
 export function LabeledSelect<Value extends string>({
   label,
   value,
@@ -26,14 +26,16 @@ export function LabeledSelect<Value extends string>({
 }: LabeledSelectProps<Value>) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+    <SettingsItem label={label} htmlFor={id}>
       <Select
         value={value}
         disabled={disabled}
         onValueChange={(next) => onChange(next as Value)}
       >
-        <SelectTrigger id={id} className="w-full data-[size=default]:h-11">
+        <SelectTrigger
+          id={id}
+          className="w-full data-[size=default]:h-11 sm:w-72"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -44,6 +46,6 @@ export function LabeledSelect<Value extends string>({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </SettingsItem>
   )
 }

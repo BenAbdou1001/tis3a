@@ -122,9 +122,8 @@ describe('SettingsPage', () => {
     mockApi()
     await renderPage()
 
-    // The eyebrow comes first; the account row repeats the address.
-    const [eyebrow] = await screen.findAllByText('salma@example.com')
-    expect(eyebrow).toHaveClass('normal-case')
+    // The account row shows the address once loaded; the header no longer repeats it.
+    expect(await screen.findAllByText('salma@example.com')).toHaveLength(1)
     expect(
       screen.getByRole('heading', { level: 1, name: 'الإعدادات' }),
     ).toBeVisible()
@@ -440,9 +439,7 @@ describe('SettingsPage', () => {
     )
     const { queryClient, router } = await renderPage()
     const clear = vi.spyOn(queryClient, 'clear')
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'حذف الحساب' }),
-    )
+    await userEvent.click(await screen.findByRole('button', { name: 'حذف' }))
     const dialog = await screen.findByRole('alertdialog')
     const confirm = within(dialog).getByRole('button', { name: 'حذف حسابي' })
     const phrase = within(dialog).getByLabelText('اكتب «احذف» للتأكيد')
@@ -467,9 +464,7 @@ describe('SettingsPage', () => {
       ),
     )
     await renderPage()
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'حذف الحساب' }),
-    )
+    await userEvent.click(await screen.findByRole('button', { name: 'حذف' }))
     const dialog = await screen.findByRole('alertdialog')
     await userEvent.type(
       within(dialog).getByLabelText('اكتب «احذف» للتأكيد'),

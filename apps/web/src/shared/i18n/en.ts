@@ -283,6 +283,7 @@ export const en: Catalogue = {
   },
   settings: {
     title: 'Settings',
+    sections: 'Settings sections',
     failed: "We couldn't load your settings.",
     saveFailed: "We couldn't save that change.",
     soon: 'This section is coming soon.',
@@ -301,6 +302,7 @@ export const en: Catalogue = {
     },
     location: {
       title: 'Location and prayer times',
+      city: 'City',
       none: "You haven't set your city yet.",
       change: 'Change',
       today: "Today's times",
@@ -346,8 +348,11 @@ export const en: Catalogue = {
       title: 'Your data',
       exportJson: 'Export JSON',
       exportCsv: 'Export CSV',
+      export: 'Export your data',
       exported: 'Your data file is ready',
       delete: 'Delete account',
+      deleteHint: 'Deletes your account and all your data for good.',
+      deleteButton: 'Delete',
       deleteTitle: 'Delete your account for good?',
       deleteDescription:
         "This deletes your account and everything in it: plans, tasks, sessions, habits, reviews and settings. You can't undo this.",

@@ -2,22 +2,40 @@ import type { ReactNode } from 'react'
 import { useId } from 'react'
 
 interface SettingsRowProps {
+  /** The section's anchor, for the page's section list. */
+  id: string
   title: string
+  /** One line under the title: what the section is for, when the title alone does not say. */
+  description?: string
+  /** `SettingsItem`s, or blocks padded the same way; hairlines split them. */
   children: ReactNode
 }
 
-/** One card of the page: a 16/500 title and its controls. */
-export function SettingsRow({ title, children }: SettingsRowProps) {
-  const id = useId()
+/** One section of the page: an 18/600 title over a card whose rows are split by hairlines. */
+export function SettingsRow({
+  id,
+  title,
+  description,
+  children,
+}: SettingsRowProps) {
+  const titleId = useId()
   return (
     <section
-      aria-labelledby={id}
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
+      id={id}
+      aria-labelledby={titleId}
+      className="flex scroll-mt-20 flex-col gap-3 lg:scroll-mt-6"
     >
-      <h2 id={id} className="text-base font-medium">
-        {title}
-      </h2>
-      {children}
+      <div className="flex flex-col gap-1 px-1">
+        <h2 id={titleId} className="header-xs text-foreground">
+          {title}
+        </h2>
+        {description ? (
+          <p className="paragraph-sm text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+      <div className="flex flex-col divide-y rounded-2xl border bg-card text-card-foreground">
+        {children}
+      </div>
     </section>
   )
 }
