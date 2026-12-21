@@ -39,6 +39,15 @@ export const en: Catalogue = {
     retry: 'Try again',
     pending: 'Working…',
     listSeparator: ', ',
+    weekdays: {
+      '0': 'Monday',
+      '1': 'Tuesday',
+      '2': 'Wednesday',
+      '3': 'Thursday',
+      '4': 'Friday',
+      '5': 'Saturday',
+      '6': 'Sunday',
+    },
     failed: "That didn't go through. Try again.",
     undo: 'Undo',
     dirty: {
@@ -245,6 +254,7 @@ export const en: Catalogue = {
     },
     account: {
       method: 'Calculation method',
+      weekStart: 'Your week starts on',
     },
     methods: {
       isna: 'North America (ISNA)',
@@ -324,16 +334,9 @@ export const en: Catalogue = {
     week: {
       title: 'Week',
       start: 'Week starts on',
-      startNote: 'Applies from next week',
-      days: {
-        '0': 'Monday',
-        '1': 'Tuesday',
-        '2': 'Wednesday',
-        '3': 'Thursday',
-        '4': 'Friday',
-        '5': 'Saturday',
-        '6': 'Sunday',
-      },
+      startNote: 'If your week is planned, this applies after it ends',
+      startFrom:
+        'Weeks start on {day} {date}; the days before it make a short week',
       target: 'Weekly target (hours)',
       perPoint: '~{hours} h per point',
       save: 'Save target',

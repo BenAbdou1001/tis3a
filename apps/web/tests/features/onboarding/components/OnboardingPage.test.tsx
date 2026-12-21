@@ -241,7 +241,7 @@ describe('OnboardingPage, step 2', () => {
     const week = screen.getByRole('radiogroup', { name: 'يبدأ أسبوعك يوم' })
     expect(within(week).getByRole('radio', { name: 'الاثنين' })).toBeChecked()
     await user.click(within(week).getByRole('radio', { name: 'السبت' }))
-    await user.click(screen.getByRole('button', { name: 'تبدو صحيحة' }))
+    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
     await waitFor(() => expect(saved.weekStartDow).toBe(5))
   })
