@@ -305,4 +305,81 @@ describe('AreaEditorDialog', () => {
 
     expect(await screen.findByLabelText('الاسم')).toHaveValue('العمل')
   })
+
+  it('archives an area after a confirmation and drops it from the list', async () => {
+    mockApi()
+    const archived: string[] = []
+    server.use(
+      // Like the API: an archived area leaves the list.
+      http.get(url('/areas/list'), () =>
+        HttpResponse.json({
+          data: areasFixture().filter((area) => !archived.includes(area.id)),
+        }),
+      ),
+      http.post(url('/areas/archive/:id'), ({ params }) => {
+        archived.push(String(params.id))
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    await renderWithRouter(<Harness areaId={WORK_ID} />)
+    const editor = await editorDialog()
+    await userEvent.click(
+      within(editor).getByRole('button', { name: 'أرشفة المجال' }),
+    )
+    const confirm = await screen.findByRole('alertdialog')
+    expect(within(confirm).getByText('أرشفة العمل؟')).toBeVisible()
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'أرشفة' }),
+    )
+    await waitFor(() => expect(archived).toEqual([WORK_ID]))
+    expect(await toastText('أُرشف العمل')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    await waitFor(() =>
+      expect(screen.queryByTestId(`dot-${WORK_ID}`)).not.toBeInTheDocument(),
+    )
+    expect(
+      screen.queryByText('لم نعثر على هذا المجال.'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('lists the open tasks and keeps the dialog when the area still has some', async () => {
+    mockApi()
+    server.use(
+      http.post(url('/areas/archive/:id'), () =>
+        HttpResponse.json(
+          errorFixture('areas', 'hasOpenTasks', {
+            tasks: [{ id: 't1', title: 'كتابة التقرير' }],
+          }),
+          { status: 409 },
+        ),
+      ),
+    )
+    await renderWithRouter(<Harness areaId={WORK_ID} />)
+    const editor = await editorDialog()
+    await userEvent.click(
+      within(editor).getByRole('button', { name: 'أرشفة المجال' }),
+    )
+    const confirm = await screen.findByRole('alertdialog')
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'أرشفة' }),
+    )
+    expect(
+      await within(confirm).findByText(
+        'أنجز مهامه المفتوحة أو انقلها إلى مجال آخر، ثم أرشفه.',
+      ),
+    ).toBeVisible()
+    const list = within(confirm).getByRole('list', { name: 'المهام المفتوحة' })
+    expect(within(list).getByText('كتابة التقرير')).toBeVisible()
+  })
+
+  it('offers no archive while creating', async () => {
+    mockApi()
+    await renderWithRouter(<Harness />)
+    const editor = await editorDialog()
+    expect(
+      within(editor).queryByRole('button', { name: 'أرشفة المجال' }),
+    ).not.toBeInTheDocument()
+  })
 })

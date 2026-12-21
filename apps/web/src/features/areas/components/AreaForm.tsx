@@ -17,6 +17,7 @@ import { toFormValues } from '../api/mappers'
 import { useSaveArea } from '../api/mutations'
 import { areaFormSchema } from '../lib/schema'
 import type { Area } from '../types'
+import { ArchiveAreaButton } from './ArchiveAreaButton'
 import { SubCategoryList } from './SubCategoryList'
 import { SubCategoryRow } from './SubCategoryRow'
 
@@ -176,6 +177,9 @@ export function AreaForm({ area, areas, onClose }: AreaFormProps) {
             )}
           </form.Field>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            {area ? (
+              <ArchiveAreaButton area={area} onArchived={onClose} />
+            ) : null}
             <Button
               type="button"
               variant="outline"

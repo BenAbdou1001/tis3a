@@ -110,8 +110,16 @@ function refresh(): Promise<readonly string[]> {
   return pending
 }
 
-function toApiError(error: AxiosError): ApiError {
-  const body: unknown = error.response?.data
+async function toApiError(error: AxiosError): Promise<ApiError> {
+  let body: unknown = error.response?.data
+  // A `responseType: 'blob'` request (a download) receives the error envelope as a Blob too.
+  if (body instanceof Blob && body.type.includes('json')) {
+    try {
+      body = JSON.parse(await body.text()) as unknown
+    } catch {
+      // Not a readable envelope: keep the Blob, the generic message applies.
+    }
+  }
   const message =
     typeof body === 'object' &&
     body !== null &&
@@ -133,7 +141,7 @@ apiClient.interceptors.response.use(undefined, async (error: unknown) => {
     config._retried ||
     config.url?.startsWith('/v1/auth/')
   ) {
-    throw toApiError(error)
+    throw await toApiError(error)
   }
 
   let setCookies: readonly string[]
@@ -143,7 +151,7 @@ apiClient.interceptors.response.use(undefined, async (error: unknown) => {
     if (!config.quietAuth) {
       goToLogin()
     }
-    throw toApiError(error)
+    throw await toApiError(error)
   }
   if (setCookies.length > 0) {
     config.headers.set(

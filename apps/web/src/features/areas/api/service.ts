@@ -19,4 +19,6 @@ export const areasService = {
     apiClient
       .put<ApiResponse<AreaDto>>(`/v1/areas/update/${id}`, body)
       .then((res) => res.data.data),
+  archive: (id: string) =>
+    apiClient.post(`/v1/areas/archive/${id}`).then(() => undefined),
 }

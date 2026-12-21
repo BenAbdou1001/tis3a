@@ -5,6 +5,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { useSettingsMe } from '../api/queries'
 import { AccountRow } from './AccountRow'
+import { DataRow } from './DataRow'
 import { LocationRow } from './LocationRow'
 import { SettingsRow } from './SettingsRow'
 import { WeekRow } from './WeekRow'
@@ -15,12 +16,18 @@ interface SettingsPageProps {
   habits?: ReactNode
   /** The prayer reminders row (W1.7). */
   reminders?: ReactNode
-  /** The export and delete row (W6.1). */
-  data?: ReactNode
+  /** Signing out belongs to auth: the route passes it in. */
+  onSignOut?: () => void
+  signingOut?: boolean
 }
 
 /** Settings: account, location & prayer times, your day, prayer reminders, week, your data. */
-export function SettingsPage({ habits, reminders, data }: SettingsPageProps) {
+export function SettingsPage({
+  habits,
+  reminders,
+  onSignOut,
+  signingOut,
+}: SettingsPageProps) {
   const me = useSettingsMe()
 
   if (me.isError) {
@@ -70,7 +77,11 @@ export function SettingsPage({ habits, reminders, data }: SettingsPageProps) {
         }
         title={t('settings.title')}
       />
-      <AccountRow settings={settings} />
+      <AccountRow
+        settings={settings}
+        onSignOut={onSignOut}
+        signingOut={signingOut}
+      />
       <LocationRow settings={settings} />
       <YourDayRow settings={settings} habits={habits} />
       <SettingsRow title={t('settings.reminders.title')}>
@@ -79,11 +90,7 @@ export function SettingsPage({ habits, reminders, data }: SettingsPageProps) {
         )}
       </SettingsRow>
       <WeekRow settings={settings} />
-      <SettingsRow title={t('settings.data.title')}>
-        {data ?? (
-          <p className="text-sm text-muted-foreground">{t('settings.soon')}</p>
-        )}
-      </SettingsRow>
+      <DataRow />
     </div>
   )
 }

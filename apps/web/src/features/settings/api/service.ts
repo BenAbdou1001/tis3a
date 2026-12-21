@@ -1,4 +1,6 @@
 import type {
+  AccountDeleteRequest,
+  AccountExportFormat,
   ApiResponse,
   BlockSettingDto,
   BlockSettingsUpdateRequest,
@@ -7,12 +9,26 @@ import type {
   MeDto,
   MeSettingsUpdateRequest,
   MeSettingsUpdateResponse,
+  MeUpdateRequest,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
 
 export const settingsService = {
   me: () =>
     apiClient.get<ApiResponse<MeDto>>('/v1/me').then((res) => res.data.data),
+  updateMe: (body: MeUpdateRequest) =>
+    apiClient
+      .patch<ApiResponse<MeDto>>('/v1/me', body)
+      .then((res) => res.data.data),
+  exportData: (format: AccountExportFormat) =>
+    apiClient
+      .get<Blob>('/v1/account/export', {
+        params: { format },
+        responseType: 'blob',
+      })
+      .then((res) => res.data),
+  deleteAccount: (body: AccountDeleteRequest) =>
+    apiClient.post('/v1/account/delete', body).then(() => undefined),
   saveSettings: (body: MeSettingsUpdateRequest) =>
     apiClient
       .put<ApiResponse<MeSettingsUpdateResponse>>('/v1/me/settings', body)
