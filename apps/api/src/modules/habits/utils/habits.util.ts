@@ -6,11 +6,16 @@ import type {
     HabitMinutes,
     HabitStatus,
     HabitWeekState,
-    Weekday,
 } from '@tis3a/contracts';
 import { clock } from '@common/clock/utils/clock.util';
-import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
-import { weekDates, weekStartOf } from '@common/prayer/utils/prayer.week.util';
+import type {
+    IPrayerBlock,
+    IPrayerWeekCalendar,
+} from '@common/prayer/interfaces/prayer.interface';
+import {
+    weekDays,
+    weekOf as weekOfDate,
+} from '@common/prayer/utils/prayer.week.util';
 import {
     HabitsHistoryDays,
     HabitsSlippingDays,
@@ -93,12 +98,12 @@ export class HabitsUtil {
     streaks(
         checks: IHabitCheckDay[],
         today: string,
-        weekStartDow: Weekday,
+        calendar: IPrayerWeekCalendar,
         createdDate: string,
     ): IHabitStreak & { days: IHabitDay[] } {
-        // Dates come from the server's own calendar, so weekStartOf never sees an invalid one.
+        // Dates come from the server's own calendar, so weekOf never sees an invalid one.
         const weekOf = (date: string) =>
-            weekStartOf(date, weekStartDow) ?? date;
+            weekOfDate(date, calendar)?.start ?? date;
         const byDate = new Map(checks.map(check => [check.localDate, check]));
         // A zone change can put the creation date after today; the record then starts today.
         const start = createdDate < today ? createdDate : today;
@@ -145,11 +150,11 @@ export class HabitsUtil {
         };
     }
 
-    /** The 7 days of the user-week holding today, from the record `streaks` returns. */
+    /** The days of the user-week holding today (7, fewer in the short week), from the record `streaks` returns. */
     week(
         days: IHabitDay[],
         today: string,
-        weekStartDow: Weekday,
+        calendar: IPrayerWeekCalendar,
     ): { date: string; state: HabitWeekState }[] {
         const byDate = new Map(days.map(day => [day.date, day]));
         const state = (date: string): HabitWeekState => {
@@ -170,9 +175,12 @@ export class HabitsUtil {
             return day.forgiven ? 'rest' : 'missed';
         };
 
-        return (weekDates(weekStartOf(today, weekStartDow) ?? today) ?? []).map(
-            date => ({ date, state: state(date) }),
-        );
+        const week = weekOfDate(today, calendar);
+
+        return (week ? weekDays(week) : []).map(date => ({
+            date,
+            state: state(date),
+        }));
     }
 
     /** FR-04: 3 or more late check-offs in the 7 days ending today. */

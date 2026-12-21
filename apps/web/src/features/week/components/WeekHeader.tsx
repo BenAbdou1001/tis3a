@@ -3,25 +3,30 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { dayMonth } from '@/shared/lib/date'
-import { addDays, weekNumber } from '@/shared/lib/week'
+import { weekNumber } from '@/shared/lib/week'
 
 interface WeekHeaderProps {
   weekStart: string
+  /** The last day: 6 days on, fewer for the short week before a week-start change. */
+  weekEnd: string
   isCurrent: boolean
-  /** Next week is the last one the API serves. */
-  canGoNext: boolean
+  previous: string
+  /** `null` past the last week the API serves (the next plannable one). */
+  next: string | null
 }
 
 /** "‹ الأسبوع 27 · 30 يونيو – 6 يوليو ›" + "هذا الأسبوع" when another week is shown. Links only: browsing never writes. */
 export function WeekHeader({
   weekStart,
+  weekEnd,
   isCurrent,
-  canGoNext,
+  previous,
+  next,
 }: WeekHeaderProps) {
   const label = t('week.header.label', {
     number: weekNumber(weekStart),
     from: dayMonth(weekStart),
-    to: dayMonth(addDays(weekStart, 6)),
+    to: dayMonth(weekEnd),
   })
   return (
     <header className="flex flex-col gap-2">
@@ -35,7 +40,7 @@ export function WeekHeader({
         >
           <Link
             to="/week"
-            search={{ week: addDays(weekStart, -7) }}
+            search={{ week: previous }}
             aria-label={t('week.header.previous')}
           >
             <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
@@ -44,7 +49,7 @@ export function WeekHeader({
         <span className="min-w-0 flex-1 text-center text-sm font-medium sm:min-w-44 sm:flex-none">
           {label}
         </span>
-        {canGoNext ? (
+        {next !== null ? (
           <Button
             asChild
             variant="outline"
@@ -53,7 +58,7 @@ export function WeekHeader({
           >
             <Link
               to="/week"
-              search={{ week: addDays(weekStart, 7) }}
+              search={{ week: next }}
               aria-label={t('week.header.next')}
             >
               <ChevronRight aria-hidden="true" className="rtl:rotate-180" />

@@ -8,6 +8,9 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - Every timestamp is stored in UTC. Every "day" is a **local date** in the user's IANA timezone, fixed at write time.
 - A week runs from the user's week-start day (default **Monday**) for 7 days. "This week" = the week containing today's
   local date. The wrap-up day is the last day of the week (default Sunday).
+- A week-start change applies at once while no week from today on is planned. Otherwise the planned weeks keep their
+  start: the new day applies from its first occurrence after the latest planned week, and the 1–6 days before it form
+  one **short week** that cannot be planned (its focus target is the weekly target × days / 7).
 - Clock times are shown `HH:MM`, 24-hour, Latin digits, isolated LTR inside Arabic text.
 
 ## Prayers and blocks

@@ -1,7 +1,7 @@
 import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
+import { calendarOf } from '@common/prayer/utils/prayer.week.util';
 import { SWATCHES } from '@tis3a/contracts';
-import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localMinute } from '@common/clock/utils/clock.util';
 import { DaysDomain } from '@modules/days/domains/days.domain';
@@ -41,7 +41,7 @@ export class HabitsDomain {
             now,
             day: await this.daysDomain.dayFor(userId, localDate(now, timezone)),
             minute: localMinute(now, timezone),
-            weekStartDow: settings.weekStartDow as Weekday,
+            calendar: calendarOf(settings),
         };
     }
 
@@ -78,7 +78,7 @@ export class HabitsDomain {
     /** Each habit with today's window, status, streak, week and slipping flag, at one instant. */
     listAt(
         { habits, checks }: IHabitsRecords,
-        { day, minute, weekStartDow }: IHabitsAt,
+        { day, minute, calendar }: IHabitsAt,
     ): IHabitsItem[] {
         const today = day.date;
 
@@ -92,7 +92,7 @@ export class HabitsDomain {
             const { days, ...streak } = this.habitsUtil.streaks(
                 own,
                 today,
-                weekStartDow,
+                calendar,
                 localDate(habit.createdAt, day.timezone),
             );
 
@@ -105,7 +105,7 @@ export class HabitsDomain {
                     own.find(check => check.localDate === today),
                 ),
                 streak,
-                week: this.habitsUtil.week(days, today, weekStartDow),
+                week: this.habitsUtil.week(days, today, calendar),
                 slipping: this.habitsUtil.slipping(own, today),
             };
         });
@@ -127,14 +127,14 @@ export class HabitsDomain {
         id: string,
     ): Promise<{ days: IHabitDay[]; today: string }> {
         const habit = await this.requireActive(userId, id);
-        const [checks, { day, weekStartDow }] = await Promise.all([
+        const [checks, { day, calendar }] = await Promise.all([
             this.habitsRepository.findChecks(userId, id),
             this.at(userId),
         ]);
         const { days } = this.habitsUtil.streaks(
             checks,
             day.date,
-            weekStartDow,
+            calendar,
             localDate(habit.createdAt, day.timezone),
         );
 

@@ -134,6 +134,34 @@ describe('WeeksDomain.getWeek', () => {
         );
     });
 
+    it('reads the short week before a week-start change with its share of the target (A1.8 FR-04)', async () => {
+        usersDomain.getOneById.mockResolvedValue({
+            settings: {
+                weekStartDow: 0,
+                weekStartDowNext: 5,
+                weekStartNextFrom: '2026-12-26',
+                weeklyTargetMinutes: 1140,
+            },
+        });
+
+        const week = await domain.getWeek('u1', '2026-12-21');
+
+        expect(week).toMatchObject({ isCurrent: false, isPast: false });
+        // Monday to Friday: 5 of 7 days.
+        expect(week.weeklyTargetMinutes).toBe(814);
+        expect(sessionsDomain.getList).toHaveBeenCalledWith(
+            'u1',
+            '2026-12-21',
+            '2026-12-25',
+        );
+        expect(await domain.getWeek('u1', '2026-12-26')).toMatchObject({
+            weekStart: '2026-12-26',
+        });
+        await expect(domain.getWeek('u1', '2027-01-02')).rejects.toThrow(
+            PlansWeekInvalidException,
+        );
+    });
+
     it('reads the recap of a planned week', async () => {
         plansDomain.getOne.mockResolvedValue(plan);
 

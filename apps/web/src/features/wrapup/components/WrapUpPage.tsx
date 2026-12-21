@@ -9,7 +9,7 @@ import { PageHeader } from '@/shared/components/common/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
-import { addDays, weekNumber } from '@/shared/lib/week'
+import { weekNumber } from '@/shared/lib/week'
 import { toast } from '@/shared/stores/toast-store'
 import { ApiError } from '@/shared/types'
 import type { PlanFormValues } from '@/shared/types'
@@ -53,6 +53,7 @@ export function WrapUpPage({ nextWeek }: WrapUpPageProps) {
       <WrapUpFlow
         storeKey={`${open.userId}:${recap.data.weekStart}`}
         recap={recap.data}
+        nextWeekStart={open.nextWeekStart}
         nextWeek={nextWeek}
       />
     )
@@ -62,7 +63,7 @@ export function WrapUpPage({ nextWeek }: WrapUpPageProps) {
       <EmptyState
         title={t('wrapup.done.title', { n: weekNumber(week.data.weekStart) })}
         description={t('wrapup.done.description', {
-          next: weekNumber(addDays(week.data.weekStart, 7)),
+          next: weekNumber(week.data.nextWeekStart),
         })}
         action={
           <Button asChild className="min-h-11">
@@ -138,10 +139,12 @@ const isShownElsewhere = (error: unknown) =>
 function WrapUpFlow({
   storeKey,
   recap,
+  nextWeekStart,
   nextWeek,
 }: {
   storeKey: string
   recap: Recap
+  nextWeekStart: string
   nextWeek: WrapUpPageProps['nextWeek']
 }) {
   const { weekStart } = recap
@@ -225,7 +228,7 @@ function WrapUpFlow({
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
       <PageHeader
-        eyebrow={t('wrapup.eyebrow', { n: weekNumber(addDays(weekStart, 7)) })}
+        eyebrow={t('wrapup.eyebrow', { n: weekNumber(nextWeekStart) })}
         title={t('wrapup.title', { n: weekNumber(weekStart) })}
       />
       <StepIndicator steps={ORDER} current={choices.step} />
@@ -256,7 +259,7 @@ function WrapUpFlow({
       </div>
       <div {...stepProps('next')}>
         {nextWeek({
-          weekStart: addDays(weekStart, 7),
+          weekStart: nextWeekStart,
           send,
           onSaved: handleSaved,
           back,

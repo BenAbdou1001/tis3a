@@ -4,7 +4,6 @@ import { DatabaseService } from '@common/database/services/database.service';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
 import type { IPlansDetail } from '@modules/plans/interfaces/plans.interface';
-import { PlansUtil } from '@modules/plans/utils/plans.util';
 import type { ReviewsCompleteRequestDto } from '@modules/reviews/dtos/request/reviews.complete.request.dto';
 import { ReviewsAlreadyCompletedException } from '@modules/reviews/exceptions/reviews.already-completed.exception';
 import { ReviewsCarryInvalidException } from '@modules/reviews/exceptions/reviews.carry-invalid.exception';
@@ -19,7 +18,6 @@ export class ReviewsDomain {
         private readonly reviewsRepository: ReviewsRepository,
         private readonly reviewsUtil: ReviewsUtil,
         private readonly plansDomain: PlansDomain,
-        private readonly plansUtil: PlansUtil,
         private readonly tasksDomain: TasksDomain,
         private readonly databaseService: DatabaseService,
     ) {}
@@ -35,7 +33,10 @@ export class ReviewsDomain {
         weekStart: string,
         { verdict, carryTaskIds, nextPlan }: ReviewsCompleteRequestDto,
     ): Promise<IReviewsComplete> {
-        if (nextPlan.weekStart !== this.plansUtil.addDays(weekStart, 7)) {
+        if (
+            nextPlan.weekStart !==
+            (await this.plansDomain.nextPlannableWeekStart(userId, weekStart))
+        ) {
             throw new PlansWeekInvalidException();
         }
         const result = await this.databaseService.withTransaction(async tx => {

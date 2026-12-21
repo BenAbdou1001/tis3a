@@ -1,4 +1,5 @@
-import type { InsightsAreaDto, Weekday } from '@tis3a/contracts';
+import type { InsightsAreaDto } from '@tis3a/contracts';
+import type { IPrayerWeekCalendar } from '@common/prayer/interfaces/prayer.interface';
 import type { IAreas } from '@modules/areas/interfaces/areas.interface';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IHabitsRecords } from '@modules/habits/interfaces/habits.interface';
@@ -20,7 +21,7 @@ export interface IInsightsSource {
     /** The user's local today. */
     today: string;
     timezone: string;
-    weekStartDow: Weekday;
+    calendar: IPrayerWeekCalendar;
     /** Sessions from `from` to today (or `to`), oldest first. */
     sessions: IInsightsSession[];
     /** The previous period's sessions; `null` when the two periods are not comparable. */

@@ -78,3 +78,6 @@ export type IUsersPrayerTimesListener = (userId: string) => Promise<void>;
 
 /** Refuses onboarding completion by throwing (registered by the plans module: the user has a plan). */
 export type IUsersOnboardingCheck = (userId: string) => Promise<void>;
+
+/** The week start of the user's latest plan, or `null` (registered by the plans module). */
+export type IUsersLastPlannedWeek = (userId: string) => Promise<string | null>;

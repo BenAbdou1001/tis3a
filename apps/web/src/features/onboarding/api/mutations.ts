@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { CalcMethod } from '@tis3a/contracts'
+import type { CalcMethod, Weekday } from '@tis3a/contracts'
 import type { Place } from '../types'
 import { onboardingKeys, staleAfterSettings } from './keys'
 import { toLocationInput } from './mappers'
@@ -8,15 +8,18 @@ import { onboardingService } from './service'
 interface SaveLocationInput {
   place: Place
   method: CalcMethod
+  /** No plan exists yet, so it applies at once. */
+  weekStartDow: Weekday
 }
 
 export const useSaveLocation = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ place, method }: SaveLocationInput) =>
+    mutationFn: ({ place, method, weekStartDow }: SaveLocationInput) =>
       onboardingService.saveSettings({
         location: toLocationInput(place),
         calcMethod: method,
+        weekStartDow,
       }),
     // Not awaited: the next step must not wait for other pages' data to reload.
     onSuccess: () => {

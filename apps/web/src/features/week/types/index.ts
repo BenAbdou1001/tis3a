@@ -69,7 +69,7 @@ export interface WeekView {
   areas: WeekArea[]
   /** Every session of the week, for "When you focus". */
   sessions: { block: Block; minutes: number }[]
-  /** Seven days from the week start, for the time log. */
+  /** The days of the week (7, fewer in the short week before a week-start change), for the time log. */
   days: WeekDay[]
   /** The time log's rows, in minutes since local midnight. */
   gridRange: { start: number; end: number }

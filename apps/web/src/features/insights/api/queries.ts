@@ -48,7 +48,7 @@ export async function prefetchInsights(
   if (!me || !today) {
     return
   }
-  const range = rangeOf(search, today.date, me.settings.weekStartDow)
+  const range = rangeOf(search, today.date, me.settings)
   await Promise.all([
     isTooLong(range) ? null : queryClient.prefetchQuery(insightsOptions(range)),
     queryClient.prefetchQuery(habitsOptions()),
@@ -64,7 +64,7 @@ export function useInsights(search: InsightsSearch) {
   const today = useQuery(todayOptions())
   const range =
     me.data && today.data
-      ? rangeOf(search, today.data.date, me.data.settings.weekStartDow)
+      ? rangeOf(search, today.data.date, me.data.settings)
       : null
   const tooLong = range !== null && isTooLong(range)
   return useQueries({

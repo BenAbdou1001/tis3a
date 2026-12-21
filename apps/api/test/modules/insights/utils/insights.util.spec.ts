@@ -203,11 +203,20 @@ describe('InsightsUtil.areas', () => {
     });
 });
 
+const monday = {
+    weekStartDow: 0,
+    weekStartDowNext: null,
+    weekStartNextFrom: null,
+};
+
 describe('InsightsUtil.bars', () => {
     it('gives one bar per day up to 31 days', () => {
-        const { barUnit, bars } = util.bars('2026-12-01', '2026-12-31', 0, [
-            session('2026-12-02', 480, 45),
-        ]);
+        const { barUnit, bars } = util.bars(
+            '2026-12-01',
+            '2026-12-31',
+            monday,
+            [session('2026-12-02', 480, 45)],
+        );
 
         expect(barUnit).toBe('day');
         expect(bars).toHaveLength(31);
@@ -215,10 +224,12 @@ describe('InsightsUtil.bars', () => {
     });
 
     it("gives one bar per week from the user's week start beyond 31 days", () => {
-        const { barUnit, bars } = util.bars('2026-12-02', '2027-01-02', 0, [
-            session('2026-12-02', 480, 45),
-            session('2026-11-30', 480, 99),
-        ]);
+        const { barUnit, bars } = util.bars(
+            '2026-12-02',
+            '2027-01-02',
+            monday,
+            [session('2026-12-02', 480, 45), session('2026-11-30', 480, 99)],
+        );
 
         expect(barUnit).toBe('week');
         expect(bars.map(bar => bar.start)).toEqual([
@@ -423,7 +434,7 @@ describe('InsightsUtil.mapDto', () => {
             to: '2026-12-20',
             today: '2026-12-16',
             timezone: 'Africa/Algiers',
-            weekStartDow: 0,
+            calendar: monday,
             sessions: [session('2026-12-14', 480, 60)],
             previousSessions: null,
             days: [day('2026-12-14')],

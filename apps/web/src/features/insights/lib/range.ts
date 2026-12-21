@@ -1,5 +1,5 @@
-import type { Weekday } from '@tis3a/contracts'
-import { addDays, daysIntoWeek } from '@/shared/lib/week'
+import { addDays, adjacentWeek, weekOf } from '@/shared/lib/week'
+import type { WeekCalendar } from '@/shared/lib/week'
 import type { InsightsRange, InsightsSearch } from '../types'
 
 /** The API's limit: a range holds at most 366 days, both ends included. */
@@ -16,14 +16,16 @@ export const countDays = (from: string, to: string): number =>
 export function rangeOf(
   search: InsightsSearch,
   today: string,
-  weekStartDow: Weekday,
+  calendar: WeekCalendar,
 ): InsightsRange {
-  const thisWeek = addDays(today, -daysIntoWeek(today, weekStartDow))
+  const thisWeek = weekOf(today, calendar)
   switch (search.period ?? 'week') {
     case 'week':
-      return { from: thisWeek, to: addDays(thisWeek, 6) }
-    case 'lastWeek':
-      return { from: addDays(thisWeek, -7), to: addDays(thisWeek, -1) }
+      return { from: thisWeek.start, to: thisWeek.end }
+    case 'lastWeek': {
+      const { start, end } = adjacentWeek(thisWeek.start, calendar, -1)
+      return { from: start, to: end }
+    }
     case '30d':
       return { from: addDays(today, -29), to: today }
     case 'custom': {

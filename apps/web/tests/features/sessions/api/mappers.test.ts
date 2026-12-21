@@ -55,6 +55,7 @@ describe('toLogWeek', () => {
     // Friday 18 December 2026, 14:20 in Algiers.
     expect(toLogWeek(me, new Date('2026-12-18T13:20:00Z'))).toEqual({
       today: '2026-12-18',
+      weekEnd: '2026-12-20',
       weekStart: '2026-12-14',
       now: 860,
     })

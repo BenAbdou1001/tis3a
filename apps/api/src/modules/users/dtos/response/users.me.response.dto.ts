@@ -30,6 +30,9 @@ export const UsersMeResponseSchema = z.object({
         madhab: z.enum(MADHABS),
         highLatRule: z.enum(HIGH_LAT_RULES),
         weekStartDow: z.number().int().min(0).max(6),
+        weekStartNext: z
+            .object({ dow: z.number().int().min(0).max(6), from: z.iso.date() })
+            .nullable(),
         weeklyTargetMinutes: z.number().int(),
         theme: z.enum(THEMES),
     }),

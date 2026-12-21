@@ -1,5 +1,8 @@
-import type { Block, ScheduleMode, Weekday } from '@tis3a/contracts';
-import type { IPrayerNow } from '@common/prayer/interfaces/prayer.interface';
+import type { Block, ScheduleMode } from '@tis3a/contracts';
+import type {
+    IPrayerNow,
+    IPrayerWeekCalendar,
+} from '@common/prayer/interfaces/prayer.interface';
 import type {
     IHabitsItem,
     IHabitsRecords,
@@ -30,7 +33,7 @@ export interface ITodaySchedule {
 /** The cached part of Today: everything but the clock. */
 export interface ITodaySnapshot {
     timezone: string;
-    weekStartDow: Weekday;
+    calendar: IPrayerWeekCalendar;
     weeklyTargetMinutes: number;
     day: IDay;
     plan: IPlansDetail | null;

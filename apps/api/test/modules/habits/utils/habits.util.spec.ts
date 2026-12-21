@@ -4,6 +4,12 @@ import { blocksForDay } from '@common/prayer/utils/prayer.blocks.util';
 import type { IHabitCheck } from '@modules/habits/interfaces/habits.interface';
 import { HabitsUtil } from '@modules/habits/utils/habits.util';
 
+const cal = (weekStartDow: number) => ({
+    weekStartDow,
+    weekStartDowNext: null,
+    weekStartNextFrom: null,
+});
+
 describe('HabitsUtil', () => {
     const util = new HabitsUtil();
     const types = Object.fromEntries(
@@ -146,7 +152,7 @@ describe('HabitsUtil', () => {
             const result = util.streaks(
                 done('2026-12-14', '2026-12-16'),
                 '2026-12-17',
-                0,
+                cal(0),
                 '2026-12-14',
             );
 
@@ -168,7 +174,7 @@ describe('HabitsUtil', () => {
             const result = util.streaks(
                 done('2026-12-14', '2026-12-17'),
                 '2026-12-17',
-                0,
+                cal(0),
                 '2026-12-14',
             );
 
@@ -181,13 +187,15 @@ describe('HabitsUtil', () => {
             const result = util.streaks(
                 done('2026-12-15', '2026-12-16', '2026-12-18', '2026-12-19'),
                 '2026-12-19',
-                0,
+                cal(0),
                 '2026-12-14',
             );
 
             expect(result.current).toBe(4);
             expect(
-                util.week(result.days, '2026-12-19', 0).map(day => day.state),
+                util
+                    .week(result.days, '2026-12-19', cal(0))
+                    .map(day => day.state),
             ).toEqual([
                 'missed',
                 'done',
@@ -205,11 +213,11 @@ describe('HabitsUtil', () => {
 
             // Monday weeks: Fri and Sat are in one week, so the second miss ends the streak (Sun, Mon count).
             expect(
-                util.streaks(dates, '2026-12-14', 0, '2026-12-10').current,
+                util.streaks(dates, '2026-12-14', cal(0), '2026-12-10').current,
             ).toBe(2);
             // Saturday weeks: Fri ends one week, Sat starts the next; each is forgiven.
             expect(
-                util.streaks(dates, '2026-12-14', 5, '2026-12-10').current,
+                util.streaks(dates, '2026-12-14', cal(5), '2026-12-10').current,
             ).toBe(3);
         });
 
@@ -217,7 +225,7 @@ describe('HabitsUtil', () => {
             const result = util.streaks(
                 done('2026-12-14'),
                 '2026-12-15',
-                0,
+                cal(0),
                 '2026-12-14',
             );
 
@@ -234,20 +242,20 @@ describe('HabitsUtil', () => {
                 util.streaks(
                     done('2026-12-15', '2026-12-17'),
                     '2026-12-17',
-                    0,
+                    cal(0),
                     '2026-12-14',
                 ).consistency,
             ).toBeCloseTo(2 / 3);
             expect(
-                util.streaks([], '2026-12-17', 0, '2026-12-14'),
+                util.streaks([], '2026-12-17', cal(0), '2026-12-14'),
             ).toMatchObject({ current: 0, best: 0, consistency: 0 });
         });
 
         it('starts the record today when a zone change puts the creation date after it', () => {
-            const result = util.streaks([], '2026-12-18', 0, '2026-12-19');
+            const result = util.streaks([], '2026-12-18', cal(0), '2026-12-19');
 
             expect(result.days.map(day => day.date)).toEqual(['2026-12-18']);
-            expect(util.week(result.days, '2026-12-18', 0)[4].state).toBe(
+            expect(util.week(result.days, '2026-12-18', cal(0))[4].state).toBe(
                 'today',
             );
         });
@@ -256,7 +264,7 @@ describe('HabitsUtil', () => {
             const result = util.streaks(
                 done('2026-12-07', '2026-12-08', '2026-12-09', '2026-12-17'),
                 '2026-12-17',
-                0,
+                cal(0),
                 '2026-12-07',
             );
 
@@ -272,18 +280,31 @@ describe('HabitsUtil', () => {
                 { localDate: '2026-12-16', late: true },
             ] as IHabitCheck[],
             '2026-12-18',
-            0,
+            cal(0),
             '2026-12-15',
         );
 
-        expect(util.week(days, '2026-12-18', 0).map(day => day.state)).toEqual([
-            'none',
-            'done',
-            'late',
-            'rest',
-            'today',
-            'ahead',
-            'ahead',
+        expect(
+            util.week(days, '2026-12-18', cal(0)).map(day => day.state),
+        ).toEqual(['none', 'done', 'late', 'rest', 'today', 'ahead', 'ahead']);
+    });
+
+    it('lists only the days of the short week before a week-start change (A1.8 FR-04)', () => {
+        const changing = {
+            weekStartDow: 0,
+            weekStartDowNext: 5,
+            weekStartNextFrom: '2026-12-26',
+        };
+        const { days } = util.streaks([], '2026-12-23', changing, '2026-12-21');
+
+        expect(
+            util.week(days, '2026-12-23', changing).map(day => day.date),
+        ).toEqual([
+            '2026-12-21',
+            '2026-12-22',
+            '2026-12-23',
+            '2026-12-24',
+            '2026-12-25',
         ]);
     });
 
@@ -309,7 +330,7 @@ describe('HabitsUtil', () => {
         const { days } = util.streaks(
             [{ localDate: '2026-12-17', late: true }] as IHabitCheck[],
             '2026-12-18',
-            0,
+            cal(0),
             '2026-12-16',
         );
 

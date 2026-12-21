@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
     char,
     check,
+    date,
     integer,
     numeric,
     pgEnum,
@@ -52,6 +53,9 @@ export const userSettingsTable = pgTable(
             .notNull()
             .default('middle_of_the_night'),
         weekStartDow: smallint('week_start_dow').notNull().default(0),
+        /** A1.8 FR-04: a week-start change waiting for the planned weeks to end; it applies from `weekStartNextFrom`. */
+        weekStartDowNext: smallint('week_start_dow_next'),
+        weekStartNextFrom: date('week_start_next_from'),
         weeklyTargetMinutes: integer('weekly_target_minutes')
             .notNull()
             .default(1140),
@@ -64,6 +68,14 @@ export const userSettingsTable = pgTable(
         check(
             'user_settings_week_start_dow',
             sql`${table.weekStartDow} between 0 and 6`,
+        ),
+        check(
+            'user_settings_week_start_dow_next',
+            sql`${table.weekStartDowNext} between 0 and 6`,
+        ),
+        check(
+            'user_settings_week_start_next',
+            sql`(${table.weekStartDowNext} is null) = (${table.weekStartNextFrom} is null)`,
         ),
         check(
             'user_settings_weekly_target',

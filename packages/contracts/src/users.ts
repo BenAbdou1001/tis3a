@@ -13,7 +13,13 @@ export interface MeSettingsDto {
   calcMethod: CalcMethod
   madhab: Madhab
   highLatRule: HighLatRule
+  /** The week-start day weeks are aligned on now. */
   weekStartDow: Weekday
+  /**
+   * A week-start change waiting for the planned weeks to end (A1.8 FR-04): weeks start on `dow` from `from`
+   * (`YYYY-MM-DD`). The days between the last planned week and `from` form one short week. `null` without a change.
+   */
+  weekStartNext: { dow: Weekday; from: string } | null
   weeklyTargetMinutes: number
   theme: Theme
 }
@@ -60,6 +66,7 @@ export interface MeSettingsUpdateRequest {
   calcMethod?: CalcMethod
   madhab?: Madhab
   highLatRule?: HighLatRule
+  /** Applies at once while no week from today on is planned; else it waits (see `MeSettingsDto.weekStartNext`). */
   weekStartDow?: Weekday
   /** 60–4200 minutes, in steps of 30. */
   weeklyTargetMinutes?: number

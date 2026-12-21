@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, between, desc, eq, inArray, sql } from 'drizzle-orm';
 import type {
     IDatabaseTableRows,
     IDatabaseTransactionClient,
@@ -178,6 +178,17 @@ export class PlansRepository implements IPlansRepository {
             .from(weeklyPlansTable)
             .where(eq(weeklyPlansTable.userId, userId))
             .orderBy(asc(weeklyPlansTable.weekStart))
+            .limit(1);
+
+        return rows[0]?.weekStart ?? null;
+    }
+
+    async findLastWeekStart(userId: string): Promise<string | null> {
+        const rows = await this.databaseService.client
+            .select({ weekStart: weeklyPlansTable.weekStart })
+            .from(weeklyPlansTable)
+            .where(eq(weeklyPlansTable.userId, userId))
+            .orderBy(desc(weeklyPlansTable.weekStart))
             .limit(1);
 
         return rows[0]?.weekStart ?? null;

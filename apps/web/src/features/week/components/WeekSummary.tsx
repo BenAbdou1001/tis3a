@@ -15,7 +15,7 @@ export function WeekSummary({ view }: WeekSummaryProps) {
     view.targetMinutes > 0
       ? Math.round((view.loggedMinutes / view.targetMinutes) * 100)
       : 0
-  const ahead = 7 - view.elapsedDays
+  const ahead = view.days.length - view.elapsedDays
   const detail = [
     t('week.summary.sessions', { count: view.sessionsCount }),
     ...(view.elapsedDays > 0

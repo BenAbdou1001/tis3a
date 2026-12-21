@@ -51,6 +51,16 @@ export const ar = {
     retry: 'إعادة المحاولة',
     pending: 'جارٍ التنفيذ…',
     listSeparator: '، ',
+    // Keyed by weekday number, 0 = Monday … 6 = Sunday.
+    weekdays: {
+      '0': 'الاثنين',
+      '1': 'الثلاثاء',
+      '2': 'الأربعاء',
+      '3': 'الخميس',
+      '4': 'الجمعة',
+      '5': 'السبت',
+      '6': 'الأحد',
+    },
     failed: 'لم تنجح العملية',
     undo: 'تراجع',
     dirty: {
@@ -262,6 +272,7 @@ export const ar = {
     },
     account: {
       method: 'طريقة الحساب',
+      weekStart: 'يبدأ أسبوعك يوم',
     },
     methods: {
       isna: 'أمريكا الشمالية (ISNA)',
@@ -342,17 +353,8 @@ export const ar = {
     week: {
       title: 'الأسبوع',
       start: 'يبدأ الأسبوع يوم',
-      startNote: 'يُطبَّق من الأسبوع القادم',
-      // Keyed by weekday number, 0 = Monday … 6 = Sunday.
-      days: {
-        '0': 'الاثنين',
-        '1': 'الثلاثاء',
-        '2': 'الأربعاء',
-        '3': 'الخميس',
-        '4': 'الجمعة',
-        '5': 'السبت',
-        '6': 'الأحد',
-      },
+      startNote: 'إن كان أسبوعك مخطَّطًا، يُطبَّق بعد انتهائه',
+      startFrom: 'تبدأ الأسابيع من {day} {date}؛ الأيام قبله أسبوع قصير',
       target: 'الهدف الأسبوعي (ساعات)',
       // `{hours}` is the hours of focus one point is worth, e.g. "2.1".
       perPoint: '~{hours} س لكل نقطة',

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Weekday } from '@tis3a/contracts';
+import { calendarOf } from '@common/prayer/utils/prayer.week.util';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate } from '@common/clock/utils/clock.util';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
@@ -121,7 +121,7 @@ export class InsightsDomain {
             to,
             today,
             timezone,
-            weekStartDow: settings.weekStartDow as Weekday,
+            calendar: calendarOf(settings),
             sessions,
             previousSessions: comparable
                 ? all.filter(session => session.localDate <= previous.to)

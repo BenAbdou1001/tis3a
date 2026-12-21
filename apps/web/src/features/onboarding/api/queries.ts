@@ -54,9 +54,7 @@ export const useCurrentWeekStart = () =>
     queryKey: onboardingKeys.me,
     queryFn: () => onboardingService.me(),
     select: ({ settings }) =>
-      settings.timezone
-        ? currentWeekStart(settings.timezone, settings.weekStartDow)
-        : null,
+      settings.timezone ? currentWeekStart(settings.timezone, settings) : null,
     staleTime: ME_STALE_MS,
   })
 

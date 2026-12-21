@@ -45,7 +45,8 @@ repository). Conventions: [database-drizzle](database-drizzle.md).
 **user_settings** (1:1, PK `user_id`): `lat numeric(8,5) null`, `lng numeric(8,5) null`, `city text null`,
 `country_code char(2) null`, `timezone text null` (IANA), `calc_method calc_method_enum default 'isna'`,
 `madhab madhab_enum default 'shafi'`, `high_lat_rule high_lat_rule_enum default 'middle_of_the_night'`,
-`week_start_dow smallint default 0` (0 = Monday … 6 = Sunday, check 0–6), `weekly_target_minutes int default 1140`
+`week_start_dow smallint default 0` (0 = Monday … 6 = Sunday, check 0–6), `week_start_dow_next smallint null` and
+`week_start_next_from date null` (a waiting week-start change, both null or both set), `weekly_target_minutes int default 1140`
 (check 60–4200), `theme text default 'system'` (`light|dark|system`), `updated_at`.
 Location columns are all null until onboarding step 2; all set together.
 

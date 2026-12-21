@@ -1,12 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Theme } from '@tis3a/contracts';
+import type { Theme, Weekday } from '@tis3a/contracts';
 import { CacheService } from '@common/cache/services/cache.service';
 import { ClockService } from '@common/clock/services/clock.service';
+import { localDate } from '@common/clock/utils/clock.util';
 import type {
     IDatabaseTableRows,
     IDatabaseTransactionClient,
 } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
+import { shiftDate, weekStartOf } from '@common/prayer/utils/prayer.week.util';
 import { UsersEmailTakenException } from '@modules/users/exceptions/users.email-taken.exception';
 import { UsersEmailUnverifiedException } from '@modules/users/exceptions/users.email-unverified.exception';
 import { UsersGoogleEmailUnverifiedException } from '@modules/users/exceptions/users.google-email-unverified.exception';
@@ -15,10 +17,13 @@ import { UsersSettingsIncompleteException } from '@modules/users/exceptions/user
 import type {
     IUsersCreate,
     IUsersGoogleProfile,
+    IUsersLastPlannedWeek,
     IUsersLocation,
     IUsersOnboardingCheck,
     IUsersPrayerTimesListener,
+    IUsersSettings,
     IUsersSettingsChange,
+    IUsersSettingsUpdate,
     IUsersSettingsUpdated,
     IUsersWithSettings,
 } from '@modules/users/interfaces/users.interface';
@@ -32,6 +37,7 @@ export class UsersDomain {
     private readonly logger = new Logger(UsersDomain.name);
     private readonly prayerTimesListeners: IUsersPrayerTimesListener[] = [];
     private onboardingCheck?: IUsersOnboardingCheck;
+    private lastPlannedWeek?: IUsersLastPlannedWeek;
 
     constructor(
         private readonly usersRepository: UsersRepository,
@@ -53,6 +59,58 @@ export class UsersDomain {
                 }
             }),
         );
+    }
+
+    /**
+     * A1.8 FR-04: the week-start columns after choosing `weekStartDow`. A change that already applied is folded in
+     * first. With a week from today on planned on another day, the change waits: it applies from the first
+     * `weekStartDow` day after the latest planned week, and the days before it form one short week. Otherwise it
+     * applies at once.
+     * shortcut: only the latest change is kept, so weeks before an earlier change are read on the newer alignment;
+     * keep a history of changes if past weeks must stay browsable across two changes.
+     */
+    private async weekStartColumns(
+        userId: string,
+        settings: IUsersSettings,
+        weekStartDow: number,
+    ): Promise<IUsersSettingsUpdate> {
+        const today =
+            settings.timezone &&
+            localDate(this.clockService.now(), settings.timezone);
+        const latest = today ? await this.lastPlannedWeek?.(userId) : null;
+        const pending = settings.weekStartNextFrom;
+        // The waiting change counts as applied once its day came or a week on it is planned.
+        const current =
+            pending !== null &&
+            ((today && today >= pending) || (latest && latest >= pending))
+                ? (settings.weekStartDowNext ?? settings.weekStartDow)
+                : settings.weekStartDow;
+        const plannedThrough = latest && shiftDate(latest, 6);
+        // At once when no week from today on is planned, or when the planned weeks already start on the chosen day
+        // (choosing it again re-aligns weeks with a plan that an earlier change hid).
+        if (
+            weekStartDow === current ||
+            !today ||
+            !latest ||
+            !plannedThrough ||
+            plannedThrough < today ||
+            weekStartOf(latest, weekStartDow as Weekday) === latest
+        ) {
+            return {
+                weekStartDow,
+                weekStartDowNext: null,
+                weekStartNextFrom: null,
+            };
+        }
+        const after = shiftDate(plannedThrough, 7);
+
+        return {
+            weekStartDow: current,
+            weekStartDowNext: weekStartDow,
+            // The latest `weekStartDow` day up to a week after the planned week: the first one after it.
+            weekStartNextFrom:
+                after && weekStartOf(after, weekStartDow as Weekday),
+        };
     }
 
     private async createOrThrow(
@@ -185,8 +243,15 @@ export class UsersDomain {
         userId: string,
         changes: IUsersSettingsChange,
     ): Promise<IUsersSettingsUpdated> {
-        const { location, ...rest } = changes;
-        const values = { ...rest, ...location };
+        const { location, weekStartDow, ...rest } = changes;
+        const values: IUsersSettingsUpdate = { ...rest, ...location };
+        if (weekStartDow !== undefined) {
+            const { settings } = await this.getOneById(userId);
+            Object.assign(
+                values,
+                await this.weekStartColumns(userId, settings, weekStartDow),
+            );
+        }
         if (Object.keys(values).length > 0) {
             await this.usersRepository.updateSettings(userId, values);
         }
@@ -229,6 +294,11 @@ export class UsersDomain {
      */
     useOnboardingCheck(check: IUsersOnboardingCheck): void {
         this.onboardingCheck = check;
+    }
+
+    /** Registers where the latest plan is read from (the plans module, which depends on `users`, at bootstrap). */
+    useLastPlannedWeek(provider: IUsersLastPlannedWeek): void {
+        this.lastPlannedWeek = provider;
     }
 
     /** The saved location, or `null` before onboarding sets it. */

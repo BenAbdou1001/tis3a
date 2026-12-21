@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type { HighLatRule, Weekday } from '@tis3a/contracts';
+import type { HighLatRule } from '@tis3a/contracts';
 import { PrayerDateInvalidException } from '@common/prayer/exceptions/prayer.date-invalid.exception';
 import { PrayerCalculationFailedException } from '@common/prayer/exceptions/prayer.calculation-failed.exception';
 import { PrayerLocationMissingException } from '@common/prayer/exceptions/prayer.location-missing.exception';
 import type {
     IPrayerTimes,
     IPrayerTimesInput,
+    IPrayerWeek,
+    IPrayerWeekCalendar,
 } from '@common/prayer/interfaces/prayer.interface';
 import {
     calculateInstants,
@@ -16,29 +18,49 @@ import {
     isValidTimezone,
     usableMinutes,
 } from '@common/prayer/utils/prayer.calculation.util';
-import { weekDates, weekStartOf } from '@common/prayer/utils/prayer.week.util';
+import {
+    isFullWeek,
+    shiftDate,
+    weekOf,
+} from '@common/prayer/utils/prayer.week.util';
 
 const FALLBACK_RULE: HighLatRule = 'seventh_of_the_night';
 
 /** Offline, deterministic prayer times (decision D-04). The only place that calls `adhan`. */
 @Injectable()
 export class PrayerService {
-    /** First day of the week holding `date` (`weekStartDow`: 0 = Monday … 6 = Sunday). */
-    weekStartOf(date: string, weekStartDow: Weekday): string {
-        const start = weekStartOf(date, weekStartDow);
-        if (!start) {
+    /** The user-week holding `date` (A1.8 FR-04: 7 days, or fewer for the short week before a week-start change). */
+    weekOf(date: string, calendar: IPrayerWeekCalendar): IPrayerWeek {
+        const week = weekOf(date, calendar);
+        if (!week) {
             throw new PrayerDateInvalidException();
         }
-        return start;
+        return week;
     }
 
-    /** The seven dates from `weekStart`. */
-    weekDates(weekStart: string): string[] {
-        const dates = weekDates(weekStart);
-        if (!dates) {
+    /** The week after `week`, or before it with `step` -1. */
+    adjacentWeek(
+        week: IPrayerWeek,
+        calendar: IPrayerWeekCalendar,
+        step: 1 | -1,
+    ): IPrayerWeek {
+        const date = shiftDate(step === 1 ? week.end : week.start, step);
+        if (!date) {
             throw new PrayerDateInvalidException();
         }
-        return dates;
+        return this.weekOf(date, calendar);
+    }
+
+    /** The next (or, with `step` -1, previous) week that can be planned: the short week is skipped. */
+    adjacentPlannableWeek(
+        week: IPrayerWeek,
+        calendar: IPrayerWeekCalendar,
+        step: 1 | -1,
+    ): IPrayerWeek {
+        const adjacent = this.adjacentWeek(week, calendar, step);
+        return isFullWeek(adjacent)
+            ? adjacent
+            : this.adjacentWeek(adjacent, calendar, step);
     }
 
     /**

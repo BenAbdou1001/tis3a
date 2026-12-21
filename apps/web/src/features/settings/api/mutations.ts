@@ -8,13 +8,16 @@ import type {
 import { t } from '@/shared/i18n/t'
 import { saveFile } from '@/shared/lib/save-file'
 import { toast } from '@/shared/stores/toast-store'
-import { settingsKeys, staleAfterSettings } from './keys'
+import { settingsKeys, staleAfterSettings, staleAfterWeekStart } from './keys'
 import { settingsService } from './service'
 
 function useRefreshAfterSettings() {
   const queryClient = useQueryClient()
-  return () => {
-    for (const queryKey of staleAfterSettings) {
+  return (weekStartChanged = false) => {
+    for (const queryKey of [
+      ...staleAfterSettings,
+      ...(weekStartChanged ? staleAfterWeekStart : []),
+    ]) {
       void queryClient.invalidateQueries({ queryKey })
     }
   }
@@ -26,7 +29,7 @@ export const useSaveSettings = () => {
   return useMutation({
     mutationFn: (body: MeSettingsUpdateRequest) =>
       settingsService.saveSettings(body),
-    onSuccess: refresh,
+    onSuccess: (_data, body) => refresh(body.weekStartDow !== undefined),
   })
 }
 

@@ -285,7 +285,9 @@ describe('SettingsPage', () => {
       .getAllByRole('radio')
       .map((radio) => radio.textContent)
     expect(days[0]).toBe('السبت')
-    expect(screen.getByText('يُطبَّق من الأسبوع القادم')).toBeVisible()
+    expect(
+      screen.getByText('إن كان أسبوعك مخطَّطًا، يُطبَّق بعد انتهائه'),
+    ).toBeVisible()
     await userEvent.click(within(week).getByRole('radio', { name: 'السبت' }))
     await waitFor(() => expect(puts).toContainEqual({ weekStartDow: 5 }))
 
@@ -295,6 +297,25 @@ describe('SettingsPage', () => {
     await waitFor(() =>
       expect(puts).toContainEqual({ weeklyTargetMinutes: 1170 }),
     )
+  })
+
+  it('shows a waiting week-start change: its day picked and the day it applies from', async () => {
+    mockApi(
+      algiers({
+        weekStartDow: 0,
+        weekStartNext: { dow: 5, from: '2026-12-26' },
+      }),
+    )
+    await renderPage()
+    const week = await screen.findByRole('radiogroup', {
+      name: 'يبدأ الأسبوع يوم',
+    })
+    expect(within(week).getByRole('radio', { name: 'السبت' })).toBeChecked()
+    expect(
+      screen.getByText(
+        'تبدأ الأسابيع من السبت 26 ديسمبر؛ الأيام قبله أسبوع قصير',
+      ),
+    ).toBeVisible()
   })
 
   it('saves the theme and shows the sign-in methods', async () => {

@@ -47,7 +47,12 @@ describe('toWrapUpWeek', () => {
   it("takes the week from the server's date, not the device clock", () => {
     expect(
       toWrapUpWeek(me, todayFixture({ date: '2026-12-20' }), null, null),
-    ).toEqual({ weekStart: '2026-12-14', userId: me.id, done: false })
+    ).toEqual({
+      weekStart: '2026-12-14',
+      nextWeekStart: '2026-12-21',
+      userId: me.id,
+      done: false,
+    })
   })
 
   it('closes last week first while its plan is still open', () => {
@@ -64,6 +69,11 @@ describe('toWrapUpWeek', () => {
         plan('2026-12-14', 'wrapped'),
         plan('2026-12-21', 'wrapped'),
       ),
-    ).toEqual({ weekStart: '2026-12-21', userId: me.id, done: true })
+    ).toEqual({
+      weekStart: '2026-12-21',
+      nextWeekStart: '2026-12-28',
+      userId: me.id,
+      done: true,
+    })
   })
 })

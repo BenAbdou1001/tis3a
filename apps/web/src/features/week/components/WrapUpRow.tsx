@@ -3,7 +3,6 @@ import { ArrowRight } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { weekdayName } from '@/shared/lib/date'
-import { addDays } from '@/shared/lib/week'
 import type { WeekView } from '../types'
 
 interface WrapUpRowProps {
@@ -19,13 +18,13 @@ export function WrapUpRow({ view }: WrapUpRowProps) {
   if (!view.isCurrent && !(isNext && !view.plan)) {
     return null
   }
-  const isLastDay = view.isCurrent && view.elapsedDays === 7
+  const isLastDay = view.isCurrent && view.elapsedDays === view.days.length
   const text = isNext
     ? t('week.wrapUp.notPlanned')
     : isLastDay
       ? t('week.wrapUp.lastDay')
       : t('week.wrapUp.closes', {
-          day: weekdayName(addDays(view.weekStart, 6)),
+          day: weekdayName(view.days.at(-1)?.date ?? view.weekStart),
         })
   return (
     <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5 sm:p-6">

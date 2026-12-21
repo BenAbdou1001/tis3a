@@ -1,6 +1,6 @@
 import { t } from '@/shared/i18n/t'
 import { dayMonth, weekdayName } from '@/shared/lib/date'
-import { addDays } from '@/shared/lib/week'
+import { addDays, weekLength } from '@/shared/lib/week'
 import type { LogWeek } from '../types'
 import { ChoiceChips } from './ChoiceChips'
 
@@ -10,15 +10,18 @@ interface DayPickerProps {
   onChange: (date: string) => void
 }
 
-/** The 7 days of this week, first day at the start side; days still ahead are disabled. */
+/** The days of this week (7, fewer in the short week), first day at the start side; days still ahead are disabled. */
 export function DayPicker({ week, value, onChange }: DayPickerProps) {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(week.weekStart, i))
+  const days = Array.from(
+    { length: weekLength({ start: week.weekStart, end: week.weekEnd }) },
+    (_, i) => addDays(week.weekStart, i),
+  )
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-muted-foreground">
         {t('sessions.log.week', {
           from: dayMonth(week.weekStart),
-          to: dayMonth(addDays(week.weekStart, 6)),
+          to: dayMonth(week.weekEnd),
         })}
       </p>
       <ChoiceChips
