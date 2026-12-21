@@ -8,10 +8,11 @@ import { toast } from '@/shared/stores/toast-store'
 import { useCompleteOnboarding } from '../api/mutations'
 import { useCurrentWeekStart, useHasPlan } from '../api/queries'
 
-/** The plan form, filled by the route from the plans feature: the week to plan, and what to do once it is saved. */
+/** The plan form, filled by the route from the plans feature: the week to plan, what to do once it is saved, and Back for its action row. */
 export type PlanFormSlot = (props: {
   weekStart: string
   onSaved: () => void
+  back: ReactNode
 }) => ReactNode
 
 function Failure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
@@ -50,6 +51,26 @@ export function PlanStep({ planForm }: { planForm: PlanFormSlot }) {
     })
   }
 
+  const header = (
+    <div className="flex flex-col gap-2">
+      <h1 className="header-md text-foreground">
+        {t('onboarding.plan.title')}
+      </h1>
+      <p className="paragraph-md max-w-prose text-muted-foreground">
+        {t('onboarding.plan.description')}
+      </p>
+    </div>
+  )
+
+  const back = (
+    <Button asChild variant="ghost" className="h-11 px-4">
+      <Link to="/onboarding" search={{ step: 2 }}>
+        <ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
+        {t('onboarding.plan.back')}
+      </Link>
+    </Button>
+  )
+
   let body: ReactNode
   if (week.isError || hasPlan.isError) {
     body = week.isError ? (
@@ -81,28 +102,19 @@ export function PlanStep({ planForm }: { planForm: PlanFormSlot }) {
       </div>
     )
   } else {
-    body = planForm({ weekStart: week.data, onSaved: finish })
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        {planForm({ weekStart: week.data, onSaved: finish, back })}
+      </div>
+    )
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="header-md text-foreground">
-          {t('onboarding.plan.title')}
-        </h1>
-        <p className="paragraph-sm text-muted-foreground">
-          {t('onboarding.plan.description')}
-        </p>
-      </div>
+    <div className="flex flex-col gap-6">
+      {header}
       {body}
-      {finishing ? null : (
-        <Button asChild variant="ghost" className="h-11 self-start px-4">
-          <Link to="/onboarding" search={{ step: 2 }}>
-            <ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
-            {t('onboarding.plan.back')}
-          </Link>
-        </Button>
-      )}
+      {finishing ? null : <div>{back}</div>}
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { MapPin } from 'lucide-react'
 import type { CalcMethod, Weekday } from '@tis3a/contracts'
 import { CitySearch } from '@/shared/components/common/CitySearch'
 import { Segmented } from '@/shared/components/common/Segmented'
@@ -23,7 +22,8 @@ import type { Place } from '../types'
 import { MethodSettings } from './MethodSettings'
 import { PrayerTimes } from './PrayerTimes'
 
-const SEARCH_DELAY_MS = 300
+// Nominatim matches whole words only: wait for a pause long enough to mean the name is typed.
+const SEARCH_DELAY_MS = 800
 
 /** Monday, the domain default (0 = Monday … 6 = Sunday). */
 const DEFAULT_WEEK_START: Weekday = 0
@@ -74,13 +74,24 @@ export function LocationStep() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="header-md flex items-center gap-2 break-words text-foreground">
-        <MapPin aria-hidden="true" className="size-6 shrink-0 text-primary" />
-        {place
-          ? t('onboarding.location.inCity', { city: place.city })
-          : t('onboarding.location.title')}
-      </h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="header-md break-words text-foreground">
+          {place
+            ? t('onboarding.location.inCity', { city: place.city })
+            : t('onboarding.location.title')}
+        </h1>
+        {showSearch ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 px-4"
+            onClick={() => setWantsSearch(true)}
+          >
+            {t('onboarding.location.chooseOther')}
+          </Button>
+        )}
+      </div>
 
       {locating ? (
         <output className="paragraph-sm text-muted-foreground">
@@ -94,20 +105,6 @@ export function LocationStep() {
             {t('onboarding.location.placeFailed')}
           </AlertDescription>
         </Alert>
-      ) : null}
-
-      {place ? (
-        <>
-          {preview.data ? (
-            <p className="paragraph-sm text-muted-foreground">
-              {t('onboarding.location.today', {
-                date: fullDate(localDateIn(place.timezone)),
-              })}
-              <bdi>{preview.data.methodLabel}</bdi>
-            </p>
-          ) : null}
-          <PrayerTimes preview={preview} />
-        </>
       ) : null}
 
       {showSearch ? (
@@ -124,20 +121,28 @@ export function LocationStep() {
         />
       ) : null}
 
-      <MethodSettings value={method} onChange={setMethod} />
-
-      <div className="flex flex-col gap-2">
-        {/* The group carries the same name for screen readers. */}
-        <p aria-hidden="true" className="text-sm font-medium">
-          {t('onboarding.account.weekStart')}
-        </p>
-        <Segmented
-          className="grid grid-cols-4 rounded-3xl sm:grid-cols-7"
-          label={t('onboarding.account.weekStart')}
-          options={weekStartOptions()}
-          value={String(weekStartDow)}
-          onValueChange={(day) => setWeekStartDow(Number(day) as Weekday)}
+      {place ? (
+        <PrayerTimes
+          preview={preview}
+          date={fullDate(localDateIn(place.timezone))}
         />
+      ) : null}
+
+      <div className="flex flex-col gap-5 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
+        <MethodSettings value={method} onChange={setMethod} />
+        <div className="flex flex-col gap-2">
+          {/* The group carries the same name for screen readers. */}
+          <p aria-hidden="true" className="text-sm font-medium">
+            {t('onboarding.account.weekStart')}
+          </p>
+          <Segmented
+            className="grid grid-cols-4 rounded-3xl sm:grid-cols-7"
+            label={t('onboarding.account.weekStart')}
+            options={weekStartOptions()}
+            value={String(weekStartDow)}
+            onValueChange={(day) => setWeekStartDow(Number(day) as Weekday)}
+          />
+        </div>
       </div>
 
       {save.isError ? (
@@ -148,28 +153,16 @@ export function LocationStep() {
         </Alert>
       ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button
-          type="button"
-          className="h-11 w-full px-6 text-base sm:w-auto"
-          disabled={!place || save.isPending}
-          onClick={onContinue}
-        >
-          {save.isPending
-            ? t('onboarding.location.saving')
-            : t('onboarding.location.looksRight')}
-        </Button>
-        {showSearch ? null : (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full px-6 text-base sm:w-auto"
-            onClick={() => setWantsSearch(true)}
-          >
-            {t('onboarding.location.chooseOther')}
-          </Button>
-        )}
-      </div>
+      <Button
+        type="button"
+        className="h-11 w-full px-6 text-base sm:w-auto sm:self-end"
+        disabled={!place || save.isPending}
+        onClick={onContinue}
+      >
+        {save.isPending
+          ? t('onboarding.location.saving')
+          : t('onboarding.location.looksRight')}
+      </Button>
     </div>
   )
 }

@@ -74,7 +74,7 @@ export const en: Catalogue = {
     citySearch: {
       label: 'City',
       placeholder: 'Search for a city',
-      hint: 'Type at least 2 letters.',
+      hint: 'Type the full city name.',
       pending: 'Searching…',
       emptyTitle: 'No city by that name',
       emptyDescription: 'Try another spelling of the city name.',
@@ -244,7 +244,6 @@ export const en: Catalogue = {
       explain:
         'We use your location to work out prayer times. Your browser will ask first.',
       locating: 'Finding your location…',
-      today: "Today's times · {date} · ",
       timesLabel: "Today's prayer times",
       looksRight: 'Confirm city',
       chooseOther: 'Choose another city',

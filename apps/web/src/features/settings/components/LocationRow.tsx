@@ -19,7 +19,8 @@ import { PrayerTimesList } from './PrayerTimesList'
 import { SaveError } from './SaveError'
 import { SettingsRow } from './SettingsRow'
 
-const SEARCH_DELAY_MS = 300
+// Nominatim matches whole words only: wait for a pause long enough to mean the name is typed.
+const SEARCH_DELAY_MS = 800
 
 /** City and today's five times, the calculation method, the Asr method, and (far from the equator) the high-latitude rule. */
 export function LocationRow({ settings }: { settings: SettingsView }) {

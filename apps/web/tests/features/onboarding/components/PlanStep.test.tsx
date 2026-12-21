@@ -40,8 +40,8 @@ const located = (overrides: Partial<MeDto> = {}) =>
   })
 
 // What the route puts in the slot.
-const planForm: PlanFormSlot = ({ weekStart, onSaved }) => (
-  <PlanForm mode="first" weekStart={weekStart} onSaved={onSaved} />
+const planForm: PlanFormSlot = ({ weekStart, onSaved, back }) => (
+  <PlanForm mode="first" weekStart={weekStart} onSaved={onSaved} back={back} />
 )
 
 function mockApi({
@@ -262,7 +262,9 @@ describe('OnboardingPage, step 3', () => {
     const { router } = await renderWithRouter(
       <OnboardingPage step={3} planForm={planForm} />,
     )
-    await user.click(await screen.findByRole('link', { name: 'رجوع' }))
+    // Back moves onto the form's action row once the form loads: click that one, not the one it replaces.
+    await screen.findByLabelText('هدف الأسبوع')
+    await user.click(screen.getByRole('link', { name: 'رجوع' }))
     await waitFor(() =>
       expect(router.state.location).toMatchObject({
         pathname: '/onboarding',

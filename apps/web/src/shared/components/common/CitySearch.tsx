@@ -34,9 +34,9 @@ interface CitySearchProps {
 const MAX_ROWS = 8
 
 /**
- * A city search box over a native listbox (`<select size>`), so the browser gives the keyboard model: ArrowDown in the box
- * enters the list, arrows move, Enter or a click picks, Escape returns to the box. Shared by onboarding and Settings;
- * it loads nothing itself.
+ * A city search box over a list of buttons: a tap or a click picks on every device (a `<select size>` turns into a
+ * collapsed picker on phones, where a pick fires no click). ArrowDown in the box enters the list, arrows move, Enter or a
+ * click picks, Escape returns to the box. Shared by onboarding and Settings; it loads nothing itself.
  */
 export function CitySearch({
   value,
@@ -52,7 +52,7 @@ export function CitySearch({
   const id = useId()
   const hintId = `${id}-hint`
   const inputRef = useRef<HTMLInputElement>(null)
-  const listRef = useRef<HTMLSelectElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   const shown = searchable && options ? options.slice(0, MAX_ROWS) : []
 
   useEffect(() => {
@@ -69,21 +69,27 @@ export function CitySearch({
     }
   }
 
+  const buttons = () => [...(listRef.current?.querySelectorAll('button') ?? [])]
+
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown' && shown.length > 0) {
       event.preventDefault()
-      const list = listRef.current
-      if (list) {
-        list.focus()
-        list.selectedIndex = 0
-      }
+      buttons()[0]?.focus()
     }
   }
 
-  const onListKeyDown = (event: KeyboardEvent<HTMLSelectElement>) => {
-    if (event.key === 'Enter') {
+  // Enter and a click are the buttons' own; the arrows move between them, Escape goes back to the box.
+  const onListKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const all = buttons()
+    const at = all.indexOf(event.currentTarget)
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      pick(event.currentTarget.value)
+      const next = at + (event.key === 'ArrowDown' ? 1 : -1)
+      if (next < 0) {
+        inputRef.current?.focus()
+      } else {
+        all[Math.min(next, all.length - 1)]?.focus()
+      }
     } else if (event.key === 'Escape') {
       inputRef.current?.focus()
     }
@@ -114,29 +120,25 @@ export function CitySearch({
         {t('common.citySearch.hint')}
       </p>
 
-      {/* Uncontrolled: an arrow only moves the highlight; picking is Enter or a click. */}
       {shown.length > 0 ? (
-        <select
+        <ul
           ref={listRef}
-          size={Math.min(Math.max(shown.length, 2), MAX_ROWS)}
           aria-label={t('common.citySearch.results')}
-          className="w-full overflow-hidden rounded-lg border bg-popover p-1 text-sm text-popover-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          onKeyDown={onListKeyDown}
-          // A click lands on the option in most browsers and on the list in Safari: take the option when there is one.
-          onClick={(event) =>
-            pick(
-              event.target instanceof HTMLOptionElement
-                ? event.target.value
-                : event.currentTarget.value,
-            )
-          }
+          className="m-0 flex list-none flex-col rounded-lg border bg-popover p-1 text-popover-foreground"
         >
           {shown.map((option) => (
-            <option key={option.key} value={option.key} className="px-3 py-2.5">
-              {option.label}
-            </option>
+            <li key={option.key}>
+              <button
+                type="button"
+                className="flex min-h-11 w-full items-center rounded-md px-3 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                onClick={() => pick(option.key)}
+                onKeyDown={onListKeyDown}
+              >
+                {option.label}
+              </button>
+            </li>
           ))}
-        </select>
+        </ul>
       ) : null}
 
       {searchable && pending ? (

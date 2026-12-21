@@ -95,7 +95,7 @@ export const ar = {
     citySearch: {
       label: 'المدينة',
       placeholder: 'ابحث عن مدينة',
-      hint: 'اكتب حرفين على الأقل.',
+      hint: 'اكتب اسم المدينة كاملًا.',
       pending: 'جارٍ البحث…',
       emptyTitle: 'لم نجد مدينة بهذا الاسم',
       emptyDescription: 'جرّب كتابة اسم المدينة بطريقة أخرى.',
@@ -270,8 +270,6 @@ export const ar = {
       inCity: 'أنت في {city}',
       explain: 'نستخدم موقعك لحساب مواقيت الصلاة. سيطلب المتصفح إذنك.',
       locating: 'جارٍ تحديد موقعك…',
-      // `{date}` is the full date; the method name follows in its own (often Latin) run.
-      today: 'مواقيت اليوم · {date} · ',
       timesLabel: 'مواقيت الصلاة اليوم',
       looksRight: 'تأكيد المدينة',
       chooseOther: 'اختيار مدينة أخرى',

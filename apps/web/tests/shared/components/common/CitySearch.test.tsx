@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -46,10 +46,10 @@ describe('CitySearch', () => {
     const input = screen.getByRole('searchbox', { name: 'المدينة' })
 
     await user.type(input, 'ا')
-    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.queryByRole('list')).toBeNull()
     await user.type(input, 'ل')
-    expect(screen.getAllByRole('option')).toHaveLength(2)
-    expect(screen.getByRole('listbox', { name: 'نتائج البحث' })).toBeVisible()
+    const list = screen.getByRole('list', { name: 'نتائج البحث' })
+    expect(within(list).getAllByRole('button')).toHaveLength(2)
   })
 
   it('takes focus when asked to', () => {
@@ -58,39 +58,43 @@ describe('CitySearch', () => {
     expect(screen.getByRole('searchbox', { name: 'المدينة' })).toHaveFocus()
   })
 
-  it('enters the list with ArrowDown and picks the highlighted option with Enter', async () => {
+  it('moves through the results with the arrows and picks with Enter', async () => {
     const onSelect = vi.fn()
     const user = userEvent.setup()
     render(<Harness onSelect={onSelect} />)
     await user.type(screen.getByRole('searchbox', { name: 'المدينة' }), 'ال')
+    const [first, second] = within(
+      screen.getByRole('list', { name: 'نتائج البحث' }),
+    ).getAllByRole('button')
 
     await user.keyboard('{ArrowDown}')
-    const list = screen.getByRole('listbox')
-    expect(list).toHaveFocus()
-    expect(screen.getAllByRole('option')[0]).toHaveProperty('selected', true)
-    // The arrows between options are the browser's own; jsdom has none, so move the highlight directly.
-    ;(list as HTMLSelectElement).selectedIndex = 1
+    expect(first).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(second).toHaveFocus()
     expect(onSelect).not.toHaveBeenCalled()
     await user.keyboard('{Enter}')
 
     expect(onSelect).toHaveBeenCalledWith('b')
   })
 
-  it('goes back to the box on Escape', async () => {
+  it('goes back to the box on Escape, or ArrowUp from the first result', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     const input = screen.getByRole('searchbox', { name: 'المدينة' })
     await user.type(input, 'ال{ArrowDown}{Escape}')
+    expect(input).toHaveFocus()
 
+    await user.keyboard('{ArrowDown}{ArrowUp}')
     expect(input).toHaveFocus()
   })
 
-  it('picks an option with a click', async () => {
+  // A tap on a phone is a click on the button: no native picker in between.
+  it('picks a result with a click or a tap', async () => {
     const onSelect = vi.fn()
     const user = userEvent.setup()
     render(<Harness onSelect={onSelect} />)
     await user.type(screen.getByRole('searchbox', { name: 'المدينة' }), 'ال')
-    await user.click(screen.getByRole('option', { name: 'الجزائر، فرنسا' }))
+    await user.click(screen.getByRole('button', { name: 'الجزائر، فرنسا' }))
 
     expect(onSelect).toHaveBeenCalledWith('b')
   })

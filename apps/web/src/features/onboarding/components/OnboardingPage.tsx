@@ -13,7 +13,7 @@ export function OnboardingPage({
   planForm: PlanFormSlot
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <StepIndicator current={step} />
       {step === 2 ? <LocationStep /> : <PlanStep planForm={planForm} />}
     </div>
