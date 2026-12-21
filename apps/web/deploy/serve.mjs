@@ -3,7 +3,7 @@
 //   dist/server  SSR bundle: default export has fetch(Request) -> Response
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
-import { createServer } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -12,6 +12,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const clientDir = resolve(here, 'dist/client')
 const port = Number(process.env.PORT ?? 3000)
+// Optional: http://<api host>:<port>. When set, /v1/* is forwarded to the API so the browser sees one origin and
+// the session cookies (SameSite=Lax, host-only) work on hosts that sit on a public suffix such as *.up.railway.app.
+const apiUpstream = process.env.API_UPSTREAM_URL
+  ? new URL(process.env.API_UPSTREAM_URL)
+  : null
 
 const { default: app } = await import(
   pathToFileURL(resolve(here, 'dist/server/server.js')).href
@@ -121,9 +126,45 @@ async function sendResponse(res, response, method) {
   await pipeline(Readable.fromWeb(response.body), res)
 }
 
+// Streams the request to the API as is (no decompression, every Set-Cookie kept) and tells it the public host and scheme.
+function proxyToApi(req, res) {
+  const headers = {
+    ...req.headers,
+    'x-forwarded-host':
+      first(req.headers['x-forwarded-host']) || req.headers.host,
+    'x-forwarded-proto': first(req.headers['x-forwarded-proto']) || 'http',
+  }
+  delete headers.host
+  const upstream = httpRequest(
+    {
+      hostname: apiUpstream.hostname,
+      port: apiUpstream.port || 80,
+      path: req.url,
+      method: req.method,
+      headers,
+    },
+    (answer) => {
+      res.writeHead(answer.statusCode ?? 502, answer.headers)
+      answer.pipe(res)
+    },
+  )
+  upstream.on('error', (error) => {
+    console.error('[web] api proxy failed:', error)
+    if (!res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'text/plain' })
+    }
+    res.end('Bad Gateway')
+  })
+  req.pipe(upstream)
+}
+
 const server = createServer(async (req, res) => {
   try {
     const pathname = new URL(req.url, 'http://x').pathname
+    if (apiUpstream && pathname.startsWith('/v1/')) {
+      proxyToApi(req, res)
+      return
+    }
     if (req.method === 'GET' || req.method === 'HEAD') {
       const found = await staticFile(pathname)
       if (found) {

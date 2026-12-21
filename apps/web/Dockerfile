@@ -3,6 +3,8 @@
 #   docker build -f apps/web/Dockerfile \
 #     --build-arg VITE_API_URL=https://<API_HOST>/api .
 # VITE_* values are compiled into the bundle, so they are build arguments.
+# Runtime: API_UPSTREAM_URL=http://<api host>:<port> makes the server forward /v1/* to the API
+# (one origin for the browser; then VITE_API_URL is the web origin itself).
 
 ARG NODE_VERSION=24
 ARG PNPM_VERSION=12.23.0
@@ -27,7 +29,8 @@ COPY apps/web/package.json apps/web/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/typescript-config/package.json packages/typescript-config/
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+# Railway needs the cache id prefixed with s/<service id>- (that is the web service id); other builders ignore it.
+RUN --mount=type=cache,id=s/0b60914b-3214-4044-b77d-af8f836e5b66-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@tis3a/web..."
 COPY packages/contracts packages/contracts
 COPY packages/typescript-config packages/typescript-config
