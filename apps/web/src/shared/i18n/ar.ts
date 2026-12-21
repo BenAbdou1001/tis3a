@@ -6,12 +6,15 @@ export type PluralForms = { readonly other: string } & {
   readonly [form in Exclude<Intl.LDMLPluralRule, 'other'>]?: string
 }
 
+/** Each language in its own name, whatever the current language (a language switch always reads this way). */
+export const LANGUAGE_NAMES = { ar: 'العربية', en: 'English' } as const
+
 interface Dictionary {
   readonly [key: string]: string | PluralForms | Dictionary
 }
 
 export const ar = {
-  brand: { name: 'تسعة' },
+  brand: { name: 'تسعة', title: 'تسعة · tis3a' },
   prayers: {
     fajr: 'الفجر',
     dhuhr: 'الظهر',
@@ -1255,6 +1258,13 @@ export const ar = {
       light: 'فاتح',
       dark: 'داكن',
       auto: 'حسب الجهاز',
+      // `{current}` and `{next}` are theme names (فاتح، داكن، حسب الجهاز).
+      toggle: 'المظهر: {current}. التبديل إلى {next}',
+    },
+    language: {
+      label: 'اللغة',
+      // `{language}` is the other language's own name (see LANGUAGE_NAMES).
+      switchTo: 'التبديل إلى {language}',
     },
     pages: {
       today: 'اليوم',
@@ -1369,7 +1379,7 @@ export const ar = {
       },
       cookies: {
         title: 'ملفات تعريف الارتباط',
-        body: 'نستخدم ملفات ضرورية لإبقائك مسجّل الدخول وحماية طلباتك، ومعرّفًا مجهول الهوية لإحصاءات الاستخدام. لا نستخدم ملفات إعلانية.',
+        body: 'نستخدم ملفات ضرورية لإبقائك مسجّل الدخول وحماية طلباتك وتذكّر لغتك، ومعرّفًا مجهول الهوية لإحصاءات الاستخدام. لا نستخدم ملفات إعلانية.',
       },
       control: {
         title: 'تحكّمك في بياناتك',

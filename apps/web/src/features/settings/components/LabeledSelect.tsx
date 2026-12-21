@@ -29,7 +29,6 @@ export function LabeledSelect<Value extends string>({
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Select
-        dir="rtl"
         value={value}
         disabled={disabled}
         onValueChange={(next) => onChange(next as Value)}

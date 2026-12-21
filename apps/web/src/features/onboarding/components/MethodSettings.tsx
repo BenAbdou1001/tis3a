@@ -24,7 +24,6 @@ export function MethodSettings({ value, onChange }: MethodSettingsProps) {
       <Label htmlFor={id}>{t('onboarding.account.method')}</Label>
       {/* Radix reads `ltr` without a DirectionProvider; the app is RTL. */}
       <Select
-        dir="rtl"
         value={value}
         onValueChange={(method) => onChange(method as CalcMethod)}
       >

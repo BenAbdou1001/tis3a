@@ -13,14 +13,16 @@ const SEGMENT_CLASS: Record<DayKind, string> = {
   gap: 'bg-transparent',
 }
 
-const summary = `${t('landing.day.summary')} ${marks
-  .map((mark) => `${t(`prayers.${mark.id}`)} ${mark.time}`)
-  .join(t('common.listSeparator'))}.`
+// A function, not a constant: labels follow the language of each render (the server renders both).
+const summary = () =>
+  `${t('landing.day.summary')} ${marks
+    .map((mark) => `${t(`prayers.${mark.id}`)} ${mark.time}`)
+    .join(t('common.listSeparator'))}.`
 
 // One example day: ten blocks and five prayer gaps. The figure carries the text alternative; its drawing is hidden.
 export function DayStrip() {
   return (
-    <figure aria-label={summary} className="landing-strip mt-10 md:mt-14">
+    <figure aria-label={summary()} className="landing-strip mt-10 md:mt-14">
       {/* Wide screens (lg): names and times sit above the gaps they belong to. */}
       <div aria-hidden="true" className="relative hidden h-[4.5rem] lg:block">
         {marks.map((mark) => (

@@ -17,6 +17,7 @@ import {
 import { useDirtyGuard } from '@/shared/hooks/use-dirty-guard'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { duration, weekdayName } from '@/shared/lib/date'
+import { DIRECTION, getLocale } from '@/shared/lib/locale'
 import { toast } from '@/shared/stores/toast-store'
 import { useRebalance } from '../api/mutations'
 import { plannedMinutes, totalPoints } from '../lib/allocation'
@@ -69,10 +70,10 @@ export function RebalanceSheet({
   return (
     <>
       <Sheet open onOpenChange={guard.onOpenChange}>
-        {/* shortcut: physical side, correct only under dir="rtl"; derive it from the document direction if LTR ships. */}
+        {/* The end side: left in Arabic (RTL), right in English (LTR). */}
         <SheetContent
           {...guard.contentProps}
-          side="left"
+          side={DIRECTION[getLocale()] === 'rtl' ? 'left' : 'right'}
           showCloseButton={false}
           className="w-full gap-0 overflow-y-auto bg-card sm:max-w-[440px]"
         >

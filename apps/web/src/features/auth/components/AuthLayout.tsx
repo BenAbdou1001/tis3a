@@ -1,5 +1,6 @@
 import { Link, Outlet } from '@tanstack/react-router'
 import { BrandLockup } from '@/shared/components/common/BrandMark'
+import { LanguageToggle } from '@/shared/components/common/LanguageToggle'
 import { t } from '@/shared/i18n/t'
 
 /** The `_auth` layout: the lockup over a centred card on the paper background. */
@@ -16,6 +17,7 @@ export function AuthLayout() {
       <main className="w-full max-w-md rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
         <Outlet />
       </main>
+      <LanguageToggle />
     </div>
   )
 }

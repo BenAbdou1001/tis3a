@@ -1,3 +1,4 @@
+import { Direction } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { render } from '@testing-library/react'
 import {
@@ -31,7 +32,12 @@ export async function renderAppShell(path: string, timer?: ReactNode) {
     routeTree: root.addChildren([layout.addChildren(pages)]),
     history: createMemoryHistory({ initialEntries: [path] }),
   })
-  const result = render(<RouterProvider router={router} />)
+  const result = render(
+    // As __root.tsx does: Radix reads the page direction from this provider.
+    <Direction.Provider dir="rtl">
+      <RouterProvider router={router} />
+    </Direction.Provider>,
+  )
   await router.load()
   return { ...result, router }
 }

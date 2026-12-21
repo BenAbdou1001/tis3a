@@ -23,7 +23,7 @@ export function AreaSelect({ label, value, areas, onChange }: AreaSelectProps) {
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Select dir="rtl" value={value} onValueChange={onChange}>
+      <Select value={value} onValueChange={onChange}>
         <SelectTrigger id={id} className="w-full data-[size=default]:h-11">
           <SelectValue />
         </SelectTrigger>

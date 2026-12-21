@@ -30,8 +30,6 @@ export function Segmented<Value extends string>({
   return (
     <ToggleGroup
       type="single"
-      // Radix defaults to ltr without a provider: arrow keys must follow the Arabic reading order.
-      dir="rtl"
       spacing={1}
       value={value}
       aria-label={label}

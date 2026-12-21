@@ -1,3 +1,4 @@
+import { Direction } from 'radix-ui'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import {
@@ -28,9 +29,12 @@ export async function renderWithRouter(ui: ReactNode) {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   const result = render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    // As __root.tsx does: Radix reads the page direction from this provider.
+    <Direction.Provider dir="rtl">
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </Direction.Provider>,
   )
   await router.load()
   return { ...result, queryClient, router }

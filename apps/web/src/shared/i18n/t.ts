@@ -1,5 +1,8 @@
 import { ar } from './ar'
 import type { PluralForms } from './ar'
+import { en } from './en'
+import { getLocale } from '../lib/locale'
+import type { Locale } from '../lib/locale'
 import { ApiError } from '../types'
 
 type Join<Prefix extends string, Key extends string> = Prefix extends ''
@@ -17,11 +20,27 @@ export type MessageKey = KeysOf<typeof ar>
 
 type Params = Readonly<Record<string, string | number>>
 
-const plurals = new Intl.PluralRules('ar')
+/** The shape of `ar.ts` with any text: every other language must fill exactly these keys (`tsc` checks it). */
+export type Catalogue<Node = typeof ar> = {
+  readonly [Key in keyof Node]: Node[Key] extends string
+    ? string
+    : Node[Key] extends PluralForms
+      ? PluralForms
+      : Catalogue<Node[Key]>
+}
+
+const catalogues: Record<Locale, Catalogue> = { ar, en }
+const plurals: Record<Locale, Intl.PluralRules> = {
+  ar: new Intl.PluralRules('ar'),
+  en: new Intl.PluralRules('en'),
+}
 
 // Walks the dotted path through own properties only, so `errors.constructor.x` is "not found", never a prototype member.
-function lookup(key: string): string | PluralForms | undefined {
-  let node: unknown = ar
+function lookup(
+  key: string,
+  locale: Locale = getLocale(),
+): string | PluralForms | undefined {
+  let node: unknown = catalogues[locale]
   for (const part of key.split('.')) {
     if (
       typeof node !== 'object' ||
@@ -39,15 +58,20 @@ function lookup(key: string): string | PluralForms | undefined {
 }
 
 /**
- * The Arabic text for `key`. `{name}` is replaced from `params` (numbers print with Latin digits); a plural entry
- * picks its form from `params.count` with the Arabic plural rules (0 zero, 1 one, 2 two, 3–10 few, 11–99 many, 100 other).
+ * The text for `key` in the current language (`getLocale`). `{name}` is replaced from `params` (numbers print with
+ * Latin digits); a plural entry picks its form from `params.count` with that language's plural rules (Arabic: 0 zero,
+ * 1 one, 2 two, 3–10 few, 11–99 many, 100 other; English: one, other). A `zero` form, when given, always wins for 0.
  */
 export function t(key: MessageKey, params: Params = {}): string {
-  const entry = lookup(key) ?? key
+  const locale = getLocale()
+  const entry = lookup(key, locale) ?? key
+  const count = Number(params.count)
   const template =
     typeof entry === 'string'
       ? entry
-      : (entry[plurals.select(Number(params.count))] ?? entry.other)
+      : ((count === 0 ? entry.zero : undefined) ??
+        entry[plurals[locale].select(count)] ??
+        entry.other)
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
     Object.hasOwn(params, name) ? String(params[name]) : placeholder,
   )
@@ -56,10 +80,10 @@ export function t(key: MessageKey, params: Params = {}): string {
 /** The message for an API error (`module` + `statusCodeKey`), or `errors.generic` when the catalogue has none. */
 export function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) {
-    return ar.errors.generic
+    return t('errors.generic')
   }
   const entry = lookup(
     `errors.${error.module ?? ''}.${error.statusCodeKey ?? ''}`,
   )
-  return typeof entry === 'string' ? entry : ar.errors.generic
+  return typeof entry === 'string' ? entry : t('errors.generic')
 }

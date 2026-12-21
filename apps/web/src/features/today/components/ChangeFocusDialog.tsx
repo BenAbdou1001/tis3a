@@ -49,7 +49,6 @@ export function ChangeFocusDialog({
       </p>
       <ToggleGroup
         type="single"
-        dir="rtl"
         variant="outline"
         spacing={2}
         aria-labelledby="change-focus-area"
@@ -72,7 +71,6 @@ export function ChangeFocusDialog({
             </p>
             <ToggleGroup
               type="single"
-              dir="rtl"
               variant="outline"
               spacing={2}
               aria-labelledby="change-focus-task"

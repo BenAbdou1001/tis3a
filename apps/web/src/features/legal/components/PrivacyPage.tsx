@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { BrandLockup } from '@/shared/components/common/BrandMark'
+import { LanguageToggle } from '@/shared/components/common/LanguageToggle'
 import { ThemeToggle } from '@/shared/components/common/ThemeToggle'
 import { t } from '@/shared/i18n/t'
 import type { MessageKey } from '@/shared/i18n/t'
@@ -40,7 +41,10 @@ export function PrivacyPage() {
         <Link to="/" aria-label={t('legal.back')}>
           <BrandLockup />
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <LanguageToggle />
+          <ThemeToggle />
+        </div>
       </header>
       <main className="mx-auto w-full max-w-[760px] space-y-8 px-5 pb-16 pt-6 leading-relaxed">
         <div className="space-y-2">

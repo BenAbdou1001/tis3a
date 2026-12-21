@@ -5,6 +5,7 @@ import type {
   AuthRegisterRequest,
   AuthResetPasswordRequest,
   AuthSessionResponse,
+  MeDto,
 } from '@tis3a/contracts'
 import { errorMessage } from '@/shared/i18n/t'
 import { toast } from '@/shared/stores/toast-store'
@@ -19,6 +20,18 @@ function useSessionMutation<Values>(
   return useMutation({
     mutationFn: call,
     onSuccess: ({ user }) => queryClient.setQueryData(authKeys.me, user),
+  })
+}
+
+export const useSaveLocale = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: authService.saveLocale,
+    // Only the language: other fields in the cache may be fresher than this answer (a settings save in flight).
+    onSuccess: ({ locale }) =>
+      queryClient.setQueryData<MeDto | null>(authKeys.me, (old) =>
+        old ? { ...old, locale } : old,
+      ),
   })
 }
 

@@ -34,7 +34,6 @@ export function ChoiceChips({
   return (
     <ToggleGroup
       type="single"
-      dir="rtl"
       variant="outline"
       spacing={2}
       value={value}

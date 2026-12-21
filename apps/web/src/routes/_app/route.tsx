@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AppLayout, AppPending } from '@/features/app-shell'
-import { requireOnboardedUser, useAccount } from '@/features/auth'
+import {
+  requireOnboardedUser,
+  useAccount,
+  useLocaleSync,
+} from '@/features/auth'
 import { ReminderBanner } from '@/features/reminders'
 import { FinishPromptDialog, TopBarTimer } from '@/features/sessions'
 import { QuickAddDialog } from '@/features/tasks'
@@ -15,6 +19,7 @@ export const Route = createFileRoute('/_app')({
 })
 
 function AppRoute() {
+  useLocaleSync()
   return (
     <>
       <AppLayout

@@ -29,6 +29,11 @@ export const authService = {
       .then((res) => res.data.data),
   verifyEmail: (body: AuthVerifyEmailRequest) =>
     apiClient.post('/v1/auth/email/verify', body).then(() => undefined),
+  /** Saves the interface language on the account (city names and other server text follow it). */
+  saveLocale: (locale: string) =>
+    apiClient
+      .patch<ApiResponse<MeDto>>('/v1/me', { locale })
+      .then((res) => res.data.data),
   logout: (body: AuthLogoutRequest) =>
     apiClient.post('/v1/auth/logout', body).then(() => undefined),
   /** The signed-in user, or `null` when there is none: no session (401 after the one refresh), or a session whose account is gone (404). */
