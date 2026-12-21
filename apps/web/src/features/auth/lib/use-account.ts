@@ -11,6 +11,7 @@ export function useAccount() {
   return {
     name: me.displayName,
     email: me.email,
+    avatarUrl: me.avatarUrl,
     onSignOut: () => logout.mutate(),
     signingOut: logout.isPending,
   }

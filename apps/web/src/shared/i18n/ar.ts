@@ -308,6 +308,7 @@ export const ar = {
   },
   settings: {
     title: 'الإعدادات',
+    sections: 'أقسام الإعدادات',
     failed: 'تعذّر تحميل الإعدادات.',
     saveFailed: 'تعذّر حفظ التغيير.',
     soon: 'يظهر هذا القسم قريبًا.',
@@ -327,6 +328,7 @@ export const ar = {
     },
     location: {
       title: 'الموقع ومواقيت الصلاة',
+      city: 'المدينة',
       none: 'لم تحدد مدينتك بعد.',
       change: 'تغيير',
       today: 'مواقيت اليوم',
@@ -372,8 +374,11 @@ export const ar = {
       title: 'بياناتك',
       exportJson: 'تصدير JSON',
       exportCsv: 'تصدير CSV',
+      export: 'تصدير البيانات',
       exported: 'جُهّز ملف بياناتك',
       delete: 'حذف الحساب',
+      deleteHint: 'يُحذف حسابك وكل بياناتك نهائيًا.',
+      deleteButton: 'حذف',
       deleteTitle: 'حذف حسابك نهائيًا؟',
       deleteDescription:
         'يُحذف حسابك وكل بياناتك: الخطط والمهام والجلسات والعادات والمراجعات والإعدادات. لا يمكن التراجع عن ذلك.',

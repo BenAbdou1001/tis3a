@@ -18,6 +18,7 @@ export const HIGH_LATITUDE = 48
 
 export const toSettingsView = (dto: MeDto): SettingsView => ({
   name: dto.displayName,
+  avatarUrl: dto.avatarUrl,
   email: dto.email,
   emailVerified: dto.emailVerified,
   hasPassword: dto.hasPassword,

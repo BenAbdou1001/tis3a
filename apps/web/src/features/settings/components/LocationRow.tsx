@@ -17,6 +17,7 @@ import type { SettingsView } from '../types'
 import { LabeledSelect } from './LabeledSelect'
 import { PrayerTimesList } from './PrayerTimesList'
 import { SaveError } from './SaveError'
+import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
 
 // Nominatim matches whole words only: wait for a pause long enough to mean the name is typed.
@@ -34,9 +35,6 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
     settings.timezone ? localDateIn(settings.timezone) : null,
   )
   const searchable = term.length >= MIN_SEARCH_LENGTH && term === text.trim()
-  const methodLabel = methodOptions().find(
-    (option) => option.value === settings.calcMethod,
-  )?.label
 
   const onSelect = (key: string) => {
     const place = search.data?.find((candidate) => candidate.key === key)
@@ -55,20 +53,38 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
   }
 
   return (
-    <SettingsRow title={t('settings.location.title')}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 break-words text-sm text-foreground">
-          {settings.city ? (
-            <>
-              {settings.city}
-              {t('common.listSeparator')}
-              <bdi>{methodLabel}</bdi>
-            </>
-          ) : (
-            t('settings.location.none')
-          )}
-        </p>
-        {changing ? null : (
+    <SettingsRow id="location" title={t('settings.location.title')}>
+      <SettingsItem
+        label={t('settings.location.city')}
+        stacked={changing}
+        description={settings.city ?? t('settings.location.none')}
+      >
+        {changing ? (
+          <div className="flex flex-col gap-3">
+            <CitySearch
+              focusOnMount
+              value={text}
+              onValueChange={setText}
+              options={searchable ? search.data : undefined}
+              searchable={searchable}
+              pending={search.isFetching}
+              error={search.isError ? errorMessage(search.error) : undefined}
+              onRetry={() => void search.refetch()}
+              onSelect={onSelect}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 self-start"
+              onClick={() => {
+                setChanging(false)
+                setText('')
+              }}
+            >
+              {t('common.cancel')}
+            </Button>
+          </div>
+        ) : (
           <Button
             type="button"
             variant="outline"
@@ -78,36 +94,9 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
             {t('settings.location.change')}
           </Button>
         )}
-      </div>
+      </SettingsItem>
 
       {settings.timezone ? <PrayerTimesList times={times} /> : null}
-
-      {changing ? (
-        <div className="flex flex-col gap-3">
-          <CitySearch
-            focusOnMount
-            value={text}
-            onValueChange={setText}
-            options={searchable ? search.data : undefined}
-            searchable={searchable}
-            pending={search.isFetching}
-            error={search.isError ? errorMessage(search.error) : undefined}
-            onRetry={() => void search.refetch()}
-            onSelect={onSelect}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 self-start"
-            onClick={() => {
-              setChanging(false)
-              setText('')
-            }}
-          >
-            {t('common.cancel')}
-          </Button>
-        </div>
-      ) : null}
 
       <LabeledSelect
         label={t('settings.location.method')}
@@ -116,17 +105,15 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
         disabled={save.isPending}
         onChange={(calcMethod) => save.mutate({ calcMethod })}
       />
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">
-          {t('settings.location.madhab')}
-        </span>
+      <SettingsItem label={t('settings.location.madhab')}>
         <Segmented
+          className="w-full sm:w-72"
           label={t('settings.location.madhab')}
           options={madhabOptions()}
           value={settings.madhab}
           onValueChange={(madhab) => save.mutate({ madhab })}
         />
-      </div>
+      </SettingsItem>
       {needsHighLatitudeRule(settings.lat) ? (
         <LabeledSelect
           label={t('settings.location.highLat')}
@@ -136,7 +123,11 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
           onChange={(highLatRule) => save.mutate({ highLatRule })}
         />
       ) : null}
-      {save.isError ? <SaveError error={save.error} /> : null}
+      {save.isError ? (
+        <div className="px-5 py-4">
+          <SaveError error={save.error} />
+        </div>
+      ) : null}
     </SettingsRow>
   )
 }

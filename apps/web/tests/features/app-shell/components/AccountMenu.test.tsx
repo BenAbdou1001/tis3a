@@ -49,8 +49,8 @@ describe('account menu', () => {
     )
 
     expect(
-      screen.getByRole('menuitem', { name: 'حسب الجهاز' }),
-    ).toHaveAttribute('aria-current', 'true')
+      screen.getByRole('menuitemradio', { name: 'حسب الجهاز' }),
+    ).toHaveAttribute('aria-checked', 'true')
   })
 
   it('switches to dark, remembers it and marks it current', async () => {
@@ -60,14 +60,14 @@ describe('account menu', () => {
     await user.click(
       await screen.findByRole('button', { name: 'قائمة الحساب' }),
     )
-    await user.click(await screen.findByRole('menuitem', { name: 'داكن' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'داكن' }))
 
     expect(document.documentElement).toHaveClass('dark')
     expect(window.localStorage.getItem('theme')).toBe('dark')
 
     await user.click(screen.getByRole('button', { name: 'قائمة الحساب' }))
-    expect(screen.getByRole('menuitem', { name: 'داكن' })).toHaveAttribute(
-      'aria-current',
+    expect(screen.getByRole('menuitemradio', { name: 'داكن' })).toHaveAttribute(
+      'aria-checked',
       'true',
     )
   })
@@ -79,9 +79,9 @@ describe('account menu', () => {
     await user.click(
       await screen.findByRole('button', { name: 'قائمة الحساب' }),
     )
-    await user.click(await screen.findByRole('menuitem', { name: 'داكن' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'داكن' }))
     await user.click(screen.getByRole('button', { name: 'قائمة الحساب' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'فاتح' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'فاتح' }))
 
     expect(document.documentElement).not.toHaveClass('dark')
     expect(window.localStorage.getItem('theme')).toBe('light')

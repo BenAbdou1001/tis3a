@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import { Download, Trash2 } from 'lucide-react'
 import { ACCOUNT_DELETE_CONFIRMATION } from '@tis3a/contracts'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { Button } from '@/shared/components/ui/button'
@@ -8,6 +7,7 @@ import { Label } from '@/shared/components/ui/label'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { useDeleteAccount, useExportData } from '../api/mutations'
 import { SaveError } from './SaveError'
+import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
 
 /** Your data: export as JSON or CSV, and delete the account behind a typed phrase. */
@@ -19,28 +19,49 @@ export function DataRow() {
   const [phrase, setPhrase] = useState('')
 
   return (
-    <SettingsRow title={t('settings.data.title')}>
-      <div className="flex flex-wrap gap-2.5">
-        {(['json', 'csv'] as const).map((format) => (
-          <Button
-            key={format}
-            type="button"
-            variant="outline"
-            className="h-11"
-            disabled={exportData.isPending}
-            aria-busy={exportData.isPending && exportData.variables === format}
-            onClick={() => exportData.mutate(format)}
-          >
-            <Download aria-hidden="true" />
-            {exportData.isPending && exportData.variables === format
-              ? t('common.pending')
-              : t(
-                  format === 'json'
-                    ? 'settings.data.exportJson'
-                    : 'settings.data.exportCsv',
-                )}
-          </Button>
-        ))}
+    <SettingsRow id="data" title={t('settings.data.title')}>
+      <SettingsItem label={t('settings.data.export')}>
+        <div className="flex flex-wrap gap-2">
+          {(['json', 'csv'] as const).map((format) => (
+            <Button
+              key={format}
+              type="button"
+              variant="outline"
+              className="h-11"
+              disabled={exportData.isPending}
+              aria-busy={
+                exportData.isPending && exportData.variables === format
+              }
+              onClick={() => exportData.mutate(format)}
+            >
+              {exportData.isPending && exportData.variables === format
+                ? t('common.pending')
+                : t(
+                    format === 'json'
+                      ? 'settings.data.exportJson'
+                      : 'settings.data.exportCsv',
+                  )}
+            </Button>
+          ))}
+        </div>
+        {exportData.isError ? (
+          <div className="mt-2 flex flex-col items-start gap-2">
+            <SaveError error={exportData.error} />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => exportData.mutate(exportData.variables)}
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        ) : null}
+      </SettingsItem>
+      <SettingsItem
+        label={t('settings.data.delete')}
+        description={t('settings.data.deleteHint')}
+      >
         <Button
           type="button"
           variant="outline"
@@ -51,23 +72,9 @@ export function DataRow() {
             setOpen(true)
           }}
         >
-          <Trash2 aria-hidden="true" />
-          {t('settings.data.delete')}
+          {t('settings.data.deleteButton')}
         </Button>
-      </div>
-      {exportData.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <SaveError error={exportData.error} />
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11"
-            onClick={() => exportData.mutate(exportData.variables)}
-          >
-            {t('common.retry')}
-          </Button>
-        </div>
-      ) : null}
+      </SettingsItem>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

@@ -7,6 +7,7 @@ import { useSettingsMe } from '../api/queries'
 import { AccountRow } from './AccountRow'
 import { DataRow } from './DataRow'
 import { LocationRow } from './LocationRow'
+import { SettingsNav } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
 import { WeekRow } from './WeekRow'
 import { YourDayRow } from './YourDayRow'
@@ -64,33 +65,31 @@ export function SettingsPage({
 
   const settings = me.data
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
-      <PageHeader
-        eyebrow={
-          <>
-            {settings.name} ·{' '}
-            {/* An address keeps its case and reads left to right. */}
-            <bdi dir="ltr" className="normal-case">
-              {settings.email}
-            </bdi>
-          </>
-        }
-        title={t('settings.title')}
-      />
-      <AccountRow
-        settings={settings}
-        onSignOut={onSignOut}
-        signingOut={signingOut}
-      />
-      <LocationRow settings={settings} />
-      <YourDayRow settings={settings} habits={habits} />
-      <SettingsRow title={t('settings.reminders.title')}>
-        {reminders ?? (
-          <p className="text-sm text-muted-foreground">{t('settings.soon')}</p>
-        )}
-      </SettingsRow>
-      <WeekRow settings={settings} />
-      <DataRow />
+    <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-4">
+      <PageHeader title={t('settings.title')} />
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+        <SettingsNav />
+        <div className="flex min-w-0 flex-col gap-10">
+          <AccountRow
+            settings={settings}
+            onSignOut={onSignOut}
+            signingOut={signingOut}
+          />
+          <LocationRow settings={settings} />
+          <YourDayRow settings={settings} habits={habits} />
+          <SettingsRow id="reminders" title={t('settings.reminders.title')}>
+            <div className="px-5 py-4">
+              {reminders ?? (
+                <p className="text-sm text-muted-foreground">
+                  {t('settings.soon')}
+                </p>
+              )}
+            </div>
+          </SettingsRow>
+          <WeekRow settings={settings} />
+          <DataRow />
+        </div>
+      </div>
     </div>
   )
 }
