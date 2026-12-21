@@ -45,6 +45,8 @@ export interface IPlansRepository {
     ): Promise<IPlansWithPoints[]>;
     /** The week start of the user's first plan, or `null`. */
     findFirstWeekStart(userId: string): Promise<string | null>;
+    /** The week start of the user's latest plan, or `null`. */
+    findLastWeekStart(userId: string): Promise<string | null>;
     /** `null` when the week already has a plan. */
     create(
         userId: string,

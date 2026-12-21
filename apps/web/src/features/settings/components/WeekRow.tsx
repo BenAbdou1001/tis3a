@@ -4,9 +4,11 @@ import { Segmented } from '@/shared/components/common/Segmented'
 import { Stepper } from '@/shared/components/common/Stepper'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
+import { dayMonth, weekdayName } from '@/shared/lib/date'
 import { hoursPerPoint } from '../api/mappers'
 import { useSaveSettings } from '../api/mutations'
-import { WEEKLY_TARGET, weekStartOptions } from '../lib/options'
+import { weekStartOptions } from '@/shared/lib/week'
+import { WEEKLY_TARGET } from '../lib/options'
 import type { SettingsView } from '../types'
 import { SaveError } from './SaveError'
 import { SettingsRow } from './SettingsRow'
@@ -31,7 +33,12 @@ export function WeekRow({ settings }: { settings: SettingsView }) {
           }
         />
         <p className="text-xs text-muted-foreground">
-          {t('settings.week.startNote')}
+          {settings.weekStartFrom === null
+            ? t('settings.week.startNote')
+            : t('settings.week.startFrom', {
+                day: weekdayName(settings.weekStartFrom),
+                date: dayMonth(settings.weekStartFrom),
+              })}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

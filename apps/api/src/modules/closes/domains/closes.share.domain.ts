@@ -3,7 +3,8 @@ import type { OnApplicationBootstrap } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SHARE_LINK_MINUTES } from '@tis3a/contracts';
-import type { ShareFormat, Weekday } from '@tis3a/contracts';
+import type { ShareFormat } from '@tis3a/contracts';
+import { calendarOf } from '@common/prayer/utils/prayer.week.util';
 import { ClockService } from '@common/clock/services/clock.service';
 import { RenderFailedException } from '@common/render/exceptions/render.failed.exception';
 import type { IRenderCard } from '@common/render/interfaces/render.interface';
@@ -74,7 +75,7 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
         const habits = this.habitsDomain.listAt(records, {
             day,
             minute: DayMinutes,
-            weekStartDow: settings.weekStartDow as Weekday,
+            calendar: calendarOf(settings),
         });
         const longest = this.closesUtil.longestStreak(habits);
         const habit = habits.find(

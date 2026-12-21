@@ -28,6 +28,8 @@ const settings: IUsersSettings = {
     madhab: 'shafi',
     highLatRule: 'middle_of_the_night',
     weekStartDow: 0,
+    weekStartDowNext: null,
+    weekStartNextFrom: null,
     weeklyTargetMinutes: 1140,
     theme: 'system',
     updatedAt: new Date(),

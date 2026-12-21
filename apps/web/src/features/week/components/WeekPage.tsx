@@ -3,9 +3,8 @@ import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
-import { addDays } from '@/shared/lib/week'
 import { useSetTaskDone } from '../api/mutations'
-import { useWeekStart, useWeekView } from '../api/queries'
+import { useWeekNeighbours, useWeekStart, useWeekView } from '../api/queries'
 import type {
   WeekPlan,
   WeekRebalanceInput,
@@ -52,7 +51,7 @@ const toRebalanceInput = (
   plan: WeekPlan,
 ): WeekRebalanceInput => ({
   weekStart: view.weekStart,
-  lastDay: addDays(view.weekStart, 6),
+  lastDay: view.days.at(-1)?.date ?? view.weekStart,
   sessionsCount: view.sessionsCount,
   minutesLeft: Math.max(0, view.targetMinutes - view.loggedMinutes),
   targetMinutes: view.targetMinutes,
@@ -73,6 +72,7 @@ export function WeekPage({
 }: WeekPageProps) {
   const weekStart = useWeekStart(week)
   const view = useWeekView(weekStart)
+  const neighbours = useWeekNeighbours(weekStart)
   const setDone = useSetTaskDone(weekStart ?? '')
   const [opened, setOpened] = useState<Opened>(null)
   const close = () => setOpened(null)
@@ -125,8 +125,15 @@ export function WeekPage({
     <div className="flex flex-col gap-6">
       <WeekHeader
         weekStart={data.weekStart}
+        weekEnd={data.days.at(-1)?.date ?? data.weekStart}
         isCurrent={data.isCurrent}
-        canGoNext={data.isCurrent || data.isPast}
+        previous={neighbours?.previous ?? data.weekStart}
+        // Next week is the last one the API serves, unless this is the short week before it.
+        next={
+          data.isCurrent || data.isPast || neighbours?.isShort
+            ? (neighbours?.next ?? null)
+            : null
+        }
       />
       <WeekSummary view={data} />
       {/* Wide: the plan | the side column (340 px). Phones, in DOM order: plan, habits, when you focus. */}

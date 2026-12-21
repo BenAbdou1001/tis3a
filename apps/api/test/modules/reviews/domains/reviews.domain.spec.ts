@@ -1,7 +1,6 @@
 import type { DatabaseService } from '@common/database/services/database.service';
 import type { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansWeekInvalidException } from '@modules/plans/exceptions/plans.week-invalid.exception';
-import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { ReviewsDomain } from '@modules/reviews/domains/reviews.domain';
 import type { ReviewsCompleteRequestDto } from '@modules/reviews/dtos/request/reviews.complete.request.dto';
 import { ReviewsAlreadyCompletedException } from '@modules/reviews/exceptions/reviews.already-completed.exception';
@@ -18,6 +17,7 @@ describe('ReviewsDomain.complete', () => {
         createWithin: vi.fn(),
         getGoalTaskIds: vi.fn(),
         getOne: vi.fn(),
+        nextPlannableWeekStart: vi.fn(async () => '2026-12-21'),
     };
     const tasksDomain = { getList: vi.fn(), update: vi.fn() };
     const databaseService = {
@@ -29,7 +29,6 @@ describe('ReviewsDomain.complete', () => {
         reviewsRepository as unknown as ReviewsRepository,
         new ReviewsUtil(),
         plansDomain as unknown as PlansDomain,
-        new PlansUtil(),
         tasksDomain as unknown as TasksDomain,
         databaseService as unknown as DatabaseService,
     );

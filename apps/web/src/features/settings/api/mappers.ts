@@ -28,7 +28,8 @@ export const toSettingsView = (dto: MeDto): SettingsView => ({
   calcMethod: dto.settings.calcMethod,
   madhab: dto.settings.madhab,
   highLatRule: dto.settings.highLatRule,
-  weekStartDow: dto.settings.weekStartDow,
+  weekStartDow: dto.settings.weekStartNext?.dow ?? dto.settings.weekStartDow,
+  weekStartFrom: dto.settings.weekStartNext?.from ?? null,
   weeklyTargetMinutes: dto.settings.weeklyTargetMinutes,
   theme: dto.settings.theme,
 })

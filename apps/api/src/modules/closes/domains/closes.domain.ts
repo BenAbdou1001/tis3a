@@ -1,6 +1,7 @@
 import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
-import type { Weekday } from '@tis3a/contracts';
+import type { IPrayerWeekCalendar } from '@common/prayer/interfaces/prayer.interface';
+import { calendarOf } from '@common/prayer/utils/prayer.week.util';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localMinute } from '@common/clock/utils/clock.util';
 import { PrayerService } from '@common/prayer/services/prayer.service';
@@ -70,7 +71,7 @@ export class ClosesDomain {
     private async tomorrow(
         userId: string,
         next: IDay,
-        weekStartDow: Weekday,
+        calendar: IPrayerWeekCalendar,
         openTasks: ITasksWithState[],
     ): Promise<IClosesPreview['tomorrow']> {
         const block = next.blocks.find(
@@ -79,10 +80,7 @@ export class ClosesDomain {
         if (!block) {
             return null;
         }
-        const weekStart = this.prayerService.weekStartOf(
-            next.date,
-            weekStartDow,
-        );
+        const weekStart = this.prayerService.weekOf(next.date, calendar).start;
         const plan = await this.plansDomain.getOne(userId, weekStart);
         const areaId =
             plan?.plan.scheduleMode === 'arrange'
@@ -110,7 +108,7 @@ export class ClosesDomain {
                 this.habitsDomain.getRecords(userId),
                 this.closesRepository.findOneByDate(userId, date),
             ]);
-        const weekStartDow = settings.weekStartDow as Weekday;
+        const calendar = calendarOf(settings);
         const habits = this.habitsDomain.listAt(records, {
             day,
             // After midnight the closed day is over.
@@ -118,7 +116,7 @@ export class ClosesDomain {
                 localDate(now, day.timezone) === date
                     ? localMinute(now, day.timezone)
                     : DayMinutes,
-            weekStartDow,
+            calendar,
         });
 
         return {
@@ -133,12 +131,7 @@ export class ClosesDomain {
                 sessions.some(session => session.taskId === task.id),
             ),
             cells: this.closesUtil.cells(sessions),
-            tomorrow: await this.tomorrow(
-                userId,
-                next,
-                weekStartDow,
-                openTasks,
-            ),
+            tomorrow: await this.tomorrow(userId, next, calendar, openTasks),
             streak: this.closesUtil.longestStreak(habits),
             close,
         };

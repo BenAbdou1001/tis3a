@@ -364,10 +364,134 @@ describe('UsersDomain', () => {
 
             expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
                 weekStartDow: 5,
+                weekStartDowNext: null,
+                weekStartNextFrom: null,
                 weeklyTargetMinutes: 900,
                 theme: 'dark',
             });
             expect(answer.refetch).toEqual([]);
+        });
+
+        describe('week start (A1.8 FR-04)', () => {
+            // Today is Sunday 2026-12-13 in Algiers, the last day of the Monday week from 2026-12-07.
+            const algiers = { timezone: 'Africa/Algiers', weekStartDow: 0 };
+            const withPlans = (latest: string | null) => {
+                const local = new UsersDomain(
+                    repo as unknown as UsersRepository,
+                    database as unknown as DatabaseService,
+                    { now: () => now } as ClockService,
+                    new CacheService({ now: () => now } as ClockService),
+                );
+                local.useLastPlannedWeek(async () => latest);
+
+                return local;
+            };
+
+            it('waits for the planned week to end, the days before the new start day forming a short week', async () => {
+                repo.findOneById.mockResolvedValue(aggregate({}, algiers));
+
+                await withPlans('2026-12-07').updateSettings('u1', {
+                    weekStartDow: 5,
+                });
+
+                expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                    weekStartDow: 0,
+                    weekStartDowNext: 5,
+                    weekStartNextFrom: '2026-12-19',
+                });
+            });
+
+            it('waits for next week too when it is already planned', async () => {
+                repo.findOneById.mockResolvedValue(aggregate({}, algiers));
+
+                await withPlans('2026-12-14').updateSettings('u1', {
+                    weekStartDow: 5,
+                });
+
+                expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                    weekStartDow: 0,
+                    weekStartDowNext: 5,
+                    weekStartNextFrom: '2026-12-26',
+                });
+            });
+
+            it('applies at once when no week from today on is planned', async () => {
+                repo.findOneById.mockResolvedValue(aggregate({}, algiers));
+
+                await withPlans('2026-11-30').updateSettings('u1', {
+                    weekStartDow: 5,
+                });
+
+                expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                    weekStartDow: 5,
+                    weekStartDowNext: null,
+                    weekStartNextFrom: null,
+                });
+            });
+
+            it('applies at once when the planned weeks already start on the chosen day', async () => {
+                // Weeks were moved to Saturday at once (before A1.8 FR-04), hiding the Monday plan from 2026-12-07.
+                repo.findOneById.mockResolvedValue(
+                    aggregate({}, { ...algiers, weekStartDow: 5 }),
+                );
+
+                await withPlans('2026-12-07').updateSettings('u1', {
+                    weekStartDow: 0,
+                });
+
+                expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                    weekStartDow: 0,
+                    weekStartDowNext: null,
+                    weekStartNextFrom: null,
+                });
+            });
+
+            it('drops a waiting change when the current day is chosen again', async () => {
+                repo.findOneById.mockResolvedValue(
+                    aggregate(
+                        {},
+                        {
+                            ...algiers,
+                            weekStartDowNext: 5,
+                            weekStartNextFrom: '2026-12-19',
+                        },
+                    ),
+                );
+
+                await withPlans('2026-12-07').updateSettings('u1', {
+                    weekStartDow: 0,
+                });
+
+                expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                    weekStartDow: 0,
+                    weekStartDowNext: null,
+                    weekStartNextFrom: null,
+                });
+            });
+
+            it('builds on a waiting change that already applied', async () => {
+                repo.findOneById.mockResolvedValue(
+                    aggregate(
+                        {},
+                        {
+                            ...algiers,
+                            weekStartDow: 2,
+                            weekStartDowNext: 0,
+                            weekStartNextFrom: '2026-12-07',
+                        },
+                    ),
+                );
+
+                await withPlans('2026-12-07').updateSettings('u1', {
+                    weekStartDow: 5,
+                });
+
+                expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                    weekStartDow: 0,
+                    weekStartDowNext: 5,
+                    weekStartNextFrom: '2026-12-19',
+                });
+            });
         });
 
         it('writes nothing for an empty change', async () => {

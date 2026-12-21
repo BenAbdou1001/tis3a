@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { Weekday } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localInstant } from '@common/clock/utils/clock.util';
 import { PrayerService } from '@common/prayer/services/prayer.service';
+import { weekDays } from '@common/prayer/utils/prayer.week.util';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansNotFoundException } from '@modules/plans/exceptions/plans.not-found.exception';
@@ -28,23 +28,26 @@ export class WeeksDomain {
     ) {}
 
     /**
-     * FR-02, FR-04: a past, the current or the next week; `weekStart` must be on the user's week-start day
-     * (`plans.weekInvalid` otherwise, or after next week). Reading never creates data.
+     * FR-02, FR-04: a past, the current or the next plannable week; `weekStart` must start a user-week (A1.8 FR-04:
+     * the short week before a week-start change is one too), `plans.weekInvalid` otherwise or after the next
+     * plannable week. Reading never creates data.
      */
     async getWeek(userId: string, weekStart: string): Promise<IWeeks> {
         const { timezone } = await this.usersDomain.requireLocation(userId);
         const { settings } = await this.usersDomain.getOneById(userId);
-        const weekStartDow = settings.weekStartDow as Weekday;
         const today = localDate(this.clockService.now(), timezone);
-        const current = this.prayerService.weekStartOf(today, weekStartDow);
-        if (
-            this.prayerService.weekStartOf(weekStart, weekStartDow) !==
-                weekStart ||
-            weekStart > this.plansUtil.addDays(current, 7)
-        ) {
+        const current = this.prayerService.weekOf(today, settings).start;
+        const week = this.prayerService.weekOf(weekStart, settings);
+        const next = this.prayerService.adjacentPlannableWeek(
+            this.prayerService.weekOf(today, settings),
+            settings,
+            1,
+        );
+        if (week.start !== weekStart || weekStart > next.start) {
             throw new PlansWeekInvalidException();
         }
-        const weekEnd = this.plansUtil.addDays(weekStart, 6);
+        const weekEnd = week.end;
+        const length = weekDays(week).length;
         const [plan, sessions, days, tasks] = await Promise.all([
             this.plansDomain.getOne(userId, weekStart),
             this.sessionsDomain.getList(userId, weekStart, weekEnd),
@@ -62,7 +65,10 @@ export class WeeksDomain {
             today,
             isCurrent: weekStart === current,
             isPast: weekStart < current,
-            weeklyTargetMinutes: settings.weeklyTargetMinutes,
+            // The short week gets its share of the weekly target.
+            weeklyTargetMinutes: Math.round(
+                (settings.weeklyTargetMinutes * length) / 7,
+            ),
             plan,
             plannedMinutes: plan
                 ? this.plansUtil.minutesLeft(

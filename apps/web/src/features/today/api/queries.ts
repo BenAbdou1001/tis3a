@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { addDays, daysIntoWeek } from '@/shared/lib/week'
+import { adjacentPlannableWeek, weekOf } from '@/shared/lib/week'
 import { todayKeys } from './keys'
 import { toGoalTaskIds, toToday, toTodayArea, toTodayTask } from './mappers'
 import { todayService } from './service'
@@ -27,26 +27,29 @@ export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
     queryFn: () => todayService.me(),
     staleTime: ME_STALE_MS,
   })
-  const days =
-    me.data === undefined
-      ? undefined
-      : daysIntoWeek(date, me.data.settings.weekStartDow)
-  const thisWeek = addDays(date, -(days ?? 0))
-  const lastWeek = addDays(thisWeek, -7)
+  const settings = me.data?.settings
+  const week = settings === undefined ? undefined : weekOf(date, settings)
+  const thisWeek = week?.start ?? date
+  // The previous plannable week: the short week before a week-start change has no plan to wrap up.
+  const lastWeek =
+    settings === undefined
+      ? date
+      : adjacentPlannableWeek(thisWeek, settings, -1).start
+  const lastDay = week?.end === date
   const lastPlan = useQuery({
     queryKey: todayKeys.plan(lastWeek),
     queryFn: () => todayService.plan(lastWeek),
-    enabled: days !== undefined,
+    enabled: week !== undefined,
   })
   const thisPlan = useQuery({
     queryKey: todayKeys.plan(thisWeek),
     queryFn: () => todayService.plan(thisWeek),
-    enabled: days === 6,
+    enabled: lastDay,
   })
   if (lastPlan.data?.status === 'active') {
     return 'lastWeek'
   }
-  return days === 6 && thisPlan.data?.status === 'active' ? 'thisWeek' : null
+  return lastDay && thisPlan.data?.status === 'active' ? 'thisWeek' : null
 }
 
 export const useTodayAreas = () =>

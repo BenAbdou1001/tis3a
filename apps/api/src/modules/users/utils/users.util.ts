@@ -38,6 +38,14 @@ export class UsersUtil {
                 madhab: settings.madhab as Madhab,
                 highLatRule: settings.highLatRule as HighLatRule,
                 weekStartDow: settings.weekStartDow as Weekday,
+                weekStartNext:
+                    settings.weekStartDowNext !== null &&
+                    settings.weekStartNextFrom !== null
+                        ? {
+                              dow: settings.weekStartDowNext as Weekday,
+                              from: settings.weekStartNextFrom,
+                          }
+                        : null,
                 weeklyTargetMinutes: settings.weeklyTargetMinutes,
                 theme: settings.theme as Theme,
             },

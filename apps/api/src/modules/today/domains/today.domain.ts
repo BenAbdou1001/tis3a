@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Weekday } from '@tis3a/contracts';
+import { calendarOf } from '@common/prayer/utils/prayer.week.util';
 import { CacheService } from '@common/cache/services/cache.service';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localMinute } from '@common/clock/utils/clock.util';
@@ -46,8 +46,8 @@ export class TodayDomain {
         const { timezone } = await this.usersDomain.requireLocation(userId);
         const { settings } = await this.usersDomain.getOneById(userId);
         const date = localDate(at, timezone);
-        const weekStartDow = settings.weekStartDow as Weekday;
-        const weekStart = this.prayerService.weekStartOf(date, weekStartDow);
+        const calendar = calendarOf(settings);
+        const weekStart = this.prayerService.weekOf(date, calendar).start;
         const [plan, weekSessions, timer, openTasks, habitRecords] =
             await Promise.all([
                 this.plansDomain.getOne(userId, weekStart),
@@ -63,7 +63,7 @@ export class TodayDomain {
 
         return {
             timezone,
-            weekStartDow,
+            calendar,
             weeklyTargetMinutes: settings.weeklyTargetMinutes,
             day: scheduled?.day ?? (await this.daysDomain.dayFor(userId, date)),
             plan,
@@ -117,7 +117,7 @@ export class TodayDomain {
         const habits = this.habitsDomain.listAt(snapshot.habitRecords, {
             day,
             minute,
-            weekStartDow: snapshot.weekStartDow,
+            calendar: snapshot.calendar,
         });
 
         return {

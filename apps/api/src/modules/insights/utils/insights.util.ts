@@ -8,10 +8,13 @@ import type {
     InsightsHabitDto,
     InsightsObservationDto,
     InsightsPeriodDto,
-    Weekday,
 } from '@tis3a/contracts';
 import { localDate } from '@common/clock/utils/clock.util';
-import { weekStartOf } from '@common/prayer/utils/prayer.week.util';
+import type {
+    IPrayerWeek,
+    IPrayerWeekCalendar,
+} from '@common/prayer/interfaces/prayer.interface';
+import { weekOf } from '@common/prayer/utils/prayer.week.util';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IHabitsRecords } from '@modules/habits/interfaces/habits.interface';
 import {
@@ -192,11 +195,11 @@ export class InsightsUtil {
         ];
     }
 
-    /** One bar per day up to 31 days, else one per week from the user's week start holding `from`. */
+    /** One bar per day up to 31 days, else one per user-week (the short week too) from the week holding `from`. */
     bars(
         from: string,
         to: string,
-        weekStartDow: Weekday,
+        calendar: IPrayerWeekCalendar,
         sessions: IInsightsSession[],
     ): { barUnit: InsightsDto['barUnit']; bars: InsightsBarDto[] } {
         if (this.countDays(from, to) <= InsightsDailyBarsMaxDays) {
@@ -210,16 +213,19 @@ export class InsightsUtil {
                 })),
             };
         }
-        const first = weekStartOf(from, weekStartDow) ?? from;
-        const starts = this.datesBetween(first, to).filter(
-            (_, i) => i % 7 === 0,
-        );
+        const weeks: IPrayerWeek[] = [];
+        // Dates come from the server's own calendar, so weekOf never sees an invalid one.
+        for (
+            let week = weekOf(from, calendar);
+            week && week.start <= to;
+            week = weekOf(this.addDays(week.end, 1), calendar)
+        ) {
+            weeks.push(week);
+        }
 
         return {
             barUnit: 'week',
-            bars: starts.map(start => {
-                const end = this.addDays(start, 6);
-
+            bars: weeks.map(({ start, end }) => {
                 return {
                     start,
                     minutes: this.sum(
@@ -445,7 +451,7 @@ export class InsightsUtil {
             previous,
             areas,
             periods,
-            ...this.bars(from, to, source.weekStartDow, sessions),
+            ...this.bars(from, to, source.calendar, sessions),
             habits,
             observations: this.observations({
                 focus,

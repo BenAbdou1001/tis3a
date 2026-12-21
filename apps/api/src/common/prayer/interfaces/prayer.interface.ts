@@ -57,3 +57,19 @@ export type IPrayerNow = {
     | { kind: 'prayer'; prayer: Prayer; nextBlock: IPrayerBlock | null }
     | { kind: 'night' }
 );
+
+/**
+ * How a user's weeks are aligned (A1.8 FR-04): on `weekStartDow` (0 = Monday … 6 = Sunday) until `weekStartNextFrom`,
+ * on `weekStartDowNext` from it. The settings row has this shape, so it is passed as is.
+ */
+export interface IPrayerWeekCalendar {
+    weekStartDow: number;
+    weekStartDowNext: number | null;
+    weekStartNextFrom: string | null;
+}
+
+/** One user-week: 7 days, or fewer for the short week before a week-start change applies. */
+export interface IPrayerWeek {
+    start: string;
+    end: string;
+}

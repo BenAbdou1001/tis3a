@@ -5,6 +5,8 @@ export type WrapUpStep = 'recap' | 'carry' | 'next'
 /** The week the wrap-up closes and whose it is; `done` once this week is already wrapped up. */
 export interface WrapUpWeek {
   weekStart: string
+  /** The week the wrap-up plans: the next plannable one (A1.8 FR-04: after the short week of a week-start change). */
+  nextWeekStart: string
   userId: string
   done: boolean
 }

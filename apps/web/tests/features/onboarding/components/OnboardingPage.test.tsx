@@ -166,6 +166,7 @@ describe('OnboardingPage, step 2', () => {
         timezone: 'Africa/Algiers',
       },
       calcMethod: 'isna',
+      weekStartDow: 0,
     })
   })
 
@@ -219,6 +220,28 @@ describe('OnboardingPage, step 2', () => {
     await user.click(screen.getByRole('button', { name: 'تبدو صحيحة' }))
 
     await waitFor(() => expect(saved.calcMethod).toBe('mwl'))
+  })
+
+  it('sends the chosen week start with the location, Monday by default', async () => {
+    stubGeolocation(granted)
+    let saved: { weekStartDow?: number } = {}
+    server.use(
+      http.put(url('/me/settings'), async ({ request }) => {
+        saved = (await request.json()) as typeof saved
+        return HttpResponse.json({ data: { ...meFixture(), refetch: [] } })
+      }),
+      http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
+    )
+    const user = userEvent.setup()
+    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await screen.findByText('06:15')
+
+    const week = screen.getByRole('radiogroup', { name: 'يبدأ أسبوعك يوم' })
+    expect(within(week).getByRole('radio', { name: 'الاثنين' })).toBeChecked()
+    await user.click(within(week).getByRole('radio', { name: 'السبت' }))
+    await user.click(screen.getByRole('button', { name: 'تبدو صحيحة' }))
+
+    await waitFor(() => expect(saved.weekStartDow).toBe(5))
   })
 
   it('starts on ISNA in the method select', async () => {

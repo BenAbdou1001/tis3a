@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { MapPin } from 'lucide-react'
-import type { CalcMethod } from '@tis3a/contracts'
+import type { CalcMethod, Weekday } from '@tis3a/contracts'
 import { CitySearch } from '@/shared/components/common/CitySearch'
+import { Segmented } from '@/shared/components/common/Segmented'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { fullDate, localDateIn } from '@/shared/lib/date'
+import { weekStartOptions } from '@/shared/lib/week'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { useSaveLocation } from '../api/mutations'
 import {
@@ -23,7 +25,10 @@ import { PrayerTimes } from './PrayerTimes'
 
 const SEARCH_DELAY_MS = 300
 
-/** Step 2: the detected (or searched) city, today's five times there, and "looks right". */
+/** Monday, the domain default (0 = Monday … 6 = Sunday). */
+const DEFAULT_WEEK_START: Weekday = 0
+
+/** Step 2: the detected (or searched) city, today's five times there, the method, the week start and "looks right". */
 export function LocationStep() {
   const navigate = useNavigate()
   const geo = useGeolocation()
@@ -33,6 +38,7 @@ export function LocationStep() {
   const [wantsSearch, setWantsSearch] = useState(false)
   const [text, setText] = useState('')
   const [method, setMethod] = useState<CalcMethod>(DEFAULT_METHOD)
+  const [weekStartDow, setWeekStartDow] = useState<Weekday>(DEFAULT_WEEK_START)
 
   const term = useDebouncedValue(text.trim(), SEARCH_DELAY_MS)
   const search = useCitySearch(term)
@@ -59,7 +65,7 @@ export function LocationStep() {
       return
     }
     save.mutate(
-      { place, method },
+      { place, method, weekStartDow },
       {
         onSuccess: () =>
           void navigate({ to: '/onboarding', search: { step: 3 } }),
@@ -119,6 +125,20 @@ export function LocationStep() {
       ) : null}
 
       <MethodSettings value={method} onChange={setMethod} />
+
+      <div className="flex flex-col gap-2">
+        {/* The group carries the same name for screen readers. */}
+        <p aria-hidden="true" className="text-sm font-medium">
+          {t('onboarding.account.weekStart')}
+        </p>
+        <Segmented
+          className="grid grid-cols-4 rounded-3xl sm:grid-cols-7"
+          label={t('onboarding.account.weekStart')}
+          options={weekStartOptions()}
+          value={String(weekStartDow)}
+          onValueChange={(day) => setWeekStartDow(Number(day) as Weekday)}
+        />
+      </div>
 
       {save.isError ? (
         <Alert variant="destructive">

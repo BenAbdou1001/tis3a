@@ -52,6 +52,7 @@ describe('PlansDomain', () => {
         getOneById: vi.fn(),
         requireLocation: vi.fn(),
         useOnboardingCheck: vi.fn(),
+        useLastPlannedWeek: vi.fn(),
     };
     const daysDomain = { rangeFor: vi.fn() };
     const databaseService = {
@@ -159,6 +160,27 @@ describe('PlansDomain', () => {
                 goalText: 'Finish the draft',
                 scheduleMode: 'arrange',
             },
+            'tx',
+        );
+    });
+
+    it('skips the short week before a week-start change: never planned, the week after it is next (A1.8 FR-04)', async () => {
+        usersDomain.getOneById.mockResolvedValue({
+            settings: {
+                ...settings,
+                weekStartDowNext: 5,
+                weekStartNextFrom: '2026-12-26',
+            },
+        });
+
+        await expect(
+            domain.create('u', body({ weekStart: '2026-12-21' })),
+        ).rejects.toThrow(PlansWeekInvalidException);
+        await domain.create('u', body({ weekStart: '2026-12-26' }));
+
+        expect(plansRepository.create).toHaveBeenCalledWith(
+            'u',
+            expect.objectContaining({ weekStart: '2026-12-26' }),
             'tx',
         );
     });

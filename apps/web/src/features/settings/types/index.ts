@@ -24,7 +24,10 @@ export interface SettingsView {
   calcMethod: CalcMethod
   madhab: Madhab
   highLatRule: HighLatRule
+  /** The chosen first day of the week: a waiting change's day while it waits. */
   weekStartDow: Weekday
+  /** `YYYY-MM-DD` the waiting change applies from (A1.8 FR-04), `null` without one. */
+  weekStartFrom: string | null
   weeklyTargetMinutes: number
   theme: Theme
 }

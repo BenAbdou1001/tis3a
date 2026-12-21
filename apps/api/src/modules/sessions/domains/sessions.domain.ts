@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import { MIN_SESSION_SECONDS } from '@tis3a/contracts';
-import type { TimerAction, Weekday } from '@tis3a/contracts';
+import type { TimerAction } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import {
     localDate,
@@ -215,10 +215,7 @@ export class SessionsDomain implements OnApplicationBootstrap {
         if (body.date > today) {
             throw new SessionsInFutureException();
         }
-        const weekStart = this.prayerService.weekStartOf(
-            today,
-            settings.weekStartDow as Weekday,
-        );
+        const weekStart = this.prayerService.weekOf(today, settings).start;
         // A week reaches 6 days back at most, so the D-11 limit is a guard should the week rule ever widen.
         if (
             body.date < weekStart ||

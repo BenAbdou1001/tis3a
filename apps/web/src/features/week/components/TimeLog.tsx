@@ -58,7 +58,10 @@ const sessionLabel = (session: WeekSession) => {
  */
 export function TimeLog({ view, onLog, onOpenSession }: TimeLogProps) {
   // The log never waits on the bands: they appear once loaded; a failure says so under the legend.
-  const focusBands = useFocusBands(view.weekStart)
+  const focusBands = useFocusBands(
+    view.weekStart,
+    view.days.at(-1)?.date ?? view.weekStart,
+  )
   const bands = focusBands.data
   const todayIndex = view.isCurrent ? view.elapsedDays - 1 : -1
   // Phones open on today, else on the first day.

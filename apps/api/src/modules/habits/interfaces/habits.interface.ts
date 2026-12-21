@@ -1,9 +1,9 @@
+import type { IPrayerWeekCalendar } from '@common/prayer/interfaces/prayer.interface';
 import type {
     Block,
     HabitMinutes,
     HabitStatus,
     HabitWeekState,
-    Weekday,
 } from '@tis3a/contracts';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import type { IDay } from '@modules/days/interfaces/days.interface';
@@ -63,7 +63,7 @@ export interface IHabitsRecords {
 export interface IHabitsAt {
     day: IDay;
     minute: number;
-    weekStartDow: Weekday;
+    calendar: IPrayerWeekCalendar;
 }
 
 export type IHabitsItem = IHabits & {

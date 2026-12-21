@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { weekKeys } from './keys'
-import { addDays } from '@/shared/lib/week'
+import { adjacentWeek, weekLength, weekOf } from '@/shared/lib/week'
 import {
   toFocusBands,
   toFocusBlocks,
@@ -35,6 +35,23 @@ const meOptions = () =>
 /** The start of the week a `?week=` falls in, else of this week (`me` is already cached by the app guard). */
 export const useWeekStart = (week: string | undefined) =>
   useQuery({ ...meOptions(), select: (me) => toWeekStart(me, week) }).data
+
+/**
+ * The weeks the header links to (A1.8 FR-04: the short week before a week-start change too), and whether the week
+ * shown is that short week (never planned, so the API also serves the week after it).
+ */
+export const useWeekNeighbours = (weekStart: string | undefined) =>
+  useQuery({
+    ...meOptions(),
+    select: (me) =>
+      weekStart === undefined
+        ? undefined
+        : {
+            previous: adjacentWeek(weekStart, me.settings, -1).start,
+            next: adjacentWeek(weekStart, me.settings, 1).start,
+            isShort: weekLength(weekOf(weekStart, me.settings)) < 7,
+          },
+  }).data
 
 /** The route loader's prefetch: the week and the area list it is joined with. */
 export async function prefetchWeek(
@@ -84,8 +101,7 @@ export const useWeekHabits = () =>
   })
 
 /** The week's focus blocks per date, for the time log's bands. */
-export const useFocusBands = (weekStart: string) => {
-  const to = addDays(weekStart, 6)
+export const useFocusBands = (weekStart: string, to: string) => {
   return useQuery({
     queryKey: weekKeys.days(weekStart, to),
     queryFn: () => weekService.days(weekStart, to),

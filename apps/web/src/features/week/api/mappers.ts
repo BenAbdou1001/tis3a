@@ -8,7 +8,7 @@ import type {
   TaskDto,
   WeekDto,
 } from '@tis3a/contracts'
-import { addDays, currentWeekStart } from '@/shared/lib/week'
+import { currentWeekStart, weekOf } from '@/shared/lib/week'
 import type {
   FocusBand,
   WeekArea,
@@ -176,11 +176,9 @@ export const toWeekStart = (
   if (week === undefined) {
     return currentWeekStart(
       me.settings.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-      me.settings.weekStartDow,
+      me.settings,
       now,
     )
   }
-  // Days since the week start; getUTCDay counts from Sunday, the API from Monday.
-  const weekday = (new Date(`${week}T00:00:00Z`).getUTCDay() + 6) % 7
-  return addDays(week, -((weekday - me.settings.weekStartDow + 7) % 7))
+  return weekOf(week, me.settings).start
 }

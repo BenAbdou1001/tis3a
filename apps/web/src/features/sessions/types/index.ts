@@ -39,9 +39,10 @@ export interface Session extends Span {
 
 /** The week the log form works in, at the user's place. */
 export interface LogWeek {
-  /** Local `YYYY-MM-DD` of today and of the first day of the week. */
+  /** Local `YYYY-MM-DD` of today and of the first and last day of the week (fewer than 7 days in the short week). */
   today: string
   weekStart: string
+  weekEnd: string
   /** Minutes since local midnight now. */
   now: number
 }

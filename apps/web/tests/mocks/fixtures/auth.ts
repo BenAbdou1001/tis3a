@@ -20,6 +20,7 @@ export const meFixture = (overrides: Partial<MeDto> = {}): MeDto => ({
     madhab: 'shafi',
     highLatRule: 'middle_of_the_night',
     weekStartDow: 0,
+    weekStartNext: null,
     weeklyTargetMinutes: 1140,
     theme: 'system',
   },

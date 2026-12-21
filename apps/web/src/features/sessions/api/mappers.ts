@@ -10,7 +10,7 @@ import type {
 } from '@tis3a/contracts'
 import { ApiError } from '@/shared/types'
 import { localDateIn } from '@/shared/lib/date'
-import { currentWeekStart, minuteIn } from '@/shared/lib/week'
+import { minuteIn, weekOf } from '@/shared/lib/week'
 import type {
   LogArea,
   LogDay,
@@ -54,9 +54,12 @@ export const toSession = (dto: SessionDto): Session => ({
 export const toLogWeek = (me: MeDto, now: Date = new Date()): LogWeek => {
   const timezone =
     me.settings.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+  const today = localDateIn(timezone, now)
+  const week = weekOf(today, me.settings)
   return {
-    today: localDateIn(timezone, now),
-    weekStart: currentWeekStart(timezone, me.settings.weekStartDow, now),
+    today,
+    weekStart: week.start,
+    weekEnd: week.end,
     now: minuteIn(timezone, now),
   }
 }

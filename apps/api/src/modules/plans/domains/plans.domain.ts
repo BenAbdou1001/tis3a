@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import { FOCUS_POINTS, GOAL_MIN_LENGTH } from '@tis3a/contracts';
-import type { Weekday } from '@tis3a/contracts';
 import { CacheService } from '@common/cache/services/cache.service';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate } from '@common/clock/utils/clock.util';
@@ -10,7 +9,12 @@ import type {
     IDatabaseTransactionClient,
 } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
+import type {
+    IPrayerWeek,
+    IPrayerWeekCalendar,
+} from '@common/prayer/interfaces/prayer.interface';
 import { PrayerService } from '@common/prayer/services/prayer.service';
+import { isFullWeek } from '@common/prayer/utils/prayer.week.util';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
@@ -32,7 +36,6 @@ import { PlansRepository } from '@modules/plans/repositories/plans.repository';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { TasksDomain } from '@modules/tasks/domains/tasks.domain';
 import { UsersDomain } from '@modules/users/domains/users.domain';
-import type { IUsersSettings } from '@modules/users/interfaces/users.interface';
 
 @Injectable()
 export class PlansDomain implements OnApplicationBootstrap {
@@ -49,16 +52,13 @@ export class PlansDomain implements OnApplicationBootstrap {
         private readonly cacheService: CacheService,
     ) {}
 
-    /** The start of the week holding the user's today (at `at`). */
-    private currentWeekStart(
+    /** The user-week holding the user's today (at `at`). */
+    private currentWeek(
         timezone: string,
-        { weekStartDow }: Pick<IUsersSettings, 'weekStartDow'>,
+        settings: IPrayerWeekCalendar,
         at: Date = this.clockService.now(),
-    ): string {
-        return this.prayerService.weekStartOf(
-            localDate(at, timezone),
-            weekStartDow as Weekday,
-        );
+    ): IPrayerWeek {
+        return this.prayerService.weekOf(localDate(at, timezone), settings);
     }
 
     /** Reads shared inside a `CacheService.readScope` (A6.3 TR-06): Today asks for the same plan from several domains. */
@@ -91,7 +91,7 @@ export class PlansDomain implements OnApplicationBootstrap {
         }
         const plan = await this.findPlan(
             userId,
-            this.currentWeekStart(settings.timezone, settings),
+            this.currentWeek(settings.timezone, settings).start,
         );
         if (!plan) {
             return undefined;
@@ -109,6 +109,9 @@ export class PlansDomain implements OnApplicationBootstrap {
                 throw new PlansNotFoundException();
             }
         });
+        this.usersDomain.useLastPlannedWeek(userId =>
+            this.plansRepository.findLastWeekStart(userId),
+        );
     }
 
     /** FR-03: the plan of a week, or `null`; reading never creates data. */
@@ -150,6 +153,20 @@ export class PlansDomain implements OnApplicationBootstrap {
         toWeek: string,
     ): Promise<IPlansWithPoints[]> {
         return this.plansRepository.findByWeekRange(userId, fromWeek, toWeek);
+    }
+
+    /** A1.8 FR-04: the start of the plannable week after the week of `weekStart` (the short week is skipped). */
+    async nextPlannableWeekStart(
+        userId: string,
+        weekStart: string,
+    ): Promise<string> {
+        const { settings } = await this.usersDomain.getOneById(userId);
+
+        return this.prayerService.adjacentPlannableWeek(
+            this.prayerService.weekOf(weekStart, settings),
+            settings,
+            1,
+        ).start;
     }
 
     /** A5.3: where the user's record starts, the week of their first plan; `null` without a plan. */
@@ -195,13 +212,19 @@ export class PlansDomain implements OnApplicationBootstrap {
         }
         const { timezone } = await this.usersDomain.requireLocation(userId);
         const { settings } = await this.usersDomain.getOneById(userId);
-        const current = this.currentWeekStart(timezone, settings);
-        if (weekStart < current) {
+        const current = this.currentWeek(timezone, settings);
+        if (weekStart < current.start) {
             throw new PlansWeekOverException();
         }
+        // A1.8 FR-04: the short week before a week-start change is never planned; the next plannable week skips it.
+        const next = this.prayerService.adjacentPlannableWeek(
+            current,
+            settings,
+            1,
+        );
         if (
-            weekStart !== current &&
-            weekStart !== this.plansUtil.addDays(current, 7)
+            !(weekStart === current.start && isFullWeek(current)) &&
+            weekStart !== next.start
         ) {
             throw new PlansWeekInvalidException();
         }
@@ -324,11 +347,11 @@ export class PlansDomain implements OnApplicationBootstrap {
             );
             // Read after the lock: one instant for the week check, the effective day and the history order.
             const appliedAt = this.clockService.now();
-            const current = this.currentWeekStart(
+            const current = this.currentWeek(
                 timezone,
                 settings,
                 appliedAt,
-            );
+            ).start;
             if (weekStart < current) {
                 throw new PlansWeekOverException();
             }

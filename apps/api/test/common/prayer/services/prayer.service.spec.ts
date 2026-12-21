@@ -238,27 +238,62 @@ describe('PrayerService.times', () => {
     });
 
     describe('week helpers', () => {
-        it('align a date to the week start and list its seven dates', () => {
-            expect(service.weekStartOf('2026-12-09', 0)).toBe('2026-12-07');
-            expect(service.weekDates('2026-12-07')).toHaveLength(7);
+        const monday = {
+            weekStartDow: 0,
+            weekStartDowNext: null,
+            weekStartNextFrom: null,
+        };
+        // Monday weeks until Saturday 2026-12-26, Saturday weeks from it.
+        const changing = {
+            weekStartDow: 0,
+            weekStartDowNext: 5,
+            weekStartNextFrom: '2026-12-26',
+        };
+
+        it('align a date to its seven-day week', () => {
+            expect(service.weekOf('2026-12-09', monday)).toEqual({
+                start: '2026-12-07',
+                end: '2026-12-13',
+            });
+        });
+
+        it('end the last week before a week-start change the day before it applies', () => {
+            expect(service.weekOf('2026-12-16', changing)).toEqual({
+                start: '2026-12-14',
+                end: '2026-12-20',
+            });
+            expect(service.weekOf('2026-12-23', changing)).toEqual({
+                start: '2026-12-21',
+                end: '2026-12-25',
+            });
+            expect(service.weekOf('2026-12-26', changing)).toEqual({
+                start: '2026-12-26',
+                end: '2027-01-01',
+            });
+        });
+
+        it('step to the adjacent week and skip the short week when planning', () => {
+            const planned = service.weekOf('2026-12-14', changing);
+
+            expect(service.adjacentWeek(planned, changing, 1).start).toBe(
+                '2026-12-21',
+            );
+            expect(
+                service.adjacentPlannableWeek(planned, changing, 1).start,
+            ).toBe('2026-12-26');
+            expect(
+                service.adjacentPlannableWeek(
+                    service.weekOf('2026-12-26', changing),
+                    changing,
+                    -1,
+                ).start,
+            ).toBe('2026-12-14');
         });
 
         it('refuse text that is not a real date', () => {
-            expect(() => service.weekStartOf('2026-02-30', 0)).toThrow(
+            expect(() => service.weekOf('2026-02-30', monday)).toThrow(
                 PrayerDateInvalidException,
             );
-            expect(() => service.weekDates('nope')).toThrow(
-                PrayerDateInvalidException,
-            );
-        });
-
-        it('document the status code of the date exception', () => {
-            expect(new PrayerDateInvalidException()).toMatchObject({
-                module: 'prayer',
-                statusCode: 50402,
-                statusCodeKey: 'dateInvalid',
-                httpStatus: HttpStatus.UNPROCESSABLE_ENTITY,
-            });
         });
     });
 

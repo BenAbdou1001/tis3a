@@ -1,5 +1,5 @@
-import { queryOptions, useQueries } from '@tanstack/react-query'
-import { addDays } from '@/shared/lib/week'
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { addDays, adjacentPlannableWeek } from '@/shared/lib/week'
 import type { PlanFormData, PlanFormMode } from '../types'
 import { plansKeys } from './keys'
 import { toPlan, toPlanArea, toPlanTask, toPreviewDay } from './mappers'
@@ -47,9 +47,16 @@ export const weeklyTargetOptions = () =>
 
 /**
  * Everything the plan form reads, in one state: `data` once all have loaded, else the first error or pending.
- * `next` also reads the week before `weekStart`, for its points and goal.
+ * `next` also reads the plannable week before `weekStart` (the short week of a week-start change is skipped), for its
+ * points and goal.
  */
 export function usePlanFormData(weekStart: string, mode: PlanFormMode) {
+  const previousWeek = useQuery({
+    queryKey: plansKeys.me,
+    queryFn: () => plansService.me(),
+    select: (me) => adjacentPlannableWeek(weekStart, me.settings, -1).start,
+    staleTime: ME_STALE_MS,
+  }).data
   return useQueries({
     queries: [
       planAreasOptions(),
@@ -57,8 +64,8 @@ export function usePlanFormData(weekStart: string, mode: PlanFormMode) {
       weeklyTargetOptions(),
       weekDaysOptions(weekStart),
       {
-        ...planQueryOptions(addDays(weekStart, -7)),
-        enabled: mode === 'next',
+        ...planQueryOptions(previousWeek ?? ''),
+        enabled: mode === 'next' && previousWeek !== undefined,
       },
     ],
     combine: ([areas, tasks, target, days, previous]) => {
