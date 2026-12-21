@@ -69,11 +69,10 @@ describe('RegisterPage', () => {
 
     const email = screen.getByLabelText('البريد الإلكتروني')
     await waitFor(() => expect(email).toBeInvalid())
-    expect(email).toHaveAccessibleDescription(/هذا البريد مسجّل بالفعل/)
-    expect(screen.getByRole('link', { name: 'سجّل دخولك' })).toHaveAttribute(
-      'href',
-      '/login',
-    )
+    expect(email).toHaveAccessibleDescription(/لهذا البريد حساب بالفعل/)
+    expect(
+      screen.getByRole('link', { name: 'تسجيل الدخول بهذا البريد' }),
+    ).toHaveAttribute('href', '/login')
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -81,7 +80,7 @@ describe('RegisterPage', () => {
     const user = userEvent.setup()
     await renderWithRouter(<RegisterPage />)
     const password = screen.getByLabelText('كلمة المرور')
-    expect(screen.getByText('عشرة أحرف على الأقل.')).toBeVisible()
+    expect(screen.getByText('10 أحرف على الأقل.')).toBeVisible()
 
     await user.type(password, '1234567')
     expect(screen.getByText('تبقّت 3 أحرف.')).toBeVisible()
@@ -102,7 +101,7 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('button', { name: 'إنشاء الحساب' }))
 
     expect(
-      await screen.findByText('كلمة المرور أقصر من 10 أحرف.'),
+      await screen.findByText('اكتب كلمة مرور من 10 أحرف على الأقل.'),
     ).toBeVisible()
     expect(screen.getByText('أدخل اسمك.')).toBeVisible()
   })
@@ -112,7 +111,7 @@ describe('RegisterPage', () => {
     expect(
       screen.getByRole('link', { name: 'المتابعة باستخدام Google' }),
     ).toHaveAttribute('href', `${apiUrl}/v1/auth/google`)
-    expect(screen.getByRole('link', { name: 'سجّل الدخول' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'تسجيل الدخول' })).toHaveAttribute(
       'href',
       '/login',
     )

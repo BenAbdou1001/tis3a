@@ -13,7 +13,7 @@ import { renderWithRouter } from '../../../mocks/render-with-router'
 import { server } from '../../../mocks/server'
 
 const forgotUrl = `${apiUrl}/v1/auth/password/forgot`
-const sent = 'إن كان البريد مسجلًا فستصلك رسالة.'
+const sent = 'إن كان لهذا البريد حساب، فسيصله رابط إعادة التعيين.'
 
 async function submit(email: string) {
   const user = userEvent.setup()

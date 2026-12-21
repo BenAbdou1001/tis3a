@@ -102,7 +102,7 @@ describe('CitySearch', () => {
     expect(screen.getByRole('status')).toHaveTextContent('جارٍ البحث…')
 
     rerender(<Harness results={[]} />)
-    expect(screen.getByText('لا توجد نتائج')).toBeVisible()
+    expect(screen.getByText('لم نجد مدينة بهذا الاسم')).toBeVisible()
 
     rerender(<Harness error="تعذّر" />)
     expect(screen.getByRole('alert')).toHaveTextContent('تعذّر')

@@ -136,7 +136,7 @@ describe('AreaEditorDialog', () => {
       within(editor).getByRole('button', { name: 'إنشاء المجال' }),
     )
 
-    expect(await toastText('تم حفظ الرياضة')).toBeVisible()
+    expect(await toastText('حُفظ الرياضة')).toBeVisible()
     expect(calls.creates).toEqual([{ name: 'الرياضة', swatch: 'ochre' }])
     // No sub-categories: no second call.
     expect(calls.updates).toEqual([])
@@ -178,7 +178,7 @@ describe('AreaEditorDialog', () => {
       within(editor).getByRole('button', { name: 'حفظ التغييرات' }),
     )
 
-    expect(await toastText('تم حفظ العمل')).toBeVisible()
+    expect(await toastText('حُفظ العمل')).toBeVisible()
     await waitFor(() => expect(dot()).toHaveClass('bg-swatch-rose'))
     expect(calls.updates[0]?.body.swatch).toBe('rose')
   })
@@ -213,7 +213,7 @@ describe('AreaEditorDialog', () => {
       within(editor).getByRole('button', { name: 'حفظ التغييرات' }),
     )
 
-    await toastText('تم حفظ العمل')
+    await toastText('حُفظ العمل')
     expect(calls.updates[0]?.body.subCategories).toEqual([
       { name: 'المبيعات' },
       { id: '9c4f5d6e-7081-4c92-9da3-c5e6f708192a', name: 'المنتجات' },
@@ -235,7 +235,7 @@ describe('AreaEditorDialog', () => {
       within(editor).getByRole('button', { name: 'إنشاء المجال' }),
     )
 
-    await toastText('تم حفظ الرياضة')
+    await toastText('حُفظ الرياضة')
     expect(calls.updates).toEqual([
       { id: 'new-area', body: { subCategories: [{ name: 'الجري' }] } },
     ])

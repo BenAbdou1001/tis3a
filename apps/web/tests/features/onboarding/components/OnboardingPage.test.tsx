@@ -127,7 +127,7 @@ describe('OnboardingPage, step 2', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'نستخدم موقعك لحساب مواقيت الصلاة',
     )
-    expect(screen.getByRole('button', { name: 'تبدو صحيحة' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeDisabled()
   })
 
   it('shows the search at once when geolocation is denied, and the step can be finished', async () => {
@@ -148,11 +148,11 @@ describe('OnboardingPage, step 2', () => {
     )
 
     const search = await screen.findByRole('searchbox', { name: 'المدينة' })
-    expect(screen.getByRole('button', { name: 'تبدو صحيحة' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeDisabled()
     await user.type(search, 'الج')
     await user.click(await screen.findByRole('option', { name: /^الجزائر،/ }))
     expect(await screen.findByText('06:15')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'تبدو صحيحة' }))
+    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
     await waitFor(() =>
       expect(router.state.location.search).toEqual({ step: 3 }),
@@ -185,8 +185,10 @@ describe('OnboardingPage, step 2', () => {
     await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
     await screen.findByText('06:15')
 
-    await user.click(screen.getByRole('button', { name: 'اختر مدينة أخرى' }))
-    expect(screen.queryByRole('button', { name: 'اختر مدينة أخرى' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'اختيار مدينة أخرى' }))
+    expect(
+      screen.queryByRole('button', { name: 'اختيار مدينة أخرى' }),
+    ).toBeNull()
     await user.type(screen.getByRole('searchbox', { name: 'المدينة' }), 'قس')
     await user.click(await screen.findByRole('option', { name: /قسنطينة/ }))
 
@@ -217,7 +219,7 @@ describe('OnboardingPage, step 2', () => {
     await user.click(
       await screen.findByRole('option', { name: 'رابطة العالم الإسلامي' }),
     )
-    await user.click(screen.getByRole('button', { name: 'تبدو صحيحة' }))
+    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
     await waitFor(() => expect(saved.calcMethod).toBe('mwl'))
   })
@@ -239,7 +241,7 @@ describe('OnboardingPage, step 2', () => {
     const week = screen.getByRole('radiogroup', { name: 'يبدأ أسبوعك يوم' })
     expect(within(week).getByRole('radio', { name: 'الاثنين' })).toBeChecked()
     await user.click(within(week).getByRole('radio', { name: 'السبت' }))
-    await user.click(screen.getByRole('button', { name: 'تبدو صحيحة' }))
+    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
     await waitFor(() => expect(saved.weekStartDow).toBe(5))
   })
@@ -306,7 +308,7 @@ describe('OnboardingPage, step 2', () => {
       'zzzz',
     )
 
-    expect(await screen.findByText('لا توجد نتائج')).toBeVisible()
+    expect(await screen.findByText('لم نجد مدينة بهذا الاسم')).toBeVisible()
   })
 
   it('shows the error of a failed search with retry', async () => {
@@ -350,13 +352,13 @@ describe('OnboardingPage, step 2', () => {
       <OnboardingPage step={2} planForm={() => null} />,
     )
     await screen.findByText('06:15')
-    await user.click(screen.getByRole('button', { name: 'تبدو صحيحة' }))
+    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
     expect(
-      await screen.findByText('تحقّق من البيانات المُدخلة وحاول مرة أخرى.'),
+      await screen.findByText('راجع ما أدخلته ثم حاول مرة أخرى.'),
     ).toBeVisible()
     expect(router.state.location.search).toEqual({})
-    expect(screen.getByRole('button', { name: 'تبدو صحيحة' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeEnabled()
   })
 
   it('offers no way back', async () => {

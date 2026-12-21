@@ -152,7 +152,9 @@ describe('LogWorkDialog', () => {
         /تُحسب في بعد الظهر \(\u206612:50–14:40\u2069\)/,
       ),
     ).toBeVisible()
-    await user.click(within(dialog).getByRole('button', { name: 'سجّلها' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'تسجيل العمل' }),
+    )
 
     expect(await toastText('سُجّلت 1 س 30 د · العمل')).toBeVisible()
     expect(calls.creates).toEqual([
@@ -199,17 +201,21 @@ describe('LogWorkDialog', () => {
     expect(
       within(dialog).getByText('تتداخل مع جلستك \u206613:00–13:30\u2069.'),
     ).toBeVisible()
-    expect(within(dialog).getByRole('button', { name: 'سجّلها' })).toBeDisabled()
+    expect(
+      within(dialog).getByRole('button', { name: 'تسجيل العمل' }),
+    ).toBeDisabled()
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'ابدأ بعد 13:30' }),
+      within(dialog).getByRole('button', { name: 'البدء بعد 13:30' }),
     )
     expect(
       within(dialog).queryByText('تتداخل مع جلستك \u206613:00–13:30\u2069.'),
     ).toBeNull()
     expect(start).toHaveValue('13:30')
     expect(end).toHaveValue('14:00')
-    expect(within(dialog).getByRole('button', { name: 'سجّلها' })).toBeEnabled()
+    expect(
+      within(dialog).getByRole('button', { name: 'تسجيل العمل' }),
+    ).toBeEnabled()
   })
 
   it('turns a server overlap into the same problem with its fix', async () => {
@@ -232,7 +238,9 @@ describe('LogWorkDialog', () => {
     const user = userEvent.setup()
     await renderDialog()
     const dialog = await form()
-    await user.click(within(dialog).getByRole('button', { name: 'سجّلها' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'تسجيل العمل' }),
+    )
     expect(
       await within(dialog).findByText(
         'تتداخل مع جلستك \u206613:50–14:00\u2069.',

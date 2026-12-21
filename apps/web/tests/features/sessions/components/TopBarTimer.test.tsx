@@ -194,7 +194,7 @@ describe('TopBarTimer', () => {
     await chip()
     await user.click(screen.getByRole('button', { name: 'إيقاف الجلسة' }))
     const undo = (await screen.findAllByRole('button', { name: 'تراجع' }))[0]!
-    expect(screen.getAllByText('أقل من 5 دقائق — لم تُحفظ')[0]).toBeVisible()
+    expect(screen.getAllByText('أقل من 5 دقائق، فلم تُحفظ')[0]).toBeVisible()
     await waitFor(() => expect(screen.queryByRole('link')).toBeNull())
     await act(() => user.click(undo))
     // Still 20:00: the restored timer keeps its original start.

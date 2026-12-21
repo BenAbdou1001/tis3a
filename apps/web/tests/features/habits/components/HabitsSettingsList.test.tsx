@@ -98,7 +98,9 @@ describe('HabitsSettingsList', () => {
     expect(
       within(dialog).getByText('يوميًا \u206604:45–05:45\u2069'),
     ).toBeVisible()
-    await user.click(within(dialog).getByRole('button', { name: 'إضافة' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'إضافة العادة' }),
+    )
     await waitFor(() =>
       expect(bodies).toEqual([
         {
@@ -134,7 +136,7 @@ describe('HabitsSettingsList', () => {
     const alert = await within(dialog).findByRole('alert')
     expect(alert).toHaveTextContent('تعذّر تحميل فترات اليوم.')
     expect(alert).toHaveTextContent(
-      'يمكنك إنجاز العادة أو التراجع عنه لليوم فقط.',
+      'أنجز العادة أو تراجع عن إنجازها لليوم فقط.',
     )
     fail = false
     await user.click(
@@ -166,7 +168,9 @@ describe('HabitsSettingsList', () => {
       name: 'وقت قراءة القرآن',
     })
     await user.click(within(dialog).getByRole('radio', { name: '1 س 30 د' }))
-    await user.click(within(dialog).getByRole('button', { name: 'حفظ' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'حفظ التغييرات' }),
+    )
     await waitFor(() =>
       expect(bodies).toEqual([
         {

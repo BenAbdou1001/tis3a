@@ -82,7 +82,7 @@ async function renderForm(mode: PlanFormMode = 'first') {
   return onSaved
 }
 
-const save = () => screen.getByRole('button', { name: 'ابدأ أسبوعي' })
+const save = () => screen.getByRole('button', { name: 'بدء الأسبوع' })
 const stepper = (area: string) =>
   screen.getByRole('group', { name: `نقاط ${area}` })
 async function addPoints(user: UserEvent, area: string, count: number) {
@@ -405,7 +405,7 @@ describe('PlanForm', () => {
     expect(screen.getByText('هذا الأسبوع: 6')).toBeVisible()
     expect(screen.getByRole('radio', { name: 'ساعاتي فقط' })).toBeChecked()
     expect(
-      screen.getByRole('button', { name: 'ابدأ الأسبوع 52' }),
+      screen.getByRole('button', { name: 'بدء الأسبوع 52' }),
     ).toBeDisabled()
   })
 

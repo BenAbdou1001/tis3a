@@ -135,7 +135,7 @@ describe('OnboardingPage, step 3', () => {
     ).toBeVisible()
 
     await fillPlan(user)
-    await tabTo(user, screen.getByRole('button', { name: 'ابدأ أسبوعي' }))
+    await tabTo(user, screen.getByRole('button', { name: 'بدء الأسبوع' }))
     await user.keyboard('{Enter}')
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
@@ -162,7 +162,7 @@ describe('OnboardingPage, step 3', () => {
       <OnboardingPage step={3} planForm={planForm} />,
     )
     await fillPlan(user)
-    await user.click(screen.getByRole('button', { name: 'ابدأ أسبوعي' }))
+    await user.click(screen.getByRole('button', { name: 'بدء الأسبوع' }))
 
     expect(
       await screen.findByText('ليست لديك صلاحية لهذا الإجراء.'),
@@ -186,7 +186,7 @@ describe('OnboardingPage, step 3', () => {
     ).toBeVisible()
     expect(screen.queryByLabelText('هدف الأسبوع')).toBeNull()
 
-    await tabTo(user, screen.getByRole('button', { name: 'أكمل' }))
+    await tabTo(user, screen.getByRole('button', { name: 'متابعة' }))
     await user.keyboard('{Enter}')
     await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
     expect(completes).toHaveLength(1)

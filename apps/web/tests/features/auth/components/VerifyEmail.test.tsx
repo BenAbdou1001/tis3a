@@ -33,7 +33,7 @@ describe('VerifyEmailPage', () => {
     await renderWithRouter(<VerifyEmailPage token="tok-1" />)
     expect(screen.getByText('جارٍ التحقق من بريدك…')).toBeVisible()
 
-    expect(await screen.findByText('تم التحقق من بريدك')).toBeVisible()
+    expect(await screen.findByText('تأكّد بريدك')).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'الانتقال إلى اليوم' }),
     ).toHaveAttribute('href', '/today')
@@ -51,7 +51,7 @@ describe('VerifyEmailPage', () => {
     )
     await renderWithRouter(<VerifyEmailPage token="old" />)
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'هذا الرابط غير صالح أو انتهت صلاحيته.',
+      'انتهت صلاحية هذا الرابط أو لم يعد صالحًا. اطلب رابطًا جديدًا.',
     )
     expect(screen.getByRole('link', { name: 'تسجيل الدخول' })).toHaveAttribute(
       'href',
@@ -85,7 +85,9 @@ describe('VerifyEmailBanner', () => {
       ),
     )
     await renderWithRouter(<VerifyEmailBanner />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('تحقق من بريدك')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'أكّد بريدك الإلكتروني',
+    )
     expect(screen.getByRole('alert')).toHaveTextContent('salma@example.com')
   })
 

@@ -42,13 +42,13 @@ describe('RebalanceSheet', () => {
       screen.getByText('سجّلت 9 جلسات · بقي 8 س · يُطبَّق من اليوم حتى الأحد'),
     ).toBeVisible()
     expect(screen.getByText(/كانت 6/)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'طبّق التوازن' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'تطبيق التوازن' })).toBeDisabled()
   })
 
   it('enables Apply only at 9 points and when changed', async () => {
     const user = userEvent.setup()
     await renderWithRouter(<RebalanceSheet {...props} onClose={vi.fn()} />)
-    const apply = screen.getByRole('button', { name: 'طبّق التوازن' })
+    const apply = screen.getByRole('button', { name: 'تطبيق التوازن' })
     await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
     expect(screen.getByText('8 / 9')).toBeVisible()
     expect(apply).toBeDisabled()
@@ -79,7 +79,7 @@ describe('RebalanceSheet', () => {
     queryClient.setQueryData(['weeks', 'get', '2026-12-14'], {})
     await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
     await user.click(stepper('الدراسة').getByRole('button', { name: 'زيادة' }))
-    await user.click(screen.getByRole('button', { name: 'طبّق التوازن' }))
+    await user.click(screen.getByRole('button', { name: 'تطبيق التوازن' }))
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(body).toEqual({
       points: [
@@ -105,7 +105,7 @@ describe('RebalanceSheet', () => {
     await renderWithRouter(<RebalanceSheet {...props} onClose={vi.fn()} />)
     await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
     await user.click(stepper('الدراسة').getByRole('button', { name: 'زيادة' }))
-    await user.click(screen.getByRole('button', { name: 'طبّق التوازن' }))
+    await user.click(screen.getByRole('button', { name: 'تطبيق التوازن' }))
     expect(
       await screen.findByText(
         'انتهى هذا الأسبوع. خطّط للأسبوع الحالي أو القادم.',
