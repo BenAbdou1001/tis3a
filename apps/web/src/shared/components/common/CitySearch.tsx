@@ -61,11 +61,10 @@ export function CitySearch({
     }
   }, [focusOnMount])
 
+  // The caller decides where focus goes next: refocusing the box here kept a phone's keyboard over the result.
   const pick = (key: string) => {
     if (key) {
       onSelect(key)
-      // The list goes away with the pick: keep focus on the box, not the page.
-      inputRef.current?.focus()
     }
   }
 

@@ -140,6 +140,7 @@ describe('OnboardingPage, the place', () => {
     await user.type(search, 'الج')
     await user.click(await screen.findByRole('button', { name: /^الجزائر،/ }))
     expect(await screen.findByText('06:15')).toBeVisible()
+    expect(screen.queryByRole('searchbox', { name: 'المدينة' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
@@ -182,6 +183,11 @@ describe('OnboardingPage, the place', () => {
     expect(
       await screen.findByRole('heading', { name: 'أنت في قسنطينة' }),
     ).toBeVisible()
+    // The search closes and focus leaves the box, so a phone's keyboard goes away.
+    expect(screen.queryByRole('searchbox', { name: 'المدينة' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'اختيار مدينة أخرى' }),
+    ).toHaveFocus()
     await waitFor(() => expect(timeOf('الفجر')).toBe('06:01'))
     expect(timeOf('العشاء')).toBe('18:23')
   })

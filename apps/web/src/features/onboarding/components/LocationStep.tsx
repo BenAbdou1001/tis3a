@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import type { CalcMethod, Weekday } from '@tis3a/contracts'
@@ -85,11 +85,21 @@ export function LocationStep() {
   // Once saved and finished, the button stays busy until Today opens.
   const busy = save.isPending || complete.isPending || complete.isSuccess
   const failed = save.error ?? complete.error
+  const chooseOtherRef = useRef<HTMLButtonElement>(null)
+
+  // After a pick, focus leaves the search box (on a phone the keyboard closes) for the button next to the city's name.
+  useEffect(() => {
+    if (picked) {
+      chooseOtherRef.current?.focus()
+    }
+  }, [picked])
 
   const locating =
     geo.status === 'locating' || (geo.status === 'granted' && reverse.isPending)
+  // A pick closes the search, whatever opened it.
   const showSearch =
-    wantsSearch || geo.status === 'unavailable' || reverse.isError
+    wantsSearch ||
+    (!picked && (geo.status === 'unavailable' || reverse.isError))
   const searchable = term.length >= MIN_SEARCH_LENGTH && term === text.trim()
 
   const onSelect = (key: string) => {
@@ -97,6 +107,7 @@ export function LocationStep() {
     if (found) {
       setPicked(found)
       setText('')
+      setWantsSearch(false)
     }
   }
 
@@ -131,6 +142,7 @@ export function LocationStep() {
         </h1>
         {showSearch ? null : (
           <Button
+            ref={chooseOtherRef}
             type="button"
             variant="outline"
             className="h-11 px-4"
