@@ -1,4 +1,5 @@
 import arabicFont from '@fontsource-variable/alexandria/files/alexandria-arabic-wght-normal.woff2?url'
+import { getLocale } from '@/shared/lib/locale'
 import { t } from '@/shared/i18n/t'
 
 // Social image: 1200×630, exported from docs/brand, served from public/.
@@ -21,7 +22,7 @@ export const landingHead = () => ({
     { title: t('landing.meta.title') },
     { name: 'description', content: t('landing.meta.description') },
     { property: 'og:type', content: 'website' },
-    { property: 'og:locale', content: 'ar' },
+    { property: 'og:locale', content: getLocale() },
     { property: 'og:title', content: t('landing.meta.title') },
     { property: 'og:description', content: t('landing.meta.description') },
     { property: 'og:image', content: OG_IMAGE },

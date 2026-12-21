@@ -9,3 +9,4 @@ export {
 } from './lib/guards'
 export { isLocalPath } from './lib/next-path'
 export { useAccount } from './lib/use-account'
+export { useLocaleSync } from './lib/use-locale-sync'

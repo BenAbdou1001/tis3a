@@ -199,7 +199,6 @@ function HabitForm({ habit, blocks, onClose }: HabitFormProps) {
               <div className="flex flex-col gap-2">
                 <Label htmlFor={blockId}>{t('habits.editor.block')}</Label>
                 <Select
-                  dir="rtl"
                   value={field.state.value}
                   onValueChange={(next) =>
                     field.handleChange(next as HabitFormValues['block'])

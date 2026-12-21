@@ -27,18 +27,20 @@ const AREAS = [
   { id: 'sport', points: 2 },
 ] as const
 
-const MOMENTS = [
-  {
-    prayer: t('prayers.isha'),
-    note: t('landing.close.moments.close'),
-    time: timeOf('isha'),
-  },
-  {
-    prayer: t('prayers.fajr'),
-    note: t('landing.close.moments.next'),
-    time: timeOf('fajr'),
-  },
-] as const
+// A function, not a constant: labels follow the language of each render (the server renders both).
+const moments = () =>
+  [
+    {
+      prayer: t('prayers.isha'),
+      note: t('landing.close.moments.close'),
+      time: timeOf('isha'),
+    },
+    {
+      prayer: t('prayers.fajr'),
+      note: t('landing.close.moments.next'),
+      time: timeOf('fajr'),
+    },
+  ] as const
 
 export function WeekSection() {
   return (
@@ -109,7 +111,7 @@ export function WeekSection() {
           {/* Echo of the example day's last and first prayer; decoration, the strip above carries the same times. */}
           <div aria-hidden="true" className="hidden shrink-0 lg:block lg:w-80">
             <ul className="flex flex-col">
-              {MOMENTS.map((moment) => (
+              {moments().map((moment) => (
                 <li
                   key={moment.prayer}
                   className="flex items-center justify-between gap-6 border-b border-primary-foreground/30 py-6 last:border-b-0"

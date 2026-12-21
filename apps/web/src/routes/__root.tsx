@@ -7,8 +7,10 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { Direction } from 'radix-ui'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
+import { DIRECTION, getLocale } from '@/shared/lib/locale'
 import { t } from '@/shared/i18n/t'
 import { THEME_INIT_SCRIPT } from '@/shared/lib/theme'
 import appCss from '@/shared/styles/globals.css?url'
@@ -23,7 +25,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: `${t('brand.name')} · tis3a` },
+      { title: t('brand.title') },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
@@ -37,16 +39,21 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   shellComponent: RootDocument,
 })
 
-// Arabic first: the whole app is RTL; Latin and numbers isolate themselves with `font-num`.
+// Arabic first (RTL); English is LTR. The language comes from the locale cookie, so the server already renders it.
+// Latin and numbers isolate themselves with `font-num`.
 function RootDocument({ children }: { children: ReactNode }) {
+  const locale = getLocale()
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang={locale} dir={DIRECTION[locale]} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
       <body className="bg-background text-foreground antialiased">
-        {children}
+        {/* Radix menus, selects and toggle groups read the direction here (arrow keys, alignment). */}
+        <Direction.Provider dir={DIRECTION[locale]}>
+          {children}
+        </Direction.Provider>
         {/* The one place toasts show; features call `toast` from the toast store. */}
         <AppToaster />
         <TanStackDevtools

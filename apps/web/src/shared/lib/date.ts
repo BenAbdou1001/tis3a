@@ -1,8 +1,10 @@
+import { getLocale } from '@/shared/lib/locale'
+import type { Locale } from '@/shared/lib/locale'
 import { t } from '@/shared/i18n/t'
 
 // The one place that formats clock times, durations and dates (guides/frontend/i18n-rtl.md §2). Components never call
-// `toLocaleString` or `Intl` themselves. Fixed locale and Latin digits: the server render and the browser print the
-// same text, and times match the brand board.
+// `toLocaleString` or `Intl` themselves. The language follows `getLocale()` (the same on the server and in the
+// browser), digits are always Latin, so both renders print the same text and times match the brand board.
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -35,48 +37,54 @@ export function duration(minutes: number): string {
 // Calendar days are local dates ("2026-12-09", domain-rules). They parse as UTC midnight, so format them in UTC: the
 // day then never shifts with the machine's time zone.
 const dayOptions = { numberingSystem: 'latn', timeZone: 'UTC' } as const
-const weekdayFormat = new Intl.DateTimeFormat('ar', {
-  ...dayOptions,
-  weekday: 'long',
-})
-const dayMonthFormat = new Intl.DateTimeFormat('ar', {
-  ...dayOptions,
-  day: 'numeric',
-  month: 'long',
-})
-const monthFormat = new Intl.DateTimeFormat('ar', {
-  ...dayOptions,
-  month: 'short',
-})
-const fullDateFormat = new Intl.DateTimeFormat('ar', {
-  ...dayOptions,
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
+
+function makeFormats(locale: Locale) {
+  // English dates read day-month ("Wednesday 9 December 2026"), as the Arabic ones do.
+  const tag = locale === 'ar' ? 'ar' : 'en-GB'
+  return {
+    weekday: new Intl.DateTimeFormat(tag, { ...dayOptions, weekday: 'long' }),
+    dayMonth: new Intl.DateTimeFormat(tag, {
+      ...dayOptions,
+      day: 'numeric',
+      month: 'long',
+    }),
+    month: new Intl.DateTimeFormat(tag, { ...dayOptions, month: 'short' }),
+    full: new Intl.DateTimeFormat(tag, {
+      ...dayOptions,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+  }
+}
+
+const formats: Record<Locale, ReturnType<typeof makeFormats>> = {
+  ar: makeFormats('ar'),
+  en: makeFormats('en'),
+}
 
 /** A local date ("2026-12-09") or a `Date` at UTC midnight. */
 export type CalendarDay = Date | string
 
 /** "الأربعاء" */
 export function weekdayName(day: CalendarDay): string {
-  return weekdayFormat.format(new Date(day))
+  return formats[getLocale()].weekday.format(new Date(day))
 }
 
 /** "9 ديسمبر" */
 export function dayMonth(day: CalendarDay): string {
-  return dayMonthFormat.format(new Date(day))
+  return formats[getLocale()].dayMonth.format(new Date(day))
 }
 
 /** "ديسمبر" */
 export function monthName(day: CalendarDay): string {
-  return monthFormat.format(new Date(day))
+  return formats[getLocale()].month.format(new Date(day))
 }
 
 /** "الأربعاء، 9 ديسمبر 2026" */
 export function fullDate(day: CalendarDay): string {
-  return fullDateFormat.format(new Date(day))
+  return formats[getLocale()].full.format(new Date(day))
 }
 
 /** "بعد 5 دقائق" (Latin digits, the Arabic plural form); 0 reads "الآن". */

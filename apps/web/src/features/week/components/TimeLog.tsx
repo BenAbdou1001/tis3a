@@ -170,8 +170,6 @@ export function TimeLog({ view, onLog, onOpenSession }: TimeLogProps) {
       ) : null}
       <ToggleGroup
         type="single"
-        // Radix defaults to ltr without a provider: arrow keys must follow the Arabic reading order.
-        dir="rtl"
         variant="outline"
         spacing={1}
         value={selected}

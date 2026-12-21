@@ -30,7 +30,6 @@ export function SubCategorySelect({
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{t('tasks.editor.subCategory')}</Label>
       <Select
-        dir="rtl"
         value={value ?? NONE}
         onValueChange={(next) => onChange(next === NONE ? null : next)}
       >

@@ -12,18 +12,22 @@ import {
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import { setThemeMode } from '@/shared/lib/theme'
 import type { ThemeMode } from '@/shared/lib/theme'
+import { LANGUAGE_NAMES } from '@/shared/i18n/ar'
+import { LOCALES, getLocale, setLocale } from '@/shared/lib/locale'
 import { t } from '@/shared/i18n/t'
 import type { AccountSession } from '../types'
 
-const THEMES = [
-  { mode: 'light', label: t('shell.theme.light'), icon: Sun },
-  { mode: 'dark', label: t('shell.theme.dark'), icon: Moon },
-  { mode: 'auto', label: t('shell.theme.auto'), icon: SunMoon },
-] as const satisfies readonly {
-  mode: ThemeMode
-  label: string
-  icon: typeof Sun
-}[]
+// A function, not a constant: labels follow the language of each render (the server renders both).
+const themes = () =>
+  [
+    { mode: 'light', label: t('shell.theme.light'), icon: Sun },
+    { mode: 'dark', label: t('shell.theme.dark'), icon: Moon },
+    { mode: 'auto', label: t('shell.theme.auto'), icon: SunMoon },
+  ] as const satisfies readonly {
+    mode: ThemeMode
+    label: string
+    icon: typeof Sun
+  }[]
 
 interface AccountMenuProps {
   account?: AccountSession
@@ -34,7 +38,7 @@ export function AccountMenu({ account }: AccountMenuProps) {
   const theme = useThemeMode()
   return (
     // Radix menus default to ltr; the app is Arabic-only (D-06).
-    <DropdownMenu dir="rtl">
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
@@ -75,7 +79,7 @@ export function AccountMenu({ account }: AccountMenuProps) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{t('shell.theme.label')}</DropdownMenuLabel>
-        {THEMES.map(({ mode, label, icon: Icon }) => (
+        {themes().map(({ mode, label, icon: Icon }) => (
           <DropdownMenuItem
             key={mode}
             aria-current={theme === mode || undefined}
@@ -85,6 +89,26 @@ export function AccountMenu({ account }: AccountMenuProps) {
             <Icon className="size-[18px]" aria-hidden="true" />
             {label}
             {theme === mode && (
+              <Check className="ms-auto size-4" aria-hidden="true" />
+            )}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{t('shell.language.label')}</DropdownMenuLabel>
+        {LOCALES.map((locale) => (
+          <DropdownMenuItem
+            key={locale}
+            lang={locale}
+            aria-current={locale === getLocale() || undefined}
+            onSelect={() => {
+              if (locale !== getLocale()) {
+                setLocale(locale)
+              }
+            }}
+            className="min-h-11 gap-2.5"
+          >
+            {LANGUAGE_NAMES[locale]}
+            {locale === getLocale() && (
               <Check className="ms-auto size-4" aria-hidden="true" />
             )}
           </DropdownMenuItem>

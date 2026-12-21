@@ -2,6 +2,15 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeToggle } from '@/shared/components/common/ThemeToggle'
+import { t } from '@/shared/i18n/t'
+
+const NAMES = {
+  light: t('shell.theme.light'),
+  dark: t('shell.theme.dark'),
+  auto: t('shell.theme.auto'),
+}
+const label = (current: keyof typeof NAMES, next: keyof typeof NAMES) =>
+  t('shell.theme.toggle', { current: NAMES[current], next: NAMES[next] })
 
 // An in-memory Storage: newer Node versions ship their own global localStorage, which hides jsdom's.
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'clear'> {
@@ -15,7 +24,8 @@ function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'clear'> {
   }
 }
 
-const themeButton = () => screen.getByRole('button', { name: /^theme:/i })
+// The only button on screen.
+const themeButton = () => screen.getByRole('button')
 
 describe('ThemeToggle', () => {
   beforeEach(() => {
@@ -36,7 +46,7 @@ describe('ThemeToggle', () => {
   it('starts on System and says what the next press does', () => {
     render(<ThemeToggle />)
 
-    expect(themeButton()).toHaveAccessibleName('Theme: System. Switch to Light')
+    expect(themeButton()).toHaveAccessibleName(label('auto', 'light'))
   })
 
   it('cycles Light, Dark, then back to System, remembering each choice', async () => {
@@ -54,13 +64,13 @@ describe('ThemeToggle', () => {
     expect(window.localStorage.getItem('theme')).toBe('auto')
     // System follows the device, which prefers light here.
     expect(document.documentElement.classList.contains('dark')).toBe(false)
-    expect(themeButton()).toHaveAccessibleName('Theme: System. Switch to Light')
+    expect(themeButton()).toHaveAccessibleName(label('auto', 'light'))
   })
 
   it('shows a stored choice', () => {
     window.localStorage.setItem('theme', 'dark')
     render(<ThemeToggle />)
 
-    expect(themeButton()).toHaveAccessibleName('Theme: Dark. Switch to System')
+    expect(themeButton()).toHaveAccessibleName(label('dark', 'auto'))
   })
 })

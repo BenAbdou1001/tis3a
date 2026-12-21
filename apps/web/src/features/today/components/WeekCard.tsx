@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { duration } from '@/shared/lib/date'
@@ -39,7 +39,7 @@ export function WeekCard({
         <Button asChild variant="ghost" className="min-h-11">
           <Link to="/week">
             {t('today.week.open')}
-            <ArrowLeft aria-hidden="true" />
+            <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
           </Link>
         </Button>
       </div>

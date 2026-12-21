@@ -40,7 +40,6 @@ export function TaskSelect({
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{t('sessions.log.task', { area: areaName })}</Label>
       <Select
-        dir="rtl"
         value={value || NONE}
         onValueChange={(next) => onChange(next === NONE ? '' : next)}
       >
