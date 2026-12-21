@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { BlockSettingDto, DayDto, MeDto } from '@tis3a/contracts'
 import { BLOCKS } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsPage } from '@/features/settings'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
@@ -304,5 +304,161 @@ describe('SettingsPage', () => {
     const group = screen.getByRole('radiogroup', { name: 'المظهر' })
     await userEvent.click(within(group).getByRole('radio', { name: 'داكن' }))
     await waitFor(() => expect(puts).toContainEqual({ theme: 'dark' }))
+  })
+
+  it('saves the name, shows the verified badge and signs out through the route', async () => {
+    mockApi()
+    const patches: unknown[] = []
+    server.use(
+      http.patch(url('/me'), async ({ request }) => {
+        patches.push(await request.json())
+        return HttpResponse.json({ data: algiers() })
+      }),
+    )
+    const onSignOut = vi.fn()
+    await renderWithRouter(
+      <>
+        <SettingsPage onSignOut={onSignOut} />
+        <AppToaster />
+      </>,
+    )
+    const name = await screen.findByLabelText('الاسم')
+    const save = screen.getByRole('button', { name: 'حفظ الاسم' })
+    expect(save).toBeDisabled()
+    await userEvent.clear(name)
+    await userEvent.type(name, '  سلمى ب  ')
+    await userEvent.click(save)
+    await waitFor(() => expect(patches).toEqual([{ displayName: 'سلمى ب' }]))
+    expect(await screen.findAllByText('حُفظ الاسم')).not.toHaveLength(0)
+    expect(screen.getByText('موثّق')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
+    expect(onSignOut).toHaveBeenCalledOnce()
+  })
+
+  it('links the catalogue message to the name field when the rename fails', async () => {
+    mockApi()
+    server.use(
+      http.patch(url('/me'), () =>
+        HttpResponse.json(errorFixture('request', 'validation'), {
+          status: 422,
+        }),
+      ),
+    )
+    await renderPage()
+    const name = await screen.findByLabelText('الاسم')
+    await userEvent.type(name, ' 2')
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ الاسم' }))
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'))
+    expect(name).toHaveAccessibleDescription(
+      'تحقّق من البيانات المُدخلة وحاول مرة أخرى.',
+    )
+  })
+
+  it('downloads the JSON export and says the file is ready', async () => {
+    mockApi()
+    const formats: (string | null)[] = []
+    server.use(
+      http.get(url('/account/export'), ({ request }) => {
+        formats.push(new URL(request.url).searchParams.get('format'))
+        return HttpResponse.json({ user: {} })
+      }),
+    )
+    const createObjectURL = vi.fn(() => 'blob:export')
+    // jsdom has no object URLs; restored by restoreBrowserGlobals.
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = createObjectURL
+        static override revokeObjectURL = vi.fn()
+      },
+    )
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+    await renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'تصدير JSON' }),
+    )
+    expect(await screen.findAllByText('جُهّز ملف بياناتك')).not.toHaveLength(0)
+    expect(formats).toEqual(['json'])
+    expect(createObjectURL).toHaveBeenCalledOnce()
+    expect(click).toHaveBeenCalledOnce()
+    click.mockRestore()
+  })
+
+  it('shows the catalogue message with a retry when the export fails', async () => {
+    mockApi()
+    let calls = 0
+    server.use(
+      http.get(url('/account/export'), () => {
+        calls += 1
+        return HttpResponse.json(errorFixture('app', 'forbidden'), {
+          status: 403,
+        })
+      }),
+    )
+    await renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'تصدير CSV' }),
+    )
+    const retry = await screen.findByRole('button', { name: 'إعادة المحاولة' })
+    // The envelope arrives as a Blob; its catalogue message still shows.
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'ليست لديك صلاحية لهذا الإجراء.',
+    )
+    await userEvent.click(retry)
+    await waitFor(() => expect(calls).toBe(2))
+  })
+
+  it('keeps delete disabled until the phrase matches, then clears the cache and lands on /', async () => {
+    mockApi()
+    const bodies: unknown[] = []
+    server.use(
+      http.post(url('/account/delete'), async ({ request }) => {
+        bodies.push(await request.json())
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { queryClient, router } = await renderPage()
+    const clear = vi.spyOn(queryClient, 'clear')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'حذف الحساب' }),
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    const confirm = within(dialog).getByRole('button', { name: 'احذف حسابي' })
+    const phrase = within(dialog).getByLabelText('اكتب «احذف» للتأكيد')
+    expect(confirm).toBeDisabled()
+    await userEvent.type(phrase, 'احذ')
+    expect(confirm).toBeDisabled()
+    await userEvent.type(phrase, 'ف')
+    expect(confirm).toBeEnabled()
+    await userEvent.click(confirm)
+    await waitFor(() => expect(clear).toHaveBeenCalledOnce())
+    expect(bodies).toEqual([{ confirmation: 'احذف' }])
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('keeps the dialog open with the catalogue message when the delete fails', async () => {
+    mockApi()
+    server.use(
+      http.post(url('/account/delete'), () =>
+        HttpResponse.json(errorFixture('account', 'confirmationMismatch'), {
+          status: 422,
+        }),
+      ),
+    )
+    await renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'حذف الحساب' }),
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    await userEvent.type(
+      within(dialog).getByLabelText('اكتب «احذف» للتأكيد'),
+      'احذف',
+    )
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'احذف حسابي' }),
+    )
+    expect(await within(dialog).findByText('العبارة غير مطابقة.')).toBeVisible()
   })
 })

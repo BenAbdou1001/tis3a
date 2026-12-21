@@ -1,6 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { BlockSettingDto, MeSettingsUpdateRequest } from '@tis3a/contracts'
+import { useNavigate } from '@tanstack/react-router'
+import type {
+  AccountExportFormat,
+  BlockSettingDto,
+  MeSettingsUpdateRequest,
+} from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
+import { saveFile } from '@/shared/lib/save-file'
 import { toast } from '@/shared/stores/toast-store'
 import { settingsKeys, staleAfterSettings } from './keys'
 import { settingsService } from './service'
@@ -49,5 +55,46 @@ export const useSaveBlocks = () => {
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: settingsKeys.blocks() }),
+  })
+}
+
+/** The display name (`PATCH /v1/me`). */
+export const useRenameAccount = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (displayName: string) =>
+      settingsService.updateMe({ displayName }),
+    onSuccess: () => {
+      toast(t('settings.account.nameSaved'))
+      return queryClient.invalidateQueries({ queryKey: settingsKeys.me })
+    },
+  })
+}
+
+const EXPORT_FILE = { json: 'tis3a-export.json', csv: 'tis3a-export.zip' }
+
+/** Every row the user owns, downloaded as one JSON file or a zip of CSVs. */
+export const useExportData = () =>
+  useMutation({
+    mutationFn: (format: AccountExportFormat) =>
+      settingsService.exportData(format),
+    onSuccess: (blob, format) => {
+      saveFile(new File([blob], EXPORT_FILE[format], { type: blob.type }))
+      toast(t('settings.data.exported'))
+    },
+  })
+
+/** Deletes the account; the API clears the cookies, the cache is emptied and the user lands on `/`. */
+export const useDeleteAccount = () => {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  return useMutation({
+    mutationFn: (confirmation: string) =>
+      settingsService.deleteAccount({ confirmation }),
+    onSuccess: async () => {
+      // Empty first: the landing guard must not see the old user, and no page may show their data again.
+      queryClient.clear()
+      await navigate({ to: '/' })
+    },
   })
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -29,6 +30,10 @@ interface ConfirmDialogProps {
   isPending?: boolean
   /** Why the last attempt failed; the dialog stays open so the user can retry or cancel. */
   error?: string
+  /** Extra content under the description, such as a phrase to type. */
+  children?: ReactNode
+  /** Keeps the action button disabled, e.g. until the phrase matches. */
+  confirmDisabled?: boolean
 }
 
 // The confirmation every destructive action goes through.
@@ -42,6 +47,8 @@ export function ConfirmDialog({
   onConfirm,
   isPending = false,
   error,
+  children,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
   return (
     // No closing while the action runs: the caller's success handling (toast, focus) would be lost.
@@ -58,6 +65,7 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {error && (
           <Alert variant="destructive">
             <AlertTitle>{t('common.failed')}</AlertTitle>
@@ -70,7 +78,7 @@ export function ConfirmDialog({
           </AlertDialogCancel>
           <Button
             variant={tone === 'destructive' ? 'destructive' : 'default'}
-            disabled={isPending}
+            disabled={isPending || confirmDisabled}
             onClick={onConfirm}
             className="min-h-11"
           >

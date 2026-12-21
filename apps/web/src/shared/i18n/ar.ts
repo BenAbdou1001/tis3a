@@ -87,6 +87,7 @@ export const ar = {
     app: {
       unauthorized: 'انتهت جلستك. سجّل الدخول من جديد.',
       forbidden: 'ليست لديك صلاحية لهذا الإجراء.',
+      tooManyRequests: 'طلبات كثيرة. جرّب بعد قليل.',
     },
     request: {
       validation: 'تحقّق من البيانات المُدخلة وحاول مرة أخرى.',
@@ -105,6 +106,9 @@ export const ar = {
         other: 'محاولات كثيرة. جرّب بعد {count} دقيقة.',
       },
     },
+    account: {
+      confirmationMismatch: 'العبارة غير مطابقة.',
+    },
     users: {
       emailTaken: 'هذا البريد مسجّل بالفعل.',
       settingsIncomplete: 'أضف موقعك في الإعدادات لتظهر أوقات الصلاة.',
@@ -115,6 +119,7 @@ export const ar = {
     areas: {
       notFound: 'لم نعثر على هذا المجال.',
       nameTaken: 'لديك مجال بهذا الاسم.',
+      hasOpenTasks: 'أنجز مهامه المفتوحة أو انقلها إلى مجال آخر، ثم أرشفه.',
     },
     tasks: {
       notFound: 'لم نعثر على هذه المهمة.',
@@ -293,6 +298,11 @@ export const ar = {
       password: 'البريد وكلمة المرور',
       theme: 'المظهر',
       themes: { system: 'حسب الجهاز', light: 'فاتح', dark: 'داكن' },
+      name: 'الاسم',
+      saveName: 'حفظ الاسم',
+      nameSaved: 'حُفظ الاسم',
+      verified: 'موثّق',
+      signOut: 'تسجيل الخروج',
     },
     location: {
       title: 'الموقع ومواقيت الصلاة',
@@ -346,7 +356,19 @@ export const ar = {
       save: 'حفظ الهدف',
       saving: 'جارٍ الحفظ…',
     },
-    data: { title: 'بياناتك' },
+    data: {
+      title: 'بياناتك',
+      exportJson: 'تصدير JSON',
+      exportCsv: 'تصدير CSV',
+      exported: 'جُهّز ملف بياناتك',
+      delete: 'حذف الحساب',
+      deleteTitle: 'حذف حسابك نهائيًا؟',
+      deleteDescription:
+        'يُحذف حسابك وكل بياناتك: الخطط والمهام والجلسات والعادات والمراجعات والإعدادات. لا يمكن التراجع عن ذلك.',
+      // `{phrase}` is the word to type, "احذف".
+      deletePhrase: 'اكتب «{phrase}» للتأكيد',
+      deleteConfirm: 'احذف حسابي',
+    },
   },
   reminders: {
     master: 'ذكّرني قبل الصلاة',
@@ -376,6 +398,14 @@ export const ar = {
       create: 'إنشاء المجال',
       save: 'حفظ التغييرات',
       saved: 'تم حفظ {area}',
+      archive: 'أرشفة المجال',
+      // `{area}` is the area name.
+      archiveTitle: 'أرشفة {area}؟',
+      archiveDescription:
+        'يختفي المجال من قائمة المجالات ومن الخطط القادمة. تبقى جلساته وتُحسب في الرؤى.',
+      archiveConfirm: 'أرشفة',
+      archived: 'أُرشف {area}',
+      openTasks: 'المهام المفتوحة',
     },
     subs: {
       title: 'الفئات الفرعية',

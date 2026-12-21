@@ -42,3 +42,20 @@ export const useSaveArea = (id?: string) => {
       ),
   })
 }
+
+/** Archives the area (409 `areas.hasOpenTasks` while it has open tasks); it leaves the lists, its sessions stay. */
+export const useArchiveArea = (id: string, onArchived: () => void) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => areasService.archive(id),
+    // Close first: refreshed lists without the area would turn the open editor into "not found".
+    onSuccess: () => {
+      onArchived()
+      return Promise.all(
+        staleAfterAreaSave.map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      )
+    },
+  })
+}
