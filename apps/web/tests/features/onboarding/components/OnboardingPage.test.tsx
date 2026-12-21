@@ -78,7 +78,7 @@ const timeOf = (prayer: string) =>
     prayer,
   ).nextElementSibling?.textContent
 
-describe('OnboardingPage, step 2', () => {
+describe('OnboardingPage, the place', () => {
   useFetchAdapter()
   beforeEach(() => {
     stubBrowserGlobals()
@@ -89,23 +89,9 @@ describe('OnboardingPage, step 2', () => {
     stubGeolocation(null)
   })
 
-  it('announces the current step', async () => {
-    stubGeolocation(granted)
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
-
-    expect(screen.getByText('2 من 3')).toBeInTheDocument()
-    const steps = screen.getByRole('list', { name: 'الخطوة 2 من 3' })
-    const items = within(steps).getAllByRole('listitem')
-    expect(items.map((item) => item.getAttribute('aria-current'))).toEqual([
-      null,
-      'step',
-      null,
-    ])
-  })
-
   it('shows the detected city with the method and the five times', async () => {
     stubGeolocation(granted)
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
 
     expect(
       await screen.findByRole('heading', { name: 'أنت في الجزائر' }),
@@ -121,7 +107,7 @@ describe('OnboardingPage, step 2', () => {
 
   it('says what it is doing while the browser decides', async () => {
     stubGeolocation(() => {})
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'نستخدم موقعك لحساب مواقيت الصلاة',
@@ -129,10 +115,15 @@ describe('OnboardingPage, step 2', () => {
     expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeDisabled()
   })
 
-  it('shows the search at once when geolocation is denied, and the step can be finished', async () => {
+  it('shows the search at once when geolocation is denied, and confirming finishes onboarding', async () => {
     stubGeolocation(denied)
     let saved: unknown
+    let completed = false
     server.use(
+      http.post(url('/me/onboarding/complete'), () => {
+        completed = true
+        return HttpResponse.json({ data: meFixture() })
+      }),
       http.put(url('/me/settings'), async ({ request }) => {
         saved = await request.json()
         return HttpResponse.json({
@@ -142,9 +133,7 @@ describe('OnboardingPage, step 2', () => {
       http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
     )
     const user = userEvent.setup()
-    const { router } = await renderWithRouter(
-      <OnboardingPage step={2} planForm={() => null} />,
-    )
+    const { router } = await renderWithRouter(<OnboardingPage step="place" />)
 
     const search = await screen.findByRole('searchbox', { name: 'المدينة' })
     expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeDisabled()
@@ -153,9 +142,8 @@ describe('OnboardingPage, step 2', () => {
     expect(await screen.findByText('06:15')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
-    await waitFor(() =>
-      expect(router.state.location.search).toEqual({ step: 3 }),
-    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
+    expect(completed).toBe(true)
     expect(saved).toEqual({
       location: {
         lat: 36.7538,
@@ -171,7 +159,7 @@ describe('OnboardingPage, step 2', () => {
 
   it('shows the search when there is no geolocation at all', async () => {
     stubGeolocation(null)
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
 
     expect(
       await screen.findByRole('searchbox', { name: 'المدينة' }),
@@ -181,7 +169,7 @@ describe('OnboardingPage, step 2', () => {
   it('reloads the five times when another city is picked', async () => {
     stubGeolocation(granted)
     const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
     await screen.findByText('06:15')
 
     await user.click(screen.getByRole('button', { name: 'اختيار مدينة أخرى' }))
@@ -211,7 +199,7 @@ describe('OnboardingPage, step 2', () => {
     Element.prototype.hasPointerCapture = () => false
     Element.prototype.scrollIntoView = () => {}
     const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
     await screen.findByText('06:15')
 
     await user.click(screen.getByRole('combobox', { name: 'طريقة الحساب' }))
@@ -234,7 +222,7 @@ describe('OnboardingPage, step 2', () => {
       http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
     )
     const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
     await screen.findByText('06:15')
 
     const week = screen.getByRole('radiogroup', { name: 'يبدأ أسبوعك يوم' })
@@ -247,7 +235,7 @@ describe('OnboardingPage, step 2', () => {
 
   it('starts on ISNA in the method select', async () => {
     stubGeolocation(granted)
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
 
     expect(
       screen.getByRole('combobox', { name: 'طريقة الحساب' }),
@@ -263,7 +251,7 @@ describe('OnboardingPage, step 2', () => {
         }),
       ),
     )
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
 
     expect(
       await screen.findByText('تعذّر تحديد مدينتك. ابحث عنها بالاسم.'),
@@ -282,7 +270,7 @@ describe('OnboardingPage, step 2', () => {
       ),
     )
     const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('تعذّر تحميل المواقيت.')
@@ -301,7 +289,7 @@ describe('OnboardingPage, step 2', () => {
       http.get(url('/locations/search'), () => HttpResponse.json({ data: [] })),
     )
     const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
     await user.type(
       await screen.findByRole('searchbox', { name: 'المدينة' }),
       'zzzz',
@@ -321,7 +309,7 @@ describe('OnboardingPage, step 2', () => {
       ),
     )
     const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
     await user.type(
       await screen.findByRole('searchbox', { name: 'المدينة' }),
       'الج',
@@ -347,9 +335,7 @@ describe('OnboardingPage, step 2', () => {
       ),
     )
     const user = userEvent.setup()
-    const { router } = await renderWithRouter(
-      <OnboardingPage step={2} planForm={() => null} />,
-    )
+    const { router } = await renderWithRouter(<OnboardingPage step="place" />)
     await screen.findByText('06:15')
     await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
@@ -362,7 +348,7 @@ describe('OnboardingPage, step 2', () => {
 
   it('offers no way back', async () => {
     stubGeolocation(granted)
-    await renderWithRouter(<OnboardingPage step={2} planForm={() => null} />)
+    await renderWithRouter(<OnboardingPage step="place" />)
     await screen.findByText('06:15')
 
     expect(screen.queryByRole('button', { name: /رجوع|السابق/ })).toBeNull()

@@ -290,7 +290,7 @@ describe('TodayPage', () => {
     await renderAt('14:20', { plan: null })
     expect(screen.getByRole('link', { name: 'تخطيط الأسبوع' })).toHaveAttribute(
       'href',
-      '/week',
+      '/plan',
     )
     expect(screen.queryByRole('heading', { name: 'هذا الأسبوع' })).toBeNull()
   })

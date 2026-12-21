@@ -141,6 +141,7 @@ export function WeekPage({
         <div className="flex min-w-0 flex-col gap-6">
           <WeeklyPlan
             plan={data.plan}
+            canPlan={data.isCurrent}
             areas={data.areas}
             onRebalance={
               activePlan ? () => setOpened({ kind: 'rebalance' }) : undefined

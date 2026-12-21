@@ -61,7 +61,7 @@ Server state is never copied into stores. The running timer, Today, the plan and
 | Feature      | Owns                                                                         | Issues           |
 | ------------ | ---------------------------------------------------------------------------- | ---------------- |
 | `auth`       | Sign-in, register, password reset, `me` query, route guards, profile menu    | W1.1–W1.3        |
-| `onboarding` | the 3-step flow and step 2 (location); `CitySearch` lives in `shared/`       | W1.4, W2.4       |
+| `onboarding` | the intro story and the location step; `CitySearch` lives in `shared/`       | W1.4, W2.4       |
 | `settings`   | Settings page sections (your day, location and prayer, account)              | W1.5, W1.6, W6.1 |
 | `reminders`  | reminder settings, web push subscription, service worker glue, in-app banner | W1.7, W1.8, W2.9 |
 | `areas`      | area editor                                                                  | W2.1             |

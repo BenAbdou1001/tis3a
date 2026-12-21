@@ -30,4 +30,4 @@ export interface Coordinates {
   lng: number
 }
 
-export type Step = 2 | 3
+export type Step = 'intro' | 'place'

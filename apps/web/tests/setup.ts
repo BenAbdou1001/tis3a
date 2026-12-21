@@ -13,6 +13,22 @@ vi.mock('@tanstack/react-start/server', () => ({
   appendResponseHeader: vi.fn(),
 }))
 
+// GSAP's ScrollTrigger reads matchMedia when it registers (at import); jsdom has none. A baseline that matches nothing;
+// tests that need a theme still stub their own (browser-globals.ts).
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    }),
+  })
+}
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   cleanup()
