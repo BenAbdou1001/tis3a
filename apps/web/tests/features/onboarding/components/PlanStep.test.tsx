@@ -40,8 +40,8 @@ const located = (overrides: Partial<MeDto> = {}) =>
   })
 
 // What the route puts in the slot.
-const planForm: PlanFormSlot = ({ weekStart, onSaved }) => (
-  <PlanForm mode="first" weekStart={weekStart} onSaved={onSaved} />
+const planForm: PlanFormSlot = ({ weekStart, onSaved, back }) => (
+  <PlanForm mode="first" weekStart={weekStart} onSaved={onSaved} back={back} />
 )
 
 function mockApi({

@@ -23,8 +23,13 @@ function OnboardingRoute() {
   return (
     <OnboardingPage
       step={step}
-      planForm={({ weekStart, onSaved }) => (
-        <PlanForm mode="first" weekStart={weekStart} onSaved={onSaved} />
+      planForm={({ weekStart, onSaved, back }) => (
+        <PlanForm
+          mode="first"
+          weekStart={weekStart}
+          onSaved={onSaved}
+          back={back}
+        />
       )}
     />
   )

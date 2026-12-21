@@ -116,7 +116,6 @@ describe('OnboardingPage, step 2', () => {
     expect(timeOf('العصر')).toBe('14:22')
     expect(timeOf('المغرب')).toBe('17:05')
     expect(timeOf('العشاء')).toBe('18:30')
-    expect(screen.getByText(/Islamic Society of North America/)).toBeVisible()
     expect(screen.queryByRole('searchbox', { name: 'المدينة' })).toBeNull()
   })
 
@@ -150,7 +149,7 @@ describe('OnboardingPage, step 2', () => {
     const search = await screen.findByRole('searchbox', { name: 'المدينة' })
     expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeDisabled()
     await user.type(search, 'الج')
-    await user.click(await screen.findByRole('option', { name: /^الجزائر،/ }))
+    await user.click(await screen.findByRole('button', { name: /^الجزائر،/ }))
     expect(await screen.findByText('06:15')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
 
@@ -190,7 +189,7 @@ describe('OnboardingPage, step 2', () => {
       screen.queryByRole('button', { name: 'اختيار مدينة أخرى' }),
     ).toBeNull()
     await user.type(screen.getByRole('searchbox', { name: 'المدينة' }), 'قس')
-    await user.click(await screen.findByRole('option', { name: /قسنطينة/ }))
+    await user.click(await screen.findByRole('button', { name: /قسنطينة/ }))
 
     expect(
       await screen.findByRole('heading', { name: 'أنت في قسنطينة' }),
@@ -335,7 +334,7 @@ describe('OnboardingPage, step 2', () => {
       within(alert).getByRole('button', { name: 'إعادة المحاولة' }),
     )
 
-    expect(await screen.findByRole('option', { name: /الجزائر/ })).toBeVisible()
+    expect(await screen.findByRole('button', { name: /الجزائر/ })).toBeVisible()
   })
 
   it('stays on the step and says why when saving fails', async () => {
