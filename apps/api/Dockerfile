@@ -20,7 +20,8 @@ COPY apps/web/package.json apps/web/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/typescript-config/package.json packages/typescript-config/
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+# Railway needs the cache id prefixed with s/<service id>- (that is the api service id); other builders ignore it.
+RUN --mount=type=cache,id=s/4b6c2eb7-0fba-4253-bbd7-8c7056ea945e-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts=false --filter "@tis3a/api..."
 COPY packages/contracts packages/contracts
 COPY packages/typescript-config packages/typescript-config
@@ -40,7 +41,7 @@ COPY --from=build --chown=node:node /repo/apps/api/dist ./dist
 COPY --from=build --chown=node:node /repo/apps/api/drizzle ./drizzle
 # Fonts and the brand mark of the share card (common/render reads them from ../../../../assets).
 COPY --from=build --chown=node:node /repo/apps/api/assets ./assets
-COPY --from=build --chown=node:node /repo/apps/api/scripts/db-migrate.mjs ./scripts/
+COPY --from=build --chown=node:node /repo/apps/api/scripts/db-migrate.mjs /repo/apps/api/scripts/db-seed.mjs ./scripts/
 USER node
 EXPOSE 4000
 # The API has no health route. Any HTTP answer from a public route means the

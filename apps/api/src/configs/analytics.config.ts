@@ -6,6 +6,8 @@ export interface IAnalyticsConfig {
     posthogApiKey?: string;
     /** PostHog project of the web and mobile clients. */
     posthogProjectId?: string;
+    /** PostHog app host of that project (EU or US Cloud). */
+    posthogHost: string;
 }
 
 export default registerAs('analytics', (): IAnalyticsConfig => {
@@ -14,5 +16,6 @@ export default registerAs('analytics', (): IAnalyticsConfig => {
     return {
         posthogApiKey: env.POSTHOG_PERSONAL_API_KEY,
         posthogProjectId: env.POSTHOG_PROJECT_ID,
+        posthogHost: env.POSTHOG_HOST,
     };
 });

@@ -31,6 +31,11 @@ export const AppEnvSchema = z
         // Account deletion asks PostHog to forget the user (FR-05): both set, or both unset = nothing is sent
         POSTHOG_PERSONAL_API_KEY: optionalText,
         POSTHOG_PROJECT_ID: optionalText,
+        // PostHog app host of that project (EU by default; https://us.posthog.com for a US Cloud project)
+        POSTHOG_HOST: z.preprocess(
+            value => (value === '' ? undefined : value),
+            z.url().default('https://eu.posthog.com'),
+        ),
 
         // Secrets encryption (AES-256-GCM key as 64 hex characters)
         SECRETS_ENCRYPTION_KEY: z

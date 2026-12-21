@@ -2,9 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IAnalyticsConfig } from '@configs/analytics.config';
 
-/** EU data region, as the web and mobile clients. */
-const PosthogHost = 'https://eu.posthog.com';
-
 /** Asks product analytics to forget a user. */
 @Injectable()
 export class AnalyticsService {
@@ -21,13 +18,13 @@ export class AnalyticsService {
      * Sentry needs no request: the API and the clients never send a user to it (`scrubSentryEvent`).
      */
     async forget(distinctId: string): Promise<boolean> {
-        const { posthogApiKey, posthogProjectId } = this.config;
+        const { posthogApiKey, posthogProjectId, posthogHost } = this.config;
         if (!posthogApiKey || !posthogProjectId) {
             return false;
         }
         try {
             const response = await fetch(
-                `${PosthogHost}/api/projects/${encodeURIComponent(posthogProjectId)}/persons/bulk_delete/`,
+                `${posthogHost}/api/projects/${encodeURIComponent(posthogProjectId)}/persons/bulk_delete/`,
                 {
                     method: 'POST',
                     headers: {

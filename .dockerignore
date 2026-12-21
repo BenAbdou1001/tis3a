@@ -30,4 +30,6 @@ apps/api/test
 apps/api/test-int
 apps/web/tests
 apps/web/e2e
-apps/mobile
+apps/mobile/**
+# The pnpm workspace lists apps/mobile, so the install needs its package.json.
+!apps/mobile/package.json

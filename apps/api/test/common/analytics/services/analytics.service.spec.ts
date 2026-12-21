@@ -8,7 +8,11 @@ describe('AnalyticsService', () => {
         new AnalyticsService({
             getOrThrow: () => config,
         } as unknown as ConfigService);
-    const configured = { posthogApiKey: 'phx_key', posthogProjectId: '42' };
+    const configured = {
+        posthogApiKey: 'phx_key',
+        posthogProjectId: '42',
+        posthogHost: 'https://eu.posthog.com',
+    };
 
     beforeEach(() => {
         fetchMock.mockReset();
@@ -20,8 +24,23 @@ describe('AnalyticsService', () => {
     });
 
     it('sends nothing when PostHog is not configured', async () => {
-        expect(await make({}).forget('u1')).toBe(false);
+        expect(
+            await make({ posthogHost: 'https://eu.posthog.com' }).forget('u1'),
+        ).toBe(false);
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('calls the configured host (a US Cloud project)', async () => {
+        fetchMock.mockResolvedValue({ ok: true, status: 202 });
+
+        await make({
+            ...configured,
+            posthogHost: 'https://us.posthog.com',
+        }).forget('u1');
+
+        expect(fetchMock.mock.calls[0]?.[0]).toBe(
+            'https://us.posthog.com/api/projects/42/persons/bulk_delete/',
+        );
     });
 
     it('asks PostHog to delete the person, events and recordings of the distinct id', async () => {
