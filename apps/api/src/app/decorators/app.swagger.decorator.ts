@@ -70,6 +70,23 @@ export const ApiPngResponse = (summary: string): MethodDecorator =>
     );
 
 /**
+ * Documents a JPEG image answer.
+ * @public
+ */
+export const ApiJpegResponse = (summary: string): MethodDecorator =>
+    applyDecorators(
+        ApiOperation({ summary }),
+        ApiResponse({
+            status: 200,
+            description: 'JPEG image.',
+            content: {
+                'image/jpeg': { schema: { type: 'string', format: 'binary' } },
+            },
+        }),
+        ApiErrorResponse('default'),
+    );
+
+/**
  * Documents empty responses using the actual HTTP status and a shared error
  * envelope.
  * @public

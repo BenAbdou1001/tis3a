@@ -1,3 +1,4 @@
+import type { UsersAvatarDomain } from '@modules/users/domains/users.avatar.domain';
 import type { UsersDomain } from '@modules/users/domains/users.domain';
 import { UsersNotFoundException } from '@modules/users/exceptions/users.not-found.exception';
 import type {
@@ -45,12 +46,37 @@ describe('UsersHttpService', () => {
         updateSettings: vi.fn(),
         completeOnboarding: vi.fn(),
     };
+    const usersAvatarDomain = {
+        save: vi.fn(),
+        remove: vi.fn(),
+        image: vi.fn(),
+    };
     const service = new UsersHttpService(
         usersDomain as unknown as UsersDomain,
         new UsersUtil(),
+        usersAvatarDomain as unknown as UsersAvatarDomain,
     );
 
     beforeEach(() => vi.resetAllMocks());
+
+    it('saves, removes and serves the picture', async () => {
+        const avatarUrl = 'https://api.example.com/v1/avatars/k.jpg';
+        usersAvatarDomain.save.mockResolvedValue({
+            user: { ...user, avatarUrl },
+            settings,
+        });
+        usersAvatarDomain.remove.mockResolvedValue({ user, settings });
+        usersAvatarDomain.image.mockResolvedValue(Buffer.from('jpeg'));
+
+        const saved = await service.updateAvatar(user.id, { image: '/9j/' });
+        const removed = await service.removeAvatar(user.id);
+
+        expect(usersAvatarDomain.save).toHaveBeenCalledWith(user.id, '/9j/');
+        expect(saved.data.avatarUrl).toBe(avatarUrl);
+        expect(usersAvatarDomain.remove).toHaveBeenCalledWith(user.id);
+        expect(removed.data.avatarUrl).toBeNull();
+        expect(await service.avatar('k')).toEqual(Buffer.from('jpeg'));
+    });
 
     it('reads the user of the given id and answers the wire shape', async () => {
         usersDomain.getOneById.mockResolvedValue({ user, settings });

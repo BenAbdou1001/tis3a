@@ -81,6 +81,7 @@ export function useRebalance(weekStart: LocalDate) {
 | task create/update/delete              | `['tasks']`, `['today']`, `['weeks']`                     |
 | plan create/rebalance, review complete | `['plans']`, `['today']`, `['weeks']`                     |
 | area save                              | `['areas']`, `['tasks']`, `['plans']`, `['weeks']`        |
+| profile picture                        | `['me']`                                                  |
 | habit check/undo/save                  | `['habits']`, `['today']`                                 |
 | settings (location, method, blocks)    | `['me']`, `['days']`, `['today']`, `['plans','schedule']` |
 

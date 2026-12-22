@@ -68,7 +68,7 @@ never thrown by feature code. Unknown errors become `app.unknown` (500), logged 
 | 50600 | `push` kit      | `misconfigured`                                                                                                                |
 | 50700 | `render` kit    | `failed`                                                                                                                       |
 | 50800 | `health`        | `notReady`                                                                                                                     |
-| 51000 | `users`         | `notFound`, `emailTaken`, `googleEmailUnverified`, `settingsIncomplete`, `emailUnverified`                                     |
+| 51000 | `users`         | `notFound`, `emailTaken`, `googleEmailUnverified`, `settingsIncomplete`, `emailUnverified`, `avatarInvalid`                    |
 | 51100 | `auth`          | `invalidCredentials`, `refreshInvalid`, `refreshReused`, `googleStateMismatch`, `tokenInvalid`, `useGoogle`, `tooManyAttempts` |
 | 51200 | `locations`     | `notFound`                                                                                                                     |
 | 51300 | `blocks`        | `invalidLayout`                                                                                                                |

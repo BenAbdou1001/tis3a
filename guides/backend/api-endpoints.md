@@ -20,6 +20,9 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | GET    | `/me`                                            | U     | current user + settings + onboarding state                         | A1.6       |
 | PATCH  | `/me`                                            | U     | display name, locale, theme                                        | A1.6       |
 | PUT    | `/me/settings`                                   | U     | location, method, madhab, high-lat rule, week start, weekly target | A1.8       |
+| PUT    | `/me/avatar`                                     | U     | upload a profile picture (base64 JPEG) → `MeDto`                   | —          |
+| DELETE | `/me/avatar`                                     | U     | remove the profile picture → `MeDto`                               | —          |
+| GET    | `/avatars/:key.jpg`                              | P     | an uploaded picture, by its unguessable key                        | —          |
 | POST   | `/me/onboarding/complete`                        | U     | mark onboarding done                                               | A1.6       |
 | GET    | `/locations/search?q=`                           | U     | city search (cached Nominatim)                                     | A1.7       |
 | GET    | `/locations/reverse?lat=&lng=`                   | U     | coordinates → city + timezone                                      | A1.7       |

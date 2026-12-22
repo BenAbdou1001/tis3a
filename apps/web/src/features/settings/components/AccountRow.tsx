@@ -11,6 +11,7 @@ import { modeToTheme, themeToMode } from '../api/mappers'
 import { useRenameAccount, useSaveSettings } from '../api/mutations'
 import { themeOptions } from '../lib/options'
 import type { SettingsView } from '../types'
+import { AvatarControls } from './AvatarControls'
 import { SaveError } from './SaveError'
 import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
@@ -22,7 +23,7 @@ interface AccountRowProps {
   signingOut?: boolean
 }
 
-/** Name (editable), email, how the user signs in, the theme (applied here at once, saved with the account), sign out. */
+/** Picture and name (editable), email, how the user signs in, the theme (applied here at once, saved with the account), sign out. */
 export function AccountRow({
   settings,
   onSignOut,
@@ -70,6 +71,9 @@ export function AccountRow({
           </p>
         </div>
       </div>
+      <SettingsItem label={t('settings.account.photo')}>
+        <AvatarControls hasPicture={settings.avatarUrl !== null} />
+      </SettingsItem>
       <SettingsItem label={t('settings.account.name')} htmlFor={nameId}>
         <form
           className="flex gap-2"

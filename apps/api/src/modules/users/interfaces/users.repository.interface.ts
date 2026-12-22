@@ -59,6 +59,18 @@ export interface IUsersRepository {
         at: Date,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null>;
+    /** Stores the picture in place of the previous one and returns the key of its link, new each time. */
+    saveAvatar(
+        userId: string,
+        jpeg: Buffer,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<string>;
+    deleteAvatar(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void>;
+    /** By the key of its link, whoever owns it (the link is public); `null` once replaced or removed. */
+    findAvatar(key: string): Promise<Buffer | null>;
     /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
     findAllForExport(userId: string): Promise<IDatabaseTableRows>;
     /** Deletes the user and, by cascade, every owned row; `false` when there was none. */

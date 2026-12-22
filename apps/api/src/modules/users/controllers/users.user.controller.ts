@@ -1,9 +1,19 @@
-import { Controller, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
+import {
+    Controller,
+    Delete,
+    Get,
+    HttpCode,
+    Patch,
+    Post,
+    Put,
+} from '@nestjs/common';
 import { AppUser } from '@app/decorators/app.decorator';
 import { ApiSuccessResponse } from '@app/decorators/app.swagger.decorator';
 import type { IAppRequestUser } from '@app/interfaces/app.interface';
 import { Body } from '@common/request/decorators/request.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { UsersAvatarUpdateRequestSchema } from '@modules/users/dtos/request/users.avatar-update.request.dto';
+import type { UsersAvatarUpdateRequestDto } from '@modules/users/dtos/request/users.avatar-update.request.dto';
 import { UsersMeUpdateRequestSchema } from '@modules/users/dtos/request/users.me-update.request.dto';
 import type { UsersMeUpdateRequestDto } from '@modules/users/dtos/request/users.me-update.request.dto';
 import { UsersSettingsUpdateRequestSchema } from '@modules/users/dtos/request/users.settings-update.request.dto';
@@ -42,6 +52,32 @@ export class UsersUserController {
         body: UsersMeUpdateRequestDto,
     ): Promise<IResponseReturn<UsersMeResponseDto>> {
         return this.usersHttpService.updateMe(user.id, body);
+    }
+
+    @Put('/avatar')
+    @ApiSuccessResponse(
+        'Replace the profile picture with a JPEG; the answer carries its new link',
+        UsersMeResponseSchema,
+        200,
+    )
+    async updateAvatar(
+        @AppUser() user: IAppRequestUser,
+        @Body({ schema: UsersAvatarUpdateRequestSchema })
+        body: UsersAvatarUpdateRequestDto,
+    ): Promise<IResponseReturn<UsersMeResponseDto>> {
+        return this.usersHttpService.updateAvatar(user.id, body);
+    }
+
+    @Delete('/avatar')
+    @ApiSuccessResponse(
+        'Remove the profile picture, the one from Google included',
+        UsersMeResponseSchema,
+        200,
+    )
+    async removeAvatar(
+        @AppUser() user: IAppRequestUser,
+    ): Promise<IResponseReturn<UsersMeResponseDto>> {
+        return this.usersHttpService.removeAvatar(user.id);
     }
 
     @Put('/settings')

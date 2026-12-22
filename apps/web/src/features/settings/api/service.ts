@@ -6,6 +6,7 @@ import type {
   BlockSettingsUpdateRequest,
   DayDto,
   LocationPlaceDto,
+  MeAvatarUpdateRequest,
   MeDto,
   MeSettingsUpdateRequest,
   MeSettingsUpdateResponse,
@@ -19,6 +20,14 @@ export const settingsService = {
   updateMe: (body: MeUpdateRequest) =>
     apiClient
       .patch<ApiResponse<MeDto>>('/v1/me', body)
+      .then((res) => res.data.data),
+  saveAvatar: (body: MeAvatarUpdateRequest) =>
+    apiClient
+      .put<ApiResponse<MeDto>>('/v1/me/avatar', body)
+      .then((res) => res.data.data),
+  removeAvatar: () =>
+    apiClient
+      .delete<ApiResponse<MeDto>>('/v1/me/avatar')
       .then((res) => res.data.data),
   exportData: (format: AccountExportFormat) =>
     apiClient

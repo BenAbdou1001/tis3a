@@ -175,6 +175,84 @@ describe('GET /v1/me (HTTP + PostgreSQL)', () => {
         expect(again.body.data.onboarded).toBe(true);
     });
 
+    describe('/v1/me/avatar and /v1/avatars/:key.jpg', () => {
+        const jpeg = (byte: number) =>
+            Buffer.from([0xff, 0xd8, 0xff, 0xe0, byte]);
+        const upload = (token: string, image: string) =>
+            request(server())
+                .put('/v1/me/avatar')
+                .set(authed(token))
+                .send({ image });
+        /** The path of the link: the test server has its own origin. */
+        const open = (avatarUrl: string) =>
+            request(server()).get(new URL(avatarUrl).pathname);
+
+        it('answers 401 without a token', async () => {
+            expect(
+                (await request(server()).put('/v1/me/avatar').send({})).status,
+            ).toBe(401);
+            expect(
+                (await request(server()).delete('/v1/me/avatar')).status,
+            ).toBe(401);
+        });
+
+        it('serves the picture by its link, a new one replacing it, only for the caller', async () => {
+            const { token } = await signUp('First');
+            const second = await signUp('Second');
+
+            const first = await upload(token, jpeg(1).toString('base64'));
+            expect(first.status).toBe(200);
+            const oldUrl = first.body.data.avatarUrl as string;
+            const served = await open(oldUrl);
+            expect(served.status).toBe(200);
+            expect(served.headers['content-type']).toBe('image/jpeg');
+            expect(served.headers['x-content-type-options']).toBe('nosniff');
+            expect(served.body).toEqual(jpeg(1));
+
+            const replaced = await upload(token, jpeg(2).toString('base64'));
+            const newUrl = replaced.body.data.avatarUrl as string;
+            expect(newUrl).not.toBe(oldUrl);
+            expect((await open(newUrl)).body).toEqual(jpeg(2));
+            expect((await open(oldUrl)).status).toBe(404);
+
+            // Another user's removal never touches this picture.
+            await request(server())
+                .delete('/v1/me/avatar')
+                .set(authed(second.token));
+            expect((await open(newUrl)).status).toBe(200);
+            const removed = await request(server())
+                .delete('/v1/me/avatar')
+                .set(authed(token));
+            expect(removed.status).toBe(200);
+            expect(removed.body.data.avatarUrl).toBeNull();
+            expect((await open(newUrl)).status).toBe(404);
+        });
+
+        it('refuses what is not a JPEG, not base64 or too large, and stores nothing', async () => {
+            const { token } = await signUp('First');
+
+            const notJpeg = await upload(
+                token,
+                Buffer.from('<svg/>').toString('base64'),
+            );
+            expect(notJpeg.status).toBe(422);
+            expect(notJpeg.body).toMatchObject({
+                module: 'users',
+                statusCodeKey: 'avatarInvalid',
+            });
+            for (const image of ['', 'not base64!', 'A'.repeat(90_004)]) {
+                const invalid = await upload(token, image);
+                expect(invalid.status).toBe(422);
+                expect(invalid.body).toMatchObject({
+                    module: 'request',
+                    statusCodeKey: 'validation',
+                });
+            }
+            const me = await request(server()).get('/v1/me').set(authed(token));
+            expect(me.body.data.avatarUrl).toBeNull();
+        });
+    });
+
     describe('PUT /v1/me/settings', () => {
         const put = (token: string, body: object) =>
             request(server())

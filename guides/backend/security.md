@@ -8,6 +8,9 @@
   with credentials.
 - **Rate limits (NFR-10)**: [http-routing](http-routing.md).
 - **Signed share links (NFR-11)**: HMAC-SHA256 over `imageId.expiresAt` with `SHARE_URL_SECRET`, 15-minute expiry.
+- **Profile pictures**: only bytes that start as a JPEG, under the size limit, are stored; they are served as `image/jpeg` with
+  `nosniff` from an unguessable key. The web app redraws the picture first, which drops its metadata (place, device). Export
+  includes it, account deletion removes it.
 - **Privacy (NFR-12)**: personal data is limited to email, name, avatar URL, location (5 dp), city, timezone. Export and
   delete are self-serve. Logs and Sentry events never contain emails, tokens, notes, task titles or coordinates.
 - **Input**: all input through Zod; no raw SQL string building (Drizzle parameters only).

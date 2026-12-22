@@ -56,6 +56,12 @@ export interface IUsersSettingsUpdated extends IUsersWithSettings {
     refetch: ('today' | 'days')[];
 }
 
+/** What GET /v1/avatars/:key.jpg needs of the Express response. */
+export interface IUsersImageWriter {
+    setHeader(name: string, value: string): void;
+    send(body: Buffer): void;
+}
+
 /** Location every prayer calculation needs. */
 export interface IUsersLocation {
     lat: number;
