@@ -5,6 +5,7 @@ import { BLOCKS } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsPage } from '@/features/settings'
+import * as avatarImage from '@/features/settings/lib/avatar-image'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
@@ -116,7 +117,10 @@ const renderPage = () =>
 describe('SettingsPage', () => {
   useFetchAdapter()
   beforeEach(() => stubBrowserGlobals())
-  afterEach(() => restoreBrowserGlobals())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    restoreBrowserGlobals()
+  })
 
   it('shows the six rows in the prototype order under the header', async () => {
     mockApi()
@@ -353,6 +357,75 @@ describe('SettingsPage', () => {
     expect(screen.getByText('مؤكَّد')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
     expect(onSignOut).toHaveBeenCalledOnce()
+  })
+
+  describe('the picture', () => {
+    const picture = new File(['x'], 'me.png', { type: 'image/png' })
+    const mockAvatar = (avatarUrl: string | null) => {
+      const me = { ...algiers(), avatarUrl }
+      mockApi(me)
+      const calls: unknown[] = []
+      let current = me
+      server.use(
+        http.get(url('/me'), () => HttpResponse.json({ data: current })),
+        http.put(url('/me/avatar'), async ({ request }) => {
+          calls.push(await request.json())
+          current = { ...me, avatarUrl: `${apiUrl}/v1/avatars/new.jpg` }
+          return HttpResponse.json({ data: current })
+        }),
+        http.delete(url('/me/avatar'), () => {
+          calls.push('removed')
+          current = { ...me, avatarUrl: null }
+          return HttpResponse.json({ data: current })
+        }),
+      )
+      return calls
+    }
+
+    it('uploads the picked picture, then offers to change or remove it', async () => {
+      vi.spyOn(avatarImage, 'toAvatarJpeg').mockResolvedValue('/9j/')
+      const calls = mockAvatar(null)
+      await renderPage()
+      expect(
+        await screen.findByRole('button', { name: 'إضافة صورة' }),
+      ).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'إزالة' })).toBeNull()
+      await userEvent.upload(screen.getByLabelText('الصورة'), picture)
+      expect(
+        await screen.findByRole('button', { name: 'تغيير الصورة' }),
+      ).toBeVisible()
+      expect(calls).toEqual([{ image: '/9j/' }])
+    })
+
+    it('says so when the file is not a picture the browser can read', async () => {
+      vi.spyOn(avatarImage, 'toAvatarJpeg').mockRejectedValue(new Error())
+      const calls = mockAvatar(null)
+      await renderPage()
+      await userEvent.upload(await screen.findByLabelText('الصورة'), picture)
+      expect(
+        await screen.findByText(
+          'تعذّر فتح هذه الصورة. اختر صورة JPG أو PNG أو WebP.',
+        ),
+      ).toBeVisible()
+      expect(calls).toEqual([])
+    })
+
+    it('removes the picture after a confirmation', async () => {
+      const calls = mockAvatar('https://example.com/me.jpg')
+      await renderPage()
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'إزالة' }),
+      )
+      const confirm = await screen.findByRole('alertdialog')
+      expect(calls).toEqual([])
+      await userEvent.click(
+        within(confirm).getByRole('button', { name: 'إزالة' }),
+      )
+      expect(
+        await screen.findByRole('button', { name: 'إضافة صورة' }),
+      ).toBeVisible()
+      expect(calls).toEqual(['removed'])
+    })
   })
 
   it('links the catalogue message to the name field when the rename fails', async () => {

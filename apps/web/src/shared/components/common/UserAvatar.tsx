@@ -3,7 +3,7 @@ import { cn } from '@/shared/lib/utils'
 
 interface UserAvatarProps {
   name: string
-  /** The picture from Google, `null` without one. */
+  /** The uploaded picture or the one from Google, `null` without one. */
   src: string | null
   className?: string
 }

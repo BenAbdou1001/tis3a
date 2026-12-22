@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import type {
     IDatabaseTableRows,
@@ -16,6 +16,7 @@ import type {
 } from '@modules/users/interfaces/users.interface';
 import type { IUsersRepository } from '@modules/users/interfaces/users.repository.interface';
 import { usersTable } from '@modules/users/tables/users.table';
+import { userAvatarsTable } from '@modules/users/tables/users.user-avatars.table';
 import { userSettingsTable } from '@modules/users/tables/users.user-settings.table';
 
 @Injectable()
@@ -150,6 +151,46 @@ export class UsersRepository implements IUsersRepository {
         return this.updateUser(userId, { onboardedAt: at }, tx);
     }
 
+    async saveAvatar(
+        userId: string,
+        jpeg: Buffer,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<string> {
+        const rows = await (tx ?? this.databaseService.client)
+            .insert(userAvatarsTable)
+            .values({ userId, jpeg })
+            .onConflictDoUpdate({
+                target: userAvatarsTable.userId,
+                set: {
+                    jpeg,
+                    key: sql`gen_random_uuid()`,
+                    updatedAt: sql`now()`,
+                },
+            })
+            .returning({ key: userAvatarsTable.key });
+
+        return rows[0]?.key as string;
+    }
+
+    async deleteAvatar(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .delete(userAvatarsTable)
+            .where(eq(userAvatarsTable.userId, userId));
+    }
+
+    async findAvatar(key: string): Promise<Buffer | null> {
+        const rows = await this.databaseService.client
+            .select({ jpeg: userAvatarsTable.jpeg })
+            .from(userAvatarsTable)
+            .where(eq(userAvatarsTable.key, key))
+            .limit(1);
+
+        return rows[0]?.jpeg ?? null;
+    }
+
     async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
         const db = this.databaseService.client;
 
@@ -165,6 +206,16 @@ export class UsersRepository implements IUsersRepository {
                 .select()
                 .from(userSettingsTable)
                 .where(eq(userSettingsTable.userId, userId)),
+            user_avatars: (
+                await db
+                    .select()
+                    .from(userAvatarsTable)
+                    .where(eq(userAvatarsTable.userId, userId))
+            ).map(({ jpeg, ...avatar }) => ({
+                ...avatar,
+                // JSON and CSV carry text only.
+                jpeg: jpeg.toString('base64'),
+            })),
         };
     }
 

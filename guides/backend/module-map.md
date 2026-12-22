@@ -6,7 +6,7 @@ the domain module of".
 | Module      | Owns tables                                                 | Depends on                                  | Scope(s)                    | Issue(s)                |
 | ----------- | ----------------------------------------------------------- | ------------------------------------------- | --------------------------- | ----------------------- |
 | `health`    | —                                                           | —                                           | public                      | A0.3                    |
-| `users`     | users, user_settings                                        | —                                           | user                        | A1.1, A1.8              |
+| `users`     | users, user_settings, user_avatars                          | —                                           | user, public (picture)      | A1.1, A1.8              |
 | `auth`      | refresh_tokens, auth_tokens                                 | users                                       | public, user                | A1.3–A1.6               |
 | `locations` | geocode_cache                                               | users                                       | user                        | A1.7                    |
 | `blocks`    | block_settings                                              | —                                           | user                        | A1.9                    |

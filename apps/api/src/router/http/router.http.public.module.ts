@@ -7,6 +7,8 @@ import { HealthPublicController } from '@modules/health/controllers/health.publi
 import { HealthHttpModule } from '@modules/health/health.http.module';
 import { SessionsPublicController } from '@modules/sessions/controllers/sessions.public.controller';
 import { SessionsHttpModule } from '@modules/sessions/sessions.http.module';
+import { UsersPublicController } from '@modules/users/controllers/users.public.controller';
+import { UsersHttpModule } from '@modules/users/users.http.module';
 
 /** Scope `public`: every route carries @AppPublic and the stricter `public` throttler. */
 @Module({
@@ -15,12 +17,14 @@ import { SessionsHttpModule } from '@modules/sessions/sessions.http.module';
         AuthPublicController,
         SessionsPublicController,
         ClosesPublicController,
+        UsersPublicController,
     ],
     imports: [
         HealthHttpModule,
         AuthHttpModule,
         SessionsHttpModule,
         ClosesHttpModule,
+        UsersHttpModule,
     ],
     providers: [],
     exports: [],

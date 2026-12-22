@@ -108,6 +108,8 @@ export const en: Catalogue = {
     },
     users: {
       emailTaken: 'An account with this email already exists.',
+      avatarInvalid:
+        'This picture could not be opened. Choose a JPG, PNG or WebP.',
       settingsIncomplete: 'Add your location in Settings to see prayer times.',
     },
     insights: {
@@ -332,6 +334,14 @@ export const en: Catalogue = {
       saveName: 'Save name',
       nameSaved: 'Name saved',
       verified: 'Verified',
+      photo: 'Picture',
+      photoAdd: 'Add a picture',
+      photoChange: 'Change picture',
+      photoRemove: 'Remove',
+      photoRemoveTitle: 'Remove your picture?',
+      photoRemoveDescription: 'The first letter of your name shows instead.',
+      photoSaved: 'Picture saved',
+      photoRemoved: 'Picture removed',
       signOut: 'Sign out',
     },
     location: {

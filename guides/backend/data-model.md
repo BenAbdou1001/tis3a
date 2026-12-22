@@ -50,6 +50,9 @@ repository). Conventions: [database-drizzle](database-drizzle.md).
 (check 60–4200), `theme text default 'system'` (`light|dark|system`), `updated_at`.
 Location columns are all null until onboarding step 2; all set together.
 
+**user_avatars** (1:1, PK `user_id`): the uploaded profile picture as a JPEG in `bytea`, under a random key that changes with
+every upload. `users.avatar_url` holds its public URL.
+
 ### auth
 
 **refresh_tokens**: `id`, `user_id` FK, `family_id uuid not null`, `token_hash text not null unique` (sha256),

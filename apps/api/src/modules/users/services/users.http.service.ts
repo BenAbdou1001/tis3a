@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { UsersAvatarDomain } from '@modules/users/domains/users.avatar.domain';
 import { UsersDomain } from '@modules/users/domains/users.domain';
+import type { UsersAvatarUpdateRequestDto } from '@modules/users/dtos/request/users.avatar-update.request.dto';
 import type { UsersMeUpdateRequestDto } from '@modules/users/dtos/request/users.me-update.request.dto';
 import type { UsersSettingsUpdateRequestDto } from '@modules/users/dtos/request/users.settings-update.request.dto';
 import type { UsersMeResponseDto } from '@modules/users/dtos/response/users.me.response.dto';
@@ -12,6 +14,7 @@ export class UsersHttpService {
     constructor(
         private readonly usersDomain: UsersDomain,
         private readonly usersUtil: UsersUtil,
+        private readonly usersAvatarDomain: UsersAvatarDomain,
     ) {}
 
     /** Only ever the signed-in user: the id comes from the access token, never from the request. */
@@ -31,6 +34,30 @@ export class UsersHttpService {
         );
 
         return { data: this.usersUtil.mapMe(user, settings) };
+    }
+
+    async updateAvatar(
+        userId: string,
+        { image }: UsersAvatarUpdateRequestDto,
+    ): Promise<IResponseReturn<UsersMeResponseDto>> {
+        const { user, settings } = await this.usersAvatarDomain.save(
+            userId,
+            image,
+        );
+
+        return { data: this.usersUtil.mapMe(user, settings) };
+    }
+
+    async removeAvatar(
+        userId: string,
+    ): Promise<IResponseReturn<UsersMeResponseDto>> {
+        const { user, settings } = await this.usersAvatarDomain.remove(userId);
+
+        return { data: this.usersUtil.mapMe(user, settings) };
+    }
+
+    async avatar(key: string): Promise<Buffer> {
+        return this.usersAvatarDomain.image(key);
     }
 
     async updateSettings(

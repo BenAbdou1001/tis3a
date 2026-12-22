@@ -13,7 +13,7 @@ import type {
 export interface SettingsView {
   name: string
   email: string
-  /** The picture from Google, `null` without one. */
+  /** The uploaded picture or the one from Google, `null` without one. */
   avatarUrl: string | null
   emailVerified: boolean
   hasPassword: boolean

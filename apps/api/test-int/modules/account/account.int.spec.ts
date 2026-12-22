@@ -42,6 +42,7 @@ const ExportedTables = [
     'sessions',
     'sub_categories',
     'tasks',
+    'user_avatars',
     'user_settings',
     'users',
     'weekly_plans',
@@ -134,6 +135,9 @@ describe('Account: /v1/account (HTTP + PostgreSQL)', () => {
         await send('post', auth, '/v1/closes/create', {
             date: '2026-12-19',
             mode: 'quiet',
+        });
+        await send('put', auth, '/v1/me/avatar', {
+            image: Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString('base64'),
         });
         await send('post', auth, '/v1/reminders/subscriptions', {
             kind: 'webpush',
@@ -241,6 +245,7 @@ describe('Account: /v1/account (HTTP + PostgreSQL)', () => {
             'habits',
             'habit_checks',
             'daily_closes',
+            'user_avatars',
         ]) {
             expect(tables[filled]?.length).toBeGreaterThan(0);
         }

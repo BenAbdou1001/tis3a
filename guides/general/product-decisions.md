@@ -22,6 +22,7 @@ build differs from it and which third parties the product uses. A change here ne
 | D-13 | Weekly target is a setting (default 19 h), not asked in onboarding                                                     | Open question          | Keeps onboarding to 3 steps.                                                                                    |
 | D-14 | **TanStack Form** for every form (web + mobile) with Zod schemas                                                       | —                      | One headless form library across both apps; fits the TanStack stack.                                            |
 | D-15 | **36 community skills vendored** (pinned in `skills-lock.json`) next to the project skills                             | —                      | Best-known upstream knowledge per technology; the guides win where they differ ([ai-workflow](ai-workflow.md)). |
+| D-16 | Profile pictures are cropped to 256 px in the browser and stored in Postgres (`user_avatars`)                          | Object storage         | One small file per user; no storage service, as for D-09.                                                       |
 
 ## Third parties
 

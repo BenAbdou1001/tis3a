@@ -30,6 +30,7 @@ export interface MeDto {
   email: string
   emailVerified: boolean
   displayName: string
+  /** Absolute URL: the uploaded picture, else the one from Google at sign-up. */
   avatarUrl: string | null
   locale: string
   onboarded: boolean
@@ -46,6 +47,18 @@ export interface MeUpdateRequest {
   locale?: string
   theme?: Theme
 }
+
+/**
+ * Body of PUT /v1/me/avatar; the response is the updated `MeDto`. `image` is a JPEG in base64, at most
+ * `AVATAR_MAX_BASE64_LENGTH` characters (422 `users.avatarInvalid` when it is not a JPEG). DELETE /v1/me/avatar removes
+ * the picture.
+ */
+export interface MeAvatarUpdateRequest {
+  image: string
+}
+
+/** About 67 KB of JPEG: a 256 px square fits, and the body stays under the API's 100 KB JSON limit. */
+export const AVATAR_MAX_BASE64_LENGTH = 90_000
 
 /** Where a user is. All five fields are sent together. */
 export interface MeLocationInput {

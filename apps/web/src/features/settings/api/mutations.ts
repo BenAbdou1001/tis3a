@@ -8,6 +8,7 @@ import type {
 import { t } from '@/shared/i18n/t'
 import { saveFile } from '@/shared/lib/save-file'
 import { toast } from '@/shared/stores/toast-store'
+import { toAvatarJpeg } from '../lib/avatar-image'
 import { settingsKeys, staleAfterSettings, staleAfterWeekStart } from './keys'
 import { settingsService } from './service'
 
@@ -69,6 +70,27 @@ export const useRenameAccount = () => {
       settingsService.updateMe({ displayName }),
     onSuccess: () => {
       toast(t('settings.account.nameSaved'))
+      return queryClient.invalidateQueries({ queryKey: settingsKeys.me })
+    },
+  })
+}
+
+/** A picked picture file, cropped to a square here, or `null` to remove the picture. */
+export const useSaveAvatar = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File | null) =>
+      file
+        ? settingsService.saveAvatar({ image: await toAvatarJpeg(file) })
+        : settingsService.removeAvatar(),
+    onSuccess: (_me, file) => {
+      toast(
+        t(
+          file
+            ? 'settings.account.photoSaved'
+            : 'settings.account.photoRemoved',
+        ),
+      )
       return queryClient.invalidateQueries({ queryKey: settingsKeys.me })
     },
   })

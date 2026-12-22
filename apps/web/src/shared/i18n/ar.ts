@@ -133,6 +133,7 @@ export const ar = {
     },
     users: {
       emailTaken: 'لهذا البريد حساب بالفعل.',
+      avatarInvalid: 'تعذّر فتح هذه الصورة. اختر صورة JPG أو PNG أو WebP.',
       settingsIncomplete: 'أضف موقعك في الإعدادات لتظهر أوقات الصلاة.',
     },
     insights: {
@@ -355,6 +356,14 @@ export const ar = {
       saveName: 'حفظ الاسم',
       nameSaved: 'حُفظ الاسم',
       verified: 'مؤكَّد',
+      photo: 'الصورة',
+      photoAdd: 'إضافة صورة',
+      photoChange: 'تغيير الصورة',
+      photoRemove: 'إزالة',
+      photoRemoveTitle: 'إزالة صورتك؟',
+      photoRemoveDescription: 'يظهر أول حرف من اسمك بدلًا منها.',
+      photoSaved: 'حُفظت الصورة',
+      photoRemoved: 'أُزيلت الصورة',
       signOut: 'تسجيل الخروج',
     },
     location: {
