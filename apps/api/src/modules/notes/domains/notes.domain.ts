@@ -136,6 +136,14 @@ export class NotesDomain {
         });
     }
 
+    /** Starting fresh: all of the user's notes. */
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await this.notesRepository.deleteAll(userId, tx);
+    }
+
     /** Every row this module stores for the user, keyed by table name, for the account export. */
     async exportOf(userId: string): Promise<IDatabaseTableRows> {
         return this.notesRepository.findAllForExport(userId);

@@ -54,9 +54,10 @@ export interface IUsersRepository {
         values: IUsersSettingsUpdate,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsersSettings | null>;
+    /** `null`: not onboarded any more. */
     markOnboarded(
         userId: string,
-        at: Date,
+        at: Date | null,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null>;
     /** Stores the picture in place of the previous one and returns the key of its link, new each time. */

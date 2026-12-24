@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { Block, DayPartDto } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localMinute } from '@common/clock/utils/clock.util';
-import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
 import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
 import { PrayerService } from '@common/prayer/services/prayer.service';
@@ -162,6 +165,14 @@ export class DaypartsDomain {
             localDate: date,
             block,
         });
+    }
+
+    /** Starting fresh: all of the user's day divisions. */
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await this.daypartsRepository.deleteAll(userId, tx);
     }
 
     /** Every row this module stores for the user, keyed by table name, for the account export. */

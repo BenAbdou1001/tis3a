@@ -199,6 +199,14 @@ export class AreasDomain {
         });
     }
 
+    /** Starting fresh: all of the user's areas; their tasks, sessions and running timer go with them. */
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await this.areasRepository.deleteAll(userId, tx);
+    }
+
     /** Every row this module stores for the user, keyed by table name, for the account export. */
     async exportOf(userId: string): Promise<IDatabaseTableRows> {
         return this.areasRepository.findAllForExport(userId);

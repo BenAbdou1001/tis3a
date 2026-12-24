@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ACCOUNT_DELETE_CONFIRMATION } from '@tis3a/contracts';
 import { AnalyticsService } from '@common/analytics/services/analytics.service';
 import { ClockService } from '@common/clock/services/clock.service';
+import { DatabaseService } from '@common/database/services/database.service';
 import { AccountConfirmationMismatchException } from '@modules/account/exceptions/account.confirmation-mismatch.exception';
 import type { IAccountExport } from '@modules/account/interfaces/account.interface';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
@@ -33,9 +34,16 @@ export class AccountDomain {
         private readonly reviewsDomain: ReviewsDomain,
         private readonly habitsDomain: HabitsDomain,
         private readonly closesDomain: ClosesDomain,
+        private readonly databaseService: DatabaseService,
         private readonly analyticsService: AnalyticsService,
         private readonly clockService: ClockService,
     ) {}
+
+    private requirePhrase(confirmation: string): void {
+        if (confirmation !== ACCOUNT_DELETE_CONFIRMATION) {
+            throw new AccountConfirmationMismatchException();
+        }
+    }
 
     /**
      * FR-02: every table the user owns. Tokens, push subscriptions, reminder deliveries, the running timer and
@@ -67,10 +75,29 @@ export class AccountDomain {
 
     /** FR-04, FR-05: the exact phrase, then the user and every owned row (cascade), then PostHog is asked to forget. */
     async delete(userId: string, confirmation: string): Promise<void> {
-        if (confirmation !== ACCOUNT_DELETE_CONFIRMATION) {
-            throw new AccountConfirmationMismatchException();
-        }
+        this.requirePhrase(confirmation);
         await this.usersDomain.deleteAccount(userId);
         await this.analyticsService.forget(userId);
+    }
+
+    /**
+     * The exact phrase, then everything the user made, all of it or none (tasks, sessions and reviews cascade).
+     * The account, its settings and reminders stay, and onboarding is asked again.
+     */
+    async startFresh(userId: string, confirmation: string): Promise<void> {
+        this.requirePhrase(confirmation);
+        await this.databaseService.withTransaction(async tx => {
+            for (const domain of [
+                this.plansDomain,
+                this.areasDomain,
+                this.notesDomain,
+                this.daypartsDomain,
+                this.habitsDomain,
+                this.closesDomain,
+            ]) {
+                await domain.deleteAll(userId, tx);
+            }
+            await this.usersDomain.restartOnboarding(userId, tx);
+        });
     }
 }

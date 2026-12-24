@@ -145,7 +145,7 @@ export class UsersRepository implements IUsersRepository {
 
     async markOnboarded(
         userId: string,
-        at: Date,
+        at: Date | null,
         tx?: IDatabaseTransactionClient,
     ): Promise<IUsers | null> {
         return this.updateUser(userId, { onboardedAt: at }, tx);

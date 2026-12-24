@@ -50,6 +50,13 @@ export class AccountHttpService {
         });
     }
 
+    async startFresh(
+        userId: string,
+        { confirmation }: AccountDeleteRequestDto,
+    ): Promise<void> {
+        await this.accountDomain.startFresh(userId, confirmation);
+    }
+
     /** FR-04: deletes the account, then clears the web session cookies (a mobile client simply has none). */
     async delete(
         userId: string,

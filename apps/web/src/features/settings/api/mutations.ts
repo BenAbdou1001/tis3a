@@ -109,6 +109,14 @@ export const useExportData = () =>
     },
   })
 
+/** Deletes all the user made. The new document forgets it too: the cache and what was typed for a plan or a review. */
+export const useStartFresh = () =>
+  useMutation({
+    mutationFn: (confirmation: string) =>
+      settingsService.startFresh({ confirmation }),
+    onSuccess: () => window.location.assign('/onboarding'),
+  })
+
 /** Deletes the account; the API clears the cookies, the cache is emptied and the user lands on `/`. */
 export const useDeleteAccount = () => {
   const queryClient = useQueryClient()

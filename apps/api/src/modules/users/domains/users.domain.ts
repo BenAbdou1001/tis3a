@@ -277,6 +277,14 @@ export class UsersDomain {
         return this.getOneById(userId);
     }
 
+    /** Starting fresh: onboarding is asked again. The account and its settings stay. */
+    async restartOnboarding(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await this.usersRepository.markOnboarded(userId, null, tx);
+    }
+
     /**
      * Registers a listener for prayer-times changes. A module that depends on `users` (reminders) subscribes here at
      * bootstrap, so `users` never imports it (no cycle in the module map).

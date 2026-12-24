@@ -327,6 +327,55 @@ describe('Account: /v1/account (HTTP + PostgreSQL)', () => {
         expect(await countRows(owner.id)).toEqual(before);
     });
 
+    it('starts fresh: all the user made is gone, the account, its settings and the other user stay', async () => {
+        const owner = await signUp();
+        const other = await signUp();
+        await seed(owner.auth);
+        await seed(other.auth);
+        await send('post', owner.auth, '/v1/me/onboarding/complete', {});
+        const before = await countRows(owner.id);
+        const otherBefore = await countRows(other.id);
+
+        const wrong = await request(server())
+            .post('/v1/account/start-fresh')
+            .set('Authorization', owner.auth)
+            .send({ confirmation: 'delete' });
+        expect(wrong.status).toBe(422);
+        expect(await countRows(owner.id)).toEqual(before);
+
+        const fresh = await request(server())
+            .post('/v1/account/start-fresh')
+            .set('Authorization', owner.auth)
+            .send({ confirmation: 'احذف' });
+        expect(fresh.status).toBe(204);
+
+        const kept = [
+            'users',
+            'user_settings',
+            'user_avatars',
+            'block_settings',
+            'reminder_settings',
+            'push_subscriptions',
+            'reminder_deliveries',
+            'refresh_tokens',
+            'auth_tokens',
+        ];
+        expect(await countRows(owner.id)).toEqual(
+            Object.fromEntries(
+                Object.entries(before).map(([table, n]) => [
+                    table,
+                    kept.includes(table) ? n : 0,
+                ]),
+            ),
+        );
+        expect(await countRows(other.id)).toEqual(otherBefore);
+        const me = await request(server())
+            .get('/v1/me')
+            .set('Authorization', owner.auth);
+        expect(me.body.data).toMatchObject({ onboarded: false });
+        expect(me.body.data.settings.city).toBe('Algiers');
+    });
+
     it('deletes the user and every owned row, leaves the other user untouched, and clears cookies', async () => {
         const owner = await signUp();
         const other = await signUp();

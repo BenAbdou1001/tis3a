@@ -269,6 +269,15 @@ export class PlansRepository implements IPlansRepository {
             );
     }
 
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .delete(weeklyPlansTable)
+            .where(eq(weeklyPlansTable.userId, userId));
+    }
+
     async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
         const db = this.databaseService.client;
 

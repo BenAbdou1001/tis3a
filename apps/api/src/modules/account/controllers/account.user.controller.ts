@@ -40,6 +40,20 @@ export class AccountUserController {
         return this.accountHttpService.export(user.id, query);
     }
 
+    @Post('/start-fresh')
+    @HttpCode(204)
+    @ApiNoContentResponse(
+        'Delete all the user made and ask onboarding again; account and settings stay; wrong phrase: 422 account.confirmationMismatch',
+        204,
+    )
+    async startFresh(
+        @AppUser() user: IAppRequestUser,
+        @Body({ schema: AccountDeleteRequestSchema })
+        body: AccountDeleteRequestDto,
+    ): Promise<void> {
+        return this.accountHttpService.startFresh(user.id, body);
+    }
+
     @Post('/delete')
     @HttpCode(204)
     @ApiNoContentResponse(

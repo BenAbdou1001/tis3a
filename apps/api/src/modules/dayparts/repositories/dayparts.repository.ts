@@ -85,6 +85,15 @@ export class DaypartsRepository implements IDaypartsRepository {
             );
     }
 
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .delete(daypartsTable)
+            .where(eq(daypartsTable.userId, userId));
+    }
+
     async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
         return {
             dayparts: await this.databaseService.client
