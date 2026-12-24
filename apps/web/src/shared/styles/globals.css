@@ -85,7 +85,9 @@
 }
 
 /* tis3a dark: ink surfaces, paper text; lapis stays the one accent (docs/brand/brand.css).
-   :root.dark outranks the :root light block whatever the source order. */
+   :root.dark outranks the :root light block whatever the source order.
+   `.theme-dark` sets the same tokens on an element: the dark picture in the account menu. */
+.theme-dark,
 :root.dark {
   --background: #0e0e10;
   --foreground: #f3f1ec;
