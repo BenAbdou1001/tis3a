@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authKeys } from '@/features/auth'
 import { useToastStore } from '@/shared/stores/toast-store'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
@@ -22,6 +22,11 @@ const signedIn = () =>
     ),
   )
 
+const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
+  await renderAppShell('/today')
+  await user.click(await screen.findByRole('button', { name: 'قائمة الحساب' }))
+}
+
 describe('account menu', () => {
   beforeEach(stubBrowserGlobals)
   afterEach(() => {
@@ -40,51 +45,77 @@ describe('account menu', () => {
     expect(await screen.findByRole('menu')).toHaveAttribute('dir', 'rtl')
   })
 
-  it('marks System as the current theme at first', async () => {
+  it('says the current theme in its row, and opens the choices under it', async () => {
     const user = userEvent.setup()
-    await renderAppShell('/today')
+    await openMenu(user)
+    const row = screen.getByRole('menuitem', { name: 'المظهر حسب الجهاز' })
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('menuitemradio')).toBeNull()
 
-    await user.click(
-      await screen.findByRole('button', { name: 'قائمة الحساب' }),
-    )
+    await user.click(row)
 
+    expect(row).toHaveAttribute('aria-expanded', 'true')
     expect(
       screen.getByRole('menuitemradio', { name: 'حسب الجهاز' }),
     ).toHaveAttribute('aria-checked', 'true')
+    await user.click(row)
+    expect(screen.queryByRole('menuitemradio')).toBeNull()
   })
 
-  it('switches to dark, remembers it and marks it current', async () => {
+  it('switches the theme with the menu still open, and remembers it', async () => {
     const user = userEvent.setup()
-    await renderAppShell('/today')
-
-    await user.click(
-      await screen.findByRole('button', { name: 'قائمة الحساب' }),
-    )
-    await user.click(await screen.findByRole('menuitemradio', { name: 'داكن' }))
+    await openMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: /^المظهر/ }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'داكن' }))
 
     expect(document.documentElement).toHaveClass('dark')
     expect(window.localStorage.getItem('theme')).toBe('dark')
-
-    await user.click(screen.getByRole('button', { name: 'قائمة الحساب' }))
+    expect(screen.getByRole('menuitem', { name: 'المظهر داكن' })).toBeVisible()
     expect(screen.getByRole('menuitemradio', { name: 'داكن' })).toHaveAttribute(
       'aria-checked',
       'true',
     )
-  })
 
-  it('switches back to light', async () => {
-    const user = userEvent.setup()
-    await renderAppShell('/today')
-
-    await user.click(
-      await screen.findByRole('button', { name: 'قائمة الحساب' }),
-    )
-    await user.click(await screen.findByRole('menuitemradio', { name: 'داكن' }))
-    await user.click(screen.getByRole('button', { name: 'قائمة الحساب' }))
-    await user.click(await screen.findByRole('menuitemradio', { name: 'فاتح' }))
-
+    await user.click(screen.getByRole('menuitemradio', { name: 'فاتح' }))
     expect(document.documentElement).not.toHaveClass('dark')
     expect(window.localStorage.getItem('theme')).toBe('light')
+  })
+
+  it('offers both languages by their own names, under the row on small screens', async () => {
+    const user = userEvent.setup()
+    await openMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'اللغة العربية' }))
+
+    expect(
+      await screen.findByRole('menuitemradio', { name: 'العربية' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    expect(
+      screen.getByRole('menuitemradio', { name: 'English' }),
+    ).toHaveAttribute('lang', 'en')
+  })
+
+  it('opens the languages in a second menu on desktop', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 64rem)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const user = userEvent.setup()
+    await openMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'اللغة العربية' }))
+
+    const beside = await screen.findByRole('menu', { name: 'اللغة العربية' })
+    expect(
+      within(beside).getByRole('menuitemradio', { name: 'English' }),
+    ).toBeVisible()
+  })
+
+  it('works from the keyboard', async () => {
+    const user = userEvent.setup()
+    await openMenu(user)
+    screen.getByRole('menuitem', { name: /^المظهر/ }).focus()
+    await user.keyboard('{Enter}{ArrowDown}{ArrowDown}{Enter}')
+    expect(window.localStorage.getItem('theme')).toBe('dark')
   })
 })
 

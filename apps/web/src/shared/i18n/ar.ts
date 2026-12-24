@@ -16,6 +16,9 @@ export type PluralForms = { readonly other: string } & {
 /** Each language in its own name, whatever the current language (a language switch always reads this way). */
 export const LANGUAGE_NAMES = { ar: 'العربية', en: 'English' } as const
 
+/** The first letter of each alphabet: the languages' icons. */
+export const LANGUAGE_LETTERS = { ar: 'ع', en: 'A' } as const
+
 interface Dictionary {
   readonly [key: string]: string | PluralForms | Dictionary
 }

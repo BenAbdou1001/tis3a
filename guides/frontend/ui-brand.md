@@ -15,6 +15,8 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
 
 - **Places**: Today, Week, Insights (centered pill tabs in the top bar); Settings and Sign out under the avatar menu; the wrap-up is a flow
   opened from Week (and from a Today card on the last day of the week). Web and mobile have the same places.
+- **Account menu** (web): four rows with an icon, the current choice at their end. The theme opens pictures of the themes under its
+  row and keeps the menu open; the language opens a small menu beside it, on the side with room (under its row on small screens).
 - **One system**: every card has the same chrome; one primary action per card; secondary actions outline or ghost.
 - **States are designed, not improvised**: each screen issue lists the states the prototype verified (`docs/prototype/check-flows.mjs`).
 - **Desktop ≥ 1024 px**: main column + 340 px side column. **Phones**: one column in the order the issue gives;
