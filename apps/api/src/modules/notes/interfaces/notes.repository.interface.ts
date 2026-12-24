@@ -39,6 +39,8 @@ export interface INotesRepository {
         id: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<boolean>;
+    /** Deletes all of the user's notes. */
+    deleteAll(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
     /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
     findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

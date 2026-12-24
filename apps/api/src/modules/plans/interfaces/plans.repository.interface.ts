@@ -80,6 +80,8 @@ export interface IPlansRepository {
         taskIds: string[],
         tx?: IDatabaseTransactionClient,
     ): Promise<void>;
+    /** Deletes all of the user's plans; their points, goal tasks, rebalances and reviews go with them. */
+    deleteAll(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
     /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
     findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

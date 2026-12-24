@@ -62,6 +62,8 @@ export interface IAreasRepository {
         items: ISubCategoryInput[],
         tx?: IDatabaseTransactionClient,
     ): Promise<void>;
+    /** Deletes all of the user's areas; their tasks, sessions and running timer go with them. */
+    deleteAll(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
     /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
     findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

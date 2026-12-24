@@ -6,17 +6,32 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
 import { errorMessage, t } from '@/shared/i18n/t'
-import { useDeleteAccount, useExportData } from '../api/mutations'
+import {
+  useDeleteAccount,
+  useExportData,
+  useStartFresh,
+} from '../api/mutations'
 import { SaveError } from './SaveError'
 import { SettingsRow } from './SettingsRow'
 
-/** Your data: export as JSON or CSV, and delete the account behind a typed phrase. */
+/** Your data: export as JSON or CSV; start fresh, or delete the account, behind a typed phrase. */
 export function DataRow() {
   const exportData = useExportData()
-  const remove = useDeleteAccount()
+  const startFresh = useStartFresh()
+  const deleteAccount = useDeleteAccount()
   const phraseId = useId()
   const [open, setOpen] = useState(false)
+  const [action, setAction] = useState<'fresh' | 'delete'>('fresh')
   const [phrase, setPhrase] = useState('')
+
+  const run = action === 'fresh' ? startFresh : deleteAccount
+  const ask = (next: typeof action) => {
+    setAction(next)
+    setPhrase('')
+    startFresh.reset()
+    deleteAccount.reset()
+    setOpen(true)
+  }
 
   return (
     <SettingsRow title={t('settings.data.title')}>
@@ -59,6 +74,19 @@ export function DataRow() {
         ) : null}
       </SettingsItem>
       <SettingsItem
+        label={t('settings.data.fresh')}
+        description={t('settings.data.freshHint')}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => ask('fresh')}
+        >
+          {t('settings.data.freshButton')}
+        </Button>
+      </SettingsItem>
+      <SettingsItem
         label={t('settings.data.delete')}
         description={t('settings.data.deleteHint')}
       >
@@ -66,11 +94,7 @@ export function DataRow() {
           type="button"
           variant="outline"
           className="h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => {
-            setPhrase('')
-            remove.reset()
-            setOpen(true)
-          }}
+          onClick={() => ask('delete')}
         >
           {t('settings.data.deleteButton')}
         </Button>
@@ -78,13 +102,14 @@ export function DataRow() {
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={t('settings.data.deleteTitle')}
-        description={t('settings.data.deleteDescription')}
-        confirmLabel={t('settings.data.deleteConfirm')}
+        title={t(`settings.data.${action}Title`)}
+        description={t(`settings.data.${action}Description`)}
+        confirmLabel={t(`settings.data.${action}Confirm`)}
         confirmDisabled={phrase.trim() !== ACCOUNT_DELETE_CONFIRMATION}
-        isPending={remove.isPending}
-        error={remove.isError ? errorMessage(remove.error) : undefined}
-        onConfirm={() => remove.mutate(phrase.trim())}
+        // The page is on its way out: a second press would find nothing to delete.
+        isPending={run.isPending || startFresh.isSuccess}
+        error={run.isError ? errorMessage(run.error) : undefined}
+        onConfirm={() => run.mutate(phrase.trim())}
       >
         <div className="flex flex-col gap-1">
           <Label htmlFor={phraseId}>

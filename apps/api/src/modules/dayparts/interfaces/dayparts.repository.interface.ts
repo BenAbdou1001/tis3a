@@ -28,6 +28,8 @@ export interface IDaypartsRepository {
         tx?: IDatabaseTransactionClient,
     ): Promise<IDayparts>;
     delete(key: IDaypartsKey, tx?: IDatabaseTransactionClient): Promise<void>;
+    /** Deletes all of the user's day divisions. */
+    deleteAll(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
     /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
     findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

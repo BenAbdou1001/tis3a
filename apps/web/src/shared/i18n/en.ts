@@ -402,6 +402,13 @@ export const en: Catalogue = {
       exportCsv: 'Export CSV',
       export: 'Export your data',
       exported: 'Your data file is ready',
+      fresh: 'Start fresh',
+      freshHint: 'Deletes all you recorded. Your account and settings stay.',
+      freshButton: 'Start fresh',
+      freshTitle: 'Delete all you recorded and start fresh?',
+      freshDescription:
+        "This deletes your areas, plans, tasks, sessions, habits, notes and reviews. Your account, city and settings stay. You can't undo this.",
+      freshConfirm: 'Delete and start fresh',
       delete: 'Delete account',
       deleteHint: 'Deletes your account and all your data for good.',
       deleteButton: 'Delete',

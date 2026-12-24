@@ -87,4 +87,5 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | GET    | `/share/:token.png`                              | P     | signed image (15 min)                                              | A5.2       |
 | GET    | `/insights/get?from=&to=`                        | U     | Insights for a period: areas, prayer periods, days, goals, habits  | A5.3, A5.4 |
 | GET    | `/account/export?format=json\|csv`               | U     | download all data                                                  | A6.1       |
+| POST   | `/account/start-fresh`                           | U     | delete all the user made, keep account and settings (same phrase)  | A6.1       |
 | POST   | `/account/delete`                                | U     | delete account (confirmation phrase)                               | A6.1       |

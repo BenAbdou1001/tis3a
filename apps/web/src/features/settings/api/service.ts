@@ -36,6 +36,8 @@ export const settingsService = {
         responseType: 'blob',
       })
       .then((res) => res.data),
+  startFresh: (body: AccountDeleteRequest) =>
+    apiClient.post('/v1/account/start-fresh', body).then(() => undefined),
   deleteAccount: (body: AccountDeleteRequest) =>
     apiClient.post('/v1/account/delete', body).then(() => undefined),
   saveSettings: (body: MeSettingsUpdateRequest) =>

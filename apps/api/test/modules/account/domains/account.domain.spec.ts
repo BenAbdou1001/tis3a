@@ -1,5 +1,6 @@
 import type { AnalyticsService } from '@common/analytics/services/analytics.service';
 import type { ClockService } from '@common/clock/services/clock.service';
+import type { DatabaseService } from '@common/database/services/database.service';
 import { AccountDomain } from '@modules/account/domains/account.domain';
 import { AccountConfirmationMismatchException } from '@modules/account/exceptions/account.confirmation-mismatch.exception';
 import type { AreasDomain } from '@modules/areas/domains/areas.domain';
@@ -17,9 +18,18 @@ import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('AccountDomain', () => {
     const owner = (table: string) => ({
+        deleteAll: vi.fn(),
         exportOf: vi.fn().mockResolvedValue({ [table]: [{ userId: 'u1' }] }),
     });
-    const users = { ...owner('users'), deleteAccount: vi.fn() };
+    const users = {
+        ...owner('users'),
+        deleteAccount: vi.fn(),
+        restartOnboarding: vi.fn(),
+    };
+    const tx = {};
+    const database = {
+        withTransaction: vi.fn((run: (tx: object) => Promise<void>) => run(tx)),
+    };
     const others = [
         'block_settings',
         'reminder_settings',
@@ -61,6 +71,7 @@ describe('AccountDomain', () => {
         reviews as unknown as ReviewsDomain,
         habits as unknown as HabitsDomain,
         closes as unknown as ClosesDomain,
+        database as unknown as DatabaseService,
         analytics as unknown as AnalyticsService,
         clock as unknown as ClockService,
     );
@@ -86,6 +97,20 @@ describe('AccountDomain', () => {
         );
         expect(users.deleteAccount).not.toHaveBeenCalled();
         expect(analytics.forget).not.toHaveBeenCalled();
+    });
+
+    it('starts fresh in one transaction, and only with the phrase', async () => {
+        await expect(domain.startFresh('u1', 'delete')).rejects.toThrow(
+            AccountConfirmationMismatchException,
+        );
+        expect(database.withTransaction).not.toHaveBeenCalled();
+
+        await domain.startFresh('u1', 'احذف');
+        for (const module of [plans, areas, notes, dayparts, habits, closes]) {
+            expect(module?.deleteAll).toHaveBeenCalledWith('u1', tx);
+        }
+        expect(users.restartOnboarding).toHaveBeenCalledWith('u1', tx);
+        expect(users.deleteAccount).not.toHaveBeenCalled();
     });
 
     it('deletes the user, then asks analytics to forget them', async () => {

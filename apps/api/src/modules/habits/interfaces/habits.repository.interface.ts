@@ -1,4 +1,7 @@
-import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import type {
     IHabitCheck,
     IHabitCheckDay,
@@ -37,6 +40,8 @@ export interface IHabitsRepository {
         habitId: string,
         localDate: string,
     ): Promise<boolean>;
+    /** Deletes all of the user's habits; their checks go with them. */
+    deleteAll(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
     /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
     findAllForExport(userId: string): Promise<IDatabaseTableRows>;
 }

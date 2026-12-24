@@ -1,4 +1,7 @@
-import type { IDatabaseTableRows } from '@common/database/interfaces/database.interface';
+import type {
+    IDatabaseTableRows,
+    IDatabaseTransactionClient,
+} from '@common/database/interfaces/database.interface';
 import { Injectable } from '@nestjs/common';
 import type { ShareFormat } from '@tis3a/contracts';
 import {
@@ -254,6 +257,15 @@ export class ClosesRepository implements IClosesRepository {
             .returning({ id: shareImagesTable.id });
 
         return rows.length;
+    }
+
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .delete(dailyClosesTable)
+            .where(eq(dailyClosesTable.userId, userId));
     }
 
     async findAllForExport(userId: string): Promise<IDatabaseTableRows> {

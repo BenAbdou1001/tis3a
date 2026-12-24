@@ -483,6 +483,14 @@ export class PlansDomain implements OnApplicationBootstrap {
         };
     }
 
+    /** Starting fresh: all of the user's plans; their points, goal tasks, rebalances and reviews go with them. */
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await this.plansRepository.deleteAll(userId, tx);
+    }
+
     /** Every row this module stores for the user, keyed by table name, for the account export. */
     async exportOf(userId: string): Promise<IDatabaseTableRows> {
         return this.plansRepository.findAllForExport(userId);

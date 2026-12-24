@@ -527,6 +527,36 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(calls).toBe(2))
   })
 
+  it('starts fresh behind the phrase, then opens onboarding in a new document', async () => {
+    mockApi()
+    const bodies: unknown[] = []
+    server.use(
+      http.post(url('/account/start-fresh'), async ({ request }) => {
+        bodies.push(await request.json())
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    await renderPage('account')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'ابدأ من جديد' }),
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    const confirm = within(dialog).getByRole('button', {
+      name: 'احذف وابدأ من جديد',
+    })
+    expect(confirm).toBeDisabled()
+    await userEvent.type(
+      within(dialog).getByLabelText('اكتب «احذف» للتأكيد'),
+      'احذف',
+    )
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign })
+    await userEvent.click(confirm)
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/onboarding'))
+    vi.unstubAllGlobals()
+    expect(bodies).toEqual([{ confirmation: 'احذف' }])
+  })
+
   it('keeps delete disabled until the phrase matches, then clears the cache and lands on /', async () => {
     mockApi()
     const bodies: unknown[] = []

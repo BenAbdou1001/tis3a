@@ -87,6 +87,15 @@ export class NotesRepository implements INotesRepository {
         return rows.length > 0;
     }
 
+    async deleteAll(
+        userId: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<void> {
+        await (tx ?? this.databaseService.client)
+            .delete(notesTable)
+            .where(eq(notesTable.userId, userId));
+    }
+
     async findAllForExport(userId: string): Promise<IDatabaseTableRows> {
         return {
             notes: await this.databaseService.client
