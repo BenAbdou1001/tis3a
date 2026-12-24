@@ -12,6 +12,8 @@ the generator. Wire types come from `@tis3a/contracts` ([contracts](../contracts
 - sends `x-csrf-token` (read from the `tis3a_csrf` cookie) on POST/PUT/PATCH/DELETE;
 - on a 401 from any route except `/v1/auth/*`, calls `POST /v1/auth/refresh { client: 'web' }` **once** (concurrent 401s share the same
   promise), retries the request, and otherwise sends the user to `/login?expired=1`;
+- cannot refresh during SSR: the refresh cookie goes to the API only. A guarded route therefore sets `ssr: () => ssrWhenSessionKnown()`:
+  when the access cookie has run out and the session has not, the server sends the skeleton and the browser renews first;
 - turns every failure into `ApiError { status, module, statusCodeKey, message, metadata }`.
 
 ## 2. The five files
