@@ -7,7 +7,7 @@ import {
   prefetchInsights,
 } from '@/features/insights'
 
-// A bad value falls back to the default (this week, or the last 14 days for a custom range) instead of erroring.
+// A bad value falls back to the default (the last 30 days, or the last 14 for a custom range) instead of erroring.
 const insightsSearch = z.object({
   period: z.enum(INSIGHTS_PERIODS).optional().catch(undefined),
   from: z.iso.date().optional().catch(undefined),
@@ -29,7 +29,9 @@ function InsightsRoute() {
     <InsightsPage
       search={search}
       onSearchChange={(next) => void navigate({ search: next })}
-      habitStreaks={<HabitStreaks />}
+      habits={(range, records) => (
+        <HabitStreaks range={range} records={records} />
+      )}
     />
   )
 }

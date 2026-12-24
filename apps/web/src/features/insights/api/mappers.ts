@@ -1,37 +1,39 @@
 import type { HabitDto, InsightsDto } from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
-import { observationText } from '../lib/observations'
+import { countDays } from '../lib/range'
 import type { Insights, Named } from '../types'
 
-const named = (
-  list: readonly { id: string; name: string; swatch: Named['swatch'] }[],
-  id: string,
-  fallback: string,
-): Named => {
-  const found = list.find((item) => item.id === id)
-  return { name: found?.name ?? fallback, swatch: found?.swatch ?? 'slate' }
-}
-
 /**
- * Joins the figures with habit names; an id missing from its list (deleted) gets the catalogue fallback. Area rows come
- * named from the API, archived areas included.
+ * Joins the names of areas (from the API rows, archived ones included) and habits into the days. A habit missing from
+ * the list (archived since) is left out.
  */
 export const toInsights = (
-  dto: InsightsDto,
+  { observations: _observations, ...dto }: InsightsDto,
   habits: readonly HabitDto[],
+  today: string,
 ): Insights => {
-  const areaName = (id: string) =>
-    dto.areas.find((row) => row.areaId === id)?.name ??
-    t('insights.removedArea')
-  const habit = (id: string) => named(habits, id, t('insights.removedHabit'))
+  const area = (id: string): Named => {
+    const row = dto.areas.find(({ areaId }) => areaId === id)
+    return {
+      id,
+      name: row?.name ?? t('insights.removedArea'),
+      swatch: row?.swatch ?? 'slate',
+    }
+  }
+  const dayCount = countDays(dto.recordFrom, dto.to < today ? dto.to : today)
   return {
     ...dto,
-    habits: dto.habits.map((row) => ({ ...row, ...habit(row.habitId) })),
-    sentences: dto.observations.slice(0, 4).map((observation) =>
-      observationText(observation, {
-        area: areaName,
-        habit: (id) => habit(id).name,
-      }),
-    ),
+    days: dto.days.map(({ sessions, habitIds, ...day }) => ({
+      ...day,
+      sessions: sessions.map(({ areaId, ...session }) => ({
+        ...session,
+        area: area(areaId),
+      })),
+      habits: habits
+        .filter(({ id }) => habitIds.includes(id))
+        .map(({ id, name, swatch }) => ({ id, name, swatch })),
+    })),
+    dayCount,
+    isFirstWeek: dto.recordFrom > dto.from && dto.to >= today && dayCount <= 7,
   }
 }

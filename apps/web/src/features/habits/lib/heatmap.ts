@@ -1,11 +1,5 @@
 import type { HabitHistoryDay } from '../types'
 
-/**
- * This week and the 51 full weeks before it. A 53rd column would hold only the one or two oldest days of the 365, a
- * lone square at the edge, so those days are left out of the grid (the summary still counts them).
- */
-export const HEAT_COLUMNS = 52
-
 /** Shade of a done day by its streak at that date: 1, 7, 14 and 21+ days (FR-01). 0 = not done. */
 export type HeatLevel = 0 | 1 | 2 | 3 | 4
 
@@ -13,7 +7,7 @@ export interface HeatCell {
   date: string
   /** 0 = the first day of the user's week. */
   row: number
-  /** 0 = the oldest full week, 51 = this week. */
+  /** 0 = the week of the first day shown. */
   column: number
   level: HeatLevel
   late: boolean
@@ -22,7 +16,7 @@ export interface HeatCell {
 }
 
 const DAY_MS = 86_400_000
-const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
+const dayIndex = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
 
 export const heatLevel = (day: HabitHistoryDay): HeatLevel => {
   if (!day.done) {
@@ -33,28 +27,24 @@ export const heatLevel = (day: HabitHistoryDay): HeatLevel => {
 }
 
 /**
- * Places each day of the history in the grid: one column per week from the user's week start (`weekStart`, the first
- * day of this week), this week last. Days after today have no cell; days before the oldest full week are dropped.
+ * Places the days in a grid, one column per week from the user's week start (`weekStart`, the first day of any of
+ * their weeks). `days` are consecutive, oldest first.
  */
 export function heatCells(
-  history: HabitHistoryDay[],
+  days: HabitHistoryDay[],
   weekStart: string,
 ): HeatCell[] {
-  const start = dayNumber(weekStart)
-  return history
-    .map((day) => {
-      const offset = dayNumber(day.date) - start
-      const week = Math.floor(offset / 7)
-      return {
-        date: day.date,
-        row: offset - week * 7,
-        column: HEAT_COLUMNS - 1 + week,
-        level: heatLevel(day),
-        late: day.late,
-        forgiven: day.forgiven,
-      }
-    })
-    .filter((cell) => cell.column >= 0)
+  const start = dayIndex(weekStart)
+  const weekOf = (date: string) => Math.floor((dayIndex(date) - start) / 7)
+  const first = days[0] ? weekOf(days[0].date) : 0
+  return days.map((day) => ({
+    date: day.date,
+    row: dayIndex(day.date) - start - weekOf(day.date) * 7,
+    column: weekOf(day.date) - first,
+    level: heatLevel(day),
+    late: day.late,
+    forgiven: day.forgiven,
+  }))
 }
 
 /** The first date shown in each column that starts a new month, for the month labels. */
@@ -79,27 +69,11 @@ export function monthStarts(
     .map(([column, date]) => ({ column, date }))
 }
 
-/** For the screen-reader summary: done days, of them late, and rest days, over the whole history. */
-export function heatSummary(history: HabitHistoryDay[]) {
+/** For the screen-reader summary: done days, of them late, and rest days. */
+export function heatSummary(days: HabitHistoryDay[]) {
   return {
-    done: history.filter((day) => day.done).length,
-    late: history.filter((day) => day.done && day.late).length,
-    rest: history.filter((day) => day.forgiven).length,
+    done: days.filter((day) => day.done).length,
+    late: days.filter((day) => day.done && day.late).length,
+    rest: days.filter((day) => day.forgiven).length,
   }
-}
-
-/** Days the on-time line looks back over, today included: the window slipping uses (domain-rules). */
-export const ON_TIME_DAYS = 7
-
-/**
- * "في الوقت N من آخر M أيام": of the days done in the last 7 (M), those done in their window (N). `null` while none of
- * them is done, so the line shows from the first check-off.
- */
-export function onTime(
-  history: HabitHistoryDay[],
-): { onTime: number; of: number } | null {
-  const done = history.slice(-ON_TIME_DAYS).filter((day) => day.done)
-  return done.length === 0
-    ? null
-    : { onTime: done.filter((day) => !day.late).length, of: done.length }
 }

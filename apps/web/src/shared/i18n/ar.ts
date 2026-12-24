@@ -1016,13 +1016,7 @@ export const ar = {
       failed: 'تعذّر تحميل العادات.',
     },
     streaks: {
-      title: 'سلاسل عاداتك',
-      // "بعد الفجر · يوميًا 05:15–05:45"
-      subtitle: '{block} · يوميًا {range}',
-      current: 'السلسلة الحالية',
-      best: 'أفضل سلسلة',
-      consistency: 'الالتزام',
-      percent: '{value}%',
+      label: 'سلاسل عاداتك',
       days: {
         zero: '0 يوم',
         one: 'يوم واحد',
@@ -1031,30 +1025,37 @@ export const ar = {
         many: '{count} يومًا',
         other: '{count} يوم',
       },
-      restAvailable: 'يوم راحة متاح',
-      restUsed: 'استُخدم يوم الراحة هذا الأسبوع',
-      restRule: 'غياب يوم واحد في الأسبوع لا يكسر السلسلة.',
-      // FR-01: "في الوقت N من آخر M أيام"; {count} is M.
-      onTime: {
-        one: 'في الوقت {onTime} من آخر يوم',
-        two: 'في الوقت {onTime} من آخر يومين',
-        few: 'في الوقت {onTime} من آخر {count} أيام',
-        many: 'في الوقت {onTime} من آخر {count} يومًا',
-        other: 'في الوقت {onTime} من آخر {count} يوم',
+      run: {
+        zero: 'تبدأ من جديد اليوم',
+        one: 'يوم واحد',
+        two: 'يومان متتاليان',
+        few: '{count} أيام متتالية',
+        many: '{count} يومًا متتالية',
+        other: '{count} يوم متتالية',
       },
+      restAvailable: 'يوم الراحة ما زال متاحًا هذا الأسبوع.',
+      restUsed: 'استُخدم يوم الراحة هذا الأسبوع.',
       // FR-02
-      slipping: '{habit} تتأخر عن {time}. حافظ على الوقت أو غيّره من الإعدادات.',
-      edit: 'تعديل',
-      week: 'هذا الأسبوع',
-      year: 'آخر سنة',
-      less: 'أقل',
-      more: 'أكثر',
-      rest: 'يوم راحة',
-      // FR-03: the heatmap for screen readers.
-      summary:
-        'آخر 365 يومًا: أيام منجزة {done}، منها متأخرة {late}، وأيام راحة {rest}. أفضل سلسلة {best}.',
+      slipping: 'تتأخر عن {time}. حافظ على الوقت أو غيّره.',
+      changeTime: 'غيّر الوقت',
+      best: 'أفضل سلسلة',
+      done: 'أنجزتها',
+      // `{done}` days out of the `{count}` on record.
+      doneOf: {
+        zero: 'لا سجلّ بعد',
+        one: '{done} من يوم واحد',
+        two: '{done} من يومين',
+        few: '{done} من {count} أيام',
+        many: '{done} من {count} يومًا',
+        other: '{done} من {count} يوم',
+      },
+      onTime: 'في وقتها',
+      late: 'متأخرة',
+      // The map for screen readers.
+      summary: 'أيام منجزة {done}، منها متأخرة {late}، وأيام راحة {rest}.',
       cell: '{date}: {state}',
-      empty: 'لا سجلّ لهذه العادة بعد. أول إنجاز يبدأ السلسلة.',
+      add: 'إضافة عادة',
+      none: 'أضف عادة لترى سلسلتها هنا.',
       failed: 'تعذّر تحميل سجلّ العادة.',
     },
     editor: {
@@ -1184,108 +1185,133 @@ export const ar = {
   },
   insights: {
     title: 'رؤى',
+    removedArea: 'مجال محذوف',
     period: {
       label: 'الفترة',
-      week: 'هذا الأسبوع',
-      lastWeek: 'الأسبوع الماضي',
-      '30d': 'آخر 30 يومًا',
+      month: 'شهر',
+      '3m': '3 أشهر',
+      year: 'سنة',
       custom: 'مخصّص',
-      from: 'من',
-      to: 'إلى',
+      // `{range}` is "7 – 20 ديسمبر".
+      change: '{range}، تغيير الفترة',
       // `{max}` is 366.
       tooLong: 'اختر مدة لا تتجاوز {max} يومًا.',
-    },
-    stats: {
-      label: 'نظرة عامة',
-      focus: 'وقت التركيز',
-      sessions: 'الجلسات',
-      activeDays: 'أيام نشطة',
-      average: 'متوسط الجلسة',
-      // `{delta}` is "+1 س 20 د" or "−3".
-      vsPrevious: '{delta} مقارنة بالفترة السابقة',
-    },
-    planned: {
-      title: 'المخطط مقابل الفعلي',
-      planned: 'المخطط',
-      logged: 'الفعلي',
-      noPlan: 'لا خطة أسبوعية لهذه الفترة.',
-      // `{logged}` and `{planned}` are durations ("2 س 30 د").
-      row: '{logged} من {planned}',
-      notPlanned: 'غير مخطّط',
-    },
-    when: {
-      title: 'متى تركّز',
-      // `{minutes}` a duration, `{count}` the sessions started there, `{average}` a duration.
-      row: {
-        zero: '{minutes}، لا جلسات بدأت فيها',
-        one: '{minutes}، جلسة واحدة، المتوسط {average}',
-        two: '{minutes}، جلستان، المتوسط {average}',
-        few: '{minutes}، {count} جلسات، المتوسط {average}',
-        other: '{minutes}، {count} جلسة، المتوسط {average}',
+      apply: 'عرض الفترة',
+      previousMonth: 'الشهر السابق',
+      nextMonth: 'الشهر التالي',
+      presets: {
+        thisMonth: 'هذا الشهر',
+        lastMonth: 'الشهر الماضي',
+        ramadan: 'رمضان الماضي',
+        start: 'منذ البداية',
       },
     },
-    progress: {
-      day: 'التقدّم يومًا بيوم',
-      week: 'التقدّم أسبوعًا بأسبوع',
-      // `{day}` a date, `{minutes}` a duration.
-      bar: '{day}: {minutes}',
+    // The period a figure is compared with, inside a sentence ("أكثر من الشهر الماضي بـ 4 س").
+    before: {
+      month: 'الشهر الماضي',
+      '3m': 'الأشهر الثلاثة قبلها',
+      year: 'السنة الماضية',
+      custom: 'المدة التي قبلها',
     },
-    observations: { title: 'ملاحظات' },
-    distribution: {
-      title: 'أين ذهب الوقت',
-      // `{name}` an area, `{pct}` a whole percentage.
-      share: '{name} {pct}٪',
-      idle: 'لا وقت مسجّل: {names}',
-    },
-    habits: {
-      title: 'العادات',
-      // `{onTime}` and `{late}` count days.
-      split: 'في وقتها {onTime} · متأخرة {late}',
-      none: 'لا سجلّ في هذه الفترة',
-    },
-    noSessions: 'لا جلسات تركيز في هذه الفترة.',
-    empty: {
-      title: 'لا شيء مسجّل في هذه الفترة',
-      description: 'ابدأ جلسة تركيز أو سجّل عادة، وتظهر رؤاك هنا.',
-    },
-    // `{pct}` a whole percentage.
-    percent: '{pct}٪',
-    removedArea: 'مجال محذوف',
-    removedHabit: 'عادة',
-    prayerPeriods: {
+    // Work in a prayer period, by the prayer it follows.
+    periods: {
       beforeFajr: 'قبل الفجر',
-      fajrDhuhr: 'بين الفجر والظهر',
-      dhuhrAsr: 'بين الظهر والعصر',
-      asrMaghrib: 'بين العصر والمغرب',
-      maghribIsha: 'بين المغرب والعشاء',
+      fajrDhuhr: 'بعد الفجر',
+      dhuhrAsr: 'بعد الظهر',
+      asrMaghrib: 'بعد العصر',
+      maghribIsha: 'بعد المغرب',
       afterIsha: 'بعد العشاء',
     },
-    // One calm sentence per API observation key; durations print as "2 س 30 د".
-    observation: {
-      periodShare: 'تركيزك الأقوى {period}: {pct}٪ من وقتك',
-      planGapOver: 'أعطيتَ {area} أكثر مما خطّطت: {logged} مقابل {planned}',
-      planGapUnder: 'نال {area} أقل مما خطّطت: {logged} من {planned}',
-      habitSteady: '{habit} ثابتة: {done} من {days} يومًا',
-      habitWeak: '{habit} تحتاج عناية: لم تُنجز في {missed} من {days} يومًا',
-      habitLate: '{habit} تأتي متأخرة غالبًا: {late} من {done} مرة',
-      changeLonger: 'جلساتك أطول من الفترة السابقة: {average} مقابل {previous}',
-      changeShorter:
-        'جلساتك أقصر من الفترة السابقة: {average} مقابل {previous}',
+    cards: 'بطاقاتك',
+    share: 'شارك البطاقة',
+    topWeekday: 'أفضل يوم',
+    // Durations print as "2 س 30 د"; `{before}` is one of `before`.
+    total: {
+      title: {
+        month: 'آخر 30 يومًا',
+        '3m': 'آخر 3 أشهر',
+        year: 'آخر 12 شهرًا',
+      },
+      firstWeek: 'أسبوعك الأول',
+      same: 'مثل {before} تمامًا.',
+      more: 'أكثر من {before} بـ {minutes}.',
+      less: 'أقل من {before} بـ {minutes}.',
+      bestMonth: 'أقوى شهورك {month}.',
+      bestWeek: 'أقوى أسابيعك {week}.',
+      started: 'كل ما سجّلته في هذه الفترة.',
+      details: 'كل مجال وخطّته',
+      planned: 'من {minutes}',
+      notPlanned: 'خارج الخطة',
+      gained: 'زاد {minutes}',
+      lost: 'نقص {minutes}',
+      unchanged: 'لم يتغيّر',
+      areaBestMonth: 'أقواها {month}',
+      activeDays: 'أيام عملت فيها',
+      // `{active}` days with a session out of the `{count}` on record.
+      activeOf: {
+        one: '{active} من يوم واحد',
+        two: '{active} من يومين',
+        few: '{active} من {count} أيام',
+        many: '{active} من {count} يومًا',
+        other: '{active} من {count} يوم',
+      },
+      perDay: 'في اليوم الواحد',
+      longest: 'أطول جلسة',
     },
-    method: {
-      title: 'كيف تُحسب',
-      focus:
-        'وقت التركيز مجموع جلساتك، بالمؤقّت أو المسجّلة يدويًا. إتمام المهام لا يضيف وقتًا.',
-      active:
-        'اليوم النشط يوم مضى فيه جلسة واحدة على الأقل، ومتوسط الجلسة هو وقت التركيز مقسومًا على عدد الجلسات.',
-      planned:
-        'الوقت المخطط يأتي من نقاط أسبوعك: ساعات كل مجال موزّعة بالتساوي على سبعة أيام، وإعادة التوازن تسري من يومها.',
-      periods:
-        'فترات الصلاة تتبع أوقات صلاة كل يوم، والجلسة التي تعبر صلاةً تُقسَم عندها بالدقائق.',
-      habits:
-        'نسبة العادة تحسب الأيام منذ إنشائها حتى اليوم، واليوم لا يُحسب فائتًا قبل أن ينتهي.',
-      compare:
-        'المقارنة تظهر فقط حين تكون الفترتان مسجّلتين بالكامل، وتُقطع الفترة السابقة عند المسافة نفسها من اليوم.',
+    area: {
+      grew: 'زاد أكثر من غيره: {minutes} فوق {before}.',
+      most: 'أكثر مجال عملت فيه.',
+      share: '{pct}٪ من وقتك كله.',
+      none: 'لم تعمل فيه في هذه الفترة.',
+      choose: 'اختر مجالًا',
+      details: 'أين ذهب وقته',
+      done: 'أُنجزت',
+      open: 'جارية',
+      rest: 'بقية الوقت',
+      planned: 'خطّطت له',
+      topPeriod: 'أفضل وقت',
+    },
+    time: {
+      title: 'أفضل أوقاتك',
+      sentence: '{minutes} من {total} كانت في هذا الوقت.',
+      details: 'وقتك بعد كل صلاة',
+      mostly: 'أكثره {area}',
+      none: 'لم تعمل فيه',
+      // `{period}` is one of `periods`.
+      sessions: 'جلسات {period}',
+      average: 'متوسط الجلسة',
+      topWeekday: 'أفضل يوم لها',
+    },
+    day: {
+      title: 'أفضل يوم',
+      details: 'ما بقي من ذلك اليوم',
+      noNote: 'اكتب سطرًا في آخر يومك ليظهر هنا.',
+      others: 'أيام قريبة منه',
+      othersFirstWeek: 'أيامك الأخرى',
+    },
+    goal: {
+      title: 'هدف تحقّق',
+      // `{week}` is "7 – 13 ديسمبر".
+      week: '{week}.',
+      with: {
+        one: '{week}، مع مهمة أُنجزت.',
+        two: '{week}، مع مهمتين أُنجزتا.',
+        few: '{week}، مع {count} مهام أُنجزت.',
+        many: '{week}، مع {count} مهمة أُنجزت.',
+        other: '{week}، مع {count} مهمة أُنجزت.',
+      },
+      details: 'المهام التي أوصلتك إليه',
+      noTasks: 'لم تربط مهام بهذا الهدف.',
+      others: 'أهداف أسابيعك الأخرى',
+      verdicts: {
+        achieved: 'تحقّق',
+        partly: 'تحقّق جزء منه',
+        not: 'لم يتحقّق',
+      },
+    },
+    empty: {
+      title: 'لا جلسات تركيز في هذه الفترة',
+      description: 'ابدأ جلسة تركيز أو سجّل عملًا أنجزته، وتظهر بطاقاتك هنا.',
     },
   },
   shell: {

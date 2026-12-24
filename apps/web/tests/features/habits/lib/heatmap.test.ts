@@ -5,7 +5,6 @@ import {
   heatLevel,
   heatSummary,
   monthStarts,
-  onTime,
 } from '@/features/habits/lib/heatmap'
 
 const day = (
@@ -39,45 +38,23 @@ describe('heatLevel', () => {
 })
 
 describe('heatCells', () => {
-  it('puts this week last and each day in its row from the week start', () => {
-    // Week starts Monday 14 December; today is Sunday 20 December.
-    const cells = heatCells(year(), '2026-12-14')
+  it('puts each day in its week and in its row from the week start', () => {
+    // Monday weeks; the 30 days start on Saturday 21 November.
+    const cells = heatCells(year().slice(-30), '2026-12-14')
+    expect(cells[0]).toMatchObject({ date: '2026-11-21', column: 0, row: 5 })
+    expect(cells[2]).toMatchObject({ date: '2026-11-23', column: 1, row: 0 })
     expect(cells.at(-1)).toMatchObject({
       date: '2026-12-20',
-      column: 51,
+      column: 4,
       row: 6,
     })
-    expect(cells.find((c) => c.date === '2026-12-14')).toMatchObject({
-      column: 51,
-      row: 0,
-    })
-    expect(cells.find((c) => c.date === '2026-12-13')).toMatchObject({
-      column: 50,
-      row: 6,
-    })
-  })
-
-  it('shows full weeks only: no lone oldest day', () => {
-    // 365 days ending on a Sunday are 52 weeks and 1 day: the extra day (Sunday 21 December 2025) is left out.
-    const cells = heatCells(year(), '2026-12-14')
-    expect(cells).toHaveLength(52 * 7)
-    expect(cells[0]).toMatchObject({ date: '2025-12-22', column: 0, row: 0 })
-    const perColumn = new Map<number, number>()
-    for (const cell of cells) {
-      perColumn.set(cell.column, (perColumn.get(cell.column) ?? 0) + 1)
-    }
-    expect([...perColumn.values()].every((days) => days === 7)).toBe(true)
   })
 
   it('keeps a week starting on another day', () => {
-    // Saturday week start: Saturday 19 December opens this week.
-    const cells = heatCells(year(), '2026-12-19')
-    expect(cells.at(-1)).toMatchObject({ column: 51, row: 1 })
-    expect(cells[0]).toMatchObject({ column: 0, row: 0 })
-    expect(cells.find((c) => c.date === '2026-12-18')).toMatchObject({
-      column: 50,
-      row: 6,
-    })
+    // Saturday weeks: 19 December opens this one.
+    const cells = heatCells(year().slice(-9), '2026-12-19')
+    expect(cells[0]).toMatchObject({ date: '2026-12-12', column: 0, row: 0 })
+    expect(cells.at(-1)).toMatchObject({ column: 1, row: 1 })
   })
 })
 
@@ -99,20 +76,5 @@ describe('heatSummary', () => {
         day('2026-12-20', { forgiven: true }),
       ]),
     ).toEqual({ done: 2, late: 1, rest: 1 })
-  })
-})
-
-describe('onTime', () => {
-  it('shows nothing until one of the last 7 days is done', () => {
-    expect(onTime(year())).toBeNull()
-  })
-
-  it('counts the days done in the last 7 and those on time, nothing older', () => {
-    const history = year()
-    history[364 - 7] = day('2026-12-13', { done: true })
-    expect(onTime(history)).toBeNull()
-    history[364] = day('2026-12-20', { done: true, late: true })
-    history[363] = day('2026-12-19', { done: true })
-    expect(onTime(history)).toEqual({ onTime: 1, of: 2 })
   })
 })

@@ -64,117 +64,127 @@ function mockApi(
   )
 }
 
-const open = () => renderWithRouter(<HabitStreaks />)
+const record = {
+  habitId: habitFixture().id,
+  daysOnRecord: 20,
+  done: 4,
+  late: 1,
+  ratePct: 20,
+}
+const open = (from = '2026-11-21') =>
+  renderWithRouter(
+    <HabitStreaks range={{ from, to: '2026-12-20' }} records={[record]} />,
+  )
 
 describe('HabitStreaks', () => {
   useFetchAdapter()
   beforeEach(stubBrowserGlobals)
   afterEach(restoreBrowserGlobals)
 
-  it('shows pending, then the streaks, the rest-day line and this week', async () => {
+  it('shows the running streak, the rest day and the figures of the period', async () => {
     mockApi(habitFixture())
     await open()
-    const heading = await screen.findByRole('heading', { name: 'قراءة القرآن' })
-    const card = heading.closest('li')!
-    expect(within(card).getByLabelText('جارٍ التنفيذ…')).toBeInTheDocument()
-    expect(await within(card).findByText('أفضل سلسلة')).toBeVisible()
-    expect(within(card).getByText('يومان')).toBeVisible()
-    expect(within(card).getByText('5 أيام')).toBeVisible()
-    expect(within(card).getByText('80%')).toBeVisible()
-    expect(within(card).getByText('يوم راحة متاح')).toBeVisible()
+    const panel = await screen.findByRole('tabpanel')
+    expect(within(panel).getByText('يومان متتاليان')).toBeVisible()
     expect(
-      within(
-        within(card).getByRole('list', { name: 'هذا الأسبوع' }),
-      ).getAllByRole('listitem'),
-    ).toHaveLength(7)
+      within(panel).getByText('يوم الراحة ما زال متاحًا هذا الأسبوع.'),
+    ).toBeVisible()
+    const facts = [
+      ['أفضل سلسلة', '5 أيام'],
+      ['أنجزتها', '4 من 20 يومًا'],
+      ['في وقتها', '3 أيام'],
+      ['متأخرة', 'يوم واحد'],
+    ]
+    for (const [label, value] of facts) {
+      expect(within(panel).getByText(label!).nextSibling).toHaveTextContent(
+        value!,
+      )
+    }
   })
 
-  it('says when the rest day of the week is used', async () => {
+  it('says when the rest day of the week is used, and when a streak starts again', async () => {
     mockApi(
       habitFixture({
-        streak: { ...habitFixture().streak, restDayUsedThisWeek: true },
+        streak: {
+          ...habitFixture().streak,
+          current: 0,
+          restDayUsedThisWeek: true,
+        },
       }),
     )
     await open()
     expect(
-      await screen.findByText('استُخدم يوم الراحة هذا الأسبوع'),
+      await screen.findByText('استُخدم يوم الراحة هذا الأسبوع.'),
     ).toBeVisible()
+    expect(screen.getByText('تبدأ من جديد اليوم')).toBeVisible()
   })
 
-  it('shades each day by its streak at that date, leaves misses empty and outlines rest days', async () => {
+  it('maps the days of the period, shaded by the streak at that date', async () => {
     mockApi(habitFixture())
     const { container } = await open()
-    await screen.findByText('أفضل سلسلة')
+    await screen.findByText('أيام منجزة 4، منها متأخرة 1، وأيام راحة 1.')
     const cells = container.ownerDocument.querySelectorAll('[data-level]')
-    // The lone oldest day (21 December 2025) is left out: 52 full weeks.
-    expect(cells).toHaveLength(364)
+    // 21 November to 20 December: 1 December is cell 10.
+    expect(cells).toHaveLength(30)
     const level = (index: number) => cells[index]?.getAttribute('data-level')
-    // 1 Dec is 19 days before 20 Dec (cell 344); 2 Dec cell 345; 3 Dec cell 346.
-    expect(level(344)).toBe('2')
-    expect(level(345)).toBe('4')
-    expect(cells[346]?.hasAttribute('data-forgiven')).toBe(true)
-    expect(level(362)).toBe('1')
-    expect(level(363)).toBe('1')
-    expect(level(343)).toBe('0')
-    expect(
-      screen.getByText(
-        'آخر 365 يومًا: أيام منجزة 4، منها متأخرة 1، وأيام راحة 1. أفضل سلسلة 5 أيام.',
-      ),
-    ).toBeInTheDocument()
+    expect([9, 10, 11, 28, 29].map(level)).toEqual(['0', '2', '4', '1', '1'])
+    expect(cells[12]?.hasAttribute('data-forgiven')).toBe(true)
+    expect(cells[10]).toHaveTextContent('1')
   })
 
-  it('hides the on-time line while no day of the last 7 is done', async () => {
-    mockApi(habitFixture(), () =>
-      history({ '2026-12-13': { done: true, streakAtDate: 1 } }),
-    )
-    await open()
-    await screen.findByText('أفضل سلسلة')
-    expect(screen.queryByText(/^في الوقت/)).toBeNull()
-  })
-
-  it('shows the on-time line from one day done 6 days back', async () => {
-    mockApi(habitFixture(), () =>
-      history({ '2026-12-14': { done: true, streakAtDate: 1 } }),
-    )
-    await open()
-    expect(await screen.findByText('في الوقت 1 من آخر يوم')).toBeVisible()
-  })
-
-  it('counts on time over the days done in the last 7', async () => {
+  it('draws no empty map for a period before the history', async () => {
     mockApi(habitFixture())
-    await open()
-    expect(await screen.findByText('في الوقت 1 من آخر يومين')).toBeVisible()
+    await renderWithRouter(
+      <HabitStreaks
+        range={{ from: '2025-11-01', to: '2025-11-20' }}
+        records={[{ ...record, daysOnRecord: 0, done: 0, late: 0 }]}
+      />,
+    )
+    expect(await screen.findByText('لا سجلّ بعد')).toBeVisible()
+    await waitFor(() =>
+      expect(screen.queryByText('الاثنين')).not.toBeInTheDocument(),
+    )
   })
 
-  it('shows the slipping nudge only when the habit slips, with Edit', async () => {
+  it('names the months, not the days, over a longer period', async () => {
+    mockApi(habitFixture())
+    await open('2026-10-01')
+    expect(await screen.findByText('أكتوبر')).toBeInTheDocument()
+    expect(screen.queryByText('17')).toBeNull()
+  })
+
+  it('shows the slipping nudge only when the habit slips, with its editor', async () => {
     const user = userEvent.setup()
     mockApi(habitFixture({ slipping: true }))
     await open()
     const note = await screen.findByRole('note')
-    expect(note).toHaveTextContent(
-      'قراءة القرآن تتأخر عن 06:30. حافظ على الوقت أو غيّره من الإعدادات.',
-    )
-    await user.click(within(note).getByRole('button', { name: 'تعديل' }))
+    expect(note).toHaveTextContent('تتأخر عن 06:30. حافظ على الوقت أو غيّره.')
+    await user.click(within(note).getByRole('button', { name: 'غيّر الوقت' }))
     expect(
       await screen.findByRole('dialog', { name: 'وقت قراءة القرآن' }),
     ).toBeVisible()
   })
 
-  it('shows no nudge while the habit keeps its time', async () => {
-    mockApi(habitFixture({ slipping: false }))
-    await open()
-    await screen.findByText('أفضل سلسلة')
-    expect(screen.queryByRole('note')).toBeNull()
-  })
-
-  it('opens the editor from Edit while the habit keeps its time', async () => {
+  it('switches between the habits, one map at a time', async () => {
     const user = userEvent.setup()
-    mockApi(habitFixture({ slipping: false }))
+    mockApi(habitFixture(), someDone, () =>
+      HttpResponse.json({
+        data: [
+          habitFixture(),
+          habitFixture({
+            id: 'sport',
+            name: 'رياضة',
+            streak: { ...habitFixture().streak, current: 12 },
+          }),
+        ],
+      }),
+    )
     await open()
-    await user.click(await screen.findByRole('button', { name: 'تعديل' }))
-    expect(
-      await screen.findByRole('dialog', { name: 'وقت قراءة القرآن' }),
-    ).toBeVisible()
+    expect(await screen.findByText('يومان متتاليان')).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: /رياضة/ }))
+    expect(await screen.findByText('12 يومًا متتالية')).toBeVisible()
+    expect(screen.queryByText('يومان متتاليان')).toBeNull()
+    expect(screen.queryByRole('note')).toBeNull()
   })
 
   it('shows the catalogue message and retries when the list fails', async () => {
@@ -200,45 +210,34 @@ describe('HabitStreaks', () => {
     const user = userEvent.setup()
     let fail = true
     mockApi(habitFixture(), () => (fail ? 'error' : someDone()))
-    await open()
+    const { container } = await open()
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('تعذّر تحميل سجلّ العادة.')
     expect(alert).toHaveTextContent('لم نعثر على هذه العادة.')
     fail = false
     await user.click(
       within(alert).getByRole('button', { name: 'إعادة المحاولة' }),
     )
-    expect(await screen.findByText('أفضل سلسلة')).toBeVisible()
+    await waitFor(() =>
+      expect(
+        container.ownerDocument.querySelectorAll('[data-level]'),
+      ).toHaveLength(30),
+    )
   })
 
-  it('shows the empty state before the first check-off', async () => {
-    mockApi(habitFixture(), () => history())
+  it('offers to add the first habit, and another one beside the tabs', async () => {
+    const user = userEvent.setup()
+    mockApi(habitFixture(), someDone, () => HttpResponse.json({ data: [] }))
+    const { unmount } = await open()
+    expect(await screen.findByText('أضف عادة لترى سلسلتها هنا.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'إضافة عادة' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'عادة جديدة' }),
+    ).toBeVisible()
+    unmount()
+    mockApi(habitFixture())
     await open()
     expect(
-      await screen.findByText(
-        'لا سجلّ لهذه العادة بعد. أول إنجاز يبدأ السلسلة.',
-      ),
+      await screen.findByRole('button', { name: 'إضافة عادة' }),
     ).toBeVisible()
-  })
-
-  it('shows every habit open, one after the other, and nothing without a habit', async () => {
-    mockApi(habitFixture(), someDone, () =>
-      HttpResponse.json({
-        data: [habitFixture(), habitFixture({ id: 'sport', name: 'رياضة' })],
-      }),
-    )
-    const { unmount } = await open()
-    await waitFor(() =>
-      expect(screen.getAllByText('أفضل سلسلة')).toHaveLength(2),
-    )
-    expect(screen.getByRole('heading', { name: 'رياضة' })).toBeVisible()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    unmount()
-    mockApi(habitFixture(), someDone, () => HttpResponse.json({ data: [] }))
-    await open()
-    await waitFor(() =>
-      expect(screen.queryByLabelText('جارٍ التنفيذ…')).toBeNull(),
-    )
-    expect(screen.queryByRole('heading')).toBeNull()
   })
 })

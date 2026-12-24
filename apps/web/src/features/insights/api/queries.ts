@@ -43,12 +43,11 @@ export async function prefetchInsights(
     queryClient.prefetchQuery(meOptions()),
     queryClient.prefetchQuery(todayOptions()),
   ])
-  const me = queryClient.getQueryData(meOptions().queryKey)
   const today = queryClient.getQueryData(todayOptions().queryKey)
-  if (!me || !today) {
+  if (!today) {
     return
   }
-  const range = rangeOf(search, today.date, me.settings)
+  const range = rangeOf(search, today.date)
   await Promise.all([
     isTooLong(range) ? null : queryClient.prefetchQuery(insightsOptions(range)),
     queryClient.prefetchQuery(habitsOptions()),
@@ -62,10 +61,7 @@ export async function prefetchInsights(
 export function useInsights(search: InsightsSearch) {
   const me = useQuery(meOptions())
   const today = useQuery(todayOptions())
-  const range =
-    me.data && today.data
-      ? rangeOf(search, today.data.date, me.data.settings)
-      : null
+  const range = today.data ? rangeOf(search, today.data.date) : null
   const tooLong = range !== null && isTooLong(range)
   return useQueries({
     queries: [
@@ -76,14 +72,16 @@ export function useInsights(search: InsightsSearch) {
       habitsOptions(),
     ],
     combine: ([insights, habits]) => {
-      const all = tooLong ? [me, today] : [me, today, insights, habits]
+      // `me` only orders the calendar's weeks: without it the page still works.
+      const all = tooLong ? [today] : [today, insights, habits]
       return {
         range,
         today: today.data?.date,
+        weekStartDow: me.data?.settings.weekStartDow ?? 0,
         tooLong,
         data:
-          !tooLong && insights.data && habits.data
-            ? toInsights(insights.data, habits.data)
+          !tooLong && insights.data && habits.data && today.data
+            ? toInsights(insights.data, habits.data, today.data.date)
             : undefined,
         error: all.find((query) => query.error)?.error ?? null,
         retry: () => {

@@ -50,6 +50,11 @@ function makeFormats(locale: Locale) {
       month: 'long',
     }),
     month: new Intl.DateTimeFormat(tag, { ...dayOptions, month: 'short' }),
+    monthYear: new Intl.DateTimeFormat(tag, {
+      ...dayOptions,
+      month: 'long',
+      year: 'numeric',
+    }),
     full: new Intl.DateTimeFormat(tag, {
       ...dayOptions,
       weekday: 'long',
@@ -97,6 +102,21 @@ export function dayMonth(day: CalendarDay): string {
 /** "ديسمبر" */
 export function monthName(day: CalendarDay): string {
   return formats[getLocale()].month.format(new Date(day))
+}
+
+/** "ديسمبر 2026" */
+export function monthYear(day: CalendarDay): string {
+  return formats[getLocale()].monthYear.format(new Date(day))
+}
+
+const hijriMonth = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
+  timeZone: 'UTC',
+  month: 'numeric',
+})
+
+/** Whether a local date falls in Ramadan, by the Umm al-Qura calendar. */
+export function isRamadan(day: string): boolean {
+  return hijriMonth.format(new Date(day)) === '9'
 }
 
 /** "الأربعاء، 9 ديسمبر 2026" */

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { InsightsDto } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
@@ -48,7 +48,9 @@ function Page({ initial = {} }: { initial?: InsightsSearch }) {
     <InsightsPage
       search={search}
       onSearchChange={setSearch}
-      habitStreaks={null}
+      habits={(range, records) => (
+        <p>{`habits ${range.from} ${range.to} ${records?.length ?? '-'}`}</p>
+      )}
     />
   )
 }
@@ -83,7 +85,7 @@ describe('InsightsPage', () => {
     )
     fail = false
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
-    expect(await heading('المخطط مقابل الفعلي')).toBeVisible()
+    expect(await heading('كل مجال وخطّته')).toBeVisible()
   })
 
   it('shows the missing-location message when today needs a location', async () => {
@@ -101,104 +103,127 @@ describe('InsightsPage', () => {
     )
   })
 
-  it('shows the empty state for a period without data', async () => {
+  it('shows the empty state for a period without a session, and still the habits', async () => {
     mockApi(
       insightsFixture({
-        focus: { minutes: 0, sessions: 0, activeDays: 0, averageMinutes: 0 },
-        habits: [],
-        observations: [],
-      }),
-    )
-    await renderPage()
-    expect(await screen.findByText('لا شيء مسجّل في هذه الفترة')).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'العادات' })).toBeNull()
-  })
-
-  it('renders the stats, both columns of cards and the method', async () => {
-    const requests = mockApi()
-    await renderPage()
-    for (const name of [
-      'المخطط مقابل الفعلي',
-      'متى تركّز',
-      'التقدّم يومًا بيوم',
-      'ملاحظات',
-      'أين ذهب الوقت',
-      'العادات',
-    ]) {
-      expect(await heading(name)).toBeVisible()
-    }
-    expect(requests).toEqual([{ from: '2026-12-14', to: '2026-12-20' }])
-    const stats = screen.getByLabelText('نظرة عامة')
-    expect(stats).toHaveTextContent('10 س')
-    expect(stats).not.toHaveTextContent('مقارنة بالفترة السابقة')
-    expect(screen.getByText('كيف تُحسب')).toBeVisible()
-    expect(screen.getByText('في وقتها 4 · متأخرة 2')).toBeVisible()
-  })
-
-  it('compares with the previous period only when it is comparable', async () => {
-    mockApi(
-      insightsFixture({
-        previous: {
-          minutes: 520,
-          sessions: 9,
-          activeDays: 5,
-          averageMinutes: 58,
+        focus: {
+          minutes: 0,
+          sessions: 0,
+          activeDays: 0,
+          averageMinutes: 0,
+          longestMinutes: 0,
         },
       }),
     )
     await renderPage()
-    const stats = await screen.findByLabelText('نظرة عامة')
-    expect(stats).toHaveTextContent('+1 س 20 د مقارنة بالفترة السابقة')
-    expect(stats).toHaveTextContent('−1 مقارنة بالفترة السابقة')
-  })
-
-  it('gives every chart a text alternative', async () => {
-    mockApi()
-    await renderPage()
     expect(
-      await screen.findByText('العمل 75٪، الدراسة 25٪'),
-    ).toBeInTheDocument()
-    const table = screen.getByRole('table', { name: 'التقدّم يومًا بيوم' })
-    expect(within(table).getAllByRole('row')).toHaveLength(3)
-    expect(screen.getByText('5 س، 4 جلسات، المتوسط 1 س 15 د')).toBeVisible()
-    expect(screen.getByText('7 س 30 د من 7 س')).toBeVisible()
-  })
-
-  it('renders each observation sentence, and no card without any', async () => {
-    mockApi()
-    const { unmount } = await renderPage()
-    expect(
-      await screen.findByText('تركيزك الأقوى بين الفجر والظهر: 50٪ من وقتك'),
+      await screen.findByText('لا جلسات تركيز في هذه الفترة'),
     ).toBeVisible()
-    unmount()
-    mockApi(insightsFixture({ observations: [] }))
-    await renderPage()
-    expect(await heading('العادات')).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'ملاحظات' })).toBeNull()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByText('habits 2026-11-21 2026-12-20 1')).toBeVisible()
   })
 
-  it('asks for the period picked', async () => {
+  it('opens on the total, with every area against its plan', async () => {
+    const requests = mockApi()
+    await renderPage()
+    expect(await heading('آخر 30 يومًا')).toBeVisible()
+    expect(requests).toEqual([{ from: '2026-11-21', to: '2026-12-20' }])
+    expect(screen.getByText('21 نوفمبر – 20 ديسمبر')).toBeVisible()
+    expect(screen.getByText('من 7 س')).toBeVisible()
+    expect(screen.getByText('خارج الخطة')).toBeVisible()
+    expect(screen.getByText('5 من 30 يومًا')).toBeVisible()
+  })
+
+  it('opens each card with the story behind it', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    await renderPage()
+    await user.click(await screen.findByRole('tab', { name: /^العمل/ }))
+    expect(await heading('أين ذهب وقته')).toBeVisible()
+    expect(screen.getByText('التقرير الشهري')).toBeVisible()
+    // 450 minutes, 300 of them on tasks.
+    expect(screen.getByText('بقية الوقت')).toBeVisible()
+    expect(screen.getByText('2 س 30 د')).toBeVisible()
+
+    await user.click(screen.getByRole('tab', { name: /أفضل أوقاتك/ }))
+    expect(await heading('وقتك بعد كل صلاة')).toBeVisible()
+    expect(screen.getByText('لم تعمل فيه')).toBeVisible()
+    expect(screen.queryByText('قبل الفجر')).toBeNull()
+
+    await user.click(screen.getByRole('tab', { name: /أفضل يوم/ }))
+    expect(await heading('أيام قريبة منه')).toBeVisible()
+    expect(screen.getByText('يوم طويل.')).toBeVisible()
+    expect(screen.getByText('قراءة القرآن')).toBeVisible()
+
+    await user.click(screen.getByRole('tab', { name: /هدف تحقّق/ }))
+    expect(await heading('أهداف أسابيعك الأخرى')).toBeVisible()
+    expect(screen.getByText('تحقّق جزء منه')).toBeVisible()
+  })
+
+  it('puts any area on the card, with its days when it has no task', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    await renderPage()
+    await user.click(await screen.findByRole('tab', { name: /^العمل/ }))
+    await user.click(await screen.findByRole('button', { name: 'الدراسة' }))
+    const panel = screen.getByRole('tabpanel')
+    expect(
+      within(panel).getByRole('heading', { name: 'الدراسة' }),
+    ).toBeVisible()
+    expect(within(panel).getByText('الخميس 10 ديسمبر')).toBeVisible()
+    expect(screen.getByRole('tab', { name: /^الدراسة/ })).toBeVisible()
+  })
+
+  it('invites to write a line when the best day has no note', async () => {
+    const [day] = insightsFixture().days
+    mockApi(insightsFixture({ days: day ? [{ ...day, note: null }] : [] }))
+    const user = userEvent.setup()
+    await renderPage()
+    await user.click(await screen.findByRole('tab', { name: /أفضل يوم/ }))
+    expect(
+      await screen.findByText('اكتب سطرًا في آخر يومك ليظهر هنا.'),
+    ).toBeVisible()
+  })
+
+  it('asks for the period picked, for the habits too', async () => {
     const requests = mockApi()
     const user = userEvent.setup()
     await renderPage()
-    await heading('العادات')
-    await user.click(screen.getByRole('radio', { name: 'الأسبوع الماضي' }))
-    await heading('العادات')
-    expect(requests.at(-1)).toEqual({ from: '2026-12-07', to: '2026-12-13' })
+    await user.click(await screen.findByRole('radio', { name: '3 أشهر' }))
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ from: '2026-10-01', to: '2026-12-20' }),
+    )
+    expect(
+      await screen.findByText(/^habits 2026-10-01 2026-12-20/),
+    ).toBeInTheDocument()
   })
 
-  it('prevents a custom range over 366 days', async () => {
+  it('shows a custom period only once it is confirmed', async () => {
     const requests = mockApi()
-    await renderPage({ period: 'custom', from: '2026-12-01', to: '2026-12-20' })
-    await heading('العادات')
-    fireEvent.change(screen.getByLabelText('من'), {
-      target: { value: '2025-01-01' },
-    })
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'اختر مدة لا تتجاوز 366 يومًا.',
+    const user = userEvent.setup()
+    await renderPage()
+    await heading('آخر 30 يومًا')
+    await user.click(screen.getByRole('radio', { name: 'مخصّص' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'الخميس، 3 ديسمبر 2026' }),
     )
-    expect(screen.getByLabelText('من')).toHaveValue('2026-12-01')
-    expect(requests.every((r) => r.from === '2026-12-01')).toBe(true)
+    await user.click(
+      screen.getByRole('button', { name: 'الأربعاء، 9 ديسمبر 2026' }),
+    )
+    expect(requests).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'عرض الفترة' }))
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ from: '2026-12-03', to: '2026-12-09' }),
+    )
+    // The dates are the way back to the calendar.
+    await user.click(
+      await screen.findByRole('button', { name: /تغيير الفترة$/ }),
+    )
+    await user.click(screen.getByRole('button', { name: 'الشهر الماضي' }))
+    await user.click(screen.getByRole('button', { name: 'عرض الفترة' }))
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ from: '2026-11-01', to: '2026-11-30' }),
+    )
   })
 
   it('never asks for a range over 366 days from the URL', async () => {
