@@ -52,6 +52,38 @@ describe('ClosesRepository (PostgreSQL)', () => {
         });
     });
 
+    it('reads the notes of a range of days, only the owner’s and not of an undone close', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = new ClosesRepository(as(database));
+            const owner = await makeUser(database, 'a@example.com');
+            const other = await makeUser(database, 'b@example.com');
+            const note = (localDate: string, text: string) => ({
+                ...values,
+                localDate,
+                note: text,
+            });
+            await repository.create(owner, note('2026-12-17', 'before'));
+            await repository.create(owner, note('2026-12-18', 'first'));
+            await repository.create(owner, note('2026-12-19', 'last'));
+            await repository.create(other, note('2026-12-19', 'other'));
+            const undone = await repository.create(
+                owner,
+                note('2026-12-20', 'undone'),
+            );
+            await repository.undo(owner, undone?.id as string, new Date());
+
+            const notes = await repository.findNotes(
+                owner,
+                '2026-12-18',
+                '2026-12-20',
+            );
+
+            expect(new Set(notes.map(close => close.note))).toEqual(
+                new Set(['first', 'last']),
+            );
+        });
+    });
+
     it('queues share images: one claim per attempt, reads scoped to the owner, the PNG once done, and the purge', async () => {
         await withIsolatedDatabase(async database => {
             const repository = new ClosesRepository(as(database));

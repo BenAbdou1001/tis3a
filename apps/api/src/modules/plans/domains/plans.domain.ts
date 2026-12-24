@@ -290,11 +290,11 @@ export class PlansDomain implements OnApplicationBootstrap {
         );
     }
 
-    /** Inside the caller's transaction: the goal task ids of the week's plan, by position, or `null` without a plan. */
+    /** The goal task ids of the week's plan, by position, or `null` without a plan. Joins `tx` when given. */
     async getGoalTaskIds(
         userId: string,
         weekStart: string,
-        tx: IDatabaseTransactionClient,
+        tx?: IDatabaseTransactionClient,
     ): Promise<string[] | null> {
         const plan = await this.plansRepository.findOneByWeek(
             userId,

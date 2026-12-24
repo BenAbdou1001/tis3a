@@ -1,260 +1,155 @@
-import { Pencil } from 'lucide-react'
+import type { InsightsHabitDto } from '@tis3a/contracts'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
-import { EmptyState } from '@/shared/components/common/EmptyState'
-import { HabitDay } from '@/shared/components/common/HabitDay'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/shared/components/ui/tabs'
 import { errorMessage, t } from '@/shared/i18n/t'
-import { hm, hmRange } from '@/shared/lib/date'
+import { SWATCH_PAGE } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
-import { useHabitHistory, useHabitsList } from '../api/queries'
-import { onTime } from '../lib/heatmap'
-import type { Habit, HabitHistoryDay } from '../types'
+import { useHabitsList } from '../api/queries'
+import type { Habit } from '../types'
 import { HabitEditorDialog } from './HabitEditorDialog'
-import { YearHeatmap } from './YearHeatmap'
+import { HabitStreak } from './HabitStreak'
 
-/**
- * Every habit's progress, open on the page: streaks, the rest-day line, on time lately, this week and the last year.
- * Nothing without a habit: the page around it has its own empty state.
- */
-export function HabitStreaks() {
+interface HabitStreaksProps {
+  /** The days the maps show. */
+  range: { from: string; to: string }
+  /** Days on record, done and late in that range; absent while they load. */
+  records: InsightsHabitDto[] | undefined
+}
+
+/** The habits as tabs: one at a time, its streak and its days over the chosen period. */
+export function HabitStreaks({ range, records }: HabitStreaksProps) {
   const habits = useHabitsList()
-  if (habits.data?.length === 0) {
-    return null
+  const [chosen, setChosen] = useState<string | null>(null)
+  // `null` creates a habit.
+  const [editing, setEditing] = useState<{ habitId?: string } | null>(null)
+  const editor = editing ? (
+    <HabitEditorDialog {...editing} onClose={() => setEditing(null)} />
+  ) : null
+  if (!habits.data) {
+    return habits.error ? (
+      <div
+        role="alert"
+        className="flex flex-col items-start gap-3 rounded-[24px] bg-card p-5 lg:p-7"
+      >
+        <p>
+          {t('habits.streaks.failed')} {errorMessage(habits.error)}
+        </p>
+        <Button
+          variant="outline"
+          className="min-h-11"
+          onClick={() => void habits.refetch()}
+        >
+          {t('common.retry')}
+        </Button>
+      </div>
+    ) : (
+      <output aria-busy="true" aria-label={t('common.pending')}>
+        <Skeleton className="h-90 rounded-[28px]" />
+      </output>
+    )
+  }
+  const habit = habits.data.find(({ id }) => id === chosen) ?? habits.data[0]
+  if (!habit) {
+    return (
+      <section
+        aria-label={t('habits.streaks.label')}
+        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-[24px] bg-card px-5 py-5 lg:px-8"
+      >
+        <p className="text-[17px] text-muted-foreground">
+          {t('habits.streaks.none')}
+        </p>
+        <Button
+          variant="ghost"
+          className="min-h-11 rounded-full px-3 text-base text-primary max-lg:-ms-3"
+          onClick={() => setEditing({})}
+        >
+          <Plus aria-hidden="true" />
+          {t('habits.streaks.add')}
+        </Button>
+        {editor}
+      </section>
+    )
   }
   return (
-    <section className="flex min-w-0 flex-col gap-4">
-      <h2 className="text-base font-medium">{t('habits.streaks.title')}</h2>
-      {habits.data ? (
-        <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 lg:grid-cols-2">
-          {habits.data.map((habit) => (
-            <li
-              key={habit.id}
-              className="flex min-w-0 flex-col gap-5 rounded-2xl border bg-card p-5 sm:p-6"
-            >
-              <HabitStreak habit={habit} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="rounded-2xl border bg-card p-5 sm:p-6">
-          {habits.error ? (
-            <Failed error={habits.error} retry={habits.refetch} />
-          ) : (
-            <Pending />
-          )}
+    <section aria-label={t('habits.streaks.label')} className="min-w-0">
+      <Tabs value={habit.id} onValueChange={setChosen} className="gap-0">
+        <div className="-me-4 flex items-center overflow-x-auto pe-4 [scrollbar-width:none] lg:me-0 lg:pe-0">
+          <TabsList
+            aria-label={t('habits.streaks.label')}
+            className="shrink-0 items-stretch justify-start gap-1 rounded-none bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-auto"
+          >
+            {habits.data.map((item) => (
+              <HabitTab
+                key={item.id}
+                habit={item}
+                isActive={item.id === habit.id}
+              />
+            ))}
+          </TabsList>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ms-2 size-11 shrink-0 rounded-full bg-card"
+            aria-label={t('habits.streaks.add')}
+            onClick={() => setEditing({})}
+          >
+            <Plus aria-hidden="true" />
+          </Button>
         </div>
-      )}
+        <TabsContent
+          value={habit.id}
+          className={cn(
+            'rounded-[24px] px-5 pt-6.5 pb-6 focus-visible:outline-2 focus-visible:outline-ring lg:rounded-[28px] lg:px-12 lg:py-11',
+            SWATCH_PAGE[habit.swatch],
+            // The first tab and its page share their corner.
+            habit === habits.data[0] && 'rounded-ss-none lg:rounded-ss-none',
+          )}
+        >
+          <HabitStreak
+            habit={habit}
+            range={range}
+            record={records?.find(({ habitId }) => habitId === habit.id)}
+            onEdit={() => setEditing({ habitId: habit.id })}
+          />
+        </TabsContent>
+      </Tabs>
+      {editor}
     </section>
   )
 }
 
-function HabitStreak({ habit }: { habit: Habit }) {
-  const history = useHabitHistory(habit.id)
-  const [editing, setEditing] = useState(false)
+function HabitTab({ habit, isActive }: { habit: Habit; isActive: boolean }) {
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <h3 className="flex min-w-0 items-center gap-2 font-medium">
-          <Dot swatch={habit.swatch} className="size-3" />
-          <span className="min-w-0 break-words">{habit.name}</span>
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          {t('habits.streaks.subtitle', {
-            block: t(`blocks.${habit.block}`),
-            range: hmRange(habit.start, habit.end),
-          })}
-        </p>
-      </div>
-      {history.data ? (
-        <Progress
-          habit={habit}
-          history={history.data}
-          onEdit={() => setEditing(true)}
-        />
-      ) : history.error ? (
-        <Failed error={history.error} retry={history.refetch} />
-      ) : (
-        <Pending />
-      )}
-      {editing ? (
-        <HabitEditorDialog
-          habitId={habit.id}
-          onClose={() => setEditing(false)}
-        />
-      ) : null}
-    </>
-  )
-}
-
-function Failed({ error, retry }: { error: unknown; retry: () => unknown }) {
-  return (
-    <div role="alert" className="flex flex-col items-start gap-3">
-      <p className="text-sm">
-        {t('habits.streaks.failed')} {errorMessage(error)}
-      </p>
-      <Button
-        variant="outline"
-        className="min-h-11"
-        onClick={() => void retry()}
-      >
-        {t('common.retry')}
-      </Button>
-    </div>
-  )
-}
-
-function Pending() {
-  return (
-    <output
-      aria-busy="true"
-      aria-label={t('common.pending')}
-      className="flex flex-col gap-4"
+    // The surface is on the inner box: the trigger's own open and dark styles would win over it.
+    <TabsTrigger
+      value={habit.id}
+      className="h-auto flex-none rounded-t-[20px] rounded-b-none border-0 bg-transparent! p-0 text-foreground! group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none after:hidden focus-visible:ring-inset"
     >
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-6 w-56" />
-      <Skeleton className="h-28 w-full" />
-    </output>
-  )
-}
-
-function Progress({
-  habit,
-  history,
-  onEdit,
-}: {
-  habit: Habit
-  history: HabitHistoryDay[]
-  onEdit: () => void
-}) {
-  const lately = onTime(history)
-  const recorded = history.some((day) => day.done)
-  const stats = [
-    {
-      label: t('habits.streaks.current'),
-      value: t('habits.streaks.days', { count: habit.streak.current }),
-    },
-    {
-      label: t('habits.streaks.best'),
-      value: t('habits.streaks.days', { count: habit.streak.best }),
-    },
-    {
-      label: t('habits.streaks.consistency'),
-      value: t('habits.streaks.percent', {
-        value: Math.round(habit.streak.consistency * 100),
-      }),
-    },
-  ]
-  return (
-    <div className="flex flex-col gap-5">
-      {/* The current streak is the big figure (ui-brand: 32–40 px); best and consistency sit beside it. */}
-      <dl className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-        {stats.map((stat, index) => (
-          <div
-            key={stat.label}
-            className={cn(
-              'flex flex-col gap-1',
-              index === 0 && 'col-span-2 sm:col-span-1',
-            )}
-          >
-            <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-            <dd
-              className={cn(
-                'font-medium',
-                index === 0 ? 'text-3xl' : 'text-lg',
-              )}
-            >
-              {stat.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <section className="flex flex-col gap-2">
-        <h4 className="text-sm font-medium">{t('habits.streaks.week')}</h4>
-        <ul aria-label={t('habits.streaks.week')} className="flex gap-1.5">
-          {habit.week.map((day) => (
-            <HabitDay
-              key={day.date}
-              date={day.date}
-              state={day.state}
-              swatch={habit.swatch}
-            />
-          ))}
-        </ul>
-        <p className="text-xs text-muted-foreground">{t('week.habits.key')}</p>
-      </section>
-
-      {lately ? (
-        <p className="text-sm">
-          {t('habits.streaks.onTime', {
-            onTime: lately.onTime,
-            count: lately.of,
-          })}
-        </p>
-      ) : null}
-      {habit.slipping ? (
-        <div
-          role="note"
-          className="flex flex-wrap items-center gap-3 rounded-xl bg-warning/10 px-3 py-2"
-        >
-          <p className="min-w-0 flex-1 text-sm">
-            {t('habits.streaks.slipping', {
-              habit: habit.name,
-              time: hm(habit.start),
-            })}
-          </p>
-          <Button variant="outline" className="min-h-11" onClick={onEdit}>
-            <Pencil aria-hidden="true" />
-            {t('habits.streaks.edit')}
-          </Button>
-        </div>
-      ) : null}
-
-      <section className="flex flex-col gap-2">
-        <h4 className="text-sm font-medium">{t('habits.streaks.year')}</h4>
-        {recorded ? (
-          <YearHeatmap
-            history={history}
-            weekStart={habit.week[0]?.date ?? history.at(-1)?.date ?? ''}
-            swatch={habit.swatch}
-            best={habit.streak.best}
-          />
-        ) : (
-          <EmptyState title={t('habits.streaks.empty')} />
+      <span
+        className={cn(
+          'flex flex-col items-start gap-0.5 rounded-t-[20px] px-4 py-3 lg:px-4.5',
+          isActive && SWATCH_PAGE[habit.swatch],
         )}
-      </section>
-
-      <p className="text-sm text-muted-foreground">
-        <span
-          className={cn(
-            'font-medium',
-            habit.streak.restDayUsedThisWeek
-              ? 'text-foreground'
-              : 'text-success',
-          )}
-        >
-          {t(
-            habit.streak.restDayUsedThisWeek
-              ? 'habits.streaks.restUsed'
-              : 'habits.streaks.restAvailable',
-          )}
+      >
+        <span className="flex items-center gap-2 text-base">
+          <Dot swatch={habit.swatch} />
+          <span className="max-w-40 truncate">{habit.name}</span>
         </span>
-        {' · '}
-        {t('habits.streaks.restRule')}
-      </p>
-
-      {habit.slipping ? null : (
-        <Button
-          variant="ghost"
-          className="min-h-11 self-start"
-          onClick={onEdit}
-        >
-          <Pencil aria-hidden="true" />
-          {t('habits.streaks.edit')}
-        </Button>
-      )}
-    </div>
+        <span className="text-sm font-normal text-muted-foreground">
+          {habit.streak.current > 0
+            ? t('habits.streaks.days', { count: habit.streak.current })
+            : '—'}
+        </span>
+      </span>
+    </TabsTrigger>
   )
 }

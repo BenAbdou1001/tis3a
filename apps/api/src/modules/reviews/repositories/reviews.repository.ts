@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { Injectable } from '@nestjs/common';
 import type {
     IDatabaseTableRows,
@@ -28,6 +28,24 @@ export class ReviewsRepository implements IReviewsRepository {
             .returning();
 
         return rows[0] ?? null;
+    }
+
+    async findVerdicts(
+        userId: string,
+        planIds: string[],
+    ): Promise<Pick<IReviews, 'planId' | 'verdict'>[]> {
+        return this.databaseService.client
+            .select({
+                planId: weeklyReviewsTable.planId,
+                verdict: weeklyReviewsTable.verdict,
+            })
+            .from(weeklyReviewsTable)
+            .where(
+                and(
+                    eq(weeklyReviewsTable.userId, userId),
+                    inArray(weeklyReviewsTable.planId, planIds),
+                ),
+            );
     }
 
     async findAllForExport(userId: string): Promise<IDatabaseTableRows> {

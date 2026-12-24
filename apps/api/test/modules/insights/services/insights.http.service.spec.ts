@@ -14,6 +14,7 @@ describe('InsightsHttpService', () => {
             from: '2026-12-14',
             to: '2026-12-20',
             today: '2026-12-16',
+            firstWeekStart: null,
             timezone: 'Africa/Algiers',
             weekStartDow: 0,
             sessions: [],
@@ -23,6 +24,9 @@ describe('InsightsHttpService', () => {
             plannedMinutes: [],
             habits: { habits: [], checks: [] },
             areas: [],
+            tasks: [],
+            notes: [],
+            goals: [],
         });
 
         const { data } = await service.get('u1', {
@@ -38,6 +42,7 @@ describe('InsightsHttpService', () => {
         expect(data).toMatchObject({
             from: '2026-12-14',
             to: '2026-12-20',
+            recordFrom: '2026-12-14',
             focus: { minutes: 0, sessions: 0 },
             previous: { minutes: 0, sessions: 0 },
             barUnit: 'day',

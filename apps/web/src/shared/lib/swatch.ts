@@ -37,6 +37,9 @@ export const SWATCH_TEXT: Readonly<Record<Swatch, string>> = {
   khaki: 'text-foreground dark:text-card',
 }
 
+// Text on a swatch let through at three quarters or so (a habit's third week): the ink in both themes.
+export const SWATCH_MID_TEXT = 'text-foreground dark:text-card'
+
 // A pale fill for an area's panel or tile (Today): text on it stays `foreground`.
 export const SWATCH_SOFT: Readonly<Record<Swatch, string>> = {
   violet: 'bg-swatch-violet/10',
@@ -71,6 +74,18 @@ export const SWATCH_PAGE: Readonly<Record<Swatch, string>> = {
   teal: 'bg-[color-mix(in_oklab,var(--swatch-teal)_16%,var(--card))]',
   brick: 'bg-[color-mix(in_oklab,var(--swatch-brick)_16%,var(--card))]',
   khaki: 'bg-[color-mix(in_oklab,var(--swatch-khaki)_16%,var(--card))]',
+}
+
+// The ground of an area's own card and its chip (Insights): solid, so what is drawn on it can be the swatch itself.
+export const SWATCH_CARD: Readonly<Record<Swatch, string>> = {
+  violet: 'bg-[color-mix(in_oklab,var(--swatch-violet)_28%,var(--card))]',
+  slate: 'bg-[color-mix(in_oklab,var(--swatch-slate)_28%,var(--card))]',
+  ochre: 'bg-[color-mix(in_oklab,var(--swatch-ochre)_28%,var(--card))]',
+  rose: 'bg-[color-mix(in_oklab,var(--swatch-rose)_28%,var(--card))]',
+  forest: 'bg-[color-mix(in_oklab,var(--swatch-forest)_28%,var(--card))]',
+  teal: 'bg-[color-mix(in_oklab,var(--swatch-teal)_28%,var(--card))]',
+  brick: 'bg-[color-mix(in_oklab,var(--swatch-brick)_28%,var(--card))]',
+  khaki: 'bg-[color-mix(in_oklab,var(--swatch-khaki)_28%,var(--card))]',
 }
 
 // Work done, as a filled cell (Week's calendar): text on it stays `foreground`.

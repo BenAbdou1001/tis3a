@@ -1,62 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import { toInsights } from '@/features/insights/api/mappers'
-import { STUDY_ID } from '../../../mocks/fixtures/areas'
 import { HABIT_ID, insightsFixture } from '../../../mocks/fixtures/insights'
 import { habitFixture } from '../../../mocks/fixtures/weeks'
 
+const TODAY = '2026-12-20'
+
 describe('toInsights', () => {
-  it('keeps the area names from the API and joins habits with their names', () => {
-    const insights = toInsights(insightsFixture(), [
-      habitFixture({ id: HABIT_ID }),
+  it('joins the names of areas and habits into the days', () => {
+    const [day] = toInsights(
+      insightsFixture(),
+      [habitFixture({ id: HABIT_ID })],
+      TODAY,
+    ).days
+    expect(day?.sessions.map(({ area }) => area.name)).toEqual([
+      'العمل',
+      'الدراسة',
     ])
-    expect(insights.areas.map((a) => a.name)).toEqual(['العمل', 'الدراسة'])
-    expect(insights.habits[0]?.name).toBe('قراءة القرآن')
+    expect(day?.habits.map(({ name }) => name)).toEqual(['قراءة القرآن'])
   })
 
-  it('names an archived area from the API row, a deleted habit with the catalogue fallback', () => {
-    const insights = toInsights(
-      insightsFixture({
-        areas: [
-          {
-            areaId: STUDY_ID,
-            name: 'دراسة قديمة',
-            swatch: 'teal',
-            plannedMinutes: 0,
-            loggedMinutes: 60,
-          },
-        ],
-        observations: [
-          {
-            key: 'planGap',
-            params: {
-              areaId: STUDY_ID,
-              plannedMinutes: 300,
-              loggedMinutes: 60,
-            },
-          },
-        ],
-      }),
-      [],
-    )
-    expect(insights.areas[0]).toMatchObject({
-      name: 'دراسة قديمة',
-      swatch: 'teal',
-    })
-    expect(insights.sentences[0]).toContain('دراسة قديمة')
-    expect(insights.habits[0]?.name).toBe('عادة')
+  it('leaves out a habit that is no longer listed', () => {
+    expect(toInsights(insightsFixture(), [], TODAY).days[0]?.habits).toEqual([])
   })
 
-  it('keeps at most four sentences, and none without observations', () => {
-    const steady = {
-      key: 'habitSteady',
-      params: { habitId: HABIT_ID, done: 6, daysOnRecord: 7 },
-    } as const
-    const five = insightsFixture({
-      observations: [steady, steady, steady, steady, steady],
-    })
-    expect(toInsights(five, []).sentences).toHaveLength(4)
+  it('counts the days on record up to today, and knows a first week', () => {
+    const month = toInsights(insightsFixture(), [], TODAY)
+    expect(month).toMatchObject({ dayCount: 30, isFirstWeek: false })
     expect(
-      toInsights(insightsFixture({ observations: [] }), []).sentences,
-    ).toEqual([])
+      toInsights(insightsFixture({ recordFrom: '2026-12-14' }), [], TODAY),
+    ).toMatchObject({ dayCount: 7, isFirstWeek: true })
+    expect(
+      toInsights(insightsFixture({ recordFrom: '2026-12-13' }), [], TODAY),
+    ).toMatchObject({ dayCount: 8, isFirstWeek: false })
   })
 })

@@ -4,6 +4,7 @@ import type { ShareFormat } from '@tis3a/contracts';
 import {
     and,
     asc,
+    between,
     desc,
     eq,
     getTableColumns,
@@ -68,6 +69,26 @@ export class ClosesRepository implements IClosesRepository {
         localDate: string,
     ): Promise<ICloses | null> {
         return this.findOne(userId, eq(dailyClosesTable.localDate, localDate));
+    }
+
+    async findNotes(
+        userId: string,
+        from: string,
+        to: string,
+    ): Promise<Pick<ICloses, 'localDate' | 'note'>[]> {
+        return this.databaseService.client
+            .select({
+                localDate: dailyClosesTable.localDate,
+                note: dailyClosesTable.note,
+            })
+            .from(dailyClosesTable)
+            .where(
+                and(
+                    eq(dailyClosesTable.userId, userId),
+                    isNull(dailyClosesTable.undoneAt),
+                    between(dailyClosesTable.localDate, from, to),
+                ),
+            );
     }
 
     async create(

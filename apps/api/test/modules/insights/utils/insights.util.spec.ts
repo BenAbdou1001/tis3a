@@ -32,12 +32,14 @@ const session = (
     startMinute: number,
     minutes: number,
     areaId = 'a1',
-): IInsightsSession => ({ areaId, localDate, startMinute, minutes });
+    taskId: string | null = null,
+): IInsightsSession => ({ areaId, taskId, localDate, startMinute, minutes });
 const focus = (minutes: number, sessions: number): InsightsFocusDto => ({
     minutes,
     sessions,
     activeDays: 1,
     averageMinutes: sessions ? Math.round(minutes / sessions) : 0,
+    longestMinutes: 0,
 });
 /** `top` minutes in `fajrDhuhr`, the rest spread over the five other periods (each below `top`). */
 const periods = (top: number, total: number): InsightsPeriodDto[] =>
@@ -50,6 +52,8 @@ const periods = (top: number, total: number): InsightsPeriodDto[] =>
                   (i === 0 ? (total - top) % 5 : 0),
         sessions: 0,
         averageMinutes: 0,
+        topAreaId: null,
+        topWeekday: null,
     }));
 const habit = (
     habitId: string,
@@ -96,12 +100,16 @@ describe('InsightsUtil.periods', () => {
             minutes: 30,
             sessions: 1,
             averageMinutes: 60,
+            topAreaId: 'a1',
+            topWeekday: 0,
         });
         expect(rows.find(r => r.period === 'dhuhrAsr')).toEqual({
             period: 'dhuhrAsr',
             minutes: 30,
             sessions: 0,
             averageMinutes: 0,
+            topAreaId: 'a1',
+            topWeekday: 0,
         });
     });
 
@@ -153,12 +161,14 @@ describe('InsightsUtil.focus', () => {
             sessions: 3,
             activeDays: 2,
             averageMinutes: 33,
+            longestMinutes: 50,
         });
         expect(util.focus([])).toEqual({
             minutes: 0,
             sessions: 0,
             activeDays: 0,
             averageMinutes: 0,
+            longestMinutes: 0,
         });
     });
 });
@@ -188,7 +198,7 @@ describe('InsightsUtil ranges', () => {
 });
 
 describe('InsightsUtil.areas', () => {
-    it('counts logged time only on plan days; plan areas first, then other logged areas', () => {
+    it('counts logged time only on plan days; plan areas first, then every other area with a session', () => {
         expect(
             util.areas(
                 [{ areaId: 'a1', minutes: 300 }],
@@ -197,9 +207,10 @@ describe('InsightsUtil.areas', () => {
                     session('2026-12-14', 480, 60, 'a1'),
                     session('2026-12-14', 600, 30, 'a2'),
                     session('2026-12-13', 480, 90, 'a1'),
+                    session('2026-12-13', 600, 45, 'a3'),
                 ],
             ),
-        ).toEqual([area('a1', 300, 60), area('a2', 0, 30)]);
+        ).toEqual([area('a1', 300, 60), area('a2', 0, 30), area('a3', 0, 0)]);
     });
 });
 
@@ -242,6 +253,47 @@ describe('InsightsUtil.bars', () => {
         // Sessions come from the period only, so the bar holds what was passed.
         expect(bars[0].minutes).toBe(144);
     });
+});
+
+describe('InsightsUtil.recordFrom', () => {
+    it.each([
+        // The first plan's week, the first day with a session, the expected start.
+        [null, null, '2026-12-01'],
+        ['2026-11-02', '2026-12-05', '2026-12-01'],
+        ['2026-12-14', '2026-12-16', '2026-12-14'],
+        ['2026-12-14', '2026-12-10', '2026-12-10'],
+        // The record starts after the period.
+        ['2027-01-04', null, '2026-12-01'],
+    ])('plan %s and session %s give %s', (firstWeekStart, date, expected) => {
+        expect(
+            util.recordFrom({
+                from: '2026-12-01',
+                to: '2026-12-30',
+                firstWeekStart,
+                sessions: date ? [session(date, 480, 60)] : [],
+            }),
+        ).toBe(expected);
+    });
+});
+
+describe('InsightsUtil.areaBars', () => {
+    it.each([
+        ['2026-12-01', '2026-12-14', 'day', 14, '2026-12-14'],
+        // The first bar starts on `from`, the others on a Monday.
+        ['2026-12-01', '2026-12-15', 'week', 3, '2026-12-14'],
+        ['2026-10-01', '2026-12-24', 'week', 13, '2026-12-21'],
+        ['2026-09-16', '2026-12-24', 'month', 4, '2026-12-01'],
+    ])(
+        'from %s to %s has one bar per %s',
+        (from, to, unit, count, lastStart) => {
+            const bars = util.areaBars(from, to, monday);
+
+            expect(bars.unit).toBe(unit);
+            expect(bars.starts).toHaveLength(count);
+            expect(bars.starts[0]).toBe(from);
+            expect(bars.starts.at(-1)).toBe(lastStart);
+        },
+    );
 });
 
 describe('InsightsUtil.habits', () => {
@@ -430,9 +482,13 @@ describe('InsightsUtil.observations thresholds', () => {
 describe('InsightsUtil.mapDto', () => {
     it('assembles the response from the source, naming archived areas too', () => {
         const dto = util.mapDto({
+            tasks: [],
+            notes: [],
+            goals: [],
             from: '2026-12-14',
             to: '2026-12-20',
             today: '2026-12-16',
+            firstWeekStart: '2026-12-14',
             timezone: 'Africa/Algiers',
             calendar: monday,
             sessions: [session('2026-12-14', 480, 60)],
@@ -457,5 +513,99 @@ describe('InsightsUtil.mapDto', () => {
             observations: [],
         });
         expect(dto.bars).toHaveLength(7);
+    });
+
+    it('gives each area its time, tasks and days, and the longest days their note, tasks and habits', () => {
+        const dto = util.mapDto({
+            from: '2026-12-14',
+            to: '2026-12-20',
+            today: '2026-12-16',
+            firstWeekStart: '2026-12-14',
+            timezone: 'Africa/Algiers',
+            calendar: monday,
+            sessions: [
+                session('2026-12-14', 480, 60, 'a1', 't1'),
+                session('2026-12-14', 600, 30, 'a1', 't1'),
+                session('2026-12-14', 960, 45, 'a2'),
+                // No plan that day: outside `loggedMinutes`, inside `minutes`.
+                session('2026-12-15', 480, 40, 'a1', 't2'),
+            ],
+            previousSessions: [session('2026-12-07', 480, 50, 'a1')],
+            days: [day('2026-12-14'), day('2026-12-15')],
+            planDates: ['2026-12-14'],
+            plannedMinutes: [{ areaId: 'a1', minutes: 100 }],
+            habits: {
+                habits: [{ id: 'h1' }, { id: 'h2' }],
+                checks: [
+                    { habitId: 'h1', localDate: '2026-12-14', late: true },
+                    { habitId: 'h2', localDate: '2026-12-13', late: false },
+                ],
+            } as unknown as IHabitsRecords,
+            areas: [
+                { id: 'a1', name: 'Work', swatch: 'teal' },
+                { id: 'a2', name: 'Study', swatch: 'rose' },
+            ],
+            tasks: [
+                // 23:30 UTC on the 13th is already the 14th in Algiers.
+                {
+                    id: 't1',
+                    title: 'Ship',
+                    doneAt: new Date('2026-12-13T23:30:00.000Z'),
+                },
+                { id: 't2', title: 'Read', doneAt: null },
+            ],
+            notes: [{ localDate: '2026-12-14', note: 'A good day' }],
+            goals: [
+                {
+                    weekStart: '2026-12-07',
+                    goalText: 'Ship it',
+                    verdict: 'achieved',
+                    taskIds: ['t1', 't2'],
+                },
+            ],
+        });
+
+        expect(dto.focus.longestMinutes).toBe(60);
+        expect(dto.areaBarUnit).toBe('day');
+        expect(dto.areas[0]).toMatchObject({
+            loggedMinutes: 90,
+            minutes: 130,
+            previousMinutes: 50,
+            tasks: [
+                { taskId: 't1', title: 'Ship', done: true, minutes: 90 },
+                { taskId: 't2', title: 'Read', done: false, minutes: 40 },
+            ],
+            days: [
+                { date: '2026-12-14', minutes: 90, period: 'fajrDhuhr' },
+                { date: '2026-12-15', minutes: 40, period: 'fajrDhuhr' },
+            ],
+            topPeriod: 'fajrDhuhr',
+            topWeekday: 0,
+        });
+        expect(dto.areas[0].bars.map(bar => bar.minutes)).toEqual([90, 40, 0]);
+        expect(dto.areas[1]).toMatchObject({
+            minutes: 45,
+            previousMinutes: 0,
+            tasks: [],
+        });
+        expect(dto.days[0]).toEqual({
+            date: '2026-12-14',
+            minutes: 135,
+            sessions: [
+                { areaId: 'a1', period: 'fajrDhuhr', minutes: 90 },
+                { areaId: 'a2', period: 'asrMaghrib', minutes: 45 },
+            ],
+            note: 'A good day',
+            tasks: ['Ship'],
+            habitIds: ['h1'],
+        });
+        expect(dto.goals).toEqual([
+            {
+                weekStart: '2026-12-07',
+                goalText: 'Ship it',
+                verdict: 'achieved',
+                tasks: ['Ship'],
+            },
+        ]);
     });
 });

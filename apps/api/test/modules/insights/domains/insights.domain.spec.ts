@@ -1,5 +1,6 @@
 import type { ClockService } from '@common/clock/services/clock.service';
 import type { AreasDomain } from '@modules/areas/domains/areas.domain';
+import type { ClosesDomain } from '@modules/closes/domains/closes.domain';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { InsightsDomain } from '@modules/insights/domains/insights.domain';
@@ -7,7 +8,9 @@ import { InsightsRangeTooLongException } from '@modules/insights/exceptions/insi
 import { InsightsUtil } from '@modules/insights/utils/insights.util';
 import type { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
+import type { ReviewsDomain } from '@modules/reviews/domains/reviews.domain';
 import type { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
+import type { TasksDomain } from '@modules/tasks/domains/tasks.domain';
 import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('InsightsDomain.getInsights', () => {
@@ -15,10 +18,17 @@ describe('InsightsDomain.getInsights', () => {
     const clock = { now: () => new Date('2026-12-17T10:00:00.000Z') };
     const usersDomain = { requireLocation: vi.fn(), getOneById: vi.fn() };
     const daysDomain = { daysFor: vi.fn() };
-    const plansDomain = { getRange: vi.fn(), firstWeekStart: vi.fn() };
+    const plansDomain = {
+        getRange: vi.fn(),
+        firstWeekStart: vi.fn(),
+        getGoalTaskIds: vi.fn(),
+    };
     const sessionsDomain = { getList: vi.fn() };
     const habitsDomain = { getRecords: vi.fn() };
     const areasDomain = { getAll: vi.fn() };
+    const tasksDomain = { getList: vi.fn() };
+    const closesDomain = { getNotes: vi.fn() };
+    const reviewsDomain = { getVerdicts: vi.fn() };
     const domain = new InsightsDomain(
         usersDomain as unknown as UsersDomain,
         daysDomain as unknown as DaysDomain,
@@ -27,6 +37,9 @@ describe('InsightsDomain.getInsights', () => {
         sessionsDomain as unknown as SessionsDomain,
         habitsDomain as unknown as HabitsDomain,
         areasDomain as unknown as AreasDomain,
+        tasksDomain as unknown as TasksDomain,
+        closesDomain as unknown as ClosesDomain,
+        reviewsDomain as unknown as ReviewsDomain,
         new InsightsUtil(),
         clock as unknown as ClockService,
     );
@@ -51,6 +64,9 @@ describe('InsightsDomain.getInsights', () => {
         sessionsDomain.getList.mockResolvedValue([]);
         habitsDomain.getRecords.mockResolvedValue({ habits: [], checks: [] });
         areasDomain.getAll.mockResolvedValue([]);
+        tasksDomain.getList.mockResolvedValue([]);
+        closesDomain.getNotes.mockResolvedValue([]);
+        reviewsDomain.getVerdicts.mockResolvedValue([]);
     });
 
     it('refuses a range longer than 366 days before reading anything', async () => {
@@ -153,5 +169,60 @@ describe('InsightsDomain.getInsights', () => {
         );
 
         expect(source.previousSessions).toBeNull();
+    });
+
+    describe('goals', () => {
+        const plan = (id: string, weekStart: string) => ({
+            plan: { id, weekStart, goalText: `Goal ${id}` },
+            points: [],
+            rebalances: [],
+        });
+        const goals = async () =>
+            (await domain.getInsights('u1', '2026-11-18', '2026-12-17')).goals;
+
+        beforeEach(() => {
+            // Oldest first, as the repository returns them; p5 is this week, not reviewed yet.
+            plansDomain.getRange.mockResolvedValue([
+                plan('p1', '2026-11-16'),
+                plan('p2', '2026-11-23'),
+                plan('p3', '2026-11-30'),
+                plan('p4', '2026-12-07'),
+                plan('p5', '2026-12-14'),
+            ]);
+            plansDomain.getGoalTaskIds.mockResolvedValue(['t1']);
+        });
+
+        it('puts the latest achieved goal first with its tasks, then the other reviewed weeks, newest first', async () => {
+            reviewsDomain.getVerdicts.mockResolvedValue([
+                { planId: 'p1', verdict: 'achieved' },
+                { planId: 'p2', verdict: 'not' },
+                { planId: 'p3', verdict: 'achieved' },
+                { planId: 'p4', verdict: 'partly' },
+            ]);
+
+            expect(await goals()).toEqual([
+                {
+                    weekStart: '2026-11-30',
+                    goalText: 'Goal p3',
+                    verdict: 'achieved',
+                    taskIds: ['t1'],
+                },
+                expect.objectContaining({ goalText: 'Goal p4', taskIds: [] }),
+                expect.objectContaining({ goalText: 'Goal p2' }),
+                expect.objectContaining({ goalText: 'Goal p1' }),
+            ]);
+            expect(plansDomain.getGoalTaskIds).toHaveBeenCalledWith(
+                'u1',
+                '2026-11-30',
+            );
+        });
+
+        it('is empty without an achieved goal', async () => {
+            reviewsDomain.getVerdicts.mockResolvedValue([
+                { planId: 'p4', verdict: 'partly' },
+            ]);
+
+            expect(await goals()).toEqual([]);
+        });
     });
 });

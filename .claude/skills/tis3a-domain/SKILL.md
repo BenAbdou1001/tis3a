@@ -30,6 +30,6 @@ Full rules: [domain-rules](../../../guides/general/domain-rules.md). The API com
 - **Wrap-up**: recap (logged vs planned, priority gap) → carry-over (all ticked) → next plan (prefilled points); verdict
   achieved/partly/not with the mismatch hint.
 - **Insights**: periods split by the day's prayers; planned time uses `pointsOnDay`; comparisons only when both periods are on record;
-  observations only above their thresholds.
+  one period (30 days, 3 months, a year, custom) for the cards and the habits; observations only above their thresholds.
 - **Reminders**: per prayer, lead 0/5/10/15/30 (default 15), at most once per prayer per day, never after the prayer.
 - **Tone**: no score, no guilt, no red for misses.

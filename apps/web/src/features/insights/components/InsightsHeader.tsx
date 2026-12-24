@@ -1,14 +1,18 @@
-import { useId, useState } from 'react'
-import type { InsightsFocusDto } from '@tis3a/contracts'
-import { PageHeader } from '@/shared/components/common/PageHeader'
+import type { Weekday } from '@tis3a/contracts'
+import { CalendarDays } from 'lucide-react'
 import { Segmented } from '@/shared/components/common/Segmented'
-import { Input } from '@/shared/components/ui/input'
+import { Button } from '@/shared/components/ui/button'
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from '@/shared/components/ui/popover'
+import { useIsDesktop } from '@/shared/hooks/use-is-desktop'
 import { t } from '@/shared/i18n/t'
-import { dayMonth, duration } from '@/shared/lib/date'
-import { addDays } from '@/shared/lib/week'
-import { MAX_RANGE_DAYS, isTooLong } from '../lib/range'
+import { MAX_RANGE_DAYS, rangeText } from '../lib/range'
 import { INSIGHTS_PERIODS } from '../types'
 import type { InsightsPeriod, InsightsRange, InsightsSearch } from '../types'
+import { CustomRange } from './CustomRange'
 
 interface InsightsHeaderProps {
   search: InsightsSearch
@@ -16,170 +20,101 @@ interface InsightsHeaderProps {
   /** Known once the user's today has loaded. */
   range: InsightsRange | null
   today: string | undefined
+  weekStartDow: Weekday
+  /** The URL asks for more than the API serves. */
+  tooLong: boolean
+  /** Choosing the dates of a custom period. */
+  picking: boolean
+  onPickingChange: (picking: boolean) => void
 }
 
-/** Title, the period picker with its custom From–To, and the dates the period covers. */
+/** The title, the dates in view and the one period control of the page. */
 export function InsightsHeader({
   search,
   onSearchChange,
   range,
   today,
+  weekStartDow,
+  tooLong,
+  picking,
+  onPickingChange,
 }: InsightsHeaderProps) {
-  const fromId = useId()
-  const toId = useId()
-  const errorId = useId()
-  const period = search.period ?? 'week'
-  // A pick past the limit never reaches the URL: the field keeps its last valid date and the message says why.
-  const [rejected, setRejected] = useState(false)
-  const tooLong = rejected || (range !== null && isTooLong(range))
-  const pick = (next: InsightsRange) => {
-    if (!next.from || !next.to) {
-      return
-    }
-    setRejected(isTooLong(next))
-    if (!isTooLong(next)) {
-      onSearchChange({ period: 'custom', ...next })
-    }
-  }
-  return (
-    <div className="flex flex-col gap-3">
-      <PageHeader
-        title={t('insights.title')}
-        description={
-          range
-            ? range.from === range.to
-              ? dayMonth(range.from)
-              : `${dayMonth(range.from)} – ${dayMonth(range.to)}`
-            : undefined
-        }
+  const isDesktop = useIsDesktop()
+  const period = search.period ?? 'month'
+  const dates = range ? rangeText(range) : ''
+  const picker =
+    range && today ? (
+      <CustomRange
+        range={range}
+        today={today}
+        weekStartDow={weekStartDow}
+        onApply={(next) => {
+          onPickingChange(false)
+          onSearchChange({ period: 'custom', ...next })
+        }}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented<InsightsPeriod>
-          label={t('insights.period.label')}
-          value={period}
-          onValueChange={(next) =>
-            onSearchChange(
-              next === 'custom' && range
-                ? { period: next, from: range.from, to: range.to }
-                : { period: next },
-            )
-          }
-          options={INSIGHTS_PERIODS.map((value) => ({
-            value,
-            label: t(`insights.period.${value}`),
-          }))}
-          className="grid grid-cols-2 rounded-2xl sm:flex sm:w-auto sm:rounded-full"
-        />
-        {period === 'custom' && range ? (
-          <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-            <label htmlFor={fromId}>{t('insights.period.from')}</label>
-            <Input
-              id={fromId}
-              type="date"
-              className="min-h-11 w-auto"
-              value={range.from}
-              min={addDays(range.to, -(MAX_RANGE_DAYS - 1))}
-              max={range.to}
-              aria-invalid={tooLong || undefined}
-              aria-describedby={tooLong ? errorId : undefined}
-              onChange={(event) =>
-                pick({ from: event.target.value, to: range.to })
-              }
-            />
-            <label htmlFor={toId}>{t('insights.period.to')}</label>
-            <Input
-              id={toId}
-              type="date"
-              className="min-h-11 w-auto"
-              value={range.to}
-              min={range.from}
-              max={today}
-              aria-invalid={tooLong || undefined}
-              aria-describedby={tooLong ? errorId : undefined}
-              onChange={(event) =>
-                pick({ from: range.from, to: event.target.value })
-              }
+    ) : null
+  return (
+    <Popover open={picking && isDesktop} onOpenChange={onPickingChange}>
+      <header className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 lg:flex-col lg:items-start lg:gap-y-0.5">
+          <h1 className="text-[28px] leading-10 font-medium">
+            {t('insights.title')}
+          </h1>
+          {period === 'custom' && range ? (
+            <Button
+              variant="link"
+              className="h-auto min-h-11 px-0 has-[>svg]:px-0 text-[15px] font-normal lg:-my-2.5"
+              aria-label={t('insights.period.change', { range: dates })}
+              onClick={() => onPickingChange(true)}
+            >
+              <CalendarDays aria-hidden="true" />
+              {dates}
+            </Button>
+          ) : (
+            <p className="text-[15px] text-muted-foreground">{dates}</p>
+          )}
+        </div>
+        <PopoverAnchor asChild>
+          <div className="lg:w-105">
+            <Segmented<InsightsPeriod>
+              label={t('insights.period.label')}
+              value={picking ? 'custom' : period}
+              onValueChange={(next) => {
+                onPickingChange(next === 'custom')
+                if (next !== 'custom') {
+                  onSearchChange({ period: next })
+                }
+              }}
+              options={INSIGHTS_PERIODS.map((value) => ({
+                value,
+                label: t(`insights.period.${value}`),
+              }))}
             />
           </div>
-        ) : null}
-      </div>
+        </PopoverAnchor>
+      </header>
       {tooLong ? (
-        <p id={errorId} role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-destructive">
           {t('insights.period.tooLong', { max: MAX_RANGE_DAYS })}
         </p>
       ) : null}
-    </div>
-  )
-}
-
-const signed = (delta: number, format: (n: number) => string) =>
-  `${delta >= 0 ? '+' : '−'}${format(Math.abs(delta))}`
-
-interface StatProps {
-  label: string
-  value: string
-  /** "+1 س 20 د مقارنة بالفترة السابقة", only when the previous period is comparable. */
-  delta?: string
-}
-
-function Stat({ label, value, delta }: StatProps) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="order-2 text-xs text-muted-foreground">{label}</dt>
-      <dd className="order-1 text-[32px] leading-10 font-medium tabular-nums sm:text-[40px] sm:leading-12">
-        {value}
-      </dd>
-      {delta ? (
-        <dd className="order-3 text-xs text-muted-foreground tabular-nums">
-          {delta}
-        </dd>
+      <PopoverContent
+        align="end"
+        sideOffset={12}
+        aria-label={t('insights.period.custom')}
+        className="w-155 rounded-[24px] border-0 bg-card p-6"
+      >
+        {picker}
+      </PopoverContent>
+      {picking && !isDesktop ? (
+        <section
+          aria-label={t('insights.period.custom')}
+          className="rounded-[24px] bg-card p-4.5"
+        >
+          {picker}
+        </section>
       ) : null}
-    </div>
-  )
-}
-
-/** Focus time, sessions, active days and the average session, each compared with the previous period when it is comparable. */
-export function Overview({
-  focus,
-  previous,
-}: {
-  focus: InsightsFocusDto
-  previous: InsightsFocusDto | null
-}) {
-  const vs = (now: number, before: number, format: (n: number) => string) =>
-    previous
-      ? t('insights.stats.vsPrevious', {
-          delta: signed(now - before, format),
-        })
-      : undefined
-  return (
-    <section aria-label={t('insights.stats.label')}>
-      <dl className="grid grid-cols-2 gap-x-10 gap-y-4 sm:flex sm:flex-wrap">
-        <Stat
-          label={t('insights.stats.focus')}
-          value={duration(focus.minutes)}
-          delta={vs(focus.minutes, previous?.minutes ?? 0, duration)}
-        />
-        <Stat
-          label={t('insights.stats.sessions')}
-          value={String(focus.sessions)}
-          delta={vs(focus.sessions, previous?.sessions ?? 0, String)}
-        />
-        <Stat
-          label={t('insights.stats.activeDays')}
-          value={String(focus.activeDays)}
-          delta={vs(focus.activeDays, previous?.activeDays ?? 0, String)}
-        />
-        <Stat
-          label={t('insights.stats.average')}
-          value={focus.sessions > 0 ? duration(focus.averageMinutes) : '—'}
-          delta={vs(
-            focus.averageMinutes,
-            previous?.averageMinutes ?? 0,
-            duration,
-          )}
-        />
-      </dl>
-    </section>
+    </Popover>
   )
 }

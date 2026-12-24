@@ -10,6 +10,12 @@ import type {
 export interface IClosesRepository {
     findOneById(userId: string, id: string): Promise<ICloses | null>;
     findOneByDate(userId: string, localDate: string): Promise<ICloses | null>;
+    /** The closes from `from` to `to`, both local dates included. */
+    findNotes(
+        userId: string,
+        from: string,
+        to: string,
+    ): Promise<Pick<ICloses, 'localDate' | 'note'>[]>;
     /** `null` when the day already has a close. */
     create(userId: string, values: IClosesCreate): Promise<ICloses | null>;
     undo(userId: string, id: string, at: Date): Promise<void>;
