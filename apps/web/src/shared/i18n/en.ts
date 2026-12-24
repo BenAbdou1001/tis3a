@@ -1237,6 +1237,36 @@ export const en: Catalogue = {
         'Start a focus session or log work you did, and your cards show up here.',
     },
   },
+  tour: {
+    next: 'Next',
+    skip: 'Skip the tour',
+    finish: 'End the tour',
+    step: '{current} of {total}',
+    areas: {
+      title: 'Start with an area',
+      text: 'An area is what you work on: work, study, family. Press here to add your first one and start the timer.',
+    },
+    period: {
+      title: 'Your day between the prayers',
+      text: 'Press any period to give it to an area or to rest, or to log what you did in it.',
+    },
+    add: {
+      title: 'Add a task from any page',
+      text: 'Tasks are optional. Add one when you need it, and link it to an area.',
+    },
+    week: {
+      title: 'Your whole week',
+      text: 'Press “Week” to see your seven days and your areas on one page.',
+    },
+    points: {
+      title: 'Nine focus points',
+      text: 'Give them to your areas when you plan your week, and they turn into hours. The ring fills with every session.',
+    },
+    insights: {
+      title: 'Insights',
+      text: 'After your first session, see here where your time went, and your habit streaks.',
+    },
+  },
   shell: {
     brand: { home: 'tis3a, go to Today' },
     nav: {

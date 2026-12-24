@@ -10,6 +10,7 @@ import { errorMessage, t } from '@/shared/i18n/t'
 import { fullDate, localDateIn } from '@/shared/lib/date'
 import { weekStartOptions } from '@/shared/lib/week'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { useTourStore } from '@/shared/stores/tour-store'
 import { useCompleteOnboarding, useSaveLocation } from '../api/mutations'
 import {
   MIN_SEARCH_LENGTH,
@@ -38,10 +39,12 @@ const DEFAULT_WEEK_START: Weekday = 0
 
 /**
  * The place: the detected (or searched) city and today's five times there; the method and the week start wait behind
- * "More settings" with their defaults. Confirming saves it, finishes onboarding and opens Today.
+ * "More settings" with their defaults. Confirming saves it, finishes onboarding and opens Today,
+ * where the tour of the app starts.
  */
 export function LocationStep() {
   const navigate = useNavigate()
+  const startTour = useTourStore((state) => state.setStep)
   const geo = useGeolocation()
   const reverse = useReversePlace(geo.status === 'granted' ? geo.coords : null)
   // The user's choice, kept as picked: the search that found it is gone once the box clears.
@@ -120,8 +123,10 @@ export function LocationStep() {
       {
         onSuccess: () =>
           complete.mutate(undefined, {
-            onSuccess: () =>
-              void navigate({ to: '/today', viewTransition: true }),
+            onSuccess: () => {
+              startTour(0)
+              void navigate({ to: '/today', viewTransition: true })
+            },
           }),
       },
     )

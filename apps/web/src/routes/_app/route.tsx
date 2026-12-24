@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AppLayout, AppPending } from '@/features/app-shell'
+import { AppLayout, AppPending, AppTour } from '@/features/app-shell'
 import {
   requireOnboardedUser,
   useAccount,
@@ -29,6 +29,7 @@ function AppRoute() {
       />
       <QuickAddDialog />
       <FinishPromptDialog />
+      <AppTour />
     </>
   )
 }

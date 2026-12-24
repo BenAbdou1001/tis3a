@@ -77,7 +77,7 @@ export function DayColumn({
         )}
       </ol>
       {view.blocks.length === 0 ? (
-        <p className="px-3 text-sm text-muted-foreground">
+        <p data-tour="period" className="px-3 text-sm text-muted-foreground">
           {t('today.day.noBlocks')}
         </p>
       ) : null}
@@ -146,6 +146,7 @@ function BlockItem({
   const button = (
     <button
       type="button"
+      data-tour="period"
       data-current={row.isNow || undefined}
       // The eye reads the block from the prayers around it; a screen reader is told.
       aria-label={[
