@@ -145,10 +145,9 @@ describe('/v1/insights/get (HTTP + PostgreSQL)', () => {
         );
 
         expect(response.status).toBe(200);
-        expect(response.body.data.barUnit).toBe('week');
     });
 
-    it("returns this week's figures, planned vs logged, periods, bars, habits and observations", async () => {
+    it("returns this week's figures, planned vs logged, periods, habits and observations", async () => {
         const { auth, work, study, habitId } = await recorded();
 
         const response = await insights(auth, '2026-12-14', '2026-12-20');
@@ -172,16 +171,9 @@ describe('/v1/insights/get (HTTP + PostgreSQL)', () => {
                 { areaId: work, plannedMinutes: 321, loggedMinutes: 270 },
                 { areaId: study, plannedMinutes: 167, loggedMinutes: 0 },
             ],
-            barUnit: 'day',
-            // `createdAt` comes from the database clock, not the fixed one, so rates are covered by the unit specs.
+            // `createdAt` comes from the database clock, not the fixed one, so days on record are covered by the unit specs.
             habits: [{ habitId }],
         });
-        expect(data.bars).toHaveLength(7);
-        expect(data.bars.slice(0, 3)).toEqual([
-            { start: '2026-12-14', minutes: 90 },
-            { start: '2026-12-15', minutes: 180 },
-            { start: '2026-12-16', minutes: 0 },
-        ]);
         const fajrDhuhr = data.periods.find(
             (p: { period: string }) => p.period === 'fajrDhuhr',
         );

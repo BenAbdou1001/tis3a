@@ -81,15 +81,13 @@ export interface InsightsBarDto {
 
 /**
  * One active habit over the period. Days on record run from the habit's creation to today; today counts only once it is
- * done. `done` counts on-time and late check-offs; `ratePct` = done ÷ days on record, a whole percentage (`null` with no
- * day on record).
+ * done. `done` counts on-time and late check-offs.
  */
 export interface InsightsHabitDto {
   habitId: string
   daysOnRecord: number
   done: number
   late: number
-  ratePct: number | null
 }
 
 /** A day's sessions of one area started in one prayer period, added up. */
@@ -150,8 +148,7 @@ export type InsightsObservationKey = InsightsObservationDto['key']
  *
  * `previous` holds the figures of the same-length period just before, cut at the same distance as today cuts this one
  * (this week Mon–Wed against last week Mon–Wed); `null` unless both periods are fully on record (on or after the week of
- * the user's first plan, with at least one elapsed day). `bars` are per day up to 31 days, else per week starting on the
- * user's week-start day. An area's bars run from `recordFrom` to today at the latest: per day up to 14 days, per week up to
+ * the user's first plan, with at least one elapsed day). An area's bars run from `recordFrom` to today at the latest: per day up to 14 days, per week up to
  * 98, else per month. Observations (at most 4, priority order) need ≥ 3 sessions in the period; with fewer the list is empty.
  */
 export interface InsightsDto {
@@ -169,8 +166,6 @@ export interface InsightsDto {
   areas: InsightsAreaDto[]
   /** All six, in day order. */
   periods: InsightsPeriodDto[]
-  barUnit: 'day' | 'week'
-  bars: InsightsBarDto[]
   /** What one bar of `areas[].bars` covers. */
   areaBarUnit: 'day' | 'week' | 'month'
   /** At most 4, most minutes first (the newest of equal days). */

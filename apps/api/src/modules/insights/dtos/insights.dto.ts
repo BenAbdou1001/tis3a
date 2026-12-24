@@ -71,8 +71,6 @@ export const InsightsSchema = z.object({
             topWeekday: WeekdaySchema.nullable(),
         }),
     ),
-    barUnit: z.enum(['day', 'week']),
-    bars: BarsSchema,
     areaBarUnit: z.enum(['day', 'week', 'month']),
     days: z.array(
         z.object({
@@ -104,7 +102,6 @@ export const InsightsSchema = z.object({
             daysOnRecord: z.number().int(),
             done: z.number().int(),
             late: z.number().int(),
-            ratePct: z.number().int().nullable(),
         }),
     ),
     observations: z.array(

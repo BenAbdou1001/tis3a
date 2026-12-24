@@ -69,7 +69,6 @@ const record = {
   daysOnRecord: 20,
   done: 4,
   late: 1,
-  ratePct: 20,
 }
 const open = (from = '2026-11-21') =>
   renderWithRouter(

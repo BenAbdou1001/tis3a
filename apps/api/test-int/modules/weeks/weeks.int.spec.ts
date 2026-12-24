@@ -174,13 +174,9 @@ describe('/v1/weeks/get/:weekStart (HTTP + PostgreSQL)', () => {
             plan: { goalText: 'Ship the first version' },
             targetMinutes: 1140,
             loggedMinutes: 90,
-            sessionsCount: 1,
             // Monday has a session; Tuesday and today (Wednesday) have none; the four days ahead never count.
             activeDays: 1,
-            elapsedDays: 3,
-            gridRange: { endMinute: 1440 },
         });
-        expect(data.gridRange.startMinute % 60).toBe(0);
         expect(data.areas).toEqual([
             expect.objectContaining({
                 areaId: work,
@@ -226,7 +222,6 @@ describe('/v1/weeks/get/:weekStart (HTTP + PostgreSQL)', () => {
             isPast: true,
             loggedMinutes: 90,
             activeDays: 1,
-            elapsedDays: 7,
         });
     });
 
@@ -242,9 +237,7 @@ describe('/v1/weeks/get/:weekStart (HTTP + PostgreSQL)', () => {
             plan: null,
             areas: [],
             loggedMinutes: 0,
-            sessionsCount: 0,
             activeDays: 0,
-            elapsedDays: 0,
         });
         const next = await request(server())
             .get('/v1/plans/get/2026-12-21')
@@ -325,7 +318,6 @@ describe('/v1/weeks/get/:weekStart (HTTP + PostgreSQL)', () => {
             plan: null,
             areas: [],
             loggedMinutes: 0,
-            sessionsCount: 0,
         });
         expect(
             response.body.data.days.every(

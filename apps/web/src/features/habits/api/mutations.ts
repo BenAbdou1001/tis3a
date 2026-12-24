@@ -54,6 +54,19 @@ export const useSaveHabit = (id?: string) => {
   })
 }
 
+/** Deletes the habit; the API keeps its checks but nothing brings it back, so the caller confirms first. */
+export const useDeleteHabit = (id: string, onDeleted: () => void) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => habitsService.remove(id),
+    // Close first: refreshed lists without the habit would turn the open editor into "not found".
+    onSuccess: () => {
+      onDeleted()
+      return refresh(queryClient)
+    },
+  })
+}
+
 /**
  * Checks a habit off for today, or undoes today's check (FR-04). The check is an instant control: optimistic, rolled
  * back on an error (data-layer); the undo waits for the server.

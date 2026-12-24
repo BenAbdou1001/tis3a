@@ -10,12 +10,9 @@ import type {
     WeekRecapDto,
 } from '@tis3a/contracts';
 import { FOCUS_POINTS } from '@tis3a/contracts';
-import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
 import type { IWeeks } from '@modules/weeks/interfaces/weeks.interface';
 
-const DayMinutes = 1440;
-const HourMinutes = 60;
 const Percent = 100;
 
 @Injectable()
@@ -30,16 +27,6 @@ export class WeeksUtil {
                 .map(session => session.localDate)
                 .filter(date => date <= today),
         ).size;
-    }
-
-    /** FR-02: the earliest Fajr of the week minus an hour, floored to the hour, never before midnight. */
-    gridStartMinute(days: Pick<IDay, 'times'>[]): number {
-        const fajr = Math.min(...days.map(day => day.times.minutes.fajr));
-
-        return Math.max(
-            0,
-            Math.floor((fajr - HourMinutes) / HourMinutes) * HourMinutes,
-        );
     }
 
     /** The other modules' parts come mapped by their utils (a util never imports another module's util). */
@@ -84,9 +71,7 @@ export class WeeksUtil {
             plan: mapped.plan,
             targetMinutes: week.weeklyTargetMinutes,
             loggedMinutes: sum(sessions),
-            sessionsCount: sessions.length,
             activeDays: this.activeDays(sessions, today),
-            elapsedDays: week.days.filter(day => day.date <= today).length,
             areas: [
                 ...planPoints.map(({ areaId, points }) => ({
                     areaId,
@@ -116,10 +101,6 @@ export class WeeksUtil {
                     session => session.date === day.date,
                 ),
             })),
-            gridRange: {
-                startMinute: this.gridStartMinute(week.days),
-                endMinute: DayMinutes,
-            },
         };
     }
 

@@ -30,12 +30,6 @@ export interface WeekDayDto {
   sessions: SessionDto[]
 }
 
-/** The time grid in minutes since local midnight: the earliest Fajr of the week − 60, floored to the hour (≥ 0), to 24:00. */
-export interface WeekGridRangeDto {
-  startMinute: number
-  endMinute: number
-}
-
 /**
  * Response of GET /v1/weeks/get/:weekStart: everything the Week page renders, for a past, the current or the next week.
  * Reading never creates data. `plan` is `null` without a plan (then `areas` holds only areas with work or tasks done that week). Elapsed days are the week's days
@@ -52,14 +46,11 @@ export interface WeekDto {
   /** The user's weekly target. */
   targetMinutes: number
   loggedMinutes: number
-  sessionsCount: number
   activeDays: number
-  elapsedDays: number
   /** Plan areas in plan order, then areas outside the plan with work or tasks done this week. */
   areas: WeekAreaDto[]
   /** Seven days from `weekStart`. */
   days: WeekDayDto[]
-  gridRange: WeekGridRangeDto
 }
 
 /**
