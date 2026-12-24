@@ -1,3 +1,5 @@
+import { createJSONStorage } from 'zustand/middleware'
+
 // Flags kept for the browser tab's session: a reload keeps them, a new tab starts clean. Storage can be off (private
 // mode, server render): then nothing is kept and every flag reads unset.
 
@@ -16,3 +18,6 @@ export function setSessionFlag(key: string): void {
     // Nothing kept; the flag simply reads unset next time.
   }
 }
+
+/** For a persisted store with the same life as the flags. */
+export const tabStorage = createJSONStorage(() => window.sessionStorage)

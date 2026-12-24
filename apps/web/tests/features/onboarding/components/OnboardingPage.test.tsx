@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useTourStore } from '@/shared/stores/tour-store'
 import { OnboardingPage } from '@/features/onboarding'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
@@ -145,6 +146,9 @@ describe('OnboardingPage, the place', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
     expect(completed).toBe(true)
+    // The tour of the app starts there.
+    expect(useTourStore.getState().step).toBe(0)
+    useTourStore.setState({ step: null })
     expect(saved).toEqual({
       location: {
         lat: 36.7538,

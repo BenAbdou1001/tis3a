@@ -22,7 +22,7 @@ apps/web/src/
 │   ├── hooks/                    cross-feature hooks (useNow, useIsDesktop, useDirtyGuard)
 │   ├── i18n/ar.ts                every visible string (i18n-rtl.md)
 │   ├── lib/                      api-client, env, date, theme, utils (cn), storage
-│   ├── stores/                   cross-feature Zustand stores (toast, quick-add, finish-prompt)
+│   ├── stores/                   cross-feature Zustand stores (toast, quick-add, finish-prompt, tour)
 │   ├── styles/globals.css        Tailwind v4 + brand tokens (ui-brand.md)
 │   └── types/index.ts            ApiError, re-exported contract helpers
 └── integrations/tanstack-query/  QueryClient provider + devtools

@@ -41,6 +41,7 @@ export function TopBar({ timer, account }: TopBarProps) {
           size="icon-lg"
           aria-label={t('shell.quickAdd')}
           aria-haspopup="dialog"
+          data-tour="add"
           onClick={() => openQuickAdd(true)}
           className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted! hover:text-foreground"
         >
