@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
 import type { BlockSettingDto, DayDto, MeDto } from '@tis3a/contracts'
 import { BLOCKS } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
@@ -106,10 +107,10 @@ function mockApi(me: MeDto = algiers()) {
 }
 
 // The page plus the toaster the root layout mounts.
-const renderPage = () =>
+const renderPage = (section?: ComponentProps<typeof SettingsPage>['section']) =>
   renderWithRouter(
     <>
-      <SettingsPage />
+      <SettingsPage section={section} />
       <AppToaster />
     </>,
   )
@@ -122,46 +123,69 @@ describe('SettingsPage', () => {
     restoreBrowserGlobals()
   })
 
-  it('shows the six rows in the prototype order under the header', async () => {
+  it('has three tabs with their addresses and opens the first', async () => {
     mockApi()
     await renderPage()
-
-    // The account row shows the address once loaded; the header no longer repeats it.
-    expect(await screen.findAllByText('salma@example.com')).toHaveLength(1)
+    const tabs = await screen.findByRole('navigation', {
+      name: 'أقسام الإعدادات',
+    })
     expect(
-      screen.getByRole('heading', { level: 1, name: 'الإعدادات' }),
-    ).toBeVisible()
-    const titles = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((heading) => heading.textContent)
-    expect(titles).toEqual([
-      'الحساب',
-      'الموقع ومواقيت الصلاة',
-      'يومك',
-      'تذكير الصلاة',
-      'الأسبوع',
-      'بياناتك',
+      within(tabs)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['يومك وصلاتك', '/settings?section=day'],
+      ['مجالاتك وأسبوعك', '/settings?section=areas'],
+      ['حسابك والتطبيق', '/settings?section=account'],
     ])
+    expect(
+      within(tabs).getByRole('link', { current: 'page' }),
+    ).toHaveTextContent('يومك وصلاتك')
   })
 
-  it('puts the habits sub-list inside Your day, above the blocks', async () => {
+  it.each([
+    ['day', ['يومك', 'الموقع ومواقيت الصلاة', 'تذكير الصلاة']],
+    ['areas', ['مجالاتك', 'الأسبوع', 'عاداتك']],
+    ['account', ['الحساب', 'التطبيق', 'بياناتك']],
+  ] as const)('shows the cards of the %s tab', async (section, titles) => {
     mockApi()
-    await renderWithRouter(<SettingsPage habits={<p>habits list</p>} />)
-    const yourDay = (
-      await screen.findByRole('heading', { level: 2, name: 'يومك' })
-    ).closest('section')!
-    expect(within(yourDay).getByText('habits list')).toBeVisible()
-    const subtitles = within(yourDay)
-      .getAllByRole('heading', { level: 3 })
-      .map((heading) => heading.textContent)
-    expect(subtitles).toEqual(['العادات', 'الفترات'])
+    await renderPage(section)
+    await screen.findByRole('heading', { level: 2, name: titles[0] })
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
+    ).toEqual(titles)
+  })
+
+  it('puts the areas and the habits in the tab of the week, and each reminder under its prayer', async () => {
+    mockApi()
+    const slots = {
+      areas: <p>areas</p>,
+      habits: <p>habits</p>,
+      reminderOf: (prayer: string) => <p>{prayer}</p>,
+    }
+    const { unmount } = await renderWithRouter(
+      <SettingsPage section="areas" {...slots} />,
+    )
+    expect(await screen.findByText('areas')).toBeVisible()
+    expect(screen.getByText('habits')).toBeVisible()
+    unmount()
+
+    await renderWithRouter(<SettingsPage {...slots} />)
+    const fajr = (
+      await screen.findByRole('heading', { level: 3, name: /الفجر/ })
+    ).closest('li')!
+    expect(within(fajr).getByText('fajr')).toBeVisible()
+    expect(within(fajr).getByText('06:15')).toBeVisible()
+    expect(screen.queryByText('habits')).toBeNull()
   })
 
   it('shows a pending state, then the page', async () => {
     mockApi()
     await renderPage()
     expect(screen.getByText('جارٍ التنفيذ…')).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'الحساب' })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'يومك' }),
+    ).toBeVisible()
   })
 
   it('shows the catalogue message with a retry when the settings fail to load', async () => {
@@ -181,35 +205,39 @@ describe('SettingsPage', () => {
 
   it('lists the five times of today and the city with the method', async () => {
     mockApi()
-    await renderPage()
-    const times = await screen.findByRole('list', { name: 'مواقيت اليوم' })
-    expect(within(times).getByText('06:15')).toBeVisible()
-    expect(within(times).getAllByRole('listitem')).toHaveLength(5)
-    expect(screen.getByText(/الجزائر/)).toBeVisible()
+    await renderPage('day')
+    expect(await screen.findByText('06:15')).toBeVisible()
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(5)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'تغيير المدينة الجزائر' }),
+    )
+    expect(screen.getByRole('button', { name: 'إلغاء' })).toBeVisible()
   })
 
-  it('gives every block a labelled radio group and mutes the one that does not exist today', async () => {
+  it('shows every block with its type, the one that does not come today too', async () => {
     mockApi()
-    await renderPage()
-    const group = await screen.findByRole('radiogroup', {
-      name: 'قبل الفجر: استخدم هذا الوقت لـ',
-    })
-    expect(within(group).getByRole('radio', { name: 'راحة' })).toBeChecked()
+    await renderPage('day')
     expect(
-      screen.getAllByRole('radiogroup', { name: /استخدم هذا الوقت لـ/ }),
+      await screen.findByRole('button', { name: /^قبل الفجر: راحة/ }),
+    ).toBeVisible()
+    expect(
+      screen.getAllByRole('button', { name: /^(قبل|بعد) .+: (تركيز|راحة)/ }),
     ).toHaveLength(10)
-    expect(screen.getByText('لا تأتي اليوم')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'قبل الظهر: راحة لا تأتي اليوم' }),
+    ).toBeEnabled()
   })
 
   it('saves a block change at once, all ten blocks, and says it applies from today', async () => {
     const puts = mockApi()
-    await renderPage()
-    const group = await screen.findByRole('radiogroup', {
-      name: 'بعد الفجر: استخدم هذا الوقت لـ',
-    })
-    await userEvent.click(within(group).getByRole('radio', { name: 'راحة' }))
+    await renderPage('day')
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^بعد الفجر: تركيز/ }),
+    )
 
-    expect(within(group).getByRole('radio', { name: 'راحة' })).toBeChecked()
+    expect(
+      await screen.findByRole('button', { name: /^بعد الفجر: راحة/ }),
+    ).toBeVisible()
     // The toaster also keeps an off-screen live copy for screen readers.
     expect(
       (await screen.findAllByText('يُطبَّق من اليوم')).length,
@@ -228,18 +256,17 @@ describe('SettingsPage', () => {
         HttpResponse.json(errorFixture('app', 'forbidden'), { status: 500 }),
       ),
     )
-    await renderPage()
-    const group = await screen.findByRole('radiogroup', {
-      name: 'بعد الفجر: استخدم هذا الوقت لـ',
-    })
-    await userEvent.click(within(group).getByRole('radio', { name: 'راحة' }))
-
-    await waitFor(() =>
-      expect(within(group).getByRole('radio', { name: 'تركيز' })).toBeChecked(),
+    await renderPage('day')
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^بعد الفجر: تركيز/ }),
     )
+
     expect(
       (await screen.findAllByText('تعذّر إكمال العملية. حاول مرة أخرى.')).length,
     ).toBeGreaterThan(0)
+    expect(
+      await screen.findByRole('button', { name: /^بعد الفجر: تركيز/ }),
+    ).toBeVisible()
   })
 
   it('reloads the times after a method change', async () => {
@@ -247,9 +274,8 @@ describe('SettingsPage', () => {
     // Radix Select reads these from the DOM; jsdom has neither.
     Element.prototype.hasPointerCapture = () => false
     Element.prototype.scrollIntoView = () => {}
-    await renderPage()
-    const times = await screen.findByRole('list', { name: 'مواقيت اليوم' })
-    expect(within(times).getByText('06:15')).toBeVisible()
+    await renderPage('day')
+    expect(await screen.findByText('06:15')).toBeVisible()
 
     await userEvent.click(
       screen.getByRole('combobox', { name: 'طريقة الحساب' }),
@@ -264,14 +290,14 @@ describe('SettingsPage', () => {
 
   it('shows the high-latitude rule for Oslo and hides it for Algiers', async () => {
     mockApi(oslo())
-    const { unmount } = await renderPage()
+    const { unmount } = await renderPage('day')
     expect(
       await screen.findByRole('combobox', { name: 'قاعدة خطوط العرض العالية' }),
     ).toBeVisible()
     unmount()
 
     mockApi(algiers())
-    await renderPage()
+    await renderPage('day')
     await screen.findByRole('combobox', { name: 'طريقة الحساب' })
     expect(
       screen.queryByRole('combobox', { name: 'قاعدة خطوط العرض العالية' }),
@@ -280,7 +306,7 @@ describe('SettingsPage', () => {
 
   it('saves the week start, and the weekly target in half-hour steps', async () => {
     const puts = mockApi()
-    await renderPage()
+    await renderPage('areas')
     const week = await screen.findByRole('radiogroup', {
       name: 'يبدأ الأسبوع يوم',
     })
@@ -309,7 +335,7 @@ describe('SettingsPage', () => {
         weekStartNext: { dow: 5, from: '2026-12-26' },
       }),
     )
-    await renderPage()
+    await renderPage('areas')
     const week = await screen.findByRole('radiogroup', {
       name: 'يبدأ الأسبوع يوم',
     })
@@ -323,7 +349,7 @@ describe('SettingsPage', () => {
 
   it('saves the theme and shows the sign-in methods', async () => {
     const puts = mockApi()
-    await renderPage()
+    await renderPage('account')
     expect(await screen.findByText(/طرق الدخول: Google/)).toBeVisible()
     const group = screen.getByRole('radiogroup', { name: 'المظهر' })
     await userEvent.click(within(group).getByRole('radio', { name: 'داكن' }))
@@ -342,7 +368,7 @@ describe('SettingsPage', () => {
     const onSignOut = vi.fn()
     await renderWithRouter(
       <>
-        <SettingsPage onSignOut={onSignOut} />
+        <SettingsPage section="account" onSignOut={onSignOut} />
         <AppToaster />
       </>,
     )
@@ -385,7 +411,7 @@ describe('SettingsPage', () => {
     it('uploads the picked picture, then offers to change or remove it', async () => {
       vi.spyOn(avatarImage, 'toAvatarJpeg').mockResolvedValue('/9j/')
       const calls = mockAvatar(null)
-      await renderPage()
+      await renderPage('account')
       expect(
         await screen.findByRole('button', { name: 'إضافة صورة' }),
       ).toBeVisible()
@@ -400,7 +426,7 @@ describe('SettingsPage', () => {
     it('says so when the file is not a picture the browser can read', async () => {
       vi.spyOn(avatarImage, 'toAvatarJpeg').mockRejectedValue(new Error())
       const calls = mockAvatar(null)
-      await renderPage()
+      await renderPage('account')
       await userEvent.upload(await screen.findByLabelText('الصورة'), picture)
       expect(
         await screen.findByText(
@@ -412,7 +438,7 @@ describe('SettingsPage', () => {
 
     it('removes the picture after a confirmation', async () => {
       const calls = mockAvatar('https://example.com/me.jpg')
-      await renderPage()
+      await renderPage('account')
       await userEvent.click(
         await screen.findByRole('button', { name: 'إزالة' }),
       )
@@ -437,7 +463,7 @@ describe('SettingsPage', () => {
         }),
       ),
     )
-    await renderPage()
+    await renderPage('account')
     const name = await screen.findByLabelText('الاسم')
     await userEvent.type(name, ' 2')
     await userEvent.click(screen.getByRole('button', { name: 'حفظ الاسم' }))
@@ -466,7 +492,7 @@ describe('SettingsPage', () => {
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {})
-    await renderPage()
+    await renderPage('account')
     await userEvent.click(
       await screen.findByRole('button', { name: 'تصدير JSON' }),
     )
@@ -488,7 +514,7 @@ describe('SettingsPage', () => {
         })
       }),
     )
-    await renderPage()
+    await renderPage('account')
     await userEvent.click(
       await screen.findByRole('button', { name: 'تصدير CSV' }),
     )
@@ -510,7 +536,7 @@ describe('SettingsPage', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    const { queryClient, router } = await renderPage()
+    const { queryClient, router } = await renderPage('account')
     const clear = vi.spyOn(queryClient, 'clear')
     await userEvent.click(await screen.findByRole('button', { name: 'حذف' }))
     const dialog = await screen.findByRole('alertdialog')
@@ -536,7 +562,7 @@ describe('SettingsPage', () => {
         }),
       ),
     )
-    await renderPage()
+    await renderPage('account')
     await userEvent.click(await screen.findByRole('button', { name: 'حذف' }))
     const dialog = await screen.findByRole('alertdialog')
     await userEvent.type(

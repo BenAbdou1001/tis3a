@@ -9,6 +9,8 @@ interface SettingsItemProps {
   description?: ReactNode
   /** The control goes under the label at full width (seven days, a search), not beside it. */
   stacked?: boolean
+  /** The control stays beside the label on small screens too (a switch). */
+  inline?: boolean
   children?: ReactNode
   className?: string
 }
@@ -19,14 +21,16 @@ export function SettingsItem({
   htmlFor,
   description,
   stacked,
+  inline,
   children,
   className,
 }: SettingsItemProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 px-5 py-4',
+        'flex min-h-19.25 flex-col justify-center gap-3 px-5 py-4 sm:px-8',
         !stacked && 'sm:flex-row sm:items-center sm:justify-between sm:gap-6',
+        inline && 'flex-row items-center justify-between gap-6',
         className,
       )}
     >
@@ -44,7 +48,13 @@ export function SettingsItem({
         ) : null}
       </div>
       {children !== undefined ? (
-        <div className={cn('min-w-0', !stacked && 'sm:shrink-0')}>
+        <div
+          className={cn(
+            'min-w-0',
+            !stacked && 'sm:shrink-0',
+            inline && 'flex shrink-0',
+          )}
+        >
           {children}
         </div>
       ) : null}

@@ -158,6 +158,7 @@ export function BlockParts({
           {t('today.block.todayOnly')}{' '}
           <Link
             to="/settings"
+            search={{ section: 'day' }}
             className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
           >
             {t('today.block.usual')}

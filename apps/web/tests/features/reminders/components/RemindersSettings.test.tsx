@@ -7,7 +7,7 @@ import type {
 } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RemindersSettings } from '@/features/reminders'
+import { PrayerReminder, RemindersSettings } from '@/features/reminders'
 import { pushState } from '@/features/reminders/lib/push'
 import type { PushState } from '@/features/reminders/lib/push'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
@@ -54,6 +54,7 @@ function mockApi(initial: ReminderSettingsDto = settingsFixture()) {
     puts: [] as ReminderSettingsUpdateRequest[],
     subscribed: [] as unknown[],
     deleted: [] as unknown[],
+    mutes: [] as string[],
   }
   server.use(
     http.get(url('/reminders/settings'), () =>
@@ -67,6 +68,19 @@ function mockApi(initial: ReminderSettingsDto = settingsFixture()) {
         ...body,
         prayers: { ...current.prayers, ...body.prayers },
       }
+      return HttpResponse.json({ data: current })
+    }),
+    http.post(url('/reminders/mute-today'), () => {
+      calls.mutes.push('on')
+      current = {
+        ...current,
+        mutedUntil: new Date(Date.now() + 60_000).toISOString(),
+      }
+      return HttpResponse.json({ data: current })
+    }),
+    http.delete(url('/reminders/mute-today'), () => {
+      calls.mutes.push('off')
+      current = { ...current, mutedUntil: null }
       return HttpResponse.json({ data: current })
     }),
     http.get(url('/reminders/vapid-key'), () =>
@@ -105,10 +119,20 @@ describe('RemindersSettings', () => {
   it('shows a pending state, then the master switch off', async () => {
     mockApi()
     browser('default')
-    await renderWithRouter(<RemindersSettings />)
+    await renderWithRouter(
+      <>
+        <PrayerReminder prayer="fajr" />
+        <RemindersSettings />
+      </>,
+    )
     expect(screen.getByText('جارٍ التنفيذ…')).toBeInTheDocument()
     expect(await master()).not.toBeChecked()
-    expect(screen.queryByRole('switch', { name: 'الفجر' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: /تذكير الفجر/ })).toBeNull()
+    // What the reminders would do shows, and waits for the master switch.
+    expect(screen.getByRole('combobox', { name: 'وقت التذكير' })).toBeDisabled()
+    expect(
+      screen.getByRole('switch', { name: 'كتم التذكير حتى الفجر' }),
+    ).toBeDisabled()
   })
 
   it('shows the catalogue message with a retry when the settings fail to load', async () => {
@@ -132,17 +156,13 @@ describe('RemindersSettings', () => {
 
     await userEvent.click(await master())
 
-    expect(
-      await screen.findByText(
-        'ليصلك التذكير والتطبيق مغلق، اسمح لتسعة بإرسال الإشعارات.',
-      ),
-    ).toBeVisible()
+    const allow = await screen.findByRole('button', {
+      name: 'اسمح بالإشعارات ليصلك التذكير والتطبيق مغلق',
+    })
     expect(requestPermission).not.toHaveBeenCalled()
     await waitFor(() => expect(calls.puts).toEqual([{ enabled: true }]))
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'السماح بالإشعارات' }),
-    )
+    await userEvent.click(allow)
     expect(requestPermission).toHaveBeenCalledOnce()
     await waitFor(() => expect(calls.subscribed).toEqual([subscription]))
     expect(screen.queryByText('ستظهر داخل التطبيق فقط')).toBeNull()
@@ -154,7 +174,7 @@ describe('RemindersSettings', () => {
     await renderWithRouter(<RemindersSettings />)
     await userEvent.click(await master())
     await userEvent.click(
-      await screen.findByRole('button', { name: 'السماح بالإشعارات' }),
+      await screen.findByRole('button', { name: /^اسمح بالإشعارات/ }),
     )
 
     expect(await screen.findByText('ستظهر داخل التطبيق فقط')).toBeVisible()
@@ -187,15 +207,26 @@ describe('RemindersSettings', () => {
   it('saves one prayer and the lead time, with every prayer on and 15 minutes by default', async () => {
     const calls = mockApi(settingsFixture({ enabled: true }))
     browser('granted')
-    await renderWithRouter(<RemindersSettings />)
+    // Radix Select reads these from the DOM; jsdom has neither.
+    Element.prototype.hasPointerCapture = () => false
+    Element.prototype.scrollIntoView = () => {}
+    await renderWithRouter(
+      <>
+        <PrayerReminder prayer="asr" />
+        <RemindersSettings />
+      </>,
+    )
 
-    const asr = await screen.findByRole('switch', { name: 'العصر' })
-    expect(screen.getAllByRole('switch')).toHaveLength(6)
+    const asr = await screen.findByRole('switch', { name: 'تذكير العصر 15 د' })
     expect(asr).toBeChecked()
-    expect(screen.getByRole('radio', { name: '15 د' })).toBeChecked()
+    const lead = screen.getByRole('combobox', { name: 'وقت التذكير' })
+    expect(lead).toHaveTextContent('قبل الصلاة بـ15 د')
 
     await userEvent.click(asr)
-    await userEvent.click(screen.getByRole('radio', { name: 'عند الأذان' }))
+    await userEvent.click(lead)
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'عند الأذان' }),
+    )
 
     await waitFor(() =>
       expect(calls.puts).toEqual([
@@ -204,5 +235,23 @@ describe('RemindersSettings', () => {
       ]),
     )
     expect(asr).not.toBeChecked()
+  })
+
+  it('mutes until Fajr and lifts it; a mute that has passed reads as off', async () => {
+    const calls = mockApi(
+      settingsFixture({ enabled: true, mutedUntil: '2020-01-01T05:00:00Z' }),
+    )
+    browser('granted')
+    await renderWithRouter(<RemindersSettings />)
+    const mute = await screen.findByRole('switch', {
+      name: 'كتم التذكير حتى الفجر',
+    })
+    expect(mute).not.toBeChecked()
+    await userEvent.click(mute)
+    await waitFor(() => expect(calls.mutes).toEqual(['on']))
+    await waitFor(() => expect(mute).toBeChecked())
+    await userEvent.click(mute)
+    await waitFor(() => expect(calls.mutes).toEqual(['on', 'off']))
+    await waitFor(() => expect(mute).not.toBeChecked())
   })
 })

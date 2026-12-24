@@ -1,4 +1,5 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
+import { ThemePicture } from '@/shared/components/common/ThemePicture'
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -8,7 +9,6 @@ import { t } from '@/shared/i18n/t'
 import { setThemeMode } from '@/shared/lib/theme'
 import type { ThemeMode } from '@/shared/lib/theme'
 import { ExpandingRow } from './ExpandingRow'
-import { ThemePicture } from './ThemePicture'
 
 const THEMES = ['light', 'dark', 'auto'] as const satisfies readonly ThemeMode[]
 const ICONS = { light: Sun, dark: Moon, auto: Monitor }

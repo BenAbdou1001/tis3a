@@ -9,7 +9,7 @@ import { duration, hmRange } from '@/shared/lib/date'
 import { useHabitsList } from '../api/queries'
 import { HabitEditorDialog } from './HabitEditorDialog'
 
-/** The habits sub-list of Settings → يومك: each habit's block, length and time, with Edit, and "إضافة عادة". */
+/** The habits in Settings → مجالاتك وأسبوعك: each habit's block, length and time, with Edit, and "إضافة عادة". */
 export function HabitsSettingsList() {
   const habits = useHabitsList()
   const [editing, setEditing] = useState<{ id?: string } | null>(null)
@@ -55,12 +55,12 @@ export function HabitsSettingsList() {
         />
       ) : (
         <>
-          <ul className="m-0 flex list-none flex-col p-0">
+          <ul className="m-0 grid list-none p-0 lg:grid-cols-2 lg:gap-x-16">
             {habits.data.map((habit) => (
               <li key={habit.id} className="flex min-h-14 items-center gap-3">
                 <Dot swatch={habit.swatch} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">
+                  <span className="text-sm wrap-anywhere font-medium">
                     {habit.name}
                   </span>
                   <span className="text-xs text-muted-foreground">

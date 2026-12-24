@@ -19,6 +19,9 @@ export const remindersService = {
     apiClient
       .put<ApiResponse<ReminderSettingsDto>>('/v1/reminders/settings', body)
       .then((res) => res.data.data),
+  mute: () => apiClient.post('/v1/reminders/mute-today').then(() => undefined),
+  unmute: () =>
+    apiClient.delete('/v1/reminders/mute-today').then(() => undefined),
   vapidKey: () =>
     apiClient
       .get<ApiResponse<VapidKeyDto>>('/v1/reminders/vapid-key')

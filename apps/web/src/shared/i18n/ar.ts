@@ -352,9 +352,16 @@ export const ar = {
   settings: {
     title: 'الإعدادات',
     sections: 'أقسام الإعدادات',
+    tabs: {
+      day: 'يومك وصلاتك',
+      areas: 'مجالاتك وأسبوعك',
+      account: 'حسابك والتطبيق',
+    },
+    areas: { title: 'مجالاتك' },
+    habits: { title: 'عاداتك' },
+    app: { title: 'التطبيق' },
     failed: 'تعذّر تحميل الإعدادات.',
     saveFailed: 'تعذّر حفظ التغيير.',
-    soon: 'يظهر هذا القسم قريبًا.',
     account: {
       title: 'الحساب',
       // `{methods}` lists how the user signs in.
@@ -381,9 +388,7 @@ export const ar = {
       title: 'الموقع ومواقيت الصلاة',
       city: 'المدينة',
       none: 'لم تحدد مدينتك بعد.',
-      change: 'تغيير',
-      today: 'مواقيت اليوم',
-      timesFailed: 'تعذّر تحميل المواقيت.',
+      change: 'تغيير المدينة',
       method: 'طريقة الحساب',
       madhab: 'طريقة حساب العصر',
       madhabs: { shafi: 'الشافعي', hanafi: 'الحنفي' },
@@ -396,11 +401,7 @@ export const ar = {
     },
     day: {
       title: 'يومك',
-      intro: 'العادات في الوقت نفسه كل يوم، وبقية كل فترة للتركيز أو للراحة.',
-      habits: 'العادات',
-      blocks: 'الفترات',
-      // `{block}` is the block name, e.g. "قبل الفجر".
-      blockLabel: '{block}: استخدم هذا الوقت لـ',
+      intro: 'اضغط على الفترة لتبدّلها بين التركيز والراحة.',
       focus: 'تركيز',
       rest: 'راحة',
       absent: 'لا تأتي اليوم',
@@ -439,11 +440,13 @@ export const ar = {
   },
   reminders: {
     master: 'ذكّرني قبل الصلاة',
-    prayers: 'الصلوات',
+    prayer: 'تذكير {prayer}',
     lead: 'وقت التذكير',
     atAdhan: 'عند الأذان',
-    explain: 'ليصلك التذكير والتطبيق مغلق، اسمح لتسعة بإرسال الإشعارات.',
-    allow: 'السماح بالإشعارات',
+    // `{lead}` is the time before the prayer, e.g. "10 د".
+    before: 'قبل الصلاة بـ{lead}',
+    mute: 'كتم التذكير حتى الفجر',
+    allow: 'اسمح بالإشعارات ليصلك التذكير والتطبيق مغلق',
     inAppOnly: 'ستظهر داخل التطبيق فقط',
     iosInstall: 'أضف التطبيق إلى الشاشة الرئيسية',
     iosSteps:
@@ -455,6 +458,22 @@ export const ar = {
     dismiss: 'إخفاء التذكير',
   },
   areas: {
+    list: {
+      add: 'إضافة مجال',
+      edit: 'تعديل',
+      open: 'تعديل {area}',
+      failed: 'تعذّر تحميل المجالات.',
+      empty: 'لا مجالات بعد',
+      emptyDescription: 'المجال هو ما تقسم عليه وقتك: العمل، الدراسة، الأسرة.',
+      subs: {
+        zero: 'بلا فئات فرعية',
+        one: 'فئة فرعية واحدة',
+        two: 'فئتان فرعيتان',
+        few: '{count} فئات فرعية',
+        many: '{count} فئة فرعية',
+        other: '{count} فئة فرعية',
+      },
+    },
     editor: {
       createTitle: 'مجال جديد',
       editTitle: 'تعديل المجال',

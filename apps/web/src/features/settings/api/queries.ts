@@ -1,6 +1,6 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query'
 import { settingsKeys } from './keys'
-import { toPlace, toPrayerRows, toSettingsView } from './mappers'
+import { toPlace, toSettingsView } from './mappers'
 import { settingsService } from './service'
 
 const ME_STALE_MS = 5 * 60 * 1000
@@ -25,9 +25,6 @@ export const dayQueryOptions = (date: string | null) =>
     queryKey: settingsKeys.day(date ?? ''),
     queryFn: date ? () => settingsService.day(date) : skipToken,
   })
-
-export const usePrayerTimes = (date: string | null) =>
-  useQuery({ ...dayQueryOptions(date), select: toPrayerRows })
 
 export const useBlockSettings = () =>
   useQuery({

@@ -41,6 +41,18 @@ export const useSaveReminderSettings = () => {
   })
 }
 
+/** Mutes every reminder until the next Fajr, or lifts the mute. */
+export const useMuteReminders = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (on: boolean) =>
+      on ? remindersService.mute() : remindersService.unmute(),
+    onError: () => toast(t('common.failed')),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: remindersKeys.all }),
+  })
+}
+
 /** Subscribes this browser to web push and gives the API its subscription. */
 export const useEnablePush = () =>
   useMutation({

@@ -17,6 +17,9 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   opened from Week (and from a Today card on the last day of the week). Web and mobile have the same places.
 - **Account menu** (web): four rows with an icon, the current choice at their end. The theme opens pictures of the themes under its
   row and keeps the menu open; the language opens a small menu beside it, on the side with room (under its row on small screens).
+- **Settings** (web): three tabs, each with its address (`?section=`): the day and its prayers, the areas with the habits and
+  the week, the account and the app. Cards stand in pairs of one height. The day is the five prayers as columns: a block is a
+  button that switches between focus and rest, and each prayer has its reminder switch.
 - **One system**: every card has the same chrome; one primary action per card; secondary actions outline or ghost.
 - **States are designed, not improvised**: each screen issue lists the states the prototype verified (`docs/prototype/check-flows.mjs`).
 - **Desktop ≥ 1024 px**: main column + 340 px side column. **Phones**: one column in the order the issue gives;

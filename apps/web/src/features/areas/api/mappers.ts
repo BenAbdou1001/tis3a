@@ -41,3 +41,14 @@ export const toUpdateRequest = (
     id ? { id, name: name.trim() } : { name: name.trim() },
   ),
 })
+
+/** The list with the area `id` at `position`. */
+export const moveTo = (
+  areas: readonly AreaDto[],
+  id: string,
+  position: number,
+): AreaDto[] => {
+  const rest = areas.filter((area) => area.id !== id)
+  const moved = areas.filter((area) => area.id === id)
+  return [...rest.slice(0, position), ...moved, ...rest.slice(position)]
+}

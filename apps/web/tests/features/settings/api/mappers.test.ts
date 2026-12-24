@@ -7,7 +7,6 @@ import {
   themeToMode,
   toBlockRows,
   toLocationInput,
-  toPrayerRows,
   toSettingsView,
   withBlockType,
 } from '@/features/settings/api/mappers'
@@ -51,15 +50,6 @@ describe('toSettingsView', () => {
       weekStartDow: 0,
       weeklyTargetMinutes: 1140,
     })
-  })
-})
-
-describe('toPrayerRows', () => {
-  it('lists the prayers in prayer order and skips the missing ones', () => {
-    expect(toPrayerRows(day)).toEqual([
-      { prayer: 'fajr', time: '06:15' },
-      { prayer: 'isha', time: '18:30' },
-    ])
   })
 })
 

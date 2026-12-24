@@ -1,39 +1,29 @@
 import { useState } from 'react'
-import { Segmented } from '@/shared/components/common/Segmented'
+import { Search } from 'lucide-react'
+import { LabeledSelect } from '@/shared/components/common/LabeledSelect'
+import { SettingsItem } from '@/shared/components/common/SettingsItem'
 import { CitySearch } from '@/shared/components/common/CitySearch'
 import { Button } from '@/shared/components/ui/button'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { errorMessage, t } from '@/shared/i18n/t'
-import { localDateIn } from '@/shared/lib/date'
 import { needsHighLatitudeRule, toLocationInput } from '../api/mappers'
 import { useSaveSettings } from '../api/mutations'
-import {
-  MIN_SEARCH_LENGTH,
-  useCitySearch,
-  usePrayerTimes,
-} from '../api/queries'
+import { MIN_SEARCH_LENGTH, useCitySearch } from '../api/queries'
 import { highLatOptions, madhabOptions, methodOptions } from '../lib/options'
 import type { SettingsView } from '../types'
-import { LabeledSelect } from './LabeledSelect'
-import { PrayerTimesList } from './PrayerTimesList'
 import { SaveError } from './SaveError'
-import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
 
 // Nominatim matches whole words only: wait for a pause long enough to mean the name is typed.
 const SEARCH_DELAY_MS = 800
 
-/** City and today's five times, the calculation method, the Asr method, and (far from the equator) the high-latitude rule. */
+/** City, the calculation method, the Asr method, and (far from the equator) the high-latitude rule. */
 export function LocationRow({ settings }: { settings: SettingsView }) {
   const [changing, setChanging] = useState(false)
   const [text, setText] = useState('')
   const term = useDebouncedValue(text.trim(), SEARCH_DELAY_MS)
   const search = useCitySearch(term)
   const save = useSaveSettings()
-  // "Today" is the date at the user's place, not on this machine.
-  const times = usePrayerTimes(
-    settings.timezone ? localDateIn(settings.timezone) : null,
-  )
   const searchable = term.length >= MIN_SEARCH_LENGTH && term === text.trim()
 
   const onSelect = (key: string) => {
@@ -53,50 +43,48 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
   }
 
   return (
-    <SettingsRow id="location" title={t('settings.location.title')}>
-      <SettingsItem
-        label={t('settings.location.city')}
-        stacked={changing}
-        description={settings.city ?? t('settings.location.none')}
-      >
-        {changing ? (
-          <div className="flex flex-col gap-3">
-            <CitySearch
-              focusOnMount
-              value={text}
-              onValueChange={setText}
-              options={searchable ? search.data : undefined}
-              searchable={searchable}
-              pending={search.isFetching}
-              error={search.isError ? errorMessage(search.error) : undefined}
-              onRetry={() => void search.refetch()}
-              onSelect={onSelect}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-11 self-start"
-              onClick={() => {
-                setChanging(false)
-                setText('')
-              }}
-            >
-              {t('common.cancel')}
-            </Button>
-          </div>
-        ) : (
+    <SettingsRow title={t('settings.location.title')}>
+      {changing ? (
+        <div className="flex flex-col gap-3 px-5 py-4 sm:px-8">
+          <CitySearch
+            focusOnMount
+            value={text}
+            onValueChange={setText}
+            options={searchable ? search.data : undefined}
+            searchable={searchable}
+            pending={search.isFetching}
+            error={search.isError ? errorMessage(search.error) : undefined}
+            onRetry={() => void search.refetch()}
+            onSelect={onSelect}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 self-start"
+            onClick={() => {
+              setChanging(false)
+              setText('')
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+        </div>
+      ) : (
+        <SettingsItem label={t('settings.location.city')}>
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="h-11 w-full justify-between bg-transparent px-3 font-normal shadow-xs sm:w-72"
             onClick={() => setChanging(true)}
           >
-            {t('settings.location.change')}
+            <span className="min-w-0 truncate">
+              <span className="sr-only">{t('settings.location.change')}</span>{' '}
+              {settings.city ?? t('settings.location.none')}
+            </span>
+            <Search aria-hidden="true" className="opacity-50" />
           </Button>
-        )}
-      </SettingsItem>
-
-      {settings.timezone ? <PrayerTimesList times={times} /> : null}
+        </SettingsItem>
+      )}
 
       <LabeledSelect
         label={t('settings.location.method')}
@@ -105,15 +93,13 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
         disabled={save.isPending}
         onChange={(calcMethod) => save.mutate({ calcMethod })}
       />
-      <SettingsItem label={t('settings.location.madhab')}>
-        <Segmented
-          className="w-full sm:w-72"
-          label={t('settings.location.madhab')}
-          options={madhabOptions()}
-          value={settings.madhab}
-          onValueChange={(madhab) => save.mutate({ madhab })}
-        />
-      </SettingsItem>
+      <LabeledSelect
+        label={t('settings.location.madhab')}
+        value={settings.madhab}
+        options={madhabOptions()}
+        disabled={save.isPending}
+        onChange={(madhab) => save.mutate({ madhab })}
+      />
       {needsHighLatitudeRule(settings.lat) ? (
         <LabeledSelect
           label={t('settings.location.highLat')}
@@ -124,7 +110,7 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
         />
       ) : null}
       {save.isError ? (
-        <div className="px-5 py-4">
+        <div className="px-5 sm:px-8 py-4">
           <SaveError error={save.error} />
         </div>
       ) : null}

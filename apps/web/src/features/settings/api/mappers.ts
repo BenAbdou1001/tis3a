@@ -1,4 +1,4 @@
-import { BLOCKS, PRAYERS } from '@tis3a/contracts'
+import { BLOCKS } from '@tis3a/contracts'
 import type {
   BlockSettingDto,
   DayDto,
@@ -9,7 +9,7 @@ import type {
 } from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
 import type { ThemeMode } from '@/shared/lib/theme'
-import type { BlockRow, Place, PrayerRow, SettingsView } from '../types'
+import type { BlockRow, Place, SettingsView } from '../types'
 
 const round5 = (value: number) => Math.round(value * 1e5) / 1e5
 
@@ -55,13 +55,6 @@ export const toLocationInput = (place: Place): MeLocationInput => ({
   countryCode: place.countryCode,
   timezone: place.timezone,
 })
-
-/** The five times in prayer order, whatever order the day had. */
-export const toPrayerRows = (day: DayDto): PrayerRow[] =>
-  PRAYERS.flatMap((prayer) => {
-    const found = day.prayers.find((entry) => entry.name === prayer)
-    return found ? [{ prayer, time: found.time }] : []
-  })
 
 /**
  * The ten blocks in day order. The time comes from today's day, the type from the user's block settings (the
