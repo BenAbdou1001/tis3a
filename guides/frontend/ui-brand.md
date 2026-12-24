@@ -17,7 +17,7 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   opened from Week (and from a Today card on the last day of the week). Web and mobile have the same places.
 - **One system**: every card has the same chrome; one primary action per card; secondary actions outline or ghost.
 - **States are designed, not improvised**: each screen issue lists the states the prototype verified (`docs/prototype/check-flows.mjs`).
-- **Desktop ≥ 1024 px**: main column + 340 px side column (Today, Week, Insights). **Phones**: one column in the order the issue gives;
+- **Desktop ≥ 1024 px**: main column + 340 px side column. **Phones**: one column in the order the issue gives;
   no horizontal scroll from 320 px.
 - **Today is the owner's exception** (the "work desk", December 2026): the day by prayers in a 22rem column first, then the timer card
   with the areas as coloured panels under it, and notes beside habits at the foot. On desktop the cards fill the window height (up to
@@ -32,6 +32,11 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   prayers, done filled, planned outlined; on phones a small map of the week over the chosen day) and the habit chains. The rebalance
   takes the place of the page and offers every active area, in the plan or not. The wrap-up shows on the last day, or while
   last week is still open (never wrapped up), and then it is the one primary button.
+- **Insights is the owner's exception as well** (December 2026): a row of small cards to choose from (name chips on phones, where the
+  open card can also be swiped), then the open card beside a white panel with the story behind it and one share button. One control
+  sets the period for everything. Each card has one picture: bands per area, bars, arches for the prayer periods; no rings, no
+  progress bars, no grids of coloured cells for areas. Under it the habits: a tab per habit joined to its tinted panel, with the
+  running streak, four facts and a map by weeks. It must read well for a month, three months and a year, and in a first week.
 - When an issue and the prototype disagree on layout, the issue wins only if it says so explicitly; otherwise follow the prototype and
   report the difference.
 

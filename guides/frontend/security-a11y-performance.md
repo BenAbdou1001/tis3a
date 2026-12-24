@@ -33,7 +33,7 @@
 - Today and Week render from one request each, prefetched in the loader (SSR).
 - Fonts are self-hosted variable fonts (`@fontsource-variable/alexandria`, `@fontsource-variable/geist-mono`) with `font-display: swap`.
 - Skeletons have the final size; images and rings have explicit dimensions.
-- Heavy views (Insights, the 365-day heatmap, the 30-day time log) are code-split by route and render only what is visible.
+- Heavy views (Insights, the year of a habit, the 30-day time log) are code-split by route and render only what is visible.
 - The timer ticks once per second in one shared clock (`useNow`), not one interval per component.
 
 Related: [ui-brand](ui-brand.md), [react](react.md). Community depth: skills `accessibility`, `web-design-guidelines`, `security-and-hardening`.

@@ -98,7 +98,12 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 
 ## Insights
 
-- Periods: this week, last week, last 30 days, custom range.
+- Periods: last 30 days (the default), the last 3 months and the last 12 months from the first of a month, or a custom range of
+  up to 366 days. One period filters the whole page, habits included.
+- The record starts on the first planned week or session: figures count days from there, and a record of up to 7 days is
+  "your first week".
+- Cards: the total, the area that grew most (else the one with the most time; the user can put any area on it), the best prayer
+  period, the best day, and the last weekly goal reached. A card without data is left out.
 - Focused time = sum of session minutes. Active day = elapsed day with ≥ 1 session. Average session = minutes ÷ count.
 - Planned time per area = for each day with a plan, `plannedHours(pointsOnDay) ÷ 7`, summed.
 - Six prayer periods (before Fajr … after Isha) from that day's prayer times; a session's minutes are split across the

@@ -16,7 +16,7 @@ Vite plugin) and protected.
 | `/today`                                               | `_app/today.tsx`       | signed in + onboarded                       | `today`                     | Today            |
 | `/week?week=`                                          | `_app/week.tsx`        | same                                        | `weeks.get(week)`           | Week             |
 | `/wrapup`                                              | `_app/wrapup.tsx`      | same                                        | `weeks.recap(current)`      | Wrap-up          |
-| `/insights?period=&from=&to=`                          | `_app/insights.tsx`    | same                                        | `insights(period)`          | Insights         |
+| `/insights?period=month\|3m\|year\|custom&from=&to=`   | `_app/insights.tsx`    | same                                        | `insights(period)`          | Insights         |
 | `/settings`                                            | `_app/settings.tsx`    | same                                        | `me`, `blocks`, `reminders` | Settings         |
 
 `_auth` and `_app` are pathless layouts. An empty pathless layout (no child routes) collides with `/`; add a layout together with its first

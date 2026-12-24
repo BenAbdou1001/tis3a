@@ -72,9 +72,9 @@ Server state is never copied into stores. The running timer, Today, the plan and
 | `sessions`   | timer (top bar + finish prompt), log work dialog, session dialog                      | W2.7, W2.8       |
 | `week`       | Week page: the nine points, a tab per area, tasks, the calendar                       | W3.1, W3.2       |
 | `wrapup`     | the wrap-up flow                                                                      | W3.4             |
-| `habits`     | habit editor, Today habits card, Week chains, streaks + heatmap (Insights)            | W4.1–W4.3        |
+| `habits`     | habit editor, Today habits card, Week chains, streak tabs + map (Insights)            | W4.1–W4.3        |
 | `close`      | evening review, Daily Close, share dialog                                             | W5.1, W5.2       |
-| `insights`   | Insights page                                                                         | W5.3, W5.4       |
+| `insights`   | Insights page: the period, the cards and the story behind the open one                | W5.3, W5.4       |
 
 ## 5. Fixed stack (checked)
 
