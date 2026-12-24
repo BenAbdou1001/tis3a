@@ -67,9 +67,7 @@ export const weekDtoFixture = (overrides: Partial<WeekDto> = {}): WeekDto => {
     plan: planFixture({ goalTasks: [goal] }),
     targetMinutes: 1140,
     loggedMinutes: 660,
-    sessionsCount: 2,
     activeDays: 2,
-    elapsedDays: 3,
     areas: [
       weekAreaFixture({
         tasks: [
@@ -124,7 +122,6 @@ export const weekDtoFixture = (overrides: Partial<WeekDto> = {}): WeekDto => {
           }
         : day,
     ),
-    gridRange: { startMinute: 300, endMinute: 1440 },
   }
   return { ...week, ...overrides }
 }

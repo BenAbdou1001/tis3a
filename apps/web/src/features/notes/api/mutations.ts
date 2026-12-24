@@ -49,6 +49,29 @@ export const useFinishNote = () => {
   })
 }
 
+/** Deletes at once; the toast's Undo writes the note again, dated today (react.md §6: Undo, not a confirmation). */
+export const useDeleteNote = () => {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: notesKeys.all })
+  return useMutation({
+    mutationFn: (note: Note) => notesService.remove(note.id),
+    onSuccess: (_result, { text, areaId }) =>
+      toast(t('notes.deleted'), {
+        action: {
+          label: t('common.undo'),
+          onClick: () =>
+            void notesService
+              .create({ text, areaId: areaId ?? undefined })
+              .catch(() => toast(t('common.failed')))
+              .finally(refresh),
+        },
+      }),
+    onError: (error) => toast(errorMessage(error)),
+    onSettled: refresh,
+  })
+}
+
 /** Turns a note into a task of this week; a general one needs the area to put it in. */
 export const useNoteToTask = () => {
   const queryClient = useQueryClient()

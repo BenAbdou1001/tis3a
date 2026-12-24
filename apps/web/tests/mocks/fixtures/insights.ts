@@ -83,8 +83,6 @@ export const insightsFixture = (
     period('maghribIsha', 90, 1),
     period('afterIsha', 0, 0),
   ],
-  barUnit: 'day',
-  bars: [],
   areaBarUnit: 'week',
   days: [
     {
@@ -121,9 +119,7 @@ export const insightsFixture = (
       tasks: [],
     },
   ],
-  habits: [
-    { habitId: HABIT_ID, daysOnRecord: 7, done: 6, late: 2, ratePct: 86 },
-  ],
+  habits: [{ habitId: HABIT_ID, daysOnRecord: 7, done: 6, late: 2 }],
   observations: [],
   ...overrides,
 })

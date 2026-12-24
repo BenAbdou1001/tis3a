@@ -46,6 +46,11 @@ function mockApi(open: NoteDto[]) {
       notes = done ? notes.filter((n) => n.id !== params.id) : open
       return HttpResponse.json({ data: open.find((n) => n.id === params.id) })
     }),
+    http.delete(url('/notes/delete/:id'), ({ params }) => {
+      calls.push({ deleted: params.id })
+      notes = notes.filter((n) => n.id !== params.id)
+      return new HttpResponse(null, { status: 204 })
+    }),
     http.post(url('/notes/to-task/:id'), async ({ request, params }) => {
       calls.push({ task: params.id, body: await request.json() })
       notes = notes.filter((n) => n.id !== params.id)
@@ -209,5 +214,25 @@ describe('NotesCard', () => {
         'لا ملاحظات مفتوحة. تبقى الملاحظة هنا حتى تنجزها.',
       ),
     ).toBeVisible()
+  })
+
+  it('deletes a note at once, and Undo writes it again in its area', async () => {
+    const user = userEvent.setup()
+    const calls = mockApi(three())
+    await render(null)
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'حذف الملاحظة: إرسال الفاتورة',
+      }),
+    )
+    await waitFor(async () => expect(await rows()).toHaveLength(2))
+    await user.click(
+      (await screen.findAllByRole('button', { name: 'تراجع' }))[0]!,
+    )
+    await waitFor(async () => expect(await rows()).toHaveLength(3))
+    expect(calls).toEqual([
+      { deleted: 'w' },
+      { text: 'إرسال الفاتورة', areaId: WORK_ID },
+    ])
   })
 })

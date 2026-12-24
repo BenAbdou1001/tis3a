@@ -65,7 +65,6 @@ const habit = (
     done,
     daysOnRecord,
     late,
-    ratePct: null,
 });
 const area = (
     areaId: string,
@@ -220,41 +219,6 @@ const monday = {
     weekStartNextFrom: null,
 };
 
-describe('InsightsUtil.bars', () => {
-    it('gives one bar per day up to 31 days', () => {
-        const { barUnit, bars } = util.bars(
-            '2026-12-01',
-            '2026-12-31',
-            monday,
-            [session('2026-12-02', 480, 45)],
-        );
-
-        expect(barUnit).toBe('day');
-        expect(bars).toHaveLength(31);
-        expect(bars[1]).toEqual({ start: '2026-12-02', minutes: 45 });
-    });
-
-    it("gives one bar per week from the user's week start beyond 31 days", () => {
-        const { barUnit, bars } = util.bars(
-            '2026-12-02',
-            '2027-01-02',
-            monday,
-            [session('2026-12-02', 480, 45), session('2026-11-30', 480, 99)],
-        );
-
-        expect(barUnit).toBe('week');
-        expect(bars.map(bar => bar.start)).toEqual([
-            '2026-11-30',
-            '2026-12-07',
-            '2026-12-14',
-            '2026-12-21',
-            '2026-12-28',
-        ]);
-        // Sessions come from the period only, so the bar holds what was passed.
-        expect(bars[0].minutes).toBe(144);
-    });
-});
-
 describe('InsightsUtil.recordFrom', () => {
     it.each([
         // The first plan's week, the first day with a session, the expected start.
@@ -323,9 +287,7 @@ describe('InsightsUtil.habits', () => {
                 '2026-12-16',
                 'Africa/Algiers',
             ),
-        ).toEqual([
-            { habitId: 'h1', daysOnRecord: 6, done: 2, late: 1, ratePct: 33 },
-        ]);
+        ).toEqual([{ habitId: 'h1', daysOnRecord: 6, done: 2, late: 1 }]);
     });
 
     it('counts today once it is done', () => {
@@ -337,12 +299,10 @@ describe('InsightsUtil.habits', () => {
                 '2026-12-16',
                 'Africa/Algiers',
             ),
-        ).toEqual([
-            { habitId: 'h1', daysOnRecord: 7, done: 3, late: 1, ratePct: 43 },
-        ]);
+        ).toEqual([{ habitId: 'h1', daysOnRecord: 7, done: 3, late: 1 }]);
     });
 
-    it('has no rate without a day on record', () => {
+    it('has no day on record before the habit was created', () => {
         expect(
             util.habits(
                 records(false),
@@ -351,7 +311,7 @@ describe('InsightsUtil.habits', () => {
                 '2026-12-16',
                 'Africa/Algiers',
             )[0],
-        ).toMatchObject({ daysOnRecord: 0, ratePct: null });
+        ).toMatchObject({ daysOnRecord: 0 });
     });
 });
 
@@ -508,11 +468,9 @@ describe('InsightsUtil.mapDto', () => {
             areas: [
                 { ...area('a1', 100, 60), name: 'Old work', swatch: 'teal' },
             ],
-            barUnit: 'day',
             habits: [],
             observations: [],
         });
-        expect(dto.bars).toHaveLength(7);
     });
 
     it('gives each area its time, tasks and days, and the longest days their note, tasks and habits', () => {

@@ -29,20 +29,10 @@ export interface TodayNowDto {
   habit: HabitDto | null
 }
 
-/** Minutes logged on one area. */
-export interface TodayAreaMinutesDto {
-  areaId: string
-  minutes: number
-}
-
-/** The week plan as Today shows it. Minutes are logged sessions; `targetMinutes` is the user's weekly target. */
+/** The week plan as Today shows it. `targetMinutes` is the user's weekly target. */
 export interface TodayPlanDto {
   goalText: string
-  weekMinutes: number
   targetMinutes: number
-  todayMinutes: number
-  /** Areas with minutes today, most first. */
-  todayByArea: TodayAreaMinutesDto[]
 }
 
 /** "{Area} has N of 9 points": the area's points today. */

@@ -9,11 +9,6 @@ import {
 } from '@modules/sessions/dtos/sessions.dto';
 import { TasksSchema } from '@modules/tasks/dtos/tasks.dto';
 
-const AreaMinutesSchema = z.object({
-    areaId: z.uuid(),
-    minutes: z.number().int(),
-});
-
 /**
  * Shapes Today on the wire (contracts `TodayDto`).
  * @public
@@ -35,10 +30,7 @@ export const TodaySchema = z.object({
     plan: z
         .object({
             goalText: z.string(),
-            weekMinutes: z.number().int(),
             targetMinutes: z.number().int(),
-            todayMinutes: z.number().int(),
-            todayByArea: z.array(AreaMinutesSchema),
         })
         .nullable(),
     sessionsToday: z.array(SessionsSchema),

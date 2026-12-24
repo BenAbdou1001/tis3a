@@ -1,4 +1,4 @@
-import { ListPlus } from 'lucide-react'
+import { ListPlus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { RowsSkeleton } from '@/shared/components/common/RowsSkeleton'
 import { Dot } from '@/shared/components/common/Dot'
@@ -7,7 +7,7 @@ import { Checkbox } from '@/shared/components/ui/checkbox'
 import { useListMotion } from '@/shared/hooks/use-list-motion'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { dayMonth } from '@/shared/lib/date'
-import { useFinishNote } from '../api/mutations'
+import { useDeleteNote, useFinishNote } from '../api/mutations'
 import { useNotesList, useWrittenOn } from '../api/queries'
 import type { Note, NoteArea } from '../types'
 import { NoteForm } from './NoteForm'
@@ -99,6 +99,7 @@ function NoteRow({
 }) {
   const written = useWrittenOn(note)
   const finish = useFinishNote()
+  const remove = useDeleteNote()
   // The note goes at once: the tick shows on the row as it leaves.
   const [ticked, setTicked] = useState(false)
   const area = areas.find((entry) => entry.id === note.areaId)
@@ -118,7 +119,7 @@ function NoteRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm break-words">{note.text}</span>
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
           {showArea && area ? (
             <>
               <Dot swatch={area.swatch} className="size-2" />
@@ -140,6 +141,17 @@ function NoteRow({
       >
         <ListPlus aria-hidden="true" />
       </NoteToTask>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-11 shrink-0 text-muted-foreground"
+        aria-label={t('notes.delete', { note: note.text })}
+        title={t('notes.deleteShort')}
+        disabled={remove.isPending}
+        onClick={() => remove.mutate(note)}
+      >
+        <Trash2 aria-hidden="true" />
+      </Button>
     </li>
   )
 }

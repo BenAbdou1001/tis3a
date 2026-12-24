@@ -107,12 +107,7 @@ export class TodayUtil {
             nowHabit: HabitDto | null;
         },
     ): TodayDto {
-        const { now, plan, recommendation, sessionsToday } = today;
-        const todayByArea = [...this.minutesByArea(sessionsToday)]
-            .map(([areaId, minutes]) => ({ areaId, minutes }))
-            .toSorted((a, b) => b.minutes - a.minutes);
-        const sum = (sessions: ISessionsDetail[]): number =>
-            sessions.reduce((total, session) => total + session.minutes, 0);
+        const { now, plan, recommendation } = today;
 
         return {
             date: today.day.date,
@@ -131,10 +126,7 @@ export class TodayUtil {
             plan: plan
                 ? {
                       goalText: plan.plan.goalText,
-                      weekMinutes: sum(today.weekSessions),
                       targetMinutes: today.weeklyTargetMinutes,
-                      todayMinutes: sum(sessionsToday),
-                      todayByArea,
                   }
                 : null,
             sessionsToday: mapped.sessionsToday,

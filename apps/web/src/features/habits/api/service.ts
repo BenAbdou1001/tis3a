@@ -21,6 +21,8 @@ export const habitsService = {
     apiClient
       .put<ApiResponse<HabitDto>>(`/v1/habits/update/${id}`, body)
       .then((res) => res.data.data),
+  remove: (id: string) =>
+    apiClient.delete(`/v1/habits/delete/${id}`).then(() => undefined),
   history: (id: string) =>
     apiClient
       .get<ApiResponse<HabitHistoryDayDto[]>>(`/v1/habits/history/${id}`)

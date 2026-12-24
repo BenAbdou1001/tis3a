@@ -16,9 +16,7 @@ export const WeeksSchema = z.object({
     plan: PlansSchema.nullable(),
     targetMinutes: z.number().int(),
     loggedMinutes: z.number().int(),
-    sessionsCount: z.number().int(),
     activeDays: z.number().int(),
-    elapsedDays: z.number().int(),
     areas: z.array(
         z.object({
             areaId: z.uuid(),
@@ -37,10 +35,6 @@ export const WeeksSchema = z.object({
             sessions: z.array(SessionsSchema),
         }),
     ),
-    gridRange: z.object({
-        startMinute: z.number().int(),
-        endMinute: z.number().int(),
-    }),
 });
 
 /**

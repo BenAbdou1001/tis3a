@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { PRAYER_PERIODS, PRAYERS } from '@tis3a/contracts';
 import type {
     InsightsAreaDto,
-    InsightsBarDto,
     InsightsDayDto,
     InsightsDto,
     InsightsFocusDto,
@@ -23,7 +22,6 @@ import type { IHabitsRecords } from '@modules/habits/interfaces/habits.interface
 import {
     InsightsAreaDayBarsMaxDays,
     InsightsAreaWeekBarsMaxDays,
-    InsightsDailyBarsMaxDays,
     InsightsRangeMaxDays,
 } from '@modules/insights/constants/insights.constant';
 import type {
@@ -402,42 +400,6 @@ export class InsightsUtil {
         ];
     }
 
-    /** One bar per day up to 31 days, else one per user-week (the short week too) from the week holding `from`. */
-    bars(
-        from: string,
-        to: string,
-        calendar: IPrayerWeekCalendar,
-        sessions: IInsightsSession[],
-    ): { barUnit: InsightsDto['barUnit']; bars: InsightsBarDto[] } {
-        if (this.countDays(from, to) <= InsightsDailyBarsMaxDays) {
-            return {
-                barUnit: 'day',
-                bars: this.datesBetween(from, to).map(date => ({
-                    start: date,
-                    minutes: this.sum(
-                        sessions.filter(session => session.localDate === date),
-                    ),
-                })),
-            };
-        }
-
-        return {
-            barUnit: 'week',
-            bars: this.weeksOf(from, to, calendar).map(({ start, end }) => {
-                return {
-                    start,
-                    minutes: this.sum(
-                        sessions.filter(
-                            session =>
-                                session.localDate >= start &&
-                                session.localDate <= end,
-                        ),
-                    ),
-                };
-            }),
-        };
-    }
-
     /** `from`, or the start of the record (first planned week or first session) when it falls inside the period. */
     recordFrom({
         from,
@@ -583,9 +545,6 @@ export class InsightsUtil {
                 daysOnRecord,
                 done: done.length,
                 late: done.filter(check => check.late).length,
-                ratePct: daysOnRecord
-                    ? this.pct(done.length, daysOnRecord)
-                    : null,
             };
         });
     }
@@ -777,7 +736,6 @@ export class InsightsUtil {
             previous,
             areas,
             periods,
-            ...this.bars(from, to, source.calendar, sessions),
             areaBarUnit: unit,
             days: this.days(source),
             goals: source.goals.map(({ taskIds, ...goal }) => ({

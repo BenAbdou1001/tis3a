@@ -193,7 +193,6 @@ describe('/v1/today (HTTP + PostgreSQL)', () => {
         ).toBe(work);
         expect(body.data.plan).toMatchObject({
             goalText: 'Ship the first version',
-            weekMinutes: 0,
             targetMinutes: 1140,
         });
     });
@@ -285,11 +284,6 @@ describe('/v1/today (HTTP + PostgreSQL)', () => {
         await log(auth, work, '2026-12-16', 480, 45);
         const afterLog = (await today(auth)).body.data;
         expect(afterLog.sessionsToday).toHaveLength(1);
-        expect(afterLog.plan).toMatchObject({
-            weekMinutes: 45,
-            todayMinutes: 45,
-            todayByArea: [{ areaId: work, minutes: 45 }],
-        });
 
         await post(auth, '/v1/sessions/timer/start', { areaId: work });
         expect((await today(auth)).body.data.timer).toMatchObject({

@@ -86,6 +86,30 @@ describe('HabitsSettingsList', () => {
     expect(await screen.findByText('لا عادات بعد')).toBeVisible()
   })
 
+  it('deletes a habit only after the confirmation, then closes the editor', async () => {
+    const user = userEvent.setup()
+    let habits = [habitFixture()]
+    mockApi(() => HttpResponse.json({ data: habits }))
+    server.use(
+      http.delete(url('/habits/delete/:id'), () => {
+        habits = []
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    await renderWithRouter(<HabitsSettingsList />)
+    await user.click(
+      await screen.findByRole('button', { name: 'تعديل قراءة القرآن' }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'حذف العادة' }))
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'حذف قراءة القرآن؟',
+    })
+    expect(habits).toHaveLength(1)
+    await user.click(within(confirm).getByRole('button', { name: 'حذف' }))
+    expect(await screen.findByText('لا عادات بعد')).toBeVisible()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('adds a habit with a length and previews its daily time', async () => {
     const user = userEvent.setup()
     const bodies = mockApi(listOf())

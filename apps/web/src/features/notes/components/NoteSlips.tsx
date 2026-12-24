@@ -1,4 +1,4 @@
-import { Check, ListPlus, Plus } from 'lucide-react'
+import { Check, ListPlus, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
@@ -9,7 +9,7 @@ import { useListMotion } from '@/shared/hooks/use-list-motion'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { dayMonth } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
-import { useFinishNote } from '../api/mutations'
+import { useDeleteNote, useFinishNote } from '../api/mutations'
 import { useNotesList, useWrittenOn } from '../api/queries'
 import type { Note, NoteArea } from '../types'
 import { NoteForm } from './NoteForm'
@@ -157,7 +157,7 @@ function Slip({
       <p
         className={cn(
           'leading-7 break-words',
-          !full && 'line-clamp-3 max-md:line-clamp-2',
+          full ? 'pe-8' : 'line-clamp-3 max-md:line-clamp-2',
         )}
       >
         {note.text}
@@ -186,6 +186,7 @@ function Slip({
 
 function Actions({ note, areas }: { note: Note; areas: NoteArea[] }) {
   const finish = useFinishNote()
+  const remove = useDeleteNote()
   return (
     <>
       <Button
@@ -208,6 +209,18 @@ function Actions({ note, areas }: { note: Note; areas: NoteArea[] }) {
         <ListPlus aria-hidden="true" />
         {t('notes.slips.toTask')}
       </NoteToTask>
+      {/* In the slip's top corner: a third button beside the others would wrap onto a line of its own. */}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="absolute end-1 top-1 size-11 text-muted-foreground"
+        aria-label={t('notes.delete', { note: note.text })}
+        title={t('notes.deleteShort')}
+        disabled={remove.isPending}
+        onClick={() => remove.mutate(note)}
+      >
+        <Trash2 aria-hidden="true" />
+      </Button>
     </>
   )
 }

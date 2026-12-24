@@ -45,7 +45,6 @@ describe('InsightsHttpService', () => {
             recordFrom: '2026-12-14',
             focus: { minutes: 0, sessions: 0 },
             previous: { minutes: 0, sessions: 0 },
-            barUnit: 'day',
             observations: [],
         });
         expect(data.periods).toHaveLength(6);

@@ -17,18 +17,6 @@ describe('WeeksUtil', () => {
             },
         }) as unknown as Pick<IDay, 'times'>;
 
-    it.each([
-        // earliest fajr (minutes), expected grid start
-        [[380], 300],
-        [[360], 300],
-        [[419, 361, 400], 300],
-        [[359], 240],
-        [[90], 0],
-        [[30], 0],
-    ])('earliest Fajr %j starts the grid at %i', (fajrs, expected) => {
-        expect(util.gridStartMinute(fajrs.map(times))).toBe(expected);
-    });
-
     it('counts elapsed days with a session, never days after today', () => {
         const sessions = [
             { localDate: '2026-12-14' },
@@ -96,10 +84,7 @@ describe('WeeksUtil', () => {
                 ],
                 targetMinutes: 1140,
                 loggedMinutes: 90,
-                sessionsCount: 2,
                 activeDays: 2,
-                elapsedDays: 3,
-                gridRange: { startMinute: 300, endMinute: 1440 },
             });
             expect(dto.days.map(day => day.sessions.map(s => s.id))).toEqual([
                 ['s1'],
@@ -110,17 +95,6 @@ describe('WeeksUtil', () => {
                 [],
                 [],
             ]);
-        });
-
-        it('counts all seven days of a past week and none of next week', () => {
-            expect(
-                util.mapDto(week({ today: '2026-12-23' }), mapped() as never)
-                    .elapsedDays,
-            ).toBe(7);
-            expect(
-                util.mapDto(week({ today: '2026-12-10' }), mapped() as never)
-                    .elapsedDays,
-            ).toBe(0);
         });
 
         it('adds areas outside the plan that have work or tasks done this week, with all their tasks', () => {

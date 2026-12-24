@@ -67,13 +67,7 @@ export const todayFixture = (overrides: Partial<TodayDto> = {}): TodayDto => ({
   timer: null,
   plan: {
     goalText: 'إطلاق النسخة الأولى من الموقع',
-    weekMinutes: 660,
     targetMinutes: 1140,
-    todayMinutes: 135,
-    todayByArea: [
-      { areaId: WORK_ID, minutes: 105 },
-      { areaId: STUDY_ID, minutes: 30 },
-    ],
   },
   sessionsToday: [
     sessionDtoFixture({

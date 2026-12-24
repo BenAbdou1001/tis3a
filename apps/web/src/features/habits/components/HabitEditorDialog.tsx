@@ -29,6 +29,7 @@ import { useHabitBlocks, useHabitsList } from '../api/queries'
 import { habitFormSchema } from '../lib/schema'
 import { habitWindow } from '../lib/window'
 import type { Habit, HabitBlock, HabitFormValues } from '../types'
+import { DeleteHabitButton } from './DeleteHabitButton'
 
 interface HabitEditorDialogProps {
   /** The habit to edit; without it the dialog creates one. */
@@ -262,6 +263,9 @@ function HabitForm({ habit, blocks, onClose }: HabitFormProps) {
             </p>
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            {habit ? (
+              <DeleteHabitButton habit={habit} onDeleted={onClose} />
+            ) : null}
             <Button
               type="button"
               variant="outline"

@@ -717,6 +717,9 @@ export const en: Catalogue = {
     toTaskShort: 'Turn into a task',
     taskIn: 'Task in',
     becameTask: 'Now a task for this week',
+    delete: 'Delete note: {note}',
+    deleteShort: 'Delete',
+    deleted: 'Note deleted',
     slips: {
       general: 'General notes',
       add: 'Add note',
@@ -1038,6 +1041,12 @@ export const en: Catalogue = {
       save: 'Save',
       create: 'Add',
       saved: '{habit} saved',
+      delete: 'Delete habit',
+      deleteTitle: 'Delete {habit}?',
+      deleteDescription:
+        "The habit and its streak leave tis3a. You can't bring them back.",
+      deleteConfirm: 'Delete',
+      deleted: '{habit} deleted',
       errors: {
         nameRequired: 'Enter a name for the habit.',
         nameTooLong: 'Use 40 characters or fewer.',

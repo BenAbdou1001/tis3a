@@ -275,13 +275,7 @@ describe('TodayUtil', () => {
                 },
                 plan: {
                     goalText: 'Ship the first version',
-                    weekMinutes: 135,
                     targetMinutes: 1140,
-                    todayMinutes: 75,
-                    todayByArea: [
-                        { areaId: 'a2', minutes: 45 },
-                        { areaId: 'a1', minutes: 30 },
-                    ],
                 },
                 recommendation: {
                     mode: 'arrange',

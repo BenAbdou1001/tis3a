@@ -761,6 +761,9 @@ export const ar = {
     toTaskShort: 'تحويل إلى مهمة',
     taskIn: 'مهمة في',
     becameTask: 'صارت مهمة لهذا الأسبوع',
+    delete: 'حذف الملاحظة: {note}',
+    deleteShort: 'حذف',
+    deleted: 'حُذفت الملاحظة',
     // The slips on the Week page.
     slips: {
       general: 'ملاحظات عامة',
@@ -1108,6 +1111,11 @@ export const ar = {
       save: 'حفظ التغييرات',
       create: 'إضافة العادة',
       saved: 'حُفظت {habit}',
+      delete: 'حذف العادة',
+      deleteTitle: 'حذف {habit}؟',
+      deleteDescription: 'تختفي العادة وسلسلتها من تسعة، ولا يمكن استعادتها.',
+      deleteConfirm: 'حذف',
+      deleted: 'حُذفت {habit}',
       errors: {
         nameRequired: 'اكتب اسم العادة.',
         nameTooLong: 'اكتب اسمًا لا يتجاوز 40 حرفًا.',
