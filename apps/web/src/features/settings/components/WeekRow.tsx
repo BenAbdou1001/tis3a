@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Weekday } from '@tis3a/contracts'
+import { SettingsItem } from '@/shared/components/common/SettingsItem'
 import { Segmented } from '@/shared/components/common/Segmented'
 import { Stepper } from '@/shared/components/common/Stepper'
 import { Button } from '@/shared/components/ui/button'
@@ -11,7 +12,6 @@ import { weekStartOptions } from '@/shared/lib/week'
 import { WEEKLY_TARGET } from '../lib/options'
 import type { SettingsView } from '../types'
 import { SaveError } from './SaveError'
-import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
 
 /** The first day of the week (saved at once) and the weekly target (set with the stepper, then saved). */
@@ -22,7 +22,7 @@ export function WeekRow({ settings }: { settings: SettingsView }) {
   const minutes = Math.round(hours * 60)
 
   return (
-    <SettingsRow id="week" title={t('settings.week.title')}>
+    <SettingsRow title={t('settings.week.title')}>
       <SettingsItem
         stacked
         label={t('settings.week.start')}
@@ -36,7 +36,7 @@ export function WeekRow({ settings }: { settings: SettingsView }) {
         }
       >
         <Segmented
-          className="grid grid-cols-4 rounded-3xl sm:grid-cols-7"
+          className="grid grid-cols-4 rounded-3xl lg:grid-cols-7 xl:grid-cols-4"
           label={t('settings.week.start')}
           options={weekStartOptions()}
           value={String(settings.weekStartDow)}
@@ -51,7 +51,7 @@ export function WeekRow({ settings }: { settings: SettingsView }) {
           hours: hoursPerPoint(minutes),
         })}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Stepper
             label={t('settings.week.target')}
             value={hours}
@@ -75,7 +75,7 @@ export function WeekRow({ settings }: { settings: SettingsView }) {
         </div>
       </SettingsItem>
       {save.isError ? (
-        <div className="px-5 py-4">
+        <div className="px-5 sm:px-8 py-4">
           <SaveError error={save.error} />
         </div>
       ) : null}

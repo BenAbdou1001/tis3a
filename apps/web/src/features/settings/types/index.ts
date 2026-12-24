@@ -4,7 +4,6 @@ import type {
   CalcMethod,
   HighLatRule,
   Madhab,
-  Prayer,
   Theme,
   Weekday,
 } from '@tis3a/contracts'
@@ -45,12 +44,6 @@ export interface Place {
   lat: number
   lng: number
   timezone: string
-}
-
-export interface PrayerRow {
-  prayer: Prayer
-  /** `HH:MM`, local to the user's place. */
-  time: string
 }
 
 /** One of the ten blocks of today with the type the user keeps it for. */

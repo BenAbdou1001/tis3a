@@ -1,4 +1,8 @@
-import type { ReminderDueDto, ReminderLeadMinutes } from '@tis3a/contracts'
+import type {
+  ReminderDueDto,
+  ReminderLeadMinutes,
+  ReminderSettingsDto,
+} from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
 import { duration, hmIn } from '@/shared/lib/date'
 import type { DueReminder } from '../types'
@@ -19,3 +23,7 @@ export const toDueReminder = (
 /** "عند الأذان" for 0, otherwise "15 د". */
 export const leadLabel = (minutes: ReminderLeadMinutes): string =>
   minutes === 0 ? t('reminders.atAdhan') : duration(minutes)
+
+/** Muted until the next Fajr; the API keeps the instant after it has passed. */
+export const isMuted = ({ mutedUntil }: ReminderSettingsDto): boolean =>
+  mutedUntil !== null && Date.parse(mutedUntil) > Date.now()

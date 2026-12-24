@@ -328,9 +328,16 @@ export const en: Catalogue = {
   settings: {
     title: 'Settings',
     sections: 'Settings sections',
+    tabs: {
+      day: 'Day and prayers',
+      areas: 'Areas and week',
+      account: 'Account and app',
+    },
+    areas: { title: 'Your areas' },
+    habits: { title: 'Your habits' },
+    app: { title: 'App' },
     failed: "We couldn't load your settings.",
     saveFailed: "We couldn't save that change.",
-    soon: 'This section is coming soon.',
     account: {
       title: 'Account',
       signIn: 'Sign-in methods: {methods}',
@@ -356,9 +363,7 @@ export const en: Catalogue = {
       title: 'Location and prayer times',
       city: 'City',
       none: "You haven't set your city yet.",
-      change: 'Change',
-      today: "Today's times",
-      timesFailed: "We couldn't load the prayer times.",
+      change: 'Change city',
       method: 'Calculation method',
       madhab: 'Asr calculation',
       madhabs: { shafi: "Shafi'i", hanafi: 'Hanafi' },
@@ -371,11 +376,7 @@ export const en: Catalogue = {
     },
     day: {
       title: 'Your day',
-      intro:
-        'Habits sit at the same time every day. The rest of each block is for focus or rest.',
-      habits: 'Habits',
-      blocks: 'Blocks',
-      blockLabel: '{block}: use this time for',
+      intro: 'Press a block to switch it between focus and rest.',
       focus: 'Focus',
       rest: 'Rest',
       absent: 'Not today',
@@ -413,12 +414,12 @@ export const en: Catalogue = {
   },
   reminders: {
     master: 'Remind me before prayer',
-    prayers: 'Prayers',
+    prayer: '{prayer} reminder',
     lead: 'Remind me',
     atAdhan: 'At the adhan',
-    explain:
-      'To get reminders when the app is closed, let tis3a send notifications.',
-    allow: 'Allow notifications',
+    before: '{lead} before the prayer',
+    mute: 'Mute reminders until Fajr',
+    allow: 'Allow notifications to be reminded when the app is closed',
     inAppOnly: 'Reminders will show inside the app only',
     iosInstall: 'Add tis3a to your Home Screen',
     iosSteps:
@@ -429,6 +430,20 @@ export const en: Catalogue = {
     dismiss: 'Dismiss reminder',
   },
   areas: {
+    list: {
+      add: 'Add area',
+      edit: 'Edit',
+      open: 'Edit {area}',
+      failed: "We couldn't load your areas.",
+      empty: 'No areas yet',
+      emptyDescription:
+        'Areas are what you share your time between: work, study, family.',
+      subs: {
+        zero: 'No subcategories',
+        one: '1 subcategory',
+        other: '{count} subcategories',
+      },
+    },
     editor: {
       createTitle: 'New area',
       editTitle: 'Edit area',

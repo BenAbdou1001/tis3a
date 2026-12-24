@@ -1,8 +1,11 @@
 import { useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { AreaDto } from '@tis3a/contracts'
+import { t } from '@/shared/i18n/t'
+import { toast } from '@/shared/stores/toast-store'
 import type { AreaFormValues } from '../types'
-import { staleAfterAreaSave } from './keys'
-import { toArea, toUpdateRequest } from './mappers'
+import { areasKeys, staleAfterAreaSave } from './keys'
+import { moveTo, toArea, toUpdateRequest } from './mappers'
 import { areasService } from './service'
 
 /**
@@ -57,5 +60,42 @@ export const useArchiveArea = (id: string, onArchived: () => void) => {
         ),
       )
     },
+  })
+}
+
+/** Moves an area to another place in the list. The list moves first; a failure puts it back. */
+export const useMoveArea = () => {
+  const queryClient = useQueryClient()
+  const mutationKey = [...areasKeys.all, 'move']
+  return useMutation({
+    mutationKey,
+    // One after the other: each position counts on the move before it.
+    scope: { id: 'areas-move' },
+    mutationFn: ({ id, position }: { id: string; position: number }) =>
+      areasService.update(id, { position }),
+    onMutate: async ({ id, position }) => {
+      await queryClient.cancelQueries({ queryKey: areasKeys.list() })
+      const previous = queryClient.getQueryData<AreaDto[]>(areasKeys.list())
+      if (previous) {
+        queryClient.setQueryData(
+          areasKeys.list(),
+          moveTo(previous, id, position),
+        )
+      }
+      return { previous }
+    },
+    onError: (_error, _move, context) => {
+      queryClient.setQueryData(areasKeys.list(), context?.previous)
+      toast(t('common.failed'))
+    },
+    // Only after the last move, so an older order never shows between two.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey }) === 1
+        ? Promise.all(
+            staleAfterAreaSave.map((queryKey) =>
+              queryClient.invalidateQueries({ queryKey }),
+            ),
+          )
+        : undefined,
   })
 }

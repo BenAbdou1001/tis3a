@@ -1,36 +1,29 @@
 import { useId, useState } from 'react'
-import { Segmented } from '@/shared/components/common/Segmented'
+import { LogOut } from 'lucide-react'
+import { SettingsItem } from '@/shared/components/common/SettingsItem'
 import { UserAvatar } from '@/shared/components/common/UserAvatar'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { t } from '@/shared/i18n/t'
-import { setThemeMode } from '@/shared/lib/theme'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
-import { modeToTheme, themeToMode } from '../api/mappers'
-import { useRenameAccount, useSaveSettings } from '../api/mutations'
-import { themeOptions } from '../lib/options'
+import { useRenameAccount } from '../api/mutations'
 import type { SettingsView } from '../types'
 import { AvatarControls } from './AvatarControls'
 import { SaveError } from './SaveError'
-import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
 
 interface AccountRowProps {
   settings: SettingsView
-  /** Signing out belongs to auth: the route passes it in. */
   onSignOut?: () => void
   signingOut?: boolean
 }
 
-/** Picture and name (editable), email, how the user signs in, the theme (applied here at once, saved with the account), sign out. */
+/** Picture and name (editable), email, how the user signs in, and signing out. */
 export function AccountRow({
   settings,
   onSignOut,
   signingOut,
 }: AccountRowProps) {
-  const mode = useThemeMode()
-  const save = useSaveSettings()
   const rename = useRenameAccount()
   const nameId = useId()
   const nameErrorId = useId()
@@ -42,8 +35,24 @@ export function AccountRow({
   ].filter(Boolean)
 
   return (
-    <SettingsRow id="account" title={t('settings.account.title')}>
-      <div className="flex items-center gap-4 px-5 py-5">
+    <SettingsRow
+      title={t('settings.account.title')}
+      action={
+        onSignOut ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            disabled={signingOut}
+            onClick={onSignOut}
+          >
+            <LogOut aria-hidden="true" className="rtl:-scale-x-100" />
+            {signingOut ? t('common.pending') : t('settings.account.signOut')}
+          </Button>
+        ) : null
+      }
+    >
+      <div className="flex items-center gap-4 px-5 sm:px-8 py-5">
         <UserAvatar
           name={settings.name}
           src={settings.avatarUrl}
@@ -109,36 +118,6 @@ export function AccountRow({
           </div>
         ) : null}
       </SettingsItem>
-      <SettingsItem label={t('settings.account.theme')}>
-        <Segmented
-          className="w-full sm:w-72"
-          label={t('settings.account.theme')}
-          options={themeOptions()}
-          value={modeToTheme(mode)}
-          onValueChange={(theme) => {
-            setThemeMode(themeToMode(theme))
-            save.mutate({ theme })
-          }}
-        />
-        {save.isError ? (
-          <div className="mt-2">
-            <SaveError error={save.error} />
-          </div>
-        ) : null}
-      </SettingsItem>
-      {onSignOut ? (
-        <div className="px-5 py-4">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11"
-            disabled={signingOut}
-            onClick={onSignOut}
-          >
-            {signingOut ? t('common.pending') : t('settings.account.signOut')}
-          </Button>
-        </div>
-      ) : null}
     </SettingsRow>
   )
 }

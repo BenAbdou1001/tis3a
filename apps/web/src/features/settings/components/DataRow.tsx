@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { ACCOUNT_DELETE_CONFIRMATION } from '@tis3a/contracts'
+import { SettingsItem } from '@/shared/components/common/SettingsItem'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -7,7 +8,6 @@ import { Label } from '@/shared/components/ui/label'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { useDeleteAccount, useExportData } from '../api/mutations'
 import { SaveError } from './SaveError'
-import { SettingsItem } from './SettingsItem'
 import { SettingsRow } from './SettingsRow'
 
 /** Your data: export as JSON or CSV, and delete the account behind a typed phrase. */
@@ -19,7 +19,7 @@ export function DataRow() {
   const [phrase, setPhrase] = useState('')
 
   return (
-    <SettingsRow id="data" title={t('settings.data.title')}>
+    <SettingsRow title={t('settings.data.title')}>
       <SettingsItem label={t('settings.data.export')}>
         <div className="flex flex-wrap gap-2">
           {(['json', 'csv'] as const).map((format) => (
