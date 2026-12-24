@@ -28,8 +28,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - Each block is **Focus** or **Rest** per user. Default Rest: `before_fajr`, `before_asr`, `before_maghrib`,
   `after_isha`; all others Focus. A change applies from today.
 - **Divided block**: on Today the user can divide a block that is not over between areas and rest, in parts
-  (steps of 15 minutes in the apps). The parts follow each other from the block's start, or from the minute it was first divided when it was
-  already running; what passes the block's end is cut and the time after the last part stays open. It counts **for that day only**
+  (steps of 15 minutes in the apps). The parts follow each other from the block's start, or from the minute it was first
+  divided when it was already running; what passes the block's end is cut and the time after the last part stays open. It counts **for that day only**
   and goes before the block's Focus/Rest and the plan's area; the settings, the plan and the other blocks do not move, and no timer
   is started, switched or stopped by it. What was suggested is stored beside what was chosen, so suggestions can learn from it later.
 - "Now" is in exactly one of: a block, a prayer gap ("{Prayer} · prayer time"), or after the last block.
@@ -64,7 +64,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - Manual log: today or an earlier day of the current week (max **7 days** back), preset or custom start–end. Rejected:
   end ≤ start, end in the future, overlap with another session.
 - Recommendation for the current focus block: the block's area (arrange) and its next task: goal tasks first, then the
-  oldest open task (`thisWeek`, not done).
+  oldest open task (`thisWeek`, not done). In a divided block it follows the part holding now, in both modes and without a
+  plan; nothing is recommended in a rest part or in open time.
 
 ## Notes
 

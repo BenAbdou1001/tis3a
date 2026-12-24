@@ -183,9 +183,13 @@ describe('PeriodPanel', () => {
 
   it('says so and shows what is saved when a change is refused', async () => {
     const { user, panel } = await open('بعد العصر')
+    const refused = vi.fn()
     server.use(
-      http.put(url('/dayparts/update/:block'), () =>
-        HttpResponse.json(
+      // Today cannot be read again either: the panel must still show what is saved.
+      http.get(url('/today'), () => HttpResponse.error()),
+      http.put(url('/dayparts/update/:block'), () => {
+        refused()
+        return HttpResponse.json(
           {
             statusCode: 52801,
             statusCodeKey: 'over',
@@ -193,10 +197,16 @@ describe('PeriodPanel', () => {
             message: 'x',
           },
           { status: 422 },
-        ),
-      ),
+        )
+      }),
     )
     await user.click(panel.getByRole('button', { name: 'الدراسة' }))
-    expect(await panel.findByText('كل الفترة')).toBeVisible()
+    await waitFor(() => expect(refused).toHaveBeenCalledOnce())
+    await waitFor(() =>
+      expect(
+        panel.queryByRole('button', { name: 'رجوع إلى المقترح' }),
+      ).toBeNull(),
+    )
+    expect(panel.getByText('كل الفترة')).toBeVisible()
   })
 })

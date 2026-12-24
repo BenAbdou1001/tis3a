@@ -23,8 +23,8 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   with the areas as coloured panels under it, and notes beside habits at the foot. On desktop the cards fill the window height (up to
   60rem) and end on one line: the timer and the day rows take the spare height, long lists scroll inside their card. Phones: timer, day,
   notes, habits. The areas lead, tasks are optional; no area is ever chosen for the user, and the page must work with nothing filled in.
-  Streaks are shown in Insights, not here. A block opens its
-  panel beside its row (a bottom sheet on phones), so the day stays in view while it changes.
+  Streaks are shown in Insights, not here. A block opens its panel beside its row (a bottom sheet on phones), so the day stays
+  in view while it changes.
 - When an issue and the prototype disagree on layout, the issue wins only if it says so explicitly; otherwise follow the prototype and
   report the difference.
 

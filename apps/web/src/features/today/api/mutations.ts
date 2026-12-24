@@ -5,6 +5,7 @@ import type {
   TimerDto,
   TimerStartRequest,
   TimerStopResponse,
+  TodayBlockDto,
   TodayDto,
 } from '@tis3a/contracts'
 import { errorMessage, t } from '@/shared/i18n/t'
@@ -143,6 +144,29 @@ export const useCreateTask = () => {
   })
 }
 
+/** Writes a block's division into the cached Today; `serverNow` moves with it, as in `putTimer`. */
+const putDivision = (
+  queryClient: QueryClient,
+  block: Block,
+  division: TodayBlockDto['division'],
+) => {
+  const now = serverNow(queryClient)
+  queryClient.setQueryData<TodayDto>(
+    todayKeys.all,
+    (today) =>
+      today && {
+        ...today,
+        serverNow: now,
+        blocks: today.blocks.map((b) =>
+          b.name === block ? { ...b, division } : b,
+        ),
+      },
+  )
+}
+
+const lastDivide = (queryClient: QueryClient) =>
+  queryClient.isMutating({ mutationKey: todayKeys.divide }) === 1
+
 /**
  * Divides a block of today, for today only; `parts: null` brings the suggestion back. Instant, as a stepper needs: the
  * cached Today changes first, the saves run in order, and only the last one reads Today again.
@@ -167,24 +191,21 @@ export const useDivideBlock = () => {
     },
     onMutate: async ({ block, start, parts }) => {
       await queryClient.cancelQueries({ queryKey: todayKeys.all })
-      const now = serverNow(queryClient)
-      queryClient.setQueryData<TodayDto>(
-        todayKeys.all,
-        (today) =>
-          today && {
-            ...today,
-            serverNow: now,
-            blocks: today.blocks.map((b) =>
-              b.name === block
-                ? { ...b, division: parts && { start: hm(start), parts } }
-                : b,
-            ),
-          },
-      )
+      const before = queryClient
+        .getQueryData<TodayDto>(todayKeys.all)
+        ?.blocks.find((b) => b.name === block)
+      putDivision(queryClient, block, parts && { start: hm(start), parts })
+      return { before: before?.division ?? null }
     },
-    onError: (error) => toast(errorMessage(error)),
+    onError: (error, { block }, context) => {
+      // A later change is still on its way with the whole division: it stands.
+      if (context && lastDivide(queryClient)) {
+        putDivision(queryClient, block, context.before)
+      }
+      toast(errorMessage(error))
+    },
     onSettled: () =>
-      queryClient.isMutating({ mutationKey: todayKeys.divide }) === 1
+      lastDivide(queryClient)
         ? queryClient.invalidateQueries({ queryKey: todayKeys.all })
         : undefined,
   })
