@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   dayMonth,
+  dayNumber,
+  dayRange,
   duration,
   fullDate,
   hm,
   hmIn,
   localDateIn,
   relativeMinutes,
+  weekdayLetter,
   weekdayName,
 } from '@/shared/lib/date'
 
@@ -35,6 +38,16 @@ describe('duration', () => {
 })
 
 describe('dates', () => {
+  it('prints a range once per month', () => {
+    expect(dayRange('2026-12-21', '2026-12-27')).toBe('21 – 27 ديسمبر')
+    expect(dayRange('2026-12-28', '2027-01-03')).toBe('28 ديسمبر – 3 يناير')
+  })
+
+  it('shortens a day to its letter and its number', () => {
+    expect(weekdayLetter('2026-12-09')).toBe('ر')
+    expect(dayNumber('2026-12-09')).toBe(9)
+  })
+
   // 2026-12-09 is a Wednesday.
   it('names the weekday', () => {
     expect(weekdayName('2026-12-09')).toBe('الأربعاء')

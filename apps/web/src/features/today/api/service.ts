@@ -53,8 +53,10 @@ export const todayService = {
     apiClient
       .put<ApiResponse<DaypartsDto>>(`/v1/dayparts/update/${block}`, body)
       .then((res) => res.data.data),
-  undivide: (block: Block) =>
-    apiClient.delete<void>(`/v1/dayparts/delete/${block}`),
+  undivide: (block: Block, date?: string) =>
+    apiClient.delete<void>(`/v1/dayparts/delete/${block}`, {
+      params: { date },
+    }),
   startTimer: (body: TimerStartRequest) =>
     apiClient
       .post<ApiResponse<TimerDto>>('/v1/sessions/timer/start', body)

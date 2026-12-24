@@ -8,10 +8,10 @@ import type { TaskDto } from './tasks.js'
 export const TODAY_NOW_KINDS = ['block', 'prayer', 'night'] as const
 export type TodayNowKind = (typeof TODAY_NOW_KINDS)[number]
 
-/** A block of today; `areaId` is the area the plan gives it (arrange focus block), else `null`. */
+/** A block of a day (today, or a day of `WeekDto`); `areaId` is the area the plan gives it (arrange focus block), else `null`. */
 export interface TodayBlockDto extends DayBlockDto {
   areaId: string | null
-  /** How the user divided it today (it wins over `type` and `areaId`), else `null`. */
+  /** How the user divided it that day (it wins over `type` and `areaId`), else `null`. */
   division: DayDivisionDto | null
 }
 

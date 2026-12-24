@@ -1,14 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
-import { weekKeys } from './keys'
-import { adjacentWeek, weekLength, weekOf } from '@/shared/lib/week'
+import { useNow } from '@/shared/hooks/use-now'
 import {
-  toFocusBands,
-  toFocusBlocks,
-  toWeekHabit,
-  toWeekStart,
-  toWeekView,
-} from './mappers'
+  adjacentPlannableWeek,
+  adjacentWeek,
+  weekLength,
+  weekOf,
+} from '@/shared/lib/week'
+import type { WeekClock } from '../types'
+import { weekKeys } from './keys'
+import { toWeekClock, toWeekStart, toWeekView } from './mappers'
 import { weekService } from './service'
 
 const ME_STALE_MS = 5 * 60_000
@@ -31,6 +32,26 @@ const meOptions = () =>
     queryFn: () => weekService.me(),
     staleTime: ME_STALE_MS,
   })
+
+const planOptions = (weekStart: string) =>
+  queryOptions({
+    queryKey: weekKeys.plan(weekStart),
+    queryFn: () => weekService.plan(weekStart),
+  })
+
+/** Whether the week before `thisWeek` was planned and never wrapped up. */
+export function useIsLastWeekOpen(thisWeek: string | undefined): boolean {
+  const settings = useQuery(meOptions()).data?.settings
+  const lastWeek =
+    settings && thisWeek !== undefined
+      ? adjacentPlannableWeek(thisWeek, settings, -1).start
+      : undefined
+  const plan = useQuery({
+    ...planOptions(lastWeek ?? ''),
+    enabled: lastWeek !== undefined,
+  })
+  return plan.data?.status === 'active'
+}
 
 /** The start of the week a `?week=` falls in, else of this week (`me` is already cached by the app guard). */
 export const useWeekStart = (week: string | undefined) =>
@@ -58,13 +79,17 @@ export async function prefetchWeek(
   queryClient: QueryClient,
   week: string | undefined,
 ): Promise<void> {
-  const weekStart = toWeekStart(
-    await queryClient.ensureQueryData(meOptions()),
-    week,
-  )
+  const me = await queryClient.ensureQueryData(meOptions())
+  const weekStart = toWeekStart(me, week)
   await Promise.all([
     queryClient.prefetchQuery(weekQueryOptions(weekStart)),
     queryClient.prefetchQuery(areasOptions()),
+    // Only this week asks for the wrap-up of the one before it.
+    weekStart === toWeekStart(me, undefined)
+      ? queryClient.prefetchQuery(
+          planOptions(adjacentPlannableWeek(weekStart, me.settings, -1).start),
+        )
+      : undefined,
   ])
 }
 
@@ -93,25 +118,9 @@ export function useWeekView(weekStart: string | undefined) {
   })
 }
 
-export const useWeekHabits = () =>
-  useQuery({
-    queryKey: weekKeys.habits,
-    queryFn: () => weekService.habits(),
-    select: (dtos) => dtos.map(toWeekHabit),
-  })
-
-/** The week's focus blocks per date, for the time log's bands. */
-export const useFocusBands = (weekStart: string, to: string) => {
-  return useQuery({
-    queryKey: weekKeys.days(weekStart, to),
-    queryFn: () => weekService.days(weekStart, to),
-    select: toFocusBands,
-  })
+/** Now at the user's place, moving on with the device clock; `undefined` until the user is known. */
+export const useWeekClock = (): WeekClock | undefined => {
+  const now = useNow()
+  const settings = useQuery(meOptions()).data?.settings
+  return settings && toWeekClock(settings.timezone, new Date(now))
 }
-
-export const useFocusBlocks = () =>
-  useQuery({
-    queryKey: weekKeys.blocks,
-    queryFn: () => weekService.blocks(),
-    select: toFocusBlocks,
-  })

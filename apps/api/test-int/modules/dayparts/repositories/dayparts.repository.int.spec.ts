@@ -47,6 +47,24 @@ describe('DaypartsRepository (PostgreSQL)', () => {
             expect(await repository.findByDate(userId, '2026-12-16')).toEqual([
                 again,
             ]);
+            expect(
+                (
+                    await repository.findByRange(
+                        userId,
+                        '2026-12-14',
+                        '2026-12-17',
+                    )
+                )
+                    .map(row => row.localDate)
+                    .toSorted(),
+            ).toEqual(['2026-12-16', '2026-12-17']);
+            expect(
+                await repository.findByRange(
+                    userId,
+                    '2026-12-18',
+                    '2026-12-20',
+                ),
+            ).toEqual([]);
             await repository.delete(first);
             expect(await repository.findByDate(userId, '2026-12-16')).toEqual(
                 [],

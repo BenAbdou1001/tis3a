@@ -15,6 +15,13 @@ export interface IDaypartsRepository {
         localDate: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<IDayparts[]>;
+    /** The blocks the user divided from a day to another, both included. */
+    findByRange(
+        userId: string,
+        from: string,
+        to: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IDayparts[]>;
     /** Creates the row, or replaces only its `parts`: the start and the suggestion stay those of the first save. */
     save(
         values: IDaypartsSave,

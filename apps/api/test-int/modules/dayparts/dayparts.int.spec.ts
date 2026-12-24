@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { TodaySchema } from '@modules/today/dtos/today.dto';
 import type { TodayDto } from '@modules/today/dtos/today.dto';
+import { WeeksSchema } from '@modules/weeks/dtos/weeks.dto';
 import { readDatabaseUrl } from '@testint/support/database-url';
 
 describe('/v1/dayparts (HTTP + PostgreSQL)', () => {
@@ -208,5 +209,46 @@ describe('/v1/dayparts (HTTP + PostgreSQL)', () => {
             expect((await divide(auth, 'after_dhuhr', parts)).status).toBe(422);
         }
         expect((await divide(auth, 'noon', [])).status).toBe(422);
+    });
+
+    it('divides a later day of this week: the Week shows it, today keeps its own', async () => {
+        const auth = await signUp();
+        const work = await area(auth, 'Work');
+        const study = await area(auth, 'Study');
+        await plan(auth, [{ areaId: work, points: 9 }], 'arrange');
+        const put = (date: string) =>
+            request(server())
+                .put('/v1/dayparts/update/after_dhuhr')
+                .set('Authorization', auth)
+                .send({ date, parts: [{ areaId: study, minutes: 30 }] });
+        const block = async (date: string) => {
+            const response = await request(server())
+                .get('/v1/weeks/get/2026-12-14')
+                .set('Authorization', auth);
+
+            return WeeksSchema.parse(response.body.data)
+                .days.find(day => day.date === date)
+                ?.blocks.find(({ name }) => name === 'after_dhuhr');
+        };
+
+        expect((await put('2026-12-18')).status).toBe(200);
+        expect(await block('2026-12-18')).toMatchObject({
+            areaId: work,
+            division: { parts: [{ areaId: study, minutes: 30 }] },
+        });
+        expect(await block('2026-12-16')).toMatchObject({
+            areaId: work,
+            division: null,
+        });
+
+        expect((await put('2026-12-15')).status).toBe(422);
+        expect((await put('2026-12-21')).status).toBe(404);
+        expect((await put('friday')).status).toBe(422);
+
+        const removed = await request(server())
+            .delete('/v1/dayparts/delete/after_dhuhr?date=2026-12-18')
+            .set('Authorization', auth);
+        expect(removed.status).toBe(204);
+        expect((await block('2026-12-18'))?.division).toBeNull();
     });
 });

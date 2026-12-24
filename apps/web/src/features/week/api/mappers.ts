@@ -1,19 +1,10 @@
+import type { AreaDto, MeDto, TaskDto, WeekDto } from '@tis3a/contracts'
+import { localDateIn } from '@/shared/lib/date'
+import { currentWeekStart, minuteIn, weekOf } from '@/shared/lib/week'
 import type {
-  AreaDto,
-  BlockSettingDto,
-  Block,
-  DayDto,
-  HabitDto,
-  MeDto,
-  TaskDto,
-  WeekDto,
-} from '@tis3a/contracts'
-import { currentWeekStart, weekOf } from '@/shared/lib/week'
-import type {
-  FocusBand,
   WeekArea,
+  WeekClock,
   WeekSession,
-  WeekHabit,
   WeekPlan,
   WeekTask,
   WeekView,
@@ -34,38 +25,24 @@ export const toWeekTask = (dto: TaskDto): WeekTask => ({
 const toPlan = (
   plan: NonNullable<WeekDto['plan']>,
   areaOf: (id: string) => AreaDto | undefined,
-): WeekPlan => {
-  const goalAreaIds = new Set(plan.goalTasks.map((task) => task.areaId))
-  // Plan order first, then any other area holding a goal task.
-  const ordered = [
-    ...plan.points.map((entry) => entry.areaId),
-    ...goalAreaIds,
-  ].filter((id, index, all) => all.indexOf(id) === index)
-  return {
-    goal: plan.goalText,
-    goalDone: plan.goalTasks.filter((task) => task.doneAt !== null).length,
-    goalTotal: plan.goalTasks.length,
-    areaIds: plan.points.map((entry) => entry.areaId),
-    goalAreas: ordered.flatMap((id) => {
-      const name = areaOf(id)?.name
-      return goalAreaIds.has(id) && name ? [name] : []
-    }),
-    rebalances: plan.rebalances.map((entry) => ({
-      effectiveDate: entry.effectiveDate,
-      appliedAt: entry.appliedAt,
-      changes: [
-        ...new Set([...Object.keys(entry.before), ...Object.keys(entry.after)]),
-      ]
-        .map((areaId) => ({
-          areaId,
-          name: areaOf(areaId)?.name ?? '',
-          before: entry.before[areaId] ?? 0,
-          after: entry.after[areaId] ?? 0,
-        }))
-        .filter((change) => change.before !== change.after),
-    })),
-  }
-}
+): WeekPlan => ({
+  goal: plan.goalText,
+  status: plan.status,
+  goalTasks: plan.goalTasks.map(toWeekTask),
+  rebalances: plan.rebalances.map((entry) => ({
+    effectiveDate: entry.effectiveDate,
+    changes: [
+      ...new Set([...Object.keys(entry.before), ...Object.keys(entry.after)]),
+    ]
+      .map((areaId) => ({
+        areaId,
+        name: areaOf(areaId)?.name ?? '',
+        before: entry.before[areaId] ?? 0,
+        after: entry.after[areaId] ?? 0,
+      }))
+      .filter((change) => change.before !== change.after),
+  })),
+})
 
 /** The week joined with the area list for names and swatches; an area missing from the list (archived) is left out. */
 export const toWeekView = (
@@ -80,9 +57,6 @@ export const toWeekView = (
     plan: dto.plan ? toPlan(dto.plan, areaOf) : null,
     targetMinutes: dto.targetMinutes,
     loggedMinutes: dto.loggedMinutes,
-    sessionsCount: dto.sessionsCount,
-    activeDays: dto.activeDays,
-    elapsedDays: dto.elapsedDays,
     areas: dto.areas.flatMap((entry): WeekArea[] => {
       const area = areaOf(entry.areaId)
       return area
@@ -94,24 +68,31 @@ export const toWeekView = (
               points: entry.points,
               plannedMinutes: entry.plannedMinutes,
               loggedMinutes: entry.loggedMinutes,
-              expanded: entry.expanded,
               tasks: entry.tasks.map(toWeekTask),
             },
           ]
         : []
     }),
-    sessions: dto.days.flatMap((day) =>
-      day.sessions.map((session) => ({
-        block: session.block,
-        minutes: session.minutes,
-      })),
-    ),
+    allAreas: areas.map(({ id, name, swatch }) => ({ id, name, swatch })),
     days: dto.days.map((day) => ({
       date: day.date,
       prayers: day.prayers.map((prayer) => ({
         name: prayer.name,
         minute: toMinute(prayer.time),
       })),
+      blocks: day.blocks
+        .filter((block) => block.exists)
+        .map((block) => ({
+          name: block.name,
+          start: toMinute(block.start),
+          end: toMinute(block.end),
+          type: block.type,
+          areaId: block.areaId,
+          division: block.division && {
+            start: toMinute(block.division.start),
+            parts: block.division.parts,
+          },
+        })),
       sessions: day.sessions.map((session): WeekSession => ({
         id: session.id,
         areaId: session.areaId,
@@ -125,10 +106,6 @@ export const toWeekView = (
         swatch: areaOf(session.areaId)?.swatch,
       })),
     })),
-    gridRange: {
-      start: dto.gridRange.startMinute,
-      end: dto.gridRange.endMinute,
-    },
   }
 }
 
@@ -136,32 +113,11 @@ export const toWeekView = (
 const toMinute = (time: string): number =>
   Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 
-/** Each day's focus blocks (blocks that exist), by date. */
-export const toFocusBands = (
-  days: readonly DayDto[],
-): Record<string, FocusBand[]> =>
-  Object.fromEntries(
-    days.map((day) => [
-      day.date,
-      day.blocks
-        .filter((block) => block.exists && block.type === 'focus')
-        .map((block) => ({
-          block: block.name,
-          start: toMinute(block.start),
-          end: toMinute(block.end),
-        })),
-    ]),
-  )
-
-export const toWeekHabit = (dto: HabitDto): WeekHabit => ({
-  id: dto.id,
-  name: dto.name,
-  swatch: dto.swatch,
-  days: dto.week,
-})
-
-export const toFocusBlocks = (dtos: readonly BlockSettingDto[]): Block[] =>
-  dtos.filter((dto) => dto.type === 'focus').map((dto) => dto.block)
+/** The local day and minute at the user's place (the browser's zone before a location is saved). */
+export const toWeekClock = (timezone: string | null, now: Date): WeekClock => {
+  const zone = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+  return { today: localDateIn(zone, now), minute: minuteIn(zone, now) }
+}
 
 /**
  * The first day of the week `week` falls in (a hand-edited `?week=` may name any day), else of this week at the user's

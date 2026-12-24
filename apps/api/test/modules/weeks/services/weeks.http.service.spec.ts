@@ -1,3 +1,4 @@
+import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
@@ -12,6 +13,7 @@ describe('WeeksHttpService', () => {
         domain as unknown as WeeksDomain,
         new WeeksUtil(),
         new DaysUtil(),
+        new DaypartsUtil(),
         new PlansUtil(),
         new SessionsUtil(),
         new TasksUtil(),
@@ -49,7 +51,15 @@ describe('WeeksHttpService', () => {
             },
             adjusted: false,
         },
-        blocks: [],
+        blocks: [
+            {
+                name: 'after_dhuhr',
+                startMinute: 780,
+                endMinute: 870,
+                type: 'focus',
+                exists: true,
+            },
+        ],
     });
 
     it('maps the plan with its goal tasks, the prayers and sessions per day and the area tasks', async () => {
@@ -90,6 +100,17 @@ describe('WeeksHttpService', () => {
                 },
             ],
             days: ['2026-12-14', '2026-12-15'].map(day),
+            owners: new Map([
+                ['2026-12-14', new Map([['after_dhuhr', areaId]])],
+            ]),
+            divisions: [
+                {
+                    localDate: '2026-12-15',
+                    block: 'after_dhuhr',
+                    startMinute: 780,
+                    parts: [{ areaId: null, minutes: 30 }],
+                },
+            ],
             tasks: [task],
         });
 
@@ -102,6 +123,16 @@ describe('WeeksHttpService', () => {
             points: [{ areaId, points: 9, plannedMinutes: 1140 }],
         });
         expect(data.days[0].prayers).toHaveLength(5);
+        expect(data.days[0].blocks).toMatchObject([{ areaId, division: null }]);
+        expect(data.days[1].blocks).toMatchObject([
+            {
+                areaId: null,
+                division: {
+                    start: '13:00',
+                    parts: [{ areaId: null, minutes: 30 }],
+                },
+            },
+        ]);
         expect(data.days[1].sessions).toEqual([
             expect.objectContaining({ id: 's1', date: '2026-12-15' }),
         ]);

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { WeekDto, WeekRecapDto } from '@tis3a/contracts';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
@@ -14,6 +15,7 @@ export class WeeksHttpService {
         private readonly weeksDomain: WeeksDomain,
         private readonly weeksUtil: WeeksUtil,
         private readonly daysUtil: DaysUtil,
+        private readonly daypartsUtil: DaypartsUtil,
         private readonly plansUtil: PlansUtil,
         private readonly sessionsUtil: SessionsUtil,
         private readonly tasksUtil: TasksUtil,
@@ -36,7 +38,21 @@ export class WeeksHttpService {
                           ),
                       )
                     : null,
-                days: week.days.map(day => this.daysUtil.mapDto(day)),
+                days: week.days.map(day => {
+                    const { date, prayers, blocks } = this.daysUtil.mapDto(day);
+
+                    return {
+                        date,
+                        prayers,
+                        blocks: this.daypartsUtil.mapBlocks(
+                            blocks,
+                            week.owners.get(date),
+                            week.divisions.filter(
+                                division => division.localDate === date,
+                            ),
+                        ),
+                    };
+                }),
                 sessions: week.sessions.map(session =>
                     this.sessionsUtil.mapDto(session),
                 ),

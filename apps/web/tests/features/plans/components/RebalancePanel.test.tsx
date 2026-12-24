@@ -1,8 +1,9 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RebalanceSheet } from '@/features/plans'
+import { RebalancePanel } from '@/features/plans'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
@@ -16,44 +17,123 @@ import { apiUrl } from '../../../mocks/handlers'
 import { renderWithRouter } from '../../../mocks/render-with-router'
 import { server } from '../../../mocks/server'
 
+const HEALTH_ID = '1b2c3d4e-5f60-4a71-8b92-c3d4e5f60718'
+
 const props = {
   weekStart: '2026-12-14',
   lastDay: '2026-12-20',
-  sessionsCount: 9,
-  minutesLeft: 480,
   targetMinutes: 1140,
   areas: [
-    { id: WORK_ID, name: 'العمل', swatch: 'violet' as const, points: 6 },
-    { id: STUDY_ID, name: 'الدراسة', swatch: 'slate' as const, points: 3 },
+    {
+      id: WORK_ID,
+      name: 'العمل',
+      swatch: 'violet' as const,
+      points: 6,
+      loggedMinutes: 300,
+      inPlan: true,
+    },
+    {
+      id: STUDY_ID,
+      name: 'الدراسة',
+      swatch: 'slate' as const,
+      points: 3,
+      loggedMinutes: 0,
+      inPlan: true,
+    },
+    {
+      id: HEALTH_ID,
+      name: 'الصحة',
+      swatch: 'forest' as const,
+      points: 0,
+      loggedMinutes: 0,
+      inPlan: false,
+    },
   ],
+  onNewArea: vi.fn(),
 }
 
 const stepper = (area: string) =>
   within(screen.getByRole('group', { name: `نقاط ${area}` }))
 
-describe('RebalanceSheet', () => {
+describe('RebalancePanel', () => {
   useFetchAdapter()
   beforeEach(stubBrowserGlobals)
   afterEach(restoreBrowserGlobals)
 
-  it('summarises the week and disables Apply while the points are unchanged', async () => {
-    await renderWithRouter(<RebalanceSheet {...props} onClose={vi.fn()} />)
+  it('starts at its title with the points as they are, and nothing to apply', async () => {
+    await renderWithRouter(<RebalancePanel {...props} onClose={vi.fn()} />)
     expect(
-      screen.getByText('سجّلت 9 جلسات · بقي 8 س · يُطبَّق من اليوم حتى الأحد'),
-    ).toBeVisible()
-    expect(screen.getByText(/كانت 6/)).toBeVisible()
+      screen.getByRole('heading', { name: 'إعادة توازن الأسبوع' }),
+    ).toHaveFocus()
+    expect(screen.getByText(/وينتهي يوم الأحد/)).toBeVisible()
+    expect(screen.getByRole('img', { name: 'وُزّعت 9 من 9 نقاط' })).toBeVisible()
+    expect(screen.getByText('سجّلت 5 س')).toBeVisible()
+    expect(screen.getByText('لم تبدأ بعد')).toBeVisible()
+    expect(
+      stepper('الدراسة').getByRole('button', { name: 'زيادة' }),
+    ).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: 'تطبيق التوازن' })).toBeDisabled()
   })
 
-  it('enables Apply only at 9 points and when changed', async () => {
+  it('says what is left to give and enables Apply only at 9 points', async () => {
     const user = userEvent.setup()
-    await renderWithRouter(<RebalanceSheet {...props} onClose={vi.fn()} />)
+    await renderWithRouter(<RebalancePanel {...props} onClose={vi.fn()} />)
     const apply = screen.getByRole('button', { name: 'تطبيق التوازن' })
     await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
-    expect(screen.getByText('8 / 9')).toBeVisible()
+    expect(screen.getByText('نقطة لم توزَّع بعد')).toBeVisible()
+    expect(screen.getByText(/^كانت/)).toBeVisible()
     expect(apply).toBeDisabled()
     await user.click(stepper('الدراسة').getByRole('button', { name: 'زيادة' }))
+    expect(screen.getByText('نقطة من العمل إلى الدراسة.')).toBeVisible()
     expect(apply).toBeEnabled()
+  })
+
+  it('gives a point to an area outside the plan, and sends only areas that count', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    let body: unknown
+    server.use(
+      http.post(
+        `${apiUrl}/v1/plans/rebalance/2026-12-14`,
+        async ({ request }) => {
+          body = await request.json()
+          return HttpResponse.json({ data: planFixture() })
+        },
+      ),
+    )
+    await renderWithRouter(<RebalancePanel {...props} onClose={onClose} />)
+    await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
+    await user.click(stepper('الصحة').getByRole('button', { name: 'زيادة' }))
+    await user.click(screen.getByRole('button', { name: 'تطبيق التوازن' }))
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(body).toEqual({
+      points: [
+        { areaId: WORK_ID, points: 5 },
+        { areaId: STUDY_ID, points: 3 },
+        { areaId: HEALTH_ID, points: 1 },
+      ],
+    })
+  })
+
+  it('keeps the steps when a new area arrives', async () => {
+    const user = userEvent.setup()
+    const Grown = () => {
+      const [areas, setAreas] = useState(props.areas.slice(0, 2))
+      return (
+        <>
+          <button type="button" onClick={() => setAreas(props.areas)}>
+            grow
+          </button>
+          <RebalancePanel {...props} areas={areas} onClose={vi.fn()} />
+        </>
+      )
+    }
+    await renderWithRouter(<Grown />)
+    await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
+    await user.click(screen.getByRole('button', { name: 'grow' }))
+    expect(stepper('العمل').getByText('5')).toBeVisible()
+    await user.click(stepper('الصحة').getByRole('button', { name: 'زيادة' }))
+    expect(screen.getByText('نقطة من العمل إلى الصحة.')).toBeVisible()
   })
 
   it('applies from today, toasts and refreshes Today and the week', async () => {
@@ -71,7 +151,7 @@ describe('RebalanceSheet', () => {
     )
     const { queryClient } = await renderWithRouter(
       <>
-        <RebalanceSheet {...props} onClose={onClose} />
+        <RebalancePanel {...props} onClose={onClose} />
         <AppToaster />
       </>,
     )
@@ -102,7 +182,7 @@ describe('RebalanceSheet', () => {
         HttpResponse.json(errorFixture('plans', 'weekOver'), { status: 422 }),
       ),
     )
-    await renderWithRouter(<RebalanceSheet {...props} onClose={vi.fn()} />)
+    await renderWithRouter(<RebalancePanel {...props} onClose={vi.fn()} />)
     await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
     await user.click(stepper('الدراسة').getByRole('button', { name: 'زيادة' }))
     await user.click(screen.getByRole('button', { name: 'تطبيق التوازن' }))
@@ -116,7 +196,7 @@ describe('RebalanceSheet', () => {
   it('asks before discarding changed points', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
-    await renderWithRouter(<RebalanceSheet {...props} onClose={onClose} />)
+    await renderWithRouter(<RebalancePanel {...props} onClose={onClose} />)
     await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
     await user.click(screen.getByRole('button', { name: 'إلغاء' }))
     expect(screen.getByText('تجاهل التغييرات؟')).toBeVisible()

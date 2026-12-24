@@ -2,24 +2,11 @@ import type { Block } from '@tis3a/contracts'
 import { Link } from '@tanstack/react-router'
 import { Moon, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { DetailsPanel } from '@/shared/components/common/DetailsPanel'
 import { Dot } from '@/shared/components/common/Dot'
 import { Button } from '@/shared/components/ui/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/shared/components/ui/popover'
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from '@/shared/components/ui/sheet'
-import { useIsDesktop } from '@/shared/hooks/use-is-desktop'
 import { t } from '@/shared/i18n/t'
 import { dayMonth, duration, hm, weekdayName } from '@/shared/lib/date'
-import { DIRECTION, getLocale } from '@/shared/lib/locale'
 import { SWATCH_SOFT } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
 import { toDay } from '../lib/day'
@@ -148,7 +135,6 @@ function BlockItem({
   onOpenChange: (open: boolean) => void
   panel: () => ReactNode
 }) {
-  const isDesktop = useIsDesktop()
   const name = t(`blocks.${row.block.name}`)
   const lines = row.lines.map((line, index) => ({
     ...toText(line, areas),
@@ -201,39 +187,14 @@ function BlockItem({
     <li
       className={cn('flex', single ? 'max-h-24 flex-1' : 'max-h-44 flex-auto')}
     >
-      {isDesktop ? (
-        <Popover open={open} onOpenChange={onOpenChange}>
-          <PopoverTrigger asChild>{button}</PopoverTrigger>
-          <PopoverContent
-            aria-label={name}
-            side={DIRECTION[getLocale()] === 'rtl' ? 'left' : 'right'}
-            align="start"
-            sideOffset={12}
-            collisionPadding={16}
-            className="max-h-(--radix-popover-content-available-height) w-96 overflow-y-auto rounded-2xl bg-card p-2"
-          >
-            {panel()}
-          </PopoverContent>
-        </Popover>
-      ) : (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-          <SheetTrigger asChild>{button}</SheetTrigger>
-          <SheetContent
-            side="bottom"
-            showCloseButton={false}
-            aria-describedby={undefined}
-            className="max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-card p-3"
-          >
-            <SheetTitle className="sr-only">{name}</SheetTitle>
-            {panel()}
-            <SheetClose asChild>
-              <Button variant="outline" className="min-h-11 shrink-0">
-                {t('common.close')}
-              </Button>
-            </SheetClose>
-          </SheetContent>
-        </Sheet>
-      )}
+      <DetailsPanel
+        label={name}
+        open={open}
+        onOpenChange={onOpenChange}
+        trigger={button}
+      >
+        {panel}
+      </DetailsPanel>
     </li>
   )
 }

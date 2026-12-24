@@ -56,6 +56,8 @@ describe('WeeksUtil', () => {
             sessions: [],
             days: dates.map((date, i) => ({ date, ...times(380 - i) }) as IDay),
             tasks: [],
+            owners: new Map(),
+            divisions: [],
             ...overrides,
         });
         const mapped = (overrides: object = {}) => ({
@@ -88,7 +90,10 @@ describe('WeeksUtil', () => {
 
             expect(dto).toMatchObject({
                 plan: null,
-                areas: [],
+                areas: [
+                    { areaId: a1, points: 0, loggedMinutes: 60, tasks: [] },
+                    { areaId: a2, points: 0, loggedMinutes: 30, tasks: [] },
+                ],
                 targetMinutes: 1140,
                 loggedMinutes: 90,
                 sessionsCount: 2,
@@ -118,7 +123,7 @@ describe('WeeksUtil', () => {
             ).toBe(0);
         });
 
-        it('adds areas outside the plan that have tasks done this week, with only those tasks', () => {
+        it('adds areas outside the plan that have work or tasks done this week, with all their tasks', () => {
             const a3 = '00000000-0000-4000-8000-0000000000a3';
             const dto = util.mapDto(
                 week({
@@ -158,6 +163,7 @@ describe('WeeksUtil', () => {
                         areaId: a3,
                         doneAt: '2026-12-15T10:00:00.000Z',
                     },
+                    { id: 't3', areaId: a3, doneAt: null },
                 ],
             });
         });
@@ -186,7 +192,7 @@ describe('WeeksUtil', () => {
                 dto.areas.map(area => [area.areaId, area.tasks.map(t => t.id)]),
             ).toEqual([
                 [a2, ['t1']],
-                [a1, ['t2']],
+                [a1, ['t2', 't3']],
             ]);
         });
 

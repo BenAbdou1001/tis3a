@@ -1,5 +1,7 @@
+import type { CacheService } from '@common/cache/services/cache.service';
 import type { ClockService } from '@common/clock/services/clock.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
+import type { DaypartsDomain } from '@modules/dayparts/domains/dayparts.domain';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansNotFoundException } from '@modules/plans/exceptions/plans.not-found.exception';
@@ -15,7 +17,9 @@ describe('WeeksDomain.getWeek', () => {
     const clock = { now: () => new Date('2026-12-16T12:10:00.000Z') };
     const usersDomain = { requireLocation: vi.fn(), getOneById: vi.fn() };
     const daysDomain = { rangeFor: vi.fn() };
-    const plansDomain = { getOne: vi.fn() };
+    const plansDomain = { getOne: vi.fn(), getSchedule: vi.fn() };
+    const daypartsDomain = { getByRange: vi.fn() };
+    const cache = { readScope: (run: () => unknown) => run() };
     const sessionsDomain = { getList: vi.fn() };
     const tasksDomain = { getList: vi.fn() };
     const domain = new WeeksDomain(
@@ -23,10 +27,12 @@ describe('WeeksDomain.getWeek', () => {
         daysDomain as unknown as DaysDomain,
         plansDomain as unknown as PlansDomain,
         new PlansUtil(),
+        daypartsDomain as unknown as DaypartsDomain,
         sessionsDomain as unknown as SessionsDomain,
         tasksDomain as unknown as TasksDomain,
         new PrayerService(),
         clock as unknown as ClockService,
+        cache as unknown as CacheService,
     );
     const plan = {
         plan: { id: 'p1' },
@@ -54,6 +60,8 @@ describe('WeeksDomain.getWeek', () => {
                 })),
         );
         plansDomain.getOne.mockResolvedValue(null);
+        plansDomain.getSchedule.mockResolvedValue({ days: [] });
+        daypartsDomain.getByRange.mockResolvedValue([]);
         sessionsDomain.getList.mockResolvedValue([]);
         tasksDomain.getList.mockResolvedValue([]);
     });
@@ -94,6 +102,45 @@ describe('WeeksDomain.getWeek', () => {
         });
     });
 
+    it('reads the area of each block by day and the blocks the user divided', async () => {
+        const owners = new Map([['after_fajr', 'a1']]);
+        const divisions = [{ localDate: '2026-12-17', block: 'after_dhuhr' }];
+        plansDomain.getOne.mockResolvedValue(plan);
+        plansDomain.getSchedule.mockResolvedValue({
+            days: [{ day: { date: '2026-12-15' }, owners }],
+        });
+        daypartsDomain.getByRange.mockResolvedValue(divisions);
+
+        const week = await domain.getWeek('u1', '2026-12-14');
+
+        expect(week.owners).toEqual(new Map([['2026-12-15', owners]]));
+        expect(week.divisions).toBe(divisions);
+        expect(daypartsDomain.getByRange).toHaveBeenCalledWith(
+            'u1',
+            '2026-12-14',
+            '2026-12-20',
+        );
+    });
+
+    it('adds the tasks marked goal since the plan was made, to this week only', async () => {
+        const linked = { id: 't1', isGoal: true };
+        const marked = { id: 't2', isGoal: true };
+        plansDomain.getOne.mockResolvedValue({ ...plan, goalTasks: [linked] });
+        tasksDomain.getList.mockResolvedValue([
+            linked,
+            marked,
+            { id: 't3', isGoal: false },
+        ]);
+
+        const goalIds = async (weekStart: string) =>
+            (await domain.getWeek('u1', weekStart)).plan?.goalTasks.map(
+                task => task.id,
+            );
+
+        expect(await goalIds('2026-12-14')).toEqual(['t1', 't2']);
+        expect(await goalIds('2026-12-07')).toEqual(['t1']);
+    });
+
     it('reads a past week as past, however old', async () => {
         const week = await domain.getWeek('u1', '2025-06-02');
 
@@ -108,7 +155,9 @@ describe('WeeksDomain.getWeek', () => {
             isPast: false,
             plan: null,
             plannedMinutes: [],
+            owners: new Map(),
         });
+        expect(plansDomain.getSchedule).not.toHaveBeenCalled();
     });
 
     it.each([

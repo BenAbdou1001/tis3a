@@ -25,6 +25,13 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   notes, habits. The areas lead, tasks are optional; no area is ever chosen for the user, and the page must work with nothing filled in.
   Streaks are shown in Insights, not here. A block opens its panel beside its row (a bottom sheet on phones), so the day stays
   in view while it changes.
+- **Week is the owner's exception too** (December 2026): one page with a tab for the whole week, then one per area; the open tab and
+  its page are one surface (`card` for the week, the area's swatch mixed into it for an area). On it: the nine points as a ring, what
+  is left and how to reach it, the goal or the area's tasks, and notes as paper slips. Three tasks and three notes show, clamped; the
+  rest is in a list at the end side (full screen on phones). Under it, in their own cards and without titles: the calendar (days by
+  prayers, done filled, planned outlined; on phones a small map of the week over the chosen day) and the habit chains. The rebalance
+  takes the place of the page and offers every active area, in the plan or not. The wrap-up shows on the last day, or while
+  last week is still open (never wrapped up), and then it is the one primary button.
 - When an issue and the prototype disagree on layout, the issue wins only if it says so explicitly; otherwise follow the prototype and
   report the difference.
 

@@ -5,7 +5,9 @@ export const todayKeys = {
   tasks: ['tasks', 'all'] as const,
   // Owned by sessions (the top bar's timer); written here so both show the same timer at once.
   timer: ['sessions', 'timer'] as const,
-  /** Mutation key: the changes to today's blocks. */
+  // Owned by week: a week read holds the blocks of its days.
+  weeks: ['weeks', 'get'] as const,
+  /** Mutation key: the changes to the blocks of a day. */
   divide: ['today', 'divide'] as const,
   // The signed-in user: owned by auth, read here under the same key for the week start.
   me: ['me'] as const,
@@ -20,6 +22,8 @@ export const staleAfterCreate = [
   ['plans'],
   ['weeks'],
 ] as const
+// A divided block moves its day (data-layer: "divide a block" row).
+export const staleAfterDivide = [['today'], ['weeks']] as const
 // A timer change moves what these show (data-layer: "timer start/pause/resume/stop" row).
 export const staleAfterTimer = [
   ['sessions', 'timer'],

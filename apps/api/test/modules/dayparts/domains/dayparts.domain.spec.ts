@@ -131,6 +131,43 @@ describe('DaypartsDomain', () => {
         expect(repository.save).not.toHaveBeenCalled();
     });
 
+    it('divides a block of a later day of this week from its start, even one whose time has passed today', async () => {
+        const friday = { ...day, date: '2026-12-18' };
+        days.dayFor.mockResolvedValue(friday);
+        plans.getSchedule.mockResolvedValue({
+            days: [{ day: friday, owners: new Map([['before_fajr', 'a1']]) }],
+        });
+
+        await domain.update('u1', 'before_fajr', [hour], '2026-12-18');
+
+        expect(days.dayFor).toHaveBeenCalledWith('u1', '2026-12-18');
+        expect(repository.save.mock.lastCall?.[0]).toMatchObject({
+            localDate: '2026-12-18',
+            startMinute: 0,
+            suggestedAreaId: 'a1',
+        });
+        await domain.delete('u1', 'before_fajr', '2026-12-20');
+        expect(repository.delete.mock.lastCall?.[0]).toMatchObject({
+            localDate: '2026-12-20',
+        });
+    });
+
+    it('refuses a past day and a day after this week', async () => {
+        for (const [date, exception] of [
+            ['2026-12-15', DaypartsOverException],
+            ['2026-12-21', DaypartsNotFoundException],
+        ] as const) {
+            await expect(
+                domain.update('u1', 'after_dhuhr', [hour], date),
+            ).rejects.toThrow(exception);
+            await expect(
+                domain.delete('u1', 'after_dhuhr', date),
+            ).rejects.toThrow(exception);
+        }
+        expect(repository.save).not.toHaveBeenCalled();
+        expect(repository.delete).not.toHaveBeenCalled();
+    });
+
     it('deletes the division of today only', async () => {
         await domain.delete('u1', 'after_dhuhr');
 

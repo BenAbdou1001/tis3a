@@ -27,6 +27,8 @@ interface TaskFormProps {
   task?: Task
   /** Quick add: the area picked at first; else the first area. */
   initialAreaId?: string
+  /** Quick add: counted in the week's goal from the start. */
+  initialGoal?: boolean
   /** Never empty: the dialog shows its empty state instead. */
   areas: readonly TaskArea[]
   onClose: () => void
@@ -35,6 +37,7 @@ interface TaskFormProps {
 export function TaskForm({
   task,
   initialAreaId,
+  initialGoal,
   areas,
   onClose,
 }: TaskFormProps) {
@@ -44,7 +47,7 @@ export function TaskForm({
   const remove = useDeleteTask()
   const save = task ? update : create
   const form = useForm({
-    defaultValues: toFormValues(task, areas, initialAreaId),
+    defaultValues: toFormValues(task, areas, initialAreaId, initialGoal),
     validators: { onChange: taskFormSchema },
     onSubmit: async ({ value }) => {
       try {

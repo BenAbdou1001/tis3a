@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
-import { dayMonth } from '@/shared/lib/date'
+import { dayRange } from '@/shared/lib/date'
 import { weekNumber } from '@/shared/lib/week'
 
 interface WeekHeaderProps {
@@ -15,7 +16,7 @@ interface WeekHeaderProps {
   next: string | null
 }
 
-/** "‹ الأسبوع 27 · 30 يونيو – 6 يوليو ›" + "هذا الأسبوع" when another week is shown. Links only: browsing never writes. */
+/** The week and its dates, and the weeks beside it. Links only: browsing never writes. */
 export function WeekHeader({
   weekStart,
   weekEnd,
@@ -23,66 +24,63 @@ export function WeekHeader({
   previous,
   next,
 }: WeekHeaderProps) {
-  const label = t('week.header.label', {
-    number: weekNumber(weekStart),
-    from: dayMonth(weekStart),
-    to: dayMonth(weekEnd),
-  })
   return (
-    <header className="flex flex-col gap-2">
-      <h1 className="text-[28px] leading-9 font-medium">{t('week.title')}</h1>
-      <nav aria-label={label} className="flex flex-wrap items-center gap-2">
-        <Button
-          asChild
-          variant="outline"
-          size="icon"
-          className="size-11 rounded-full"
-        >
-          <Link
-            to="/week"
-            search={{ week: previous }}
-            aria-label={t('week.header.previous')}
-          >
-            <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
-          </Link>
-        </Button>
-        <span className="min-w-0 flex-1 text-center text-sm font-medium sm:min-w-44 sm:flex-none">
-          {label}
-        </span>
-        {next !== null ? (
-          <Button
-            asChild
-            variant="outline"
-            size="icon"
-            className="size-11 rounded-full"
-          >
+    <header className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h1 className="text-[28px] leading-10 font-medium">
+          {isCurrent
+            ? t('week.header.current')
+            : t('week.header.number', { number: weekNumber(weekStart) })}
+        </h1>
+        <p className="flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
+          {dayRange(weekStart, weekEnd)}
+          {isCurrent ? null : (
             <Link
               to="/week"
-              search={{ week: next }}
-              aria-label={t('week.header.next')}
+              search={{}}
+              className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
             >
-              <ChevronRight aria-hidden="true" className="rtl:rotate-180" />
+              {t('week.header.back')}
             </Link>
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-11 rounded-full"
-            disabled
-            aria-label={t('week.header.next')}
-          >
-            <ChevronRight aria-hidden="true" className="rtl:rotate-180" />
-          </Button>
-        )}
-        {isCurrent ? null : (
-          <Button asChild variant="outline" className="min-h-11">
-            <Link to="/week" search={{}}>
-              {t('week.header.current')}
-            </Link>
-          </Button>
-        )}
+          )}
+        </p>
+      </div>
+      <nav aria-label={t('week.title')} className="flex shrink-0 gap-2">
+        <Step week={previous} label={t('week.header.previous')}>
+          <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
+        </Step>
+        <Step week={next} label={t('week.header.next')}>
+          <ChevronRight aria-hidden="true" className="rtl:rotate-180" />
+        </Step>
       </nav>
     </header>
+  )
+}
+
+function Step({
+  week,
+  label,
+  children,
+}: {
+  week: string | null
+  label: string
+  children: ReactNode
+}) {
+  const look = {
+    variant: 'ghost',
+    size: 'icon',
+    className: 'size-11 rounded-full bg-card',
+    'aria-label': label,
+  } as const
+  return week === null ? (
+    <Button {...look} disabled>
+      {children}
+    </Button>
+  ) : (
+    <Button {...look} asChild>
+      <Link to="/week" search={{ week }}>
+        {children}
+      </Link>
+    </Button>
   )
 }

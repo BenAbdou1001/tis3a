@@ -1,6 +1,7 @@
 import type {
   Block,
-  HabitWeekState,
+  BlockType,
+  PlanStatus,
   Prayer,
   Swatch,
   TaskState,
@@ -20,15 +21,18 @@ export interface WeekTask {
   state: TaskState
 }
 
-export interface WeekArea {
+/** An active area, in the user's order. */
+export interface WeekAreaName {
   id: string
   name: string
   swatch: Swatch
+}
+
+export interface WeekArea extends WeekAreaName {
+  /** 0 for an area outside the plan with work or tasks done this week. */
   points: number
   plannedMinutes: number
   loggedMinutes: number
-  /** Open on load: the area holds an open goal task. */
-  expanded: boolean
   /** Oldest first. */
   tasks: WeekTask[]
 }
@@ -36,20 +40,15 @@ export interface WeekArea {
 export interface WeekRebalance {
   /** `YYYY-MM-DD`: the local day it applied from. */
   effectiveDate: string
-  /** ISO timestamp. */
-  appliedAt: string
   /** Only the areas whose points moved. */
   changes: { areaId: string; name: string; before: number; after: number }[]
 }
 
 export interface WeekPlan {
   goal: string
-  goalDone: number
-  goalTotal: number
-  /** The plan's areas in plan order, 0-point ones included. */
-  areaIds: string[]
-  /** The names of the areas holding the goal tasks, in plan order. */
-  goalAreas: string[]
+  /** `active` until the week is wrapped up. */
+  status: PlanStatus
+  goalTasks: WeekTask[]
   /** Oldest first. */
   rebalances: WeekRebalance[]
 }
@@ -63,19 +62,15 @@ export interface WeekView {
   plan: WeekPlan | null
   targetMinutes: number
   loggedMinutes: number
-  sessionsCount: number
-  activeDays: number
-  elapsedDays: number
+  /** The plan's areas in plan order, then the others with work or tasks done this week. */
   areas: WeekArea[]
-  /** Every session of the week, for "When you focus". */
-  sessions: { block: Block; minutes: number }[]
-  /** The days of the week (7, fewer in the short week before a week-start change), for the time log. */
+  /** Every active area: what a period, a note or a point can go to. */
+  allAreas: WeekAreaName[]
+  /** The days of the week: 7, fewer in the short week before a week-start change. */
   days: WeekDay[]
-  /** The time log's rows, in minutes since local midnight. */
-  gridRange: { start: number; end: number }
 }
 
-/** A session as the time log draws it; the shape the session dialog (sessions feature) takes. */
+/** A session as the calendar draws it; the shape the session dialog (sessions feature) takes. */
 export interface WeekSession {
   id: string
   areaId: string
@@ -93,39 +88,80 @@ export interface WeekSession {
   swatch?: Swatch
 }
 
+/** A block of a day that exists, in minutes since local midnight. */
+export interface WeekBlock {
+  name: Block
+  start: number
+  end: number
+  type: BlockType
+  /** The area the plan gives it, else `null`. */
+  areaId: string | null
+  /** How the user divided it that day, else `null`: it goes before `type` and `areaId`. */
+  division: {
+    start: number
+    /** In a row from `start`; `areaId: null` is rest, the time after the last one is open. */
+    parts: { areaId: string | null; minutes: number }[]
+  } | null
+}
+
 export interface WeekDay {
   /** `YYYY-MM-DD`. */
   date: string
   /** Adhans in minutes since local midnight. */
   prayers: { name: Prayer; minute: number }[]
+  blocks: WeekBlock[]
   /** Oldest first. */
   sessions: WeekSession[]
 }
 
-/** A focus block of a day, in minutes since local midnight. */
-export interface FocusBand {
-  block: Block
-  start: number
-  end: number
+/** Now, at the user's place. */
+export interface WeekClock {
+  /** `YYYY-MM-DD`. */
+  today: string
+  /** Minutes since local midnight. */
+  minute: number
 }
 
-export interface WeekHabit {
-  id: string
-  name: string
-  swatch: Swatch
-  /** Seven days from the week start. */
-  days: { date: string; state: HabitWeekState }[]
-}
-
-/** What the rebalance sheet (plans feature) needs from the page. */
+/** What the rebalance (plans feature) needs from the page. */
 export interface WeekRebalanceInput {
   weekStart: string
   /** `YYYY-MM-DD` of the week's last day. */
   lastDay: string
-  sessionsCount: number
-  /** Target minutes not logged yet (0 once reached). */
-  minutesLeft: number
   targetMinutes: number
-  /** The plan's areas in plan order with their current points. */
-  areas: { id: string; name: string; swatch: Swatch; points: number }[]
+  /** The plan's areas in plan order, then every other active area. */
+  areas: (WeekAreaName & {
+    points: number
+    loggedMinutes: number
+    inPlan: boolean
+  })[]
+}
+
+/** What the start button (today feature) needs from the page. */
+export interface WeekStartInput {
+  areas: WeekAreaName[]
+  /** The area in view; `null`: the user chooses one. */
+  areaId: string | null
+  /** Another button matters more today. */
+  quiet: boolean
+  className: string
+}
+
+/** What the notes (notes feature) need from the page. */
+export interface WeekNotesInput {
+  areas: WeekAreaName[]
+  /** The area in view; `null`: the notes of no area. */
+  areaId: string | null
+}
+
+/** What the panel of a period (today feature) needs from the page. */
+export interface WeekPeriodInput {
+  date: string
+  prayer: Prayer
+  /** What is left of it to plan. */
+  blocks: WeekBlock[]
+  minute: number
+  areas: WeekAreaName[]
+  sessions: WeekSession[]
+  onSession: (id: string) => void
+  onLog?: () => void
 }

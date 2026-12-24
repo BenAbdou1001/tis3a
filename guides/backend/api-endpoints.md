@@ -60,8 +60,8 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/sessions/create`                               | U     | manual log                                                         | A2.5       |
 | DELETE | `/sessions/delete/:id`                           | U     | soft delete (Undo)                                                 | A2.5       |
 | POST   | `/sessions/restore/:id`                          | U     | undo a delete                                                      | A2.5       |
-| PUT    | `/dayparts/update/:block`                        | U     | divide a block of today between areas and rest                     | —          |
-| DELETE | `/dayparts/delete/:block`                        | U     | bring the suggestion of a block of today back                      | —          |
+| PUT    | `/dayparts/update/:block`                        | U     | divide a block (today, or `date` in this week) into parts          | —          |
+| DELETE | `/dayparts/delete/:block`                        | U     | bring the suggestion of a block back (`?date=`, today by default)  | —          |
 | GET    | `/sessions/timer`                                | U     | the active timer or `null`                                         | A2.6       |
 | POST   | `/sessions/timer/start`                          | U     | start (area, task, target, one-off)                                | A2.6       |
 | PUT    | `/sessions/timer/task`                           | U     | pick, change or clear the timer's task; its time goes on           | —          |
@@ -70,7 +70,7 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/sessions/timer/restore`                        | U     | undo a discard within 5 s                                          | A2.6       |
 | POST   | `/sessions/timer/action`                         | P     | pause/stop from a reminder's action token (5 min, single use); 204 | A2.9       |
 | GET    | `/today`                                         | U     | Today aggregate                                                    | A2.7       |
-| GET    | `/weeks/get/:weekStart`                          | U     | Week page data                                                     | A3.1       |
+| GET    | `/weeks/get/:weekStart`                          | U     | Week page data, with the blocks of each day                        | A3.1       |
 | GET    | `/weeks/recap/:weekStart`                        | U     | wrap-up recap                                                      | A3.3       |
 | POST   | `/reviews/complete/:weekStart`                   | U     | verdict + carry-over + next plan                                   | A3.3       |
 | GET    | `/habits/list`                                   | U     | habits with today's state and streaks                              | A4.1, A4.3 |

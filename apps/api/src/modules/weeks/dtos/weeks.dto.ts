@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DaypartsBlockSchema } from '@modules/dayparts/dtos/dayparts.dto';
 import { DaysResponseSchema } from '@modules/days/dtos/response/days.response.dto';
 import { PlansSchema } from '@modules/plans/dtos/plans.dto';
 import { SessionsSchema } from '@modules/sessions/dtos/sessions.dto';
@@ -32,6 +33,7 @@ export const WeeksSchema = z.object({
         z.object({
             date: z.iso.date(),
             prayers: DaysResponseSchema.shape.prayers,
+            blocks: z.array(DaypartsBlockSchema),
             sessions: z.array(SessionsSchema),
         }),
     ),

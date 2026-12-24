@@ -1,3 +1,4 @@
+import type { DayBlockDto } from '@tis3a/contracts';
 import type { IDayparts } from '@modules/dayparts/interfaces/dayparts.interface';
 import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 
@@ -34,5 +35,26 @@ describe('DaypartsUtil', () => {
                 suggestedAreaId: 'a2',
             } as IDayparts),
         ).toEqual({ block: 'after_fajr', start: '07:11', parts: [work] });
+    });
+
+    it('gives each block of a day its planned area and its division', () => {
+        const blocks = ['after_fajr', 'after_dhuhr'].map(
+            name => ({ name }) as DayBlockDto,
+        );
+        const divided = [
+            { block: 'after_dhuhr' as const, startMinute: 780, parts: [rest] },
+        ];
+
+        expect(
+            util.mapBlocks(blocks, new Map([['after_fajr', 'a1']]), divided),
+        ).toEqual([
+            { name: 'after_fajr', areaId: 'a1', division: null },
+            {
+                name: 'after_dhuhr',
+                areaId: null,
+                division: { start: '13:00', parts: [rest] },
+            },
+        ]);
+        expect(util.mapBlocks(blocks, undefined, [])[0]?.areaId).toBeNull();
     });
 });

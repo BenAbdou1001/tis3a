@@ -19,7 +19,7 @@ the domain module of".
 | `dayparts`  | dayparts                                                    | users, areas, days, plans                             | user                        | —                       |
 | `sessions`  | sessions, active_timers                                     | users, areas, tasks, days                             | public (action token), user | A2.5, A2.6, A2.9        |
 | `today`     | —                                                           | users, days, plans, dayparts, sessions, tasks, habits | user                        | A2.7, A2.8, A4.5        |
-| `weeks`     | —                                                           | users, plans, sessions, tasks, days                   | user                        | A3.1, A3.3              |
+| `weeks`     | —                                                           | users, plans, sessions, tasks, days, dayparts         | user                        | A3.1, A3.3              |
 | `reviews`   | weekly_reviews                                              | plans, tasks                                          | user                        | A3.3                    |
 | `habits`    | habits, habit_checks                                        | users, days                                           | user                        | A4.1–A4.4               |
 | `closes`    | daily_closes, share_images                                  | users, days, sessions, habits, tasks, plans           | user, public (signed image) | A5.1, A5.2              |

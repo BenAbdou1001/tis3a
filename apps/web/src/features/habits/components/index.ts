@@ -1,3 +1,4 @@
+export { HabitChains } from './HabitChains'
 export { HabitCheck } from './HabitCheck'
 export { HabitEditorDialog } from './HabitEditorDialog'
 export { HabitsCard } from './HabitsCard'

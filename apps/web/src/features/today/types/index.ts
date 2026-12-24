@@ -38,16 +38,20 @@ export interface TodayPrayer {
   minute: number
 }
 
-export interface TodaySession {
+/** Work done in a block, as a panel lists it. */
+export interface TodayWork {
   id: string
   areaId: string
   /** `null` once the area is archived. */
   areaName: string | null
-  taskId: string | null
   taskTitle: string | null
   /** Minutes since local midnight. */
   start: number
   minutes: number
+}
+
+export interface TodaySession extends TodayWork {
+  taskId: string | null
   block: Block
 }
 

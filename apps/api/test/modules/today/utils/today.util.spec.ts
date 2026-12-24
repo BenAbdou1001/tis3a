@@ -219,6 +219,11 @@ describe('TodayUtil', () => {
             ],
             adjusted: false,
         };
+        const blocks = day.blocks.map(entry => ({
+            ...entry,
+            areaId: null,
+            division: null,
+        }));
         const today = {
             at: new Date('2026-12-16T12:10:00.000Z'),
             day: { date: '2026-12-16' },
@@ -247,16 +252,10 @@ describe('TodayUtil', () => {
             },
         } as unknown as IToday;
 
-        it('maps the plan figures, the blocks with their area and where now falls', () => {
+        it('maps the plan figures, the blocks and where now falls', () => {
             const dto = util.mapDto(today, {
-                day,
-                divisions: [
-                    {
-                        block: 'after_dhuhr',
-                        start: '13:00',
-                        parts: [{ areaId: null, minutes: 30 }],
-                    },
-                ],
+                prayers: day.prayers,
+                blocks,
                 timer: null,
                 sessionsToday: [],
                 task: null,
@@ -290,14 +289,10 @@ describe('TodayUtil', () => {
                     task: null,
                 },
             });
-            expect(dto.blocks.map(b => b.areaId)).toEqual(['a1', null]);
-            expect(dto.blocks.map(b => b.division)).toEqual([
-                { start: '13:00', parts: [{ areaId: null, minutes: 30 }] },
-                null,
-            ]);
+            expect(dto.blocks).toBe(blocks);
         });
 
-        it('maps no plan to plan null and every block to no area', () => {
+        it('maps no plan to plan null', () => {
             const dto = util.mapDto(
                 {
                     ...today,
@@ -313,8 +308,8 @@ describe('TodayUtil', () => {
                     },
                 },
                 {
-                    day,
-                    divisions: [],
+                    prayers: day.prayers,
+                    blocks,
                     timer: null,
                     sessionsToday: [],
                     task: null,
@@ -333,7 +328,6 @@ describe('TodayUtil', () => {
                 minutesToNextPrayer: null,
                 habit: null,
             });
-            expect(dto.blocks.map(b => b.areaId)).toEqual([null, null]);
         });
     });
 });

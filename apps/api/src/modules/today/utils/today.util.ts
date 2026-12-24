@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type {
-    DayDto,
-    DaypartsDto,
+    DayPrayerDto,
     HabitDto,
     SessionDto,
     TaskDto,
     TimerDto,
+    TodayBlockDto,
     TodayDto,
 } from '@tis3a/contracts';
 import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
@@ -98,8 +98,8 @@ export class TodayUtil {
     mapDto(
         today: IToday,
         mapped: {
-            day: DayDto;
-            divisions: DaypartsDto[];
+            prayers: DayPrayerDto[];
+            blocks: TodayBlockDto[];
             timer: TimerDto | null;
             sessionsToday: SessionDto[];
             task: TaskDto | null;
@@ -107,7 +107,7 @@ export class TodayUtil {
             nowHabit: HabitDto | null;
         },
     ): TodayDto {
-        const { now, plan, schedule, recommendation, sessionsToday } = today;
+        const { now, plan, recommendation, sessionsToday } = today;
         const todayByArea = [...this.minutesByArea(sessionsToday)]
             .map(([areaId, minutes]) => ({ areaId, minutes }))
             .toSorted((a, b) => b.minutes - a.minutes);
@@ -117,20 +117,8 @@ export class TodayUtil {
         return {
             date: today.day.date,
             serverNow: today.at.toISOString(),
-            prayers: mapped.day.prayers,
-            blocks: mapped.day.blocks.map(block => {
-                const division = mapped.divisions.find(
-                    candidate => candidate.block === block.name,
-                );
-
-                return {
-                    ...block,
-                    areaId: schedule?.owners.get(block.name) ?? null,
-                    division: division
-                        ? { start: division.start, parts: division.parts }
-                        : null,
-                };
-            }),
+            prayers: mapped.prayers,
+            blocks: mapped.blocks,
             now: {
                 kind: now.kind,
                 block: now.kind === 'block' ? now.block.name : null,

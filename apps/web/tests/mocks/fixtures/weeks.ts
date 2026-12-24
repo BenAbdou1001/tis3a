@@ -1,5 +1,6 @@
 import type {
   HabitDto,
+  TodayBlockDto,
   WeekAreaDto,
   WeekDto,
   WeekRecapDto,
@@ -18,8 +19,24 @@ const days = (weekStart: string) =>
       .toISOString()
       .slice(0, 10),
     prayers: [],
+    blocks: [],
     sessions: [],
   }))
+
+/** A focus block of a day, from `start` to `end` (`HH:MM`), with no area and no division. */
+export const weekBlockFixture = (
+  overrides: Partial<TodayBlockDto> = {},
+): TodayBlockDto => ({
+  name: 'after_dhuhr',
+  start: '13:00',
+  end: '15:00',
+  durationMinutes: 120,
+  type: 'focus',
+  exists: true,
+  areaId: null,
+  division: null,
+  ...overrides,
+})
 
 export const weekAreaFixture = (
   overrides: Partial<WeekAreaDto> = {},

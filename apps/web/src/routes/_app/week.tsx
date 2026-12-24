@@ -1,9 +1,13 @@
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AreaEditorDialog } from '@/features/areas'
-import { RebalanceSheet } from '@/features/plans'
-import { LogWorkDialog, SessionDialog } from '@/features/sessions'
+import { HabitChains } from '@/features/habits'
+import { NoteSlips } from '@/features/notes'
+import { RebalancePanel } from '@/features/plans'
+import { LogWorkDialog, SessionDialog, timerOptions } from '@/features/sessions'
 import { TaskEditorDialog } from '@/features/tasks'
+import { DayPeriodPanel, StartFocus } from '@/features/today'
 import { WeekPage, prefetchWeek } from '@/features/week'
 
 // A bad `?week=` falls back to this week instead of erroring.
@@ -19,22 +23,26 @@ export const Route = createFileRoute('/_app/week')({
 
 function WeekRoute() {
   const { week } = Route.useSearch()
+  const timer = useQuery(timerOptions()).data
   return (
     <WeekPage
-      // A new week remounts the page: folds and an open sheet do not carry over.
+      // A new week remounts the page: the open tab and an open list do not carry over.
       key={week ?? 'current'}
       week={week}
-      rebalance={(input, onClose) => (
-        <RebalanceSheet {...input} onClose={onClose} />
-      )}
-      editArea={(areaId, onClose) => (
-        <AreaEditorDialog open areaId={areaId} onOpenChange={onClose} />
+      rebalance={(input, actions) => <RebalancePanel {...input} {...actions} />}
+      editArea={(areaId, { onClose, onSaved }) => (
+        <AreaEditorDialog
+          open
+          areaId={areaId}
+          onSaved={onSaved}
+          onOpenChange={onClose}
+        />
       )}
       editTask={(task, onClose) => (
         <TaskEditorDialog open task={task} onOpenChange={onClose} />
       )}
-      addTask={(areaId, onClose) => (
-        <TaskEditorDialog open areaId={areaId} onOpenChange={onClose} />
+      addGoalTask={(onClose) => (
+        <TaskEditorDialog open isGoal onOpenChange={onClose} />
       )}
       logWork={(date, onClose) => (
         <LogWorkDialog date={date} onClose={onClose} />
@@ -46,6 +54,12 @@ function WeekRoute() {
           onClose={onClose}
         />
       )}
+      start={(input) => (
+        <StartFocus {...input} runningAreaId={timer?.areaId ?? null} />
+      )}
+      notes={(input) => <NoteSlips {...input} />}
+      period={(input) => <DayPeriodPanel {...input} />}
+      habits={(today) => <HabitChains today={today} />}
     />
   )
 }

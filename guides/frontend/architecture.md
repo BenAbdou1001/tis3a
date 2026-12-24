@@ -58,23 +58,23 @@ Server state is never copied into stores. The running timer, Today, the plan and
 
 ## 4. Features
 
-| Feature      | Owns                                                                                    | Issues           |
-| ------------ | --------------------------------------------------------------------------------------- | ---------------- |
-| `auth`       | Sign-in, register, password reset, `me` query, route guards, profile menu               | W1.1–W1.3        |
-| `onboarding` | the intro story and the location step; `CitySearch` lives in `shared/`                  | W1.4, W2.4       |
-| `settings`   | Settings page sections (your day, location and prayer, account)                         | W1.5, W1.6, W6.1 |
-| `reminders`  | reminder settings, web push subscription, service worker glue, in-app banner            | W1.7, W1.8, W2.9 |
-| `areas`      | area editor                                                                             | W2.1             |
-| `tasks`      | quick add, task editor                                                                  | W2.1             |
-| `plans`      | plan form, schedule preview, rebalance drawer                                           | W2.3, W3.3       |
-| `today`      | Today page: timer with the areas, the day by prayers and the panel that divides a block | W2.5, W2.6       |
-| `notes`      | the notes card of Today                                                                 |                  |
-| `sessions`   | timer (top bar + finish prompt), log work dialog, session dialog                        | W2.7, W2.8       |
-| `week`       | Week page: summary, plan, time log                                                      | W3.1, W3.2       |
-| `wrapup`     | the wrap-up flow                                                                        | W3.4             |
-| `habits`     | habit editor, Today habits card, streaks + heatmap (Insights)                           | W4.1–W4.3        |
-| `close`      | evening review, Daily Close, share dialog                                               | W5.1, W5.2       |
-| `insights`   | Insights page                                                                           | W5.3, W5.4       |
+| Feature      | Owns                                                                                  | Issues           |
+| ------------ | ------------------------------------------------------------------------------------- | ---------------- |
+| `auth`       | Sign-in, register, password reset, `me` query, route guards, profile menu             | W1.1–W1.3        |
+| `onboarding` | the intro story and the location step; `CitySearch` lives in `shared/`                | W1.4, W2.4       |
+| `settings`   | Settings page sections (your day, location and prayer, account)                       | W1.5, W1.6, W6.1 |
+| `reminders`  | reminder settings, web push subscription, service worker glue, in-app banner          | W1.7, W1.8, W2.9 |
+| `areas`      | area editor                                                                           | W2.1             |
+| `tasks`      | quick add, task editor                                                                | W2.1             |
+| `plans`      | plan form, schedule preview, the rebalance (in the place of the Week page)            | W2.3, W3.3       |
+| `today`      | Today page: timer with the areas, the day by prayers; the period panel (Week uses it) | W2.5, W2.6       |
+| `notes`      | the notes card of Today, the note slips and list of Week                              |                  |
+| `sessions`   | timer (top bar + finish prompt), log work dialog, session dialog                      | W2.7, W2.8       |
+| `week`       | Week page: the nine points, a tab per area, tasks, the calendar                       | W3.1, W3.2       |
+| `wrapup`     | the wrap-up flow                                                                      | W3.4             |
+| `habits`     | habit editor, Today habits card, Week chains, streaks + heatmap (Insights)            | W4.1–W4.3        |
+| `close`      | evening review, Daily Close, share dialog                                             | W5.1, W5.2       |
+| `insights`   | Insights page                                                                         | W5.3, W5.4       |
 
 ## 5. Fixed stack (checked)
 
