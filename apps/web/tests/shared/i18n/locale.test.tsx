@@ -30,9 +30,9 @@ describe('language', () => {
     useEnglish()
     expect(getLocale()).toBe('en')
     expect(t('shell.nav.today')).toBe('Today')
-    expect(t('today.agenda.sessions', { count: 0 })).toBe('No sessions')
-    expect(t('today.agenda.sessions', { count: 1 })).toBe('1 session')
-    expect(t('today.agenda.sessions', { count: 12 })).toBe('12 sessions')
+    expect(t('today.picker.tasks', { count: 0 })).toBe('No tasks')
+    expect(t('today.picker.tasks', { count: 1 })).toBe('1 task')
+    expect(t('today.picker.tasks', { count: 12 })).toBe('12 tasks')
   })
 
   it('formats dates in the chosen language with Latin digits', () => {

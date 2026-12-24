@@ -83,6 +83,12 @@ export interface ISessionsRepository {
         at: Date,
         tx?: IDatabaseTransactionClient,
     ): Promise<ISessionsTimer | null>;
+    /** Files the timer under another task, or none; `null` when there is no timer. */
+    setTimerTask(
+        userId: string,
+        taskId: string | null,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null>;
     /** Hides the timer, restorable with `restoreToken`. */
     discardTimer(
         userId: string,

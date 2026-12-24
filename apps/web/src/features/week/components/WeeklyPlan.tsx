@@ -61,7 +61,7 @@ export function WeeklyPlan({
           action={
             canPlan ? (
               <Button asChild className="min-h-11">
-                <Link to="/plan">{t('today.focus.plan')}</Link>
+                <Link to="/plan">{t('today.day.plan')}</Link>
               </Button>
             ) : undefined
           }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
     DayDto,
+    DaypartsDto,
     HabitDto,
     SessionDto,
     TaskDto,
@@ -30,6 +31,28 @@ export class TodayUtil {
         return minutes;
     }
 
+    /** One area to work on, with its next task and its points today; `null` without an area. */
+    recommendArea(
+        areaId: string | null | undefined,
+        /** The area's next task (`TasksUtil.nextTask`; a util never imports another module's util). */
+        nextTask: (areaId: string) => ITasksWithState | null,
+        points: IPlansPoints[],
+    ): ITodayRecommendation | null {
+        return areaId
+            ? {
+                  mode: 'arrange',
+                  areaId,
+                  task: nextTask(areaId),
+                  reason: {
+                      areaId,
+                      points:
+                          points.find(point => point.areaId === areaId)
+                              ?.points ?? 0,
+                  },
+              }
+            : null;
+    }
+
     /**
      * FR-05: for the focus block holding now. Arrange: the block's area and its next task. Own: the areas with points,
      * most minutes left (`plannedMinutes − done`, at least 0) first, ties in plan order. `null` outside a focus block.
@@ -37,7 +60,6 @@ export class TodayUtil {
     recommend(
         nowBlock: IPrayerBlock | null,
         schedule: ITodaySchedule,
-        /** The area's next task (`TasksUtil.nextTask`; a util never imports another module's util). */
         nextTask: (areaId: string) => ITasksWithState | null,
         points: IPlansPoints[],
         weekMinutesByArea: ITodayMinutes,
@@ -45,19 +67,12 @@ export class TodayUtil {
         if (nowBlock?.type !== 'focus') {
             return null;
         }
-        const pointsOf = (areaId: string): number =>
-            points.find(point => point.areaId === areaId)?.points ?? 0;
         if (schedule.mode === 'arrange') {
-            const areaId = schedule.owners.get(nowBlock.name);
-
-            return areaId
-                ? {
-                      mode: 'arrange',
-                      areaId,
-                      task: nextTask(areaId),
-                      reason: { areaId, points: pointsOf(areaId) },
-                  }
-                : null;
+            return this.recommendArea(
+                schedule.owners.get(nowBlock.name),
+                nextTask,
+                points,
+            );
         }
         const planned = (areaId: string): number =>
             schedule.plannedMinutes.find(entry => entry.areaId === areaId)
@@ -84,6 +99,7 @@ export class TodayUtil {
         today: IToday,
         mapped: {
             day: DayDto;
+            divisions: DaypartsDto[];
             timer: TimerDto | null;
             sessionsToday: SessionDto[];
             task: TaskDto | null;
@@ -102,10 +118,19 @@ export class TodayUtil {
             date: today.day.date,
             serverNow: today.at.toISOString(),
             prayers: mapped.day.prayers,
-            blocks: mapped.day.blocks.map(block => ({
-                ...block,
-                areaId: schedule?.owners.get(block.name) ?? null,
-            })),
+            blocks: mapped.day.blocks.map(block => {
+                const division = mapped.divisions.find(
+                    candidate => candidate.block === block.name,
+                );
+
+                return {
+                    ...block,
+                    areaId: schedule?.owners.get(block.name) ?? null,
+                    division: division
+                        ? { start: division.start, parts: division.parts }
+                        : null,
+                };
+            }),
             now: {
                 kind: now.kind,
                 block: now.kind === 'block' ? now.block.name : null,
@@ -118,12 +143,6 @@ export class TodayUtil {
             plan: plan
                 ? {
                       goalText: plan.plan.goalText,
-                      goalProgress: {
-                          done: plan.goalTasks.filter(
-                              task => task.doneAt !== null,
-                          ).length,
-                          total: plan.goalTasks.length,
-                      },
                       weekMinutes: sum(today.weekSessions),
                       targetMinutes: today.weeklyTargetMinutes,
                       todayMinutes: sum(sessionsToday),

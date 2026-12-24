@@ -69,6 +69,13 @@ describe('HabitsCard', () => {
     expect(screen.getByText('21:40')).toBeVisible()
   })
 
+  it('has nothing to open in a row: only its check', async () => {
+    await renderWithRouter(<HabitsCard habits={[row({})]} />)
+    expect(
+      within(screen.getByRole('listitem')).queryByRole('button'),
+    ).toBeNull()
+  })
+
   it('checks a habit past its window and keeps it checkable, then undoes it', async () => {
     const user = userEvent.setup()
     const calls = mockCheck({ status: 'late' })

@@ -1,14 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useAccount } from '@/features/auth'
 import { EveningReview } from '@/features/close'
-import { HabitCheck, HabitDoneButton, HabitsCard } from '@/features/habits'
+import { HabitCheck, HabitsCard } from '@/features/habits'
+import { NotesCard } from '@/features/notes'
 import {
   FinishQuestion,
   LogWorkDialog,
   TodaySessionDialog,
 } from '@/features/sessions'
-import { BlockTypeToggle } from '@/features/settings'
-import { TaskEditorDialog } from '@/features/tasks'
 import { TodayPage, todayQueryOptions } from '@/features/today'
 
 export const Route = createFileRoute('/_app/today')({
@@ -21,21 +19,15 @@ export const Route = createFileRoute('/_app/today')({
 function TodayRoute() {
   return (
     <TodayPage
-      name={useAccount()?.name}
       logWork={(block, onClose) => (
         <LogWorkDialog block={block} onClose={onClose} />
       )}
       session={(id, onClose) => (
         <TodaySessionDialog id={id} onClose={onClose} />
       )}
-      blockType={(block) => <BlockTypeToggle block={block} />}
       finishQuestion={<FinishQuestion />}
-      editTask={(task, onClose) => (
-        <TaskEditorDialog open task={task} onOpenChange={onClose} />
-      )}
+      notes={(areas, areaId) => <NotesCard areas={areas} areaId={areaId} />}
       habits={(habits) => <HabitsCard habits={habits} />}
-      habitCheck={(habit) => <HabitCheck habit={habit} />}
-      habitDone={(habit) => <HabitDoneButton habit={habit} />}
       evening={(day) => (
         <EveningReview
           day={day}

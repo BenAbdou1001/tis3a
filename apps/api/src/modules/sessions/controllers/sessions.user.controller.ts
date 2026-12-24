@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AppUser } from '@app/decorators/app.decorator';
 import {
@@ -22,6 +22,8 @@ import { SessionsTimerRestoreRequestSchema } from '@modules/sessions/dtos/reques
 import type { SessionsTimerRestoreRequestDto } from '@modules/sessions/dtos/request/sessions.timer-restore.request.dto';
 import { SessionsTimerStartRequestSchema } from '@modules/sessions/dtos/request/sessions.timer-start.request.dto';
 import type { SessionsTimerStartRequestDto } from '@modules/sessions/dtos/request/sessions.timer-start.request.dto';
+import { SessionsTimerTaskRequestSchema } from '@modules/sessions/dtos/request/sessions.timer-task.request.dto';
+import type { SessionsTimerTaskRequestDto } from '@modules/sessions/dtos/request/sessions.timer-task.request.dto';
 import {
     SessionsSchema,
     SessionsTimerSchema,
@@ -121,6 +123,20 @@ export class SessionsUserController {
         body: SessionsTimerStartRequestDto,
     ): Promise<IResponseReturn<SessionsTimerDto>> {
         return this.sessionsHttpService.startTimer(user.id, body);
+    }
+
+    @Put('/timer/task')
+    @ApiSuccessResponse(
+        'Pick, change or clear the task of the timer; its time goes on',
+        SessionsTimerSchema,
+        200,
+    )
+    async setTimerTask(
+        @AppUser() user: IAppRequestUser,
+        @Body({ schema: SessionsTimerTaskRequestSchema })
+        body: SessionsTimerTaskRequestDto,
+    ): Promise<IResponseReturn<SessionsTimerDto>> {
+        return this.sessionsHttpService.setTimerTask(user.id, body);
     }
 
     @Post('/timer/pause')

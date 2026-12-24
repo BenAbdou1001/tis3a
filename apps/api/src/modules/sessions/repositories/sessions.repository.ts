@@ -289,6 +289,25 @@ export class SessionsRepository implements ISessionsRepository {
         return rows[0] ?? null;
     }
 
+    async setTimerTask(
+        userId: string,
+        taskId: string | null,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<ISessionsTimer | null> {
+        const rows = await (tx ?? this.databaseService.client)
+            .update(activeTimersTable)
+            .set({ taskId })
+            .where(
+                and(
+                    eq(activeTimersTable.userId, userId),
+                    isNull(activeTimersTable.discardedAt),
+                ),
+            )
+            .returning();
+
+        return rows[0] ?? null;
+    }
+
     async discardTimer(
         userId: string,
         at: Date,

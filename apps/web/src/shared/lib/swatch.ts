@@ -36,3 +36,27 @@ export const SWATCH_TEXT: Readonly<Record<Swatch, string>> = {
   brick: 'text-card',
   khaki: 'text-foreground dark:text-card',
 }
+
+// A pale fill for an area's panel or tile (Today): text on it stays `foreground`.
+export const SWATCH_SOFT: Readonly<Record<Swatch, string>> = {
+  violet: 'bg-swatch-violet/10',
+  slate: 'bg-swatch-slate/10',
+  ochre: 'bg-swatch-ochre/10',
+  rose: 'bg-swatch-rose/10',
+  forest: 'bg-swatch-forest/10',
+  teal: 'bg-swatch-teal/10',
+  brick: 'bg-swatch-brick/10',
+  khaki: 'bg-swatch-khaki/10',
+}
+
+// The swatch as a graphic drawn in `currentColor` (the timer's ring). Never for text.
+export const SWATCH_INK: Readonly<Record<Swatch, string>> = {
+  violet: 'text-swatch-violet',
+  slate: 'text-swatch-slate',
+  ochre: 'text-swatch-ochre',
+  rose: 'text-swatch-rose',
+  forest: 'text-swatch-forest',
+  teal: 'text-swatch-teal',
+  brick: 'text-swatch-brick',
+  khaki: 'text-swatch-khaki',
+}

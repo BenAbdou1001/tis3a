@@ -27,6 +27,11 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
     `before_N` block that day and `after_P` takes the whole window.
 - Each block is **Focus** or **Rest** per user. Default Rest: `before_fajr`, `before_asr`, `before_maghrib`,
   `after_isha`; all others Focus. A change applies from today.
+- **Divided block**: on Today the user can divide a block that is not over between areas and rest, in parts
+  (steps of 15 minutes in the apps). The parts follow each other from the block's start, or from the minute it was first divided when it was
+  already running; what passes the block's end is cut and the time after the last part stays open. It counts **for that day only**
+  and goes before the block's Focus/Rest and the plan's area; the settings, the plan and the other blocks do not move, and no timer
+  is started, switched or stopped by it. What was suggested is stored beside what was chosen, so suggestions can learn from it later.
 - "Now" is in exactly one of: a block, a prayer gap ("{Prayer} · prayer time"), or after the last block.
 - A prayer warning shows **15 minutes** before the next prayer; a timer whose planned end passes the next prayer shows
   "Ends HH:MM — after {Prayer}". Nothing is ever stopped automatically.
@@ -60,6 +65,12 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
   end ≤ start, end in the future, overlap with another session.
 - Recommendation for the current focus block: the block's area (arrange) and its next task: goal tasks first, then the
   oldest open task (`thisWeek`, not done).
+
+## Notes
+
+- A note is one line not to forget (**1–200** characters), on an area or general. It has no date, priority or timer.
+- It stays until it is ticked off, whatever the day. While a timer runs, Today shows the notes of its area.
+- A note can become a task of this week in its area; the note is ticked off with it.
 
 ## Habits
 

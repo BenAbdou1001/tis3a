@@ -1,6 +1,6 @@
+import type { TodayDto } from '@tis3a/contracts'
 import { describe, expect, it } from 'vitest'
-import { toGoalTaskIds, toToday } from '@/features/today/api/mappers'
-import { taskFixture } from '../../../mocks/fixtures/tasks'
+import { toToday } from '@/features/today/api/mappers'
 import { STUDY_ID, WORK_ID } from '../../../mocks/fixtures/areas'
 import { timerFixture, todayFixture } from '../../../mocks/fixtures/today'
 
@@ -21,18 +21,15 @@ describe('toToday', () => {
     expect(view.prayers[0]).toEqual({ name: 'fajr', minute: 4 * 60 + 15 })
   })
 
-  it('maps sessions and the plan', () => {
+  it('maps sessions, and says whether the week is planned', () => {
     expect(view.sessions[0]).toMatchObject({
       id: 's1',
       start: 480,
       minutes: 60,
       block: 'after_fajr',
     })
-    expect(view.plan).toMatchObject({
-      goalDone: 1,
-      goalTotal: 3,
-      weekMinutes: 660,
-    })
+    expect(view.hasPlan).toBe(true)
+    expect(toToday(todayFixture({ plan: null })).hasPlan).toBe(false)
   })
 
   it('maps the timer to instants', () => {
@@ -47,49 +44,26 @@ describe('toToday', () => {
     })
   })
 
-  it('maps both kinds of recommendation', () => {
-    const arrange = toToday(
-      todayFixture({
-        recommendation: {
-          mode: 'arrange',
-          areaId: WORK_ID,
-          task: taskFixture({ notes: null }),
-          reason: { areaId: WORK_ID, points: 4 },
-        },
-      }),
-    ).recommendation
-    expect(arrange).toMatchObject({
-      mode: 'arrange',
-      areaId: WORK_ID,
-      points: 4,
-      task: { title: 'كتابة صفحة الهبوط', notes: '', done: false },
-    })
-    const own = toToday(
-      todayFixture({
-        recommendation: {
-          mode: 'own',
-          areas: [{ areaId: STUDY_ID, points: 3, minutesLeft: 180 }],
-        },
-      }),
-    ).recommendation
-    expect(own).toEqual({
-      mode: 'own',
-      areas: [{ areaId: STUDY_ID, minutesLeft: 180 }],
-    })
-  })
-
-  it('has no plan without one this week', () => {
-    expect(toToday(todayFixture({ plan: null })).plan).toBeNull()
-  })
-})
-
-describe('toGoalTaskIds', () => {
-  it('keeps the goal tasks', () => {
+  it('reads the areas the plan offers for now from both kinds of recommendation', () => {
+    const offered = (recommendation: TodayDto['recommendation']) =>
+      toToday(todayFixture({ recommendation })).suggestedAreaIds
     expect(
-      toGoalTaskIds([
-        taskFixture({ id: 'a', isGoal: true }),
-        taskFixture({ id: 'b' }),
-      ]),
-    ).toEqual(['a'])
+      offered({
+        mode: 'arrange',
+        areaId: WORK_ID,
+        task: null,
+        reason: { areaId: WORK_ID, points: 4 },
+      }),
+    ).toEqual([WORK_ID])
+    expect(
+      offered({
+        mode: 'own',
+        areas: [
+          { areaId: STUDY_ID, points: 3, minutesLeft: 180 },
+          { areaId: WORK_ID, points: 2, minutesLeft: 90 },
+        ],
+      }),
+    ).toEqual([STUDY_ID, WORK_ID])
+    expect(offered(null)).toEqual([])
   })
 })

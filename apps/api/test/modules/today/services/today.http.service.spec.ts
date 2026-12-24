@@ -1,4 +1,5 @@
 import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
+import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import { HabitsUtil } from '@modules/habits/utils/habits.util';
 import { SessionsUtil } from '@modules/sessions/utils/sessions.util';
@@ -13,6 +14,7 @@ describe('TodayHttpService', () => {
         domain as unknown as TodayDomain,
         new TodayUtil(),
         new DaysUtil(),
+        new DaypartsUtil(),
         new SessionsUtil(),
         new TasksUtil(),
         new HabitsUtil(),
@@ -72,6 +74,7 @@ describe('TodayHttpService', () => {
                 owners: new Map([['after_dhuhr', task.areaId]]),
                 plannedMinutes: [],
             },
+            divisions: [],
             points: [],
             weekSessions: [],
             sessionsToday: [],

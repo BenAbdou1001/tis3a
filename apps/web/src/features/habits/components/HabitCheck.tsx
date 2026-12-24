@@ -1,5 +1,3 @@
-import { Check } from 'lucide-react'
-import { Button } from '@/shared/components/ui/button'
 import { Checkbox } from '@/shared/components/ui/checkbox'
 import { t } from '@/shared/i18n/t'
 import { hm } from '@/shared/lib/date'
@@ -28,20 +26,5 @@ export function HabitCheck({ habit }: { habit: HabitRow }) {
         })}
       />
     </span>
-  )
-}
-
-/** "تمّت" on the focus panel during the habit's time: checks it off. */
-export function HabitDoneButton({ habit }: { habit: HabitRow }) {
-  const toggle = useToggleHabit()
-  return (
-    <Button
-      className="min-h-11"
-      disabled={toggle.isPending}
-      onClick={() => toggle.mutate({ id: habit.id, done: true })}
-    >
-      <Check aria-hidden="true" />
-      {t('habits.done')}
-    </Button>
   )
 }

@@ -5,12 +5,15 @@ import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localMinute } from '@common/clock/utils/clock.util';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { whereIsNow } from '@common/prayer/utils/prayer.blocks.util';
+import { DaypartsDomain } from '@modules/dayparts/domains/dayparts.domain';
+import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
 import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import { TasksDomain } from '@modules/tasks/domains/tasks.domain';
+import type { ITasksWithState } from '@modules/tasks/interfaces/tasks.interface';
 import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 import {
     TodayCacheKey,
@@ -23,7 +26,7 @@ import type {
 import { TodayUtil } from '@modules/today/utils/today.util';
 import { UsersDomain } from '@modules/users/domains/users.domain';
 
-/** Composes days, plans, sessions and tasks into Today. Reads only, no storage. */
+/** Composes days, plans, divided blocks, sessions and tasks into Today. Reads only, no storage. */
 @Injectable()
 export class TodayDomain {
     constructor(
@@ -32,6 +35,8 @@ export class TodayDomain {
         private readonly daysDomain: DaysDomain,
         private readonly plansDomain: PlansDomain,
         private readonly plansUtil: PlansUtil,
+        private readonly daypartsDomain: DaypartsDomain,
+        private readonly daypartsUtil: DaypartsUtil,
         private readonly sessionsDomain: SessionsDomain,
         private readonly tasksDomain: TasksDomain,
         private readonly tasksUtil: TasksUtil,
@@ -48,13 +53,14 @@ export class TodayDomain {
         const date = localDate(at, timezone);
         const calendar = calendarOf(settings);
         const weekStart = this.prayerService.weekOf(date, calendar).start;
-        const [plan, weekSessions, timer, openTasks, habitRecords] =
+        const [plan, weekSessions, timer, openTasks, habitRecords, divisions] =
             await Promise.all([
-                this.plansDomain.getOne(userId, weekStart),
+                this.plansDomain.getWeek(userId, weekStart),
                 this.sessionsDomain.getList(userId, weekStart, date),
                 this.sessionsDomain.getTimer(userId),
                 this.tasksDomain.getList(userId, { open: true }),
                 this.habitsDomain.getRecords(userId),
+                this.daypartsDomain.getByDate(userId, date),
             ]);
         const schedule = plan
             ? await this.plansDomain.getSchedule(userId, weekStart)
@@ -75,6 +81,7 @@ export class TodayDomain {
                           plannedMinutes: schedule.minutesLeft ?? [],
                       }
                     : null,
+            divisions,
             points: plan
                 ? this.plansUtil.pointsOnDay(plan.points, plan.rebalances, date)
                 : [],
@@ -114,6 +121,12 @@ export class TodayDomain {
         const { day, schedule, timezone } = snapshot;
         const minute = localMinute(at, timezone);
         const now = whereIsNow(day.blocks, day.times.minutes, minute);
+        const nowBlock = now.kind === 'block' ? now.block : null;
+        const division = snapshot.divisions.find(
+            ({ block }) => block === nowBlock?.name,
+        );
+        const nextTask = (areaId: string): ITasksWithState | null =>
+            this.tasksUtil.nextTask(areaId, snapshot.openTasks);
         const habits = this.habitsDomain.listAt(snapshot.habitRecords, {
             day,
             minute,
@@ -127,16 +140,22 @@ export class TodayDomain {
             sessionsToday: snapshot.weekSessions.filter(
                 session => session.localDate === day.date,
             ),
-            recommendation: schedule
-                ? this.todayUtil.recommend(
-                      now.kind === 'block' ? now.block : null,
-                      schedule,
-                      areaId =>
-                          this.tasksUtil.nextTask(areaId, snapshot.openTasks),
+            // What the user chose for this block today goes before the plan.
+            recommendation: division
+                ? this.todayUtil.recommendArea(
+                      this.daypartsUtil.areaAt(division, minute),
+                      nextTask,
                       snapshot.points,
-                      this.todayUtil.minutesByArea(snapshot.weekSessions),
                   )
-                : null,
+                : schedule
+                  ? this.todayUtil.recommend(
+                        nowBlock,
+                        schedule,
+                        nextTask,
+                        snapshot.points,
+                        this.todayUtil.minutesByArea(snapshot.weekSessions),
+                    )
+                  : null,
             habits,
             nowHabit:
                 habits

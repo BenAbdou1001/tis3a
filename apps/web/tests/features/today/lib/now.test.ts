@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toToday } from '@/features/today/api/mappers'
-import {
-  localMinute,
-  nextPrayer,
-  noFocusLeft,
-  toAgenda,
-  whereIsNow,
-} from '@/features/today/lib/now'
+import { localMinute, nextPrayer, whereIsNow } from '@/features/today/lib/now'
 import { todayFixture } from '../../../mocks/fixtures/today'
 
 const view = toToday(todayFixture({ serverNow: '2026-06-18T13:20:00.000Z' }))
@@ -62,44 +56,5 @@ describe('nextPrayer', () => {
       minutesLeft: 150,
     })
     expect(nextPrayer(view, at('22:00'))).toBeNull()
-  })
-})
-
-describe('noFocusLeft', () => {
-  it('is true once the last focus block is over', () => {
-    expect(noFocusLeft(view, at('21:44'))).toBe(false)
-    expect(noFocusLeft(view, at('21:45'))).toBe(true)
-  })
-})
-
-describe('toAgenda', () => {
-  it('folds the blocks over and their prayers into the past', () => {
-    const agenda = toAgenda(view, at('14:20'))
-    expect(
-      agenda.past.map((r) =>
-        r.kind === 'block' ? r.block.name : r.prayer.name,
-      ),
-    ).toEqual(['before_fajr', 'fajr', 'after_fajr', 'before_dhuhr', 'dhuhr'])
-    expect(agenda).toMatchObject({ pastSessions: 2, pastMinutes: 105 })
-    expect(agenda.ahead[0]).toMatchObject({
-      kind: 'block',
-      block: { name: 'after_dhuhr' },
-    })
-    expect(agenda.ahead[1]).toMatchObject({
-      kind: 'block',
-      block: { name: 'before_asr' },
-    })
-    expect(agenda.ahead[2]).toMatchObject({
-      kind: 'prayer',
-      prayer: { name: 'asr' },
-    })
-  })
-
-  it('keeps the prayer of a running gap ahead', () => {
-    const agenda = toAgenda(view, at('20:20'))
-    expect(agenda.ahead[0]).toMatchObject({
-      kind: 'prayer',
-      prayer: { name: 'maghrib' },
-    })
   })
 })

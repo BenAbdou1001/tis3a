@@ -1,16 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
-import type { TimerDto, TimerStartRequest, TodayDto } from '@tis3a/contracts'
+import type {
+  Block,
+  TimerDto,
+  TimerStartRequest,
+  TimerStopResponse,
+  TodayDto,
+} from '@tis3a/contracts'
 import { errorMessage, t } from '@/shared/i18n/t'
+import { duration, hm } from '@/shared/lib/date'
 import { timerScope } from '@/shared/lib/timer'
 import { useFinishPromptStore } from '@/shared/stores/finish-prompt-store'
 import { toast } from '@/shared/stores/toast-store'
 import {
+  staleAfterCreate,
   staleAfterTimer,
   staleAfterTimerStart,
   staleAfterTimerStop,
   todayKeys,
 } from './keys'
+import type { DayPart } from '../types'
 import { todayService } from './service'
 
 // The timer lives on the server (GET /v1/today carries it); the focus panel starts, pauses, resumes and stops it here.
@@ -61,18 +70,123 @@ const failed =
     void refresh(queryClient, keys)
   }
 
+/** What a stop did: "saved · 32 min · Work", or nothing saved under 5 minutes. */
+const sayStopped = (result: TimerStopResponse) =>
+  toast(
+    result.discarded
+      ? t('today.timer.discarded')
+      : t('today.timer.saved', {
+          length: duration(result.session.minutes),
+          area: result.session.areaName ?? t('today.timer.archivedArea'),
+        }),
+  )
+
+/** Starts a timer. While another runs (`switching`), that one is stopped first, as its own stop button would. */
 export const useStartTimer = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: TimerStartRequest) => todayService.startTimer(body),
+    mutationFn: async ({
+      switching,
+      ...body
+    }: TimerStartRequest & { switching?: boolean }) => {
+      if (switching) {
+        sayStopped(await todayService.stopTimer())
+        // Now, not after the start: were the start to fail, no timer runs.
+        putTimer(queryClient, null)
+      }
+      return todayService.startTimer(body)
+    },
     scope,
     onSuccess: async (timer) => {
       // FR-04 (W2.7): a new session answers an open finish question "not yet".
       useFinishPromptStore.getState().answer()
       putTimer(queryClient, timer)
-      await refresh(queryClient, staleAfterTimerStart)
+      await refresh(queryClient, staleAfterTimerStop)
     },
-    onError: failed(queryClient, staleAfterTimerStart),
+    onError: failed(queryClient, staleAfterTimerStop),
+  })
+}
+
+/** Picks, changes or clears the task of the running timer; its time goes on. */
+export const useSetTimerTask = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (taskId: string | null) =>
+      todayService.setTimerTask({ taskId }),
+    scope,
+    onSuccess: async (timer) => {
+      putTimer(queryClient, timer)
+      await refresh(queryClient)
+    },
+    onError: failed(queryClient),
+  })
+}
+
+/** An area typed in the picker; resolves once the lists show it, so the timer can name it. */
+export const useCreateArea = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) => todayService.createArea({ name }),
+    onSuccess: () => refresh(queryClient, staleAfterCreate),
+    onError: (error) => toast(errorMessage(error)),
+  })
+}
+
+/** A task typed in the picker, of this week; resolves once the lists show it. */
+export const useCreateTask = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { title: string; areaId: string }) =>
+      todayService.createTask({ ...body, thisWeek: true }),
+    onSuccess: () => refresh(queryClient, staleAfterCreate),
+    onError: (error) => toast(errorMessage(error)),
+  })
+}
+
+/**
+ * Divides a block of today, for today only; `parts: null` brings the suggestion back. Instant, as a stepper needs: the
+ * cached Today changes first, the saves run in order, and only the last one reads Today again.
+ */
+export const useDivideBlock = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationKey: todayKeys.divide,
+    scope: { id: 'today-divide' },
+    mutationFn: async ({
+      block,
+      parts,
+    }: {
+      block: Block
+      /** Where the parts begin, in minutes since local midnight. */
+      start: number
+      parts: DayPart[] | null
+    }) => {
+      await (parts
+        ? todayService.divide(block, { parts })
+        : todayService.undivide(block))
+    },
+    onMutate: async ({ block, start, parts }) => {
+      await queryClient.cancelQueries({ queryKey: todayKeys.all })
+      const now = serverNow(queryClient)
+      queryClient.setQueryData<TodayDto>(
+        todayKeys.all,
+        (today) =>
+          today && {
+            ...today,
+            serverNow: now,
+            blocks: today.blocks.map((b) =>
+              b.name === block
+                ? { ...b, division: parts && { start: hm(start), parts } }
+                : b,
+            ),
+          },
+      )
+    },
+    onError: (error) => toast(errorMessage(error)),
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: todayKeys.divide }) === 1
+        ? queryClient.invalidateQueries({ queryKey: todayKeys.all })
+        : undefined,
   })
 }
 
@@ -148,21 +262,18 @@ export const useStopTimer = () => {
     onSuccess: async (result) => {
       putTimer(queryClient, null)
       if (result.discarded) {
-        toast(t('today.focus.discarded'), {
+        toast(t('today.timer.discarded'), {
           action: {
             label: t('common.undo'),
             onClick: () => restore.mutate(result.restoreToken),
           },
         })
-      } else if (
-        result.askFinishTask &&
-        result.session.taskId &&
-        result.session.taskTitle
-      ) {
-        useFinishPromptStore.getState().ask({
-          taskId: result.session.taskId,
-          taskTitle: result.session.taskTitle,
-        })
+      } else {
+        sayStopped(result)
+        const { taskId, taskTitle } = result.session
+        if (result.askFinishTask && taskId && taskTitle) {
+          useFinishPromptStore.getState().ask({ taskId, taskTitle })
+        }
       }
       await refresh(queryClient, staleAfterTimerStop)
     },

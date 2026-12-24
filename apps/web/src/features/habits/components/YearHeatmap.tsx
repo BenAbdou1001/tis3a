@@ -90,9 +90,9 @@ export function YearHeatmap({
   return (
     <div className="flex flex-col gap-2">
       <p className="sr-only">
-        {t('habits.sheet.summary', {
+        {t('habits.streaks.summary', {
           ...summary,
-          best: t('habits.sheet.days', { count: best }),
+          best: t('habits.streaks.days', { count: best }),
         })}
       </p>
       <div aria-hidden="true" className="overflow-hidden">
@@ -120,7 +120,7 @@ export function YearHeatmap({
               key={cell.date}
               data-level={cell.level}
               data-forgiven={cell.forgiven || undefined}
-              title={t('habits.sheet.cell', {
+              title={t('habits.streaks.cell', {
                 date: fullDate(cell.date),
                 state: cellState(cell),
               })}
@@ -146,11 +146,11 @@ export function YearHeatmap({
         aria-hidden="true"
         className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground"
       >
-        <span>{t('habits.sheet.less')}</span>
+        <span>{t('habits.streaks.less')}</span>
         {([0, 1, 2, 3, 4] as const).map((level) => (
           <Swatched key={level} level={level} swatch={swatch} />
         ))}
-        <span>{t('habits.sheet.more')}</span>
+        <span>{t('habits.streaks.more')}</span>
         <span
           className={cn(
             CELL,
@@ -158,7 +158,7 @@ export function YearHeatmap({
             SWATCH_RING[swatch],
           )}
         />
-        <span>{t('habits.sheet.rest')}</span>
+        <span>{t('habits.streaks.rest')}</span>
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 import type { SessionsCreateRequestDto } from '@modules/sessions/dtos/request/sessions.create.request.dto';
 import type { SessionsListRequestDto } from '@modules/sessions/dtos/request/sessions.list.request.dto';
 import type { SessionsTimerStartRequestDto } from '@modules/sessions/dtos/request/sessions.timer-start.request.dto';
+import type { SessionsTimerTaskRequestDto } from '@modules/sessions/dtos/request/sessions.timer-task.request.dto';
 import type {
     SessionsDto,
     SessionsTimerDto,
@@ -73,6 +74,15 @@ export class SessionsHttpService {
         body: SessionsTimerStartRequestDto,
     ): Promise<IResponseReturn<SessionsTimerDto>> {
         return this.timer(await this.sessionsDomain.startTimer(userId, body));
+    }
+
+    async setTimerTask(
+        userId: string,
+        { taskId }: SessionsTimerTaskRequestDto,
+    ): Promise<IResponseReturn<SessionsTimerDto>> {
+        return this.timer(
+            await this.sessionsDomain.setTimerTask(userId, taskId),
+        );
     }
 
     async pauseTimer(

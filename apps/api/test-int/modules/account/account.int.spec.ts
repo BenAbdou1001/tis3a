@@ -33,8 +33,10 @@ const ExportedTables = [
     'areas',
     'block_settings',
     'daily_closes',
+    'dayparts',
     'habit_checks',
     'habits',
+    'notes',
     'plan_goal_tasks',
     'plan_points',
     'plan_rebalances',
@@ -108,6 +110,7 @@ describe('Account: /v1/account (HTTP + PostgreSQL)', () => {
                 thisWeek: true,
             })
         ).id as string;
+        await send('post', auth, '/v1/notes/create', { text: 'Call' });
         await send('post', auth, '/v1/plans/create', {
             weekStart: '2026-12-14',
             goalText: 'Ship the first version',
@@ -116,6 +119,9 @@ describe('Account: /v1/account (HTTP + PostgreSQL)', () => {
             points: [{ areaId: area, points: 9 }],
             newAreas: [],
             scheduleMode: 'arrange',
+        });
+        await send('put', auth, '/v1/dayparts/update/after_isha', {
+            parts: [{ areaId: area, minutes: 30 }],
         });
         await send('post', auth, '/v1/sessions/create', {
             areaId: area,
@@ -239,7 +245,9 @@ describe('Account: /v1/account (HTTP + PostgreSQL)', () => {
         for (const filled of [
             'areas',
             'tasks',
+            'notes',
             'weekly_plans',
+            'dayparts',
             'plan_points',
             'sessions',
             'habits',

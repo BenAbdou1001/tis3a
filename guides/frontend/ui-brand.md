@@ -19,6 +19,12 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
 - **States are designed, not improvised**: each screen issue lists the states the prototype verified (`docs/prototype/check-flows.mjs`).
 - **Desktop ≥ 1024 px**: main column + 340 px side column (Today, Week, Insights). **Phones**: one column in the order the issue gives;
   no horizontal scroll from 320 px.
+- **Today is the owner's exception** (the "work desk", December 2026): the day by prayers in a 22rem column first, then the timer card
+  with the areas as coloured panels under it, and notes beside habits at the foot. On desktop the cards fill the window height (up to
+  60rem) and end on one line: the timer and the day rows take the spare height, long lists scroll inside their card. Phones: timer, day,
+  notes, habits. The areas lead, tasks are optional; no area is ever chosen for the user, and the page must work with nothing filled in.
+  Streaks are shown in Insights, not here. A block opens its
+  panel beside its row (a bottom sheet on phones), so the day stays in view while it changes.
 - When an issue and the prototype disagree on layout, the issue wins only if it says so explicitly; otherwise follow the prototype and
   report the difference.
 
@@ -43,7 +49,8 @@ is the week in nine slices. The product is calm: few colours, much paper, one ac
 
 - **Lapis is the only accent.** No second brand colour, no gradients, no glows, no coloured shadows.
 - **Swatches** (`--swatch-violet`, `slate`, `ochre`, `rose`, `forest`, `teal`, `brick`, `khaki`) colour **areas and habits only**: dots,
-  bars, time-log blocks, heatmap ramps. Never text, never buttons, never page chrome.
+  bars, time-log blocks, heatmap ramps. Never text, never buttons, never page chrome. On Today an area's panel and row take its pale
+  tint (`SWATCH_SOFT`) and the running ring its colour (`SWATCH_INK`); the text on them stays `foreground`.
 - Empty days and unplanned time use `muted`. A habit that **missed its time** ("فات وقتها · أنجزها اليوم") and the **late** mark (a
   check with a small amber dot) use the `warning` token, as in the prototype. Red never marks a miss: it exists only on destructive
   buttons and form errors.

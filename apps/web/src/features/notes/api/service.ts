@@ -1,0 +1,28 @@
+import type {
+  ApiResponse,
+  NoteCreateRequest,
+  NoteDto,
+  NoteToTaskRequest,
+  NoteUpdateRequest,
+  TaskDto,
+} from '@tis3a/contracts'
+import { apiClient } from '@/shared/lib/api-client'
+
+export const notesService = {
+  list: () =>
+    apiClient
+      .get<ApiResponse<NoteDto[]>>('/v1/notes/list')
+      .then((res) => res.data.data),
+  create: (body: NoteCreateRequest) =>
+    apiClient
+      .post<ApiResponse<NoteDto>>('/v1/notes/create', body)
+      .then((res) => res.data.data),
+  update: (id: string, body: NoteUpdateRequest) =>
+    apiClient
+      .put<ApiResponse<NoteDto>>(`/v1/notes/update/${id}`, body)
+      .then((res) => res.data.data),
+  toTask: (id: string, body: NoteToTaskRequest) =>
+    apiClient
+      .post<ApiResponse<TaskDto>>(`/v1/notes/to-task/${id}`, body)
+      .then((res) => res.data.data),
+}

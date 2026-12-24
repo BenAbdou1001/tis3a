@@ -11,6 +11,7 @@ describe('SessionsHttpService', () => {
         restore: vi.fn(),
         getTimer: vi.fn(),
         startTimer: vi.fn(),
+        setTimerTask: vi.fn(),
         pauseTimer: vi.fn(),
         resumeTimer: vi.fn(),
         stopTimer: vi.fn(),
@@ -88,6 +89,7 @@ describe('SessionsHttpService', () => {
         for (const method of [
             'getTimer',
             'startTimer',
+            'setTimerTask',
             'pauseTimer',
             'resumeTimer',
             'restoreTimer',
@@ -100,6 +102,8 @@ describe('SessionsHttpService', () => {
         expect(
             (await service.startTimer('u', { areaId: 'a' })).data.startedAt,
         ).toBe('2026-12-16T11:00:00.000Z');
+        await service.setTimerTask('u', { taskId: null });
+        expect(sessionsDomain.setTimerTask).toHaveBeenCalledWith('u', null);
         expect((await service.pauseTimer('u')).data.areaId).toBe('a');
         expect((await service.resumeTimer('u')).data.areaId).toBe('a');
         await service.restoreTimer('u', 'r');

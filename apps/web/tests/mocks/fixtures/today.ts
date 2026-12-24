@@ -29,6 +29,7 @@ const block = (
     type,
     exists: durationMinutes > 0,
     areaId,
+    division: null,
   }
 }
 
@@ -66,7 +67,6 @@ export const todayFixture = (overrides: Partial<TodayDto> = {}): TodayDto => ({
   timer: null,
   plan: {
     goalText: 'إطلاق النسخة الأولى من الموقع',
-    goalProgress: { done: 1, total: 3 },
     weekMinutes: 660,
     targetMinutes: 1140,
     todayMinutes: 135,

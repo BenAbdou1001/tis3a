@@ -47,6 +47,11 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/tasks/create`                                  | U     | create task                                                        | A2.2       |
 | PUT    | `/tasks/update/:id`                              | U     | edit task, flags, done                                             | A2.2       |
 | DELETE | `/tasks/delete/:id`                              | U     | delete task                                                        | A2.2       |
+| GET    | `/notes/list`                                    | U     | open notes, newest first (≤ 200)                                   | —          |
+| POST   | `/notes/create`                                  | U     | write a note on an area, or a general one                          | —          |
+| PUT    | `/notes/update/:id`                              | U     | edit, move, tick off or bring back a note                          | —          |
+| DELETE | `/notes/delete/:id`                              | U     | delete a note                                                      | —          |
+| POST   | `/notes/to-task/:id`                             | U     | turn a note into a task of this week → `TaskDto`                   | —          |
 | GET    | `/plans/get/:weekStart`                          | U     | the plan of a week (or `null`)                                     | A2.3       |
 | POST   | `/plans/create`                                  | U     | create a week plan (goal, goal tasks, points, mode)                | A2.3       |
 | GET    | `/plans/schedule/:weekStart`                     | U     | per day, per block: assigned area (arrange)                        | A2.4       |
@@ -55,8 +60,11 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/sessions/create`                               | U     | manual log                                                         | A2.5       |
 | DELETE | `/sessions/delete/:id`                           | U     | soft delete (Undo)                                                 | A2.5       |
 | POST   | `/sessions/restore/:id`                          | U     | undo a delete                                                      | A2.5       |
+| PUT    | `/dayparts/update/:block`                        | U     | divide a block of today between areas and rest                     | —          |
+| DELETE | `/dayparts/delete/:block`                        | U     | bring the suggestion of a block of today back                      | —          |
 | GET    | `/sessions/timer`                                | U     | the active timer or `null`                                         | A2.6       |
 | POST   | `/sessions/timer/start`                          | U     | start (area, task, target, one-off)                                | A2.6       |
+| PUT    | `/sessions/timer/task`                           | U     | pick, change or clear the timer's task; its time goes on           | —          |
 | POST   | `/sessions/timer/pause`, `/resume`               | U     | pause / resume                                                     | A2.6       |
 | POST   | `/sessions/timer/stop`                           | U     | stop → session or "discarded"                                      | A2.6       |
 | POST   | `/sessions/timer/restore`                        | U     | undo a discard within 5 s                                          | A2.6       |

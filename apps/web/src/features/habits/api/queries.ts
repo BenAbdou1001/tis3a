@@ -12,7 +12,7 @@ export const habitsListOptions = () =>
 
 export const useHabitsList = () => useQuery(habitsListOptions())
 
-/** The last 365 days of a habit, for the sheet's heatmap and on-time line. */
+/** The last 365 days of a habit, for its heatmap and on-time line. */
 export const useHabitHistory = (id: string) =>
   useQuery({
     queryKey: habitsKeys.history(id),

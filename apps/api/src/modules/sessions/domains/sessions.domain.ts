@@ -388,6 +388,29 @@ export class SessionsDomain implements OnApplicationBootstrap {
         );
     }
 
+    /** Picks, changes or clears the task of the timer; its time goes on unchanged. */
+    async setTimerTask(
+        userId: string,
+        taskId: string | null,
+    ): Promise<ISessionsTimer> {
+        if (
+            taskId &&
+            (await this.tasksDomain.getList(userId, { ids: [taskId] }))
+                .length === 0
+        ) {
+            throw new SessionsNotFoundException();
+        }
+        const timer = await this.sessionsRepository.setTimerTask(
+            userId,
+            taskId,
+        );
+        if (!timer) {
+            throw new SessionsNoTimerException();
+        }
+
+        return timer;
+    }
+
     /**
      * FR-04 (A2.6): under 300 s the timer is discarded, restorable for 5 s; else it becomes a session (source `timer`,
      * the block it started in). A session in the way refuses the stop and the timer keeps running.

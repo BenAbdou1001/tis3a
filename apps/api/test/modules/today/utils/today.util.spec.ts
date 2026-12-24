@@ -232,7 +232,6 @@ describe('TodayUtil', () => {
             schedule: arrange,
             plan: {
                 plan: { goalText: 'Ship the first version' },
-                goalTasks: [task('g1', { doneAt: new Date() }), task('g2')],
             },
             weekSessions: [
                 session('a1', 60, '2026-12-14'),
@@ -251,6 +250,13 @@ describe('TodayUtil', () => {
         it('maps the plan figures, the blocks with their area and where now falls', () => {
             const dto = util.mapDto(today, {
                 day,
+                divisions: [
+                    {
+                        block: 'after_dhuhr',
+                        start: '13:00',
+                        parts: [{ areaId: null, minutes: 30 }],
+                    },
+                ],
                 timer: null,
                 sessionsToday: [],
                 task: null,
@@ -270,7 +276,6 @@ describe('TodayUtil', () => {
                 },
                 plan: {
                     goalText: 'Ship the first version',
-                    goalProgress: { done: 1, total: 2 },
                     weekMinutes: 135,
                     targetMinutes: 1140,
                     todayMinutes: 75,
@@ -286,6 +291,10 @@ describe('TodayUtil', () => {
                 },
             });
             expect(dto.blocks.map(b => b.areaId)).toEqual(['a1', null]);
+            expect(dto.blocks.map(b => b.division)).toEqual([
+                { start: '13:00', parts: [{ areaId: null, minutes: 30 }] },
+                null,
+            ]);
         });
 
         it('maps no plan to plan null and every block to no area', () => {
@@ -305,6 +314,7 @@ describe('TodayUtil', () => {
                 },
                 {
                     day,
+                    divisions: [],
                     timer: null,
                     sessionsToday: [],
                     task: null,

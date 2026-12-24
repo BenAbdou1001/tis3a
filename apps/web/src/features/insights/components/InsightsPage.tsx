@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -11,6 +12,8 @@ import { Distribution, Habits, Method, Observations } from './SideCards'
 interface InsightsPageProps {
   search: InsightsSearch
   onSearchChange: (search: InsightsSearch) => void
+  /** Every habit's streak and year (habits feature); not tied to the chosen period. */
+  habitStreaks: ReactNode
 }
 
 /** A period with no session and no habit check-off has nothing to explain. */
@@ -19,7 +22,11 @@ const isEmpty = (insights: Insights) =>
   insights.habits.every((habit) => habit.done === 0)
 
 /** Insights of one period: header and stats, the main and side columns of cards, then how it is calculated. */
-export function InsightsPage({ search, onSearchChange }: InsightsPageProps) {
+export function InsightsPage({
+  search,
+  onSearchChange,
+  habitStreaks,
+}: InsightsPageProps) {
   const insights = useInsights(search)
   return (
     <div className="flex flex-col gap-6">
@@ -30,6 +37,8 @@ export function InsightsPage({ search, onSearchChange }: InsightsPageProps) {
         today={insights.today}
       />
       <Body {...insights} />
+      {habitStreaks}
+      {insights.data && !isEmpty(insights.data) ? <Method /> : null}
     </div>
   )
 }
@@ -68,7 +77,6 @@ function Body({
             <Habits insights={data} />
           </div>
         </div>
-        <Method />
       </>
     )
   }
