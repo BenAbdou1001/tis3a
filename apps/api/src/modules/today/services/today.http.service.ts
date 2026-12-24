@@ -26,12 +26,15 @@ export class TodayHttpService {
         const { recommendation, timer, nowHabit } = today;
         const task =
             recommendation?.mode === 'arrange' ? recommendation.task : null;
+        const day = this.daysUtil.mapDto(today.day);
 
         return {
             data: this.todayUtil.mapDto(today, {
-                day: this.daysUtil.mapDto(today.day),
-                divisions: today.divisions.map(division =>
-                    this.daypartsUtil.mapDto(division),
+                prayers: day.prayers,
+                blocks: this.daypartsUtil.mapBlocks(
+                    day.blocks,
+                    today.schedule?.owners,
+                    today.divisions,
                 ),
                 timer: timer
                     ? this.sessionsUtil.mapTimerDto(timer, today.at)

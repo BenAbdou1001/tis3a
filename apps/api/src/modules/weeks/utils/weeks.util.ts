@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type {
-    DayDto,
+    DayPrayerDto,
     PlanDto,
     SessionDto,
     TaskDto,
+    TodayBlockDto,
     WeekDto,
     WeekRecapAreaDto,
     WeekRecapDto,
@@ -46,7 +47,11 @@ export class WeeksUtil {
         week: IWeeks,
         mapped: {
             plan: PlanDto | null;
-            days: DayDto[];
+            days: {
+                date: string;
+                prayers: DayPrayerDto[];
+                blocks: TodayBlockDto[];
+            }[];
             sessions: SessionDto[];
             tasks: TaskDto[];
         },
@@ -57,10 +62,14 @@ export class WeeksUtil {
         const logged = (areaId: string): number =>
             sum(sessions.filter(session => session.areaId === areaId));
         const planPoints = plan?.points ?? [];
-        // The week's tasks are open or done during the week, so any done one was completed this week.
-        const doneTasks = mapped.tasks.filter(task => task.doneAt !== null);
         const unplannedAreaIds = [
-            ...new Set(doneTasks.map(task => task.areaId)),
+            ...new Set([
+                ...sessions.map(session => session.areaId),
+                // The week's tasks are open or done during the week, so any done one was completed this week.
+                ...mapped.tasks
+                    .filter(task => task.doneAt !== null)
+                    .map(task => task.areaId),
+            ]),
         ].filter(areaId => !planPoints.some(point => point.areaId === areaId));
         const openGoalAreas = new Set(
             plan?.goalTasks
@@ -96,12 +105,13 @@ export class WeeksUtil {
                     plannedMinutes: 0,
                     loggedMinutes: logged(areaId),
                     expanded: false,
-                    tasks: doneTasks.filter(task => task.areaId === areaId),
+                    tasks: mapped.tasks.filter(task => task.areaId === areaId),
                 })),
             ],
             days: mapped.days.map(day => ({
                 date: day.date,
                 prayers: day.prayers,
+                blocks: day.blocks,
                 sessions: mapped.sessions.filter(
                     session => session.date === day.date,
                 ),

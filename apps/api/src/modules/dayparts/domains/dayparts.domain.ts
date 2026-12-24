@@ -18,8 +18,9 @@ import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { UsersDomain } from '@modules/users/domains/users.domain';
 
 /**
- * How the user divides the blocks of today between areas and rest. An exception of that day: the usual Focus/Rest
- * choice, the plan and the other blocks stay as they are, and no timer is started or stopped by it.
+ * How the user divides the blocks of today and of the days left this week between areas and rest. An exception of that
+ * day: the usual Focus/Rest choice, the plan and the other blocks stay as they are, and no timer is started or stopped
+ * by it.
  */
 @Injectable()
 export class DaypartsDomain {
@@ -35,16 +36,28 @@ export class DaypartsDomain {
         private readonly clockService: ClockService,
     ) {}
 
-    private async now(
+    /** The day to change (today when left out) and the minute it has reached: 0 for a day ahead. */
+    private async dayOf(
         userId: string,
+        asked?: string,
     ): Promise<{ date: string; minute: number }> {
         const { timezone } = await this.usersDomain.requireLocation(userId);
         const at = this.clockService.now();
+        const today = localDate(at, timezone);
+        if (asked === undefined || asked === today) {
+            return { date: today, minute: localMinute(at, timezone) };
+        }
+        if (asked < today) {
+            throw new DaypartsOverException();
+        }
+        const { settings } = await this.usersDomain.getOneById(userId);
+        if (
+            asked > this.prayerService.weekOf(today, calendarOf(settings)).end
+        ) {
+            throw new DaypartsNotFoundException();
+        }
 
-        return {
-            date: localDate(at, timezone),
-            minute: localMinute(at, timezone),
-        };
+        return { date: asked, minute: 0 };
     }
 
     /** The area the week plan gives the block that day, `null` without a plan or in own mode. */
@@ -70,16 +83,26 @@ export class DaypartsDomain {
         return this.daypartsRepository.findByDate(userId, date);
     }
 
+    /** The blocks the user divided from a local date to another, both included. */
+    async getByRange(
+        userId: string,
+        from: string,
+        to: string,
+    ): Promise<IDayparts[]> {
+        return this.daypartsRepository.findByRange(userId, from, to);
+    }
+
     /**
-     * Divides a block of today. The parts start with the block, or now when it is already running; the first save fixes
-     * that start and keeps what was suggested.
+     * Divides a block of today, or of a later day of this week. The parts start with the block, or now when it is
+     * already running; the first save fixes that start and keeps what was suggested.
      */
     async update(
         userId: string,
         name: Block,
         parts: DayPartDto[],
+        asked?: string,
     ): Promise<IDayparts> {
-        const { date, minute } = await this.now(userId);
+        const { date, minute } = await this.dayOf(userId, asked);
         const day = await this.daysDomain.dayFor(userId, date);
         const block = day.blocks.find(
             (candidate): candidate is IPrayerBlock =>
@@ -131,9 +154,9 @@ export class DaypartsDomain {
         });
     }
 
-    /** Brings the plan's suggestion of today back; nothing to do for a block never divided. */
-    async delete(userId: string, block: Block): Promise<void> {
-        const { date } = await this.now(userId);
+    /** Brings the plan's suggestion of that day back; nothing to do for a block never divided. */
+    async delete(userId: string, block: Block, asked?: string): Promise<void> {
+        const { date } = await this.dayOf(userId, asked);
         await this.daypartsRepository.delete({
             userId,
             localDate: date,

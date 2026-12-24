@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, between, eq, sql } from 'drizzle-orm';
 import type {
     IDatabaseTableRows,
     IDatabaseTransactionClient,
@@ -29,6 +29,23 @@ export class DaypartsRepository implements IDaypartsRepository {
                 and(
                     eq(daypartsTable.userId, userId),
                     eq(daypartsTable.localDate, localDate),
+                ),
+            );
+    }
+
+    async findByRange(
+        userId: string,
+        from: string,
+        to: string,
+        tx?: IDatabaseTransactionClient,
+    ): Promise<IDayparts[]> {
+        return (tx ?? this.databaseService.client)
+            .select()
+            .from(daypartsTable)
+            .where(
+                and(
+                    eq(daypartsTable.userId, userId),
+                    between(daypartsTable.localDate, from, to),
                 ),
             );
     }

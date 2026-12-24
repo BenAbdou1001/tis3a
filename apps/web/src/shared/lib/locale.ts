@@ -28,6 +28,10 @@ export const getLocale = createIsomorphicFn()
   })
   .client((): Locale => fromCookies(document.cookie))
 
+/** The physical side lines end on, for what takes no logical one: left in Arabic, right in English. */
+export const endSide = (): 'left' | 'right' =>
+  DIRECTION[getLocale()] === 'rtl' ? 'left' : 'right'
+
 /** Stores the choice and reloads, so every string, date and the page direction switch together. */
 export function setLocale(locale: Locale): void {
   document.cookie = `${COOKIE}=${locale}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax`

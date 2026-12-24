@@ -26,13 +26,14 @@ interface AreaFormProps {
   area?: Area
   /** Every active area, for the first unused swatch. */
   areas: readonly Area[]
+  onSaved?: () => void
   onClose: () => void
 }
 
 const isNameTaken = (error: unknown) =>
   error instanceof ApiError && error.statusCodeKey === 'nameTaken'
 
-export function AreaForm({ area, areas, onClose }: AreaFormProps) {
+export function AreaForm({ area, areas, onSaved, onClose }: AreaFormProps) {
   const save = useSaveArea(area?.id)
   const newSubId = useId()
   const [newSub, setNewSub] = useState('')
@@ -48,6 +49,7 @@ export function AreaForm({ area, areas, onClose }: AreaFormProps) {
         return
       }
       toast(t('areas.editor.saved', { area: saved.name }))
+      onSaved?.()
       onClose()
     },
   })

@@ -1,3 +1,5 @@
+import type { Block } from '@tis3a/contracts';
+import type { IDayparts } from '@modules/dayparts/interfaces/dayparts.interface';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IPlansDetail } from '@modules/plans/interfaces/plans.interface';
 import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
@@ -18,6 +20,10 @@ export interface IWeeks {
     sessions: ISessionsDetail[];
     /** Seven days from `weekStart`. */
     days: IDay[];
+    /** The area the plan gives each focus block, by date; empty without a plan or in own mode. */
+    owners: ReadonlyMap<string, ReadonlyMap<Block, string>>;
+    /** The blocks the user divided this week. */
+    divisions: IDayparts[];
     /** Open tasks and tasks done during the week, oldest first. */
     tasks: ITasksWithState[];
 }

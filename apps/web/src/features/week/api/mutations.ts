@@ -1,15 +1,23 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import type { TaskDto, WeekDto } from '@tis3a/contracts'
-import { errorMessage } from '@/shared/i18n/t'
+import { errorMessage, t } from '@/shared/i18n/t'
 import { toast } from '@/shared/stores/toast-store'
 import { staleAfterTask, weekKeys } from './keys'
 import { weekService } from './service'
 
-/** The done circle: instant (optimistic on the week shown), rolled back on error. */
+const refresh = (queryClient: QueryClient) =>
+  Promise.all(
+    staleAfterTask.map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
+  )
+
+/** Ticks a task off at once (optimistic on the week shown, rolled back on error); the toast's Undo brings it back. */
 export function useSetTaskDone(weekStart: string) {
   const queryClient = useQueryClient()
   const key = weekKeys.week(weekStart)
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ id, done }: { id: string; done: boolean }) =>
       weekService.updateTask(id, { done }),
     onMutate: async ({ id, done }) => {
@@ -41,15 +49,32 @@ export function useSetTaskDone(weekStart: string) {
       )
       return { previous }
     },
+    onSuccess: (_task, { id, done }) => {
+      if (done) {
+        toast(t('week.tasks.finished'), {
+          action: {
+            label: t('common.undo'),
+            onClick: () => mutation.mutate({ id, done: false }),
+          },
+        })
+      }
+    },
     onError: (error, _input, context) => {
       queryClient.setQueryData(key, context?.previous)
       toast(errorMessage(error))
     },
-    onSettled: () =>
-      Promise.all(
-        staleAfterTask.map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
+    onSettled: () => refresh(queryClient),
+  })
+  return mutation
+}
+
+/** A task typed in the list of an area, for this week; resolves once the list shows it. */
+export function useAddTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { title: string; areaId: string }) =>
+      weekService.createTask({ ...body, thisWeek: true }),
+    onSuccess: () => refresh(queryClient),
+    onError: (error) => toast(errorMessage(error)),
   })
 }

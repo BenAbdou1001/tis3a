@@ -1,6 +1,6 @@
 import { BLOCKS, PRAYERS, TODAY_NOW_KINDS } from '@tis3a/contracts';
 import { z } from 'zod';
-import { DaypartsDivisionSchema } from '@modules/dayparts/dtos/dayparts.dto';
+import { DaypartsBlockSchema } from '@modules/dayparts/dtos/dayparts.dto';
 import { HabitsSchema } from '@modules/habits/dtos/habits.dto';
 import { DaysResponseSchema } from '@modules/days/dtos/response/days.response.dto';
 import {
@@ -22,12 +22,7 @@ export const TodaySchema = z.object({
     date: z.iso.date(),
     serverNow: z.iso.datetime(),
     prayers: DaysResponseSchema.shape.prayers,
-    blocks: z.array(
-        DaysResponseSchema.shape.blocks.element.extend({
-            areaId: z.uuid().nullable(),
-            division: DaypartsDivisionSchema.nullable(),
-        }),
-    ),
+    blocks: z.array(DaypartsBlockSchema),
     now: z.object({
         kind: z.enum(TODAY_NOW_KINDS),
         block: z.enum(BLOCKS).nullable(),

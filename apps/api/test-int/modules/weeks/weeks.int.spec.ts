@@ -252,7 +252,7 @@ describe('/v1/weeks/get/:weekStart (HTTP + PostgreSQL)', () => {
         expect(next.body.data).toBeNull();
     });
 
-    it('lists tasks done this week from areas outside the plan, and without a plan', async () => {
+    it('lists areas outside the plan with work or tasks done this week, and without a plan', async () => {
         const { auth, work, study } = await planned();
         const health = (
             await post(auth, '/v1/areas/create', { name: 'Health' })
@@ -281,9 +281,11 @@ describe('/v1/weeks/get/:weekStart (HTTP + PostgreSQL)', () => {
             points: 0,
             plannedMinutes: 0,
             expanded: false,
-            tasks: [{ title: 'Walk 5 km', state: 'done' }],
+            tasks: [
+                { title: 'Walk 5 km', state: 'done' },
+                { title: 'Stretch', state: 'parked' },
+            ],
         });
-        expect(body.data.areas[2].tasks).toHaveLength(1);
 
         const unplanned = await signUp();
         const home = (

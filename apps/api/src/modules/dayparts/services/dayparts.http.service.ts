@@ -16,14 +16,19 @@ export class DaypartsHttpService {
     async update(
         userId: string,
         block: Block,
-        { parts }: DaypartsUpdateRequestDto,
+        { date, parts }: DaypartsUpdateRequestDto,
     ): Promise<IResponseReturn<DaypartsDto>> {
-        const saved = await this.daypartsDomain.update(userId, block, parts);
+        const saved = await this.daypartsDomain.update(
+            userId,
+            block,
+            parts,
+            date,
+        );
 
         return { data: this.daypartsUtil.mapDto(saved) };
     }
 
-    async delete(userId: string, block: Block): Promise<void> {
-        await this.daypartsDomain.delete(userId, block);
+    async delete(userId: string, block: Block, date?: string): Promise<void> {
+        await this.daypartsDomain.delete(userId, block, date);
     }
 }

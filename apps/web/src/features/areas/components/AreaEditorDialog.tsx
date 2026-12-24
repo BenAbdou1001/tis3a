@@ -10,6 +10,8 @@ interface AreaEditorDialogProps {
   onOpenChange: (open: boolean) => void
   /** The area to edit; without it the dialog creates one. */
   areaId?: string
+  /** After the area is saved, before the dialog closes. */
+  onSaved?: () => void
 }
 
 /** "مجال جديد" / "تعديل المجال". The plan form, Week and Settings open it through the barrel. */
@@ -17,18 +19,24 @@ export function AreaEditorDialog({
   open,
   onOpenChange,
   areaId,
+  onSaved,
 }: AreaEditorDialogProps) {
   return open ? (
-    <AreaEditor areaId={areaId} onClose={() => onOpenChange(false)} />
+    <AreaEditor
+      areaId={areaId}
+      onSaved={onSaved}
+      onClose={() => onOpenChange(false)}
+    />
   ) : null
 }
 
 interface AreaEditorProps {
   areaId?: string
+  onSaved?: () => void
   onClose: () => void
 }
 
-function AreaEditor({ areaId, onClose }: AreaEditorProps) {
+function AreaEditor({ areaId, onSaved, onClose }: AreaEditorProps) {
   const areas = useAreas()
   const area = areas.data?.find((entry) => entry.id === areaId)
   const title = areaId
@@ -41,6 +49,7 @@ function AreaEditor({ areaId, onClose }: AreaEditorProps) {
         key={areaId ?? 'new'}
         area={area}
         areas={areas.data}
+        onSaved={onSaved}
         onClose={onClose}
       />
     )

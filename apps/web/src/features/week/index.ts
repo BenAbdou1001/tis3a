@@ -2,4 +2,11 @@
 export * from './components'
 export { weekKeys } from './api/keys'
 export { prefetchWeek } from './api/queries'
-export type { WeekRebalanceInput, WeekSession, WeekTask } from './types'
+export type {
+  WeekNotesInput,
+  WeekPeriodInput,
+  WeekRebalanceInput,
+  WeekSession,
+  WeekStartInput,
+  WeekTask,
+} from './types'

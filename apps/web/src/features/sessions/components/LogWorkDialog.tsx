@@ -11,7 +11,7 @@ interface LogWorkDialogProps {
   onClose: () => void
   /** Opened from a block of today: the form starts at its first free minute, in its planned area. */
   block?: LogBlock
-  /** Opened from a day of the Week time log: the form starts on that day (`YYYY-MM-DD`, today or earlier this week). */
+  /** Opened from a day of the Week calendar: the form starts on that day (`YYYY-MM-DD`, today or earlier this week). */
   date?: string
 }
 

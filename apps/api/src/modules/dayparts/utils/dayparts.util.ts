@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type { DayPartDto } from '@tis3a/contracts';
+import type {
+    Block,
+    DayBlockDto,
+    DayPartDto,
+    TodayBlockDto,
+} from '@tis3a/contracts';
 import { clock } from '@common/clock/utils/clock.util';
 import type { DaypartsDto } from '@modules/dayparts/dtos/dayparts.dto';
 import type { IDayparts } from '@modules/dayparts/interfaces/dayparts.interface';
@@ -32,5 +37,27 @@ export class DaypartsUtil {
 
     mapDto({ block, startMinute, parts }: IDayparts): DaypartsDto {
         return { block, start: clock(startMinute), parts };
+    }
+
+    /** A day's blocks (mapped by the days util) with the area the plan gives each and how the user divided it. */
+    mapBlocks(
+        blocks: DayBlockDto[],
+        owners: ReadonlyMap<Block, string> | undefined,
+        divisions: Pick<IDayparts, 'block' | 'startMinute' | 'parts'>[],
+    ): TodayBlockDto[] {
+        return blocks.map(block => {
+            const division = divisions.find(row => row.block === block.name);
+
+            return {
+                ...block,
+                areaId: owners?.get(block.name) ?? null,
+                division: division
+                    ? {
+                          start: clock(division.startMinute),
+                          parts: division.parts,
+                      }
+                    : null,
+            };
+        });
     }
 }

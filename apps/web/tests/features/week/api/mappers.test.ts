@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  toFocusBands,
-  toFocusBlocks,
-  toWeekHabit,
+  toWeekClock,
   toWeekStart,
   toWeekTask,
   toWeekView,
@@ -10,11 +8,10 @@ import {
 import { areasFixture, STUDY_ID, WORK_ID } from '../../../mocks/fixtures/areas'
 import { meFixture } from '../../../mocks/fixtures/auth'
 import { planFixture } from '../../../mocks/fixtures/plans'
-import { dayFixture } from '../../../mocks/fixtures/sessions'
 import { taskFixture } from '../../../mocks/fixtures/tasks'
 import {
-  habitFixture,
   weekAreaFixture,
+  weekBlockFixture,
   weekDtoFixture,
 } from '../../../mocks/fixtures/weeks'
 
@@ -37,24 +34,12 @@ describe('toWeekView', () => {
     expect(view.areas).toEqual([])
   })
 
-  it('counts done goal tasks and names the areas holding them', () => {
-    const plan = planFixture({
-      goalTasks: [
-        taskFixture({
-          id: 'a',
-          areaId: STUDY_ID,
-          doneAt: '2026-12-15T10:00:00.000Z',
-        }),
-        taskFixture({ id: 'b', areaId: WORK_ID }),
-      ],
-    })
-    const view = toWeekView(weekDtoFixture({ plan }), areasFixture())
-    expect(view.plan).toMatchObject({
-      goalDone: 1,
-      goalTotal: 2,
-      goalAreas: ['العمل', 'الدراسة'],
-      areaIds: [WORK_ID, STUDY_ID],
-    })
+  it('lists every active area, in the plan or not', () => {
+    const view = toWeekView(weekDtoFixture({ areas: [] }), areasFixture())
+    expect(view.allAreas).toEqual([
+      { id: WORK_ID, name: 'العمل', swatch: 'violet' },
+      { id: STUDY_ID, name: 'الدراسة', swatch: 'slate' },
+    ])
   })
 
   it('keeps only the areas a rebalance moved', () => {
@@ -84,13 +69,9 @@ describe('toWeekView', () => {
     expect(second?.changes).toEqual([])
   })
 
-  it('has no plan when the week has none, and lists every session by block', () => {
+  it('has no plan when the week has none', () => {
     const view = toWeekView(weekDtoFixture({ plan: null }), areasFixture())
     expect(view.plan).toBeNull()
-    expect(view.sessions).toEqual([
-      { block: 'after_fajr', minutes: 90 },
-      { block: 'after_dhuhr', minutes: 30 },
-    ])
   })
 })
 
@@ -121,25 +102,41 @@ describe('toWeekView days', () => {
       end: 870,
       swatch: 'violet',
     })
-    expect(view.gridRange).toEqual({ start: 300, end: 1440 })
   })
-})
 
-describe('toFocusBands', () => {
-  it('keeps the existing focus blocks of each day, in minutes', () => {
-    const [first, second] = dayFixture().blocks
-    const bands = toFocusBands([
-      dayFixture({
-        blocks: [
-          first!,
-          { ...second!, type: 'rest' },
-          { ...first!, name: 'before_dhuhr', exists: false },
+  it('keeps the blocks that exist, in minutes, with their division', () => {
+    const dto = weekDtoFixture()
+    const view = toWeekView(
+      {
+        ...dto,
+        days: [
+          {
+            ...dto.days[0]!,
+            blocks: [
+              weekBlockFixture({
+                areaId: WORK_ID,
+                division: {
+                  start: '13:30',
+                  parts: [{ areaId: null, minutes: 45 }],
+                },
+              }),
+              weekBlockFixture({ name: 'before_asr', exists: false }),
+            ],
+          },
         ],
-      }),
+      },
+      areasFixture(),
+    )
+    expect(view.days[0]?.blocks).toEqual([
+      {
+        name: 'after_dhuhr',
+        start: 780,
+        end: 900,
+        type: 'focus',
+        areaId: WORK_ID,
+        division: { start: 810, parts: [{ areaId: null, minutes: 45 }] },
+      },
     ])
-    expect(bands).toEqual({
-      '2026-12-18': [{ block: 'after_dhuhr', start: 770, end: 880 }],
-    })
   })
 })
 
@@ -161,20 +158,11 @@ describe('toWeekTask', () => {
   })
 })
 
-describe('toWeekHabit', () => {
-  it('keeps the seven days of the week', () => {
-    expect(toWeekHabit(habitFixture()).days).toHaveLength(7)
-  })
-})
-
-describe('toFocusBlocks', () => {
-  it('keeps the focus blocks only', () => {
+describe('toWeekClock', () => {
+  it('reads the day and the minute at the user’s place', () => {
     expect(
-      toFocusBlocks([
-        { block: 'before_fajr', type: 'rest' },
-        { block: 'after_fajr', type: 'focus' },
-      ]),
-    ).toEqual(['after_fajr'])
+      toWeekClock('Africa/Algiers', new Date('2026-12-16T23:30:00Z')),
+    ).toEqual({ today: '2026-12-17', minute: 30 })
   })
 })
 

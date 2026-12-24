@@ -43,6 +43,7 @@ function makeFormats(locale: Locale) {
   const tag = locale === 'ar' ? 'ar' : 'en-GB'
   return {
     weekday: new Intl.DateTimeFormat(tag, { ...dayOptions, weekday: 'long' }),
+    letter: new Intl.DateTimeFormat(tag, { ...dayOptions, weekday: 'narrow' }),
     dayMonth: new Intl.DateTimeFormat(tag, {
       ...dayOptions,
       day: 'numeric',
@@ -70,6 +71,22 @@ export type CalendarDay = Date | string
 /** "الأربعاء" */
 export function weekdayName(day: CalendarDay): string {
   return formats[getLocale()].weekday.format(new Date(day))
+}
+
+/** "ر": the letter of a weekday, over the columns of a week. The full name goes beside it for screen readers. */
+export function weekdayLetter(day: CalendarDay): string {
+  return formats[getLocale()].letter.format(new Date(day))
+}
+
+/** The day of the month, "9". */
+export function dayNumber(day: string): number {
+  return Number(day.slice(8))
+}
+
+/** "21 – 27 ديسمبر", or "28 ديسمبر – 3 يناير" over two months. */
+export function dayRange(from: string, to: string): string {
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7)
+  return `${sameMonth ? dayNumber(from) : dayMonth(from)} – ${dayMonth(to)}`
 }
 
 /** "9 ديسمبر" */

@@ -7,6 +7,7 @@ import type {
   TimerStopResponse,
   TodayBlockDto,
   TodayDto,
+  WeekDto,
 } from '@tis3a/contracts'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { duration, hm } from '@/shared/lib/date'
@@ -15,6 +16,7 @@ import { useFinishPromptStore } from '@/shared/stores/finish-prompt-store'
 import { toast } from '@/shared/stores/toast-store'
 import {
   staleAfterCreate,
+  staleAfterDivide,
   staleAfterTimer,
   staleAfterTimerStart,
   staleAfterTimerStop,
@@ -144,35 +146,65 @@ export const useCreateTask = () => {
   })
 }
 
-/** Writes a block's division into the cached Today; `serverNow` moves with it, as in `putTimer`. */
+type Division = TodayBlockDto['division']
+
+/**
+ * Writes a block's division into every cached copy of its day: Today (when it is that day) and the weeks. `serverNow`
+ * moves with Today, as in `putTimer`.
+ */
 const putDivision = (
   queryClient: QueryClient,
+  date: string | undefined,
   block: Block,
-  division: TodayBlockDto['division'],
+  division: Division,
 ) => {
   const now = serverNow(queryClient)
-  queryClient.setQueryData<TodayDto>(
-    todayKeys.all,
-    (today) =>
-      today && {
-        ...today,
-        serverNow: now,
-        blocks: today.blocks.map((b) =>
-          b.name === block ? { ...b, division } : b,
+  const swap = (blocks: TodayBlockDto[]) =>
+    blocks.map((b) => (b.name === block ? { ...b, division } : b))
+  queryClient.setQueryData<TodayDto>(todayKeys.all, (today) =>
+    today && today.date === date
+      ? { ...today, serverNow: now, blocks: swap(today.blocks) }
+      : today,
+  )
+  queryClient.setQueriesData<WeekDto>(
+    { queryKey: todayKeys.weeks },
+    (week) =>
+      week && {
+        ...week,
+        days: week.days.map((day) =>
+          day.date === date ? { ...day, blocks: swap(day.blocks) } : day,
         ),
       },
   )
+}
+
+/** The division cached for a block, from Today or from a week. */
+const cachedDivision = (
+  queryClient: QueryClient,
+  date: string | undefined,
+  block: Block,
+): Division => {
+  const today = queryClient.getQueryData<TodayDto>(todayKeys.all)
+  const days = queryClient
+    .getQueriesData<WeekDto>({ queryKey: todayKeys.weeks })
+    .flatMap(([, week]) => week?.days ?? [])
+  const day = [...(today ? [today] : []), ...days].find(
+    (entry) => entry.date === date,
+  )
+  return day?.blocks.find((b) => b.name === block)?.division ?? null
 }
 
 const lastDivide = (queryClient: QueryClient) =>
   queryClient.isMutating({ mutationKey: todayKeys.divide }) === 1
 
 /**
- * Divides a block of today, for today only; `parts: null` brings the suggestion back. Instant, as a stepper needs: the
- * cached Today changes first, the saves run in order, and only the last one reads Today again.
+ * Divides a block of one day (`date`, today when absent), for that day only; `parts: null` brings the suggestion back.
+ * Instant, as a stepper needs: the caches change first, the saves run in order, and only the last one reads again.
  */
-export const useDivideBlock = () => {
+export const useDivideBlock = (date?: string) => {
   const queryClient = useQueryClient()
+  const day = () =>
+    date ?? queryClient.getQueryData<TodayDto>(todayKeys.all)?.date
   return useMutation({
     mutationKey: todayKeys.divide,
     scope: { id: 'today-divide' },
@@ -186,27 +218,34 @@ export const useDivideBlock = () => {
       parts: DayPart[] | null
     }) => {
       await (parts
-        ? todayService.divide(block, { parts })
-        : todayService.undivide(block))
+        ? todayService.divide(block, { date, parts })
+        : todayService.undivide(block, date))
     },
     onMutate: async ({ block, start, parts }) => {
-      await queryClient.cancelQueries({ queryKey: todayKeys.all })
-      const before = queryClient
-        .getQueryData<TodayDto>(todayKeys.all)
-        ?.blocks.find((b) => b.name === block)
-      putDivision(queryClient, block, parts && { start: hm(start), parts })
-      return { before: before?.division ?? null }
+      await Promise.all(
+        staleAfterDivide.map((queryKey) =>
+          queryClient.cancelQueries({ queryKey }),
+        ),
+      )
+      const before = cachedDivision(queryClient, day(), block)
+      putDivision(
+        queryClient,
+        day(),
+        block,
+        parts && { start: hm(start), parts },
+      )
+      return { before }
     },
     onError: (error, { block }, context) => {
       // A later change is still on its way with the whole division: it stands.
       if (context && lastDivide(queryClient)) {
-        putDivision(queryClient, block, context.before)
+        putDivision(queryClient, day(), block, context.before)
       }
       toast(errorMessage(error))
     },
     onSettled: () =>
       lastDivide(queryClient)
-        ? queryClient.invalidateQueries({ queryKey: todayKeys.all })
+        ? refresh(queryClient, staleAfterDivide)
         : undefined,
   })
 }

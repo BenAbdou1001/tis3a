@@ -7,7 +7,10 @@ import { DaypartsPartSchema } from '@modules/dayparts/dtos/dayparts.dto';
  * @public
  */
 export const DaypartsUpdateRequestSchema = z
-    .object({ parts: z.array(DaypartsPartSchema).max(DaypartsMax) })
+    .object({
+        date: z.iso.date().optional(),
+        parts: z.array(DaypartsPartSchema).max(DaypartsMax),
+    })
     .strict();
 
 /**
