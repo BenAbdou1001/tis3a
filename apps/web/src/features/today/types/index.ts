@@ -16,6 +16,20 @@ export interface TodayBlock {
   type: BlockType
   /** The area the plan gives it (arrange mode), else `null`. */
   areaId: string | null
+  /** How the user divided it today, else `null`: it goes before `type` and `areaId`. */
+  division: DayDivision | null
+}
+
+/** One part of a divided block: work on an area, or rest (`areaId: null`). */
+export interface DayPart {
+  areaId: string | null
+  minutes: number
+}
+
+/** The parts follow each other from `start` (minutes since local midnight); the time after the last one is open. */
+export interface DayDivision {
+  start: number
+  parts: DayPart[]
 }
 
 export interface TodayPrayer {
@@ -37,17 +51,6 @@ export interface TodaySession {
   block: Block
 }
 
-export interface TodayPlan {
-  goal: string
-  goalDone: number
-  goalTotal: number
-  weekMinutes: number
-  targetMinutes: number
-  todayMinutes: number
-  /** Most first. */
-  todayByArea: { areaId: string; minutes: number }[]
-}
-
 /** GET /v1/today as the page reads it. */
 export interface TodayView {
   /** Local `YYYY-MM-DD`. */
@@ -60,9 +63,11 @@ export interface TodayView {
   blocks: TodayBlock[]
   /** Oldest first. */
   sessions: TodaySession[]
-  plan: TodayPlan | null
+  /** Whether this week is planned. */
+  hasPlan: boolean
   timer: TodayTimer | null
-  recommendation: TodayRecommendation | null
+  /** The areas the plan offers for now, best first; empty outside a focus block or without a plan. */
+  suggestedAreaIds: string[]
   /** The active habits, by position. */
   habits: TodayHabit[]
 }
@@ -94,23 +99,13 @@ export interface TodayTimer {
   serverNow: number
 }
 
-/** A task as the focus panel and the task editor (tasks feature, same shape) read it. */
+/** A task as the timer card reads it. */
 export interface TodayTask {
   id: string
   title: string
-  /** Empty when the task has none. */
-  notes: string
   areaId: string
-  subCategoryId: string | null
-  thisWeek: boolean
-  isGoal: boolean
   done: boolean
 }
-
-/** What to work on now: arrange gives the block's area and task, own offers the areas with points. */
-export type TodayRecommendation =
-  | { mode: 'arrange'; areaId: string; task: TodayTask | null; points: number }
-  | { mode: 'own'; areas: { areaId: string; minutesLeft: number }[] }
 
 export interface TodayArea {
   id: string
@@ -123,19 +118,6 @@ export type TodayNow =
   | { kind: 'block'; block: TodayBlock }
   | { kind: 'prayer'; prayer: TodayPrayer; nextBlock: TodayBlock | null }
   | { kind: 'night' }
-
-/** One row of the agenda, in time order. */
-export type AgendaRow =
-  | { kind: 'block'; block: TodayBlock; sessions: TodaySession[] }
-  | { kind: 'prayer'; prayer: TodayPrayer }
-
-export interface Agenda {
-  /** Blocks already over (and the prayers between them), shown as one expandable row. */
-  past: AgendaRow[]
-  pastSessions: number
-  pastMinutes: number
-  ahead: AgendaRow[]
-}
 
 /** The slot the log dialog opens from: a started block of today. */
 export interface TodayLogBlock {

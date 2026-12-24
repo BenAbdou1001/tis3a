@@ -1,5 +1,6 @@
 import { BLOCKS, PRAYERS, TODAY_NOW_KINDS } from '@tis3a/contracts';
 import { z } from 'zod';
+import { DaypartsDivisionSchema } from '@modules/dayparts/dtos/dayparts.dto';
 import { HabitsSchema } from '@modules/habits/dtos/habits.dto';
 import { DaysResponseSchema } from '@modules/days/dtos/response/days.response.dto';
 import {
@@ -24,6 +25,7 @@ export const TodaySchema = z.object({
     blocks: z.array(
         DaysResponseSchema.shape.blocks.element.extend({
             areaId: z.uuid().nullable(),
+            division: DaypartsDivisionSchema.nullable(),
         }),
     ),
     now: z.object({
@@ -38,10 +40,6 @@ export const TodaySchema = z.object({
     plan: z
         .object({
             goalText: z.string(),
-            goalProgress: z.object({
-                done: z.number().int(),
-                total: z.number().int(),
-            }),
             weekMinutes: z.number().int(),
             targetMinutes: z.number().int(),
             todayMinutes: z.number().int(),

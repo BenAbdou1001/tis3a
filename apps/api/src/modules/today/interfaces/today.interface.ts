@@ -7,10 +7,11 @@ import type {
     IHabitsItem,
     IHabitsRecords,
 } from '@modules/habits/interfaces/habits.interface';
+import type { IDayparts } from '@modules/dayparts/interfaces/dayparts.interface';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type {
-    IPlansDetail,
     IPlansPoints,
+    IPlansWeek,
 } from '@modules/plans/interfaces/plans.interface';
 import type {
     ISessionsDetail,
@@ -36,8 +37,10 @@ export interface ITodaySnapshot {
     calendar: IPrayerWeekCalendar;
     weeklyTargetMinutes: number;
     day: IDay;
-    plan: IPlansDetail | null;
+    plan: IPlansWeek | null;
     schedule: ITodaySchedule | null;
+    /** The blocks the user divided today. */
+    divisions: IDayparts[];
     /** The points in force today, plan order. */
     points: IPlansPoints[];
     /** This week's sessions up to today, oldest first. */

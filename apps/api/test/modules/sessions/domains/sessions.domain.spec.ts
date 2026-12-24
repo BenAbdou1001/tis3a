@@ -37,6 +37,7 @@ describe('SessionsDomain', () => {
         purgeDeleted: vi.fn(),
         findTimer: vi.fn(),
         startTimer: vi.fn(),
+        setTimerTask: vi.fn(),
         pauseTimer: vi.fn(),
         resumeTimer: vi.fn(),
         discardTimer: vi.fn(),
@@ -375,6 +376,24 @@ describe('SessionsDomain', () => {
             await expect(
                 domain.startTimer('u', { areaId: 'other' }),
             ).rejects.toBeInstanceOf(SessionsNotFoundException);
+        });
+
+        it('changes or clears the task of the timer, only to one of the user, and needs a timer', async () => {
+            sessionsRepository.setTimerTask.mockImplementation(
+                async (_userId, taskId) => running({ taskId }),
+            );
+            tasksDomain.getList.mockResolvedValue([{ id: 't' }]);
+            expect((await domain.setTimerTask('u', 't')).taskId).toBe('t');
+            expect((await domain.setTimerTask('u', null)).taskId).toBeNull();
+
+            tasksDomain.getList.mockResolvedValue([]);
+            await expect(domain.setTimerTask('u', 'x')).rejects.toBeInstanceOf(
+                SessionsNotFoundException,
+            );
+            sessionsRepository.setTimerTask.mockResolvedValue(null);
+            await expect(domain.setTimerTask('u', null)).rejects.toBeInstanceOf(
+                SessionsNoTimerException,
+            );
         });
 
         it('pauses and resumes idempotently; without a timer it is a 404', async () => {

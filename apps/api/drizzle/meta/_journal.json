@@ -134,6 +134,20 @@
       "when": 1797954174039,
       "tag": "0018_mysterious_magik",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798074048380,
+      "tag": "0019_crazy_magma",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798076426574,
+      "tag": "0020_odd_stingray",
+      "breakpoints": true
     }
   ]
 }

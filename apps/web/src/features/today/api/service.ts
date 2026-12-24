@@ -1,13 +1,19 @@
 import type {
   ApiResponse,
+  AreaCreateRequest,
   AreaDto,
+  Block,
+  DaypartsDto,
+  DaypartsUpdateRequest,
   MeDto,
   PlanDto,
+  TaskCreateRequest,
   TaskDto,
   TimerDto,
   TimerRestoreRequest,
   TimerStartRequest,
   TimerStopResponse,
+  TimerTaskRequest,
   TodayDto,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
@@ -31,6 +37,24 @@ export const todayService = {
     apiClient
       .get<ApiResponse<TaskDto[]>>('/v1/tasks/list')
       .then((res) => res.data.data),
+  createArea: (body: AreaCreateRequest) =>
+    apiClient
+      .post<ApiResponse<AreaDto>>('/v1/areas/create', body)
+      .then((res) => res.data.data),
+  createTask: (body: TaskCreateRequest) =>
+    apiClient
+      .post<ApiResponse<TaskDto>>('/v1/tasks/create', body)
+      .then((res) => res.data.data),
+  setTimerTask: (body: TimerTaskRequest) =>
+    apiClient
+      .put<ApiResponse<TimerDto>>('/v1/sessions/timer/task', body)
+      .then((res) => res.data.data),
+  divide: (block: Block, body: DaypartsUpdateRequest) =>
+    apiClient
+      .put<ApiResponse<DaypartsDto>>(`/v1/dayparts/update/${block}`, body)
+      .then((res) => res.data.data),
+  undivide: (block: Block) =>
+    apiClient.delete<void>(`/v1/dayparts/delete/${block}`),
   startTimer: (body: TimerStartRequest) =>
     apiClient
       .post<ApiResponse<TimerDto>>('/v1/sessions/timer/start', body)

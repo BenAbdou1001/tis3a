@@ -1,5 +1,5 @@
-export { HabitCheck, HabitDoneButton } from './HabitCheck'
+export { HabitCheck } from './HabitCheck'
 export { HabitEditorDialog } from './HabitEditorDialog'
-export { HabitSheet } from './HabitSheet'
 export { HabitsCard } from './HabitsCard'
+export { HabitStreaks } from './HabitStreaks'
 export { HabitsSettingsList } from './HabitsSettingsList'

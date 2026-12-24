@@ -43,6 +43,9 @@ export interface IPlansDetail {
     weeklyTargetMinutes: number;
 }
 
+/** A plan without its goal tasks: what the day reads of it. */
+export type IPlansWeek = Pick<IPlansDetail, 'plan' | 'points' | 'rebalances'>;
+
 /** A week's schedule as GET /v1/plans/schedule/:weekStart shows it. */
 export interface IPlansSchedule {
     plan: IPlans;

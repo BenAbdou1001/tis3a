@@ -4,6 +4,8 @@ import type { ClockService } from '@common/clock/services/clock.service';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { blocksForDay } from '@common/prayer/utils/prayer.blocks.util';
 import type { HabitsDomain } from '@modules/habits/domains/habits.domain';
+import type { DaypartsDomain } from '@modules/dayparts/domains/dayparts.domain';
+import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
@@ -36,7 +38,8 @@ describe('TodayDomain', () => {
     });
     const usersDomain = { requireLocation: vi.fn(), getOneById: vi.fn() };
     const daysDomain = { dayFor: vi.fn() };
-    const plansDomain = { getOne: vi.fn(), getSchedule: vi.fn() };
+    const plansDomain = { getWeek: vi.fn(), getSchedule: vi.fn() };
+    const daypartsDomain = { getByDate: vi.fn() };
     const sessionsDomain = { getList: vi.fn(), getTimer: vi.fn() };
     const tasksDomain = { getList: vi.fn() };
     const habitsDomain = {
@@ -50,6 +53,8 @@ describe('TodayDomain', () => {
         daysDomain as unknown as DaysDomain,
         plansDomain as unknown as PlansDomain,
         new PlansUtil(),
+        daypartsDomain as unknown as DaypartsDomain,
+        new DaypartsUtil(),
         sessionsDomain as unknown as SessionsDomain,
         tasksDomain as unknown as TasksDomain,
         new TasksUtil(),
@@ -64,9 +69,7 @@ describe('TodayDomain', () => {
             { areaId: 'a1', points: 6 },
             { areaId: 'a2', points: 3 },
         ],
-        goalTasks: [],
         rebalances: [],
-        weeklyTargetMinutes: 1140,
     };
 
     beforeEach(() => {
@@ -82,7 +85,7 @@ describe('TodayDomain', () => {
         daysDomain.dayFor.mockImplementation(async (_u, date: string) =>
             day(date),
         );
-        plansDomain.getOne.mockResolvedValue(plan);
+        plansDomain.getWeek.mockResolvedValue(plan);
         plansDomain.getSchedule.mockResolvedValue({
             plan: plan.plan,
             days: [
@@ -97,6 +100,7 @@ describe('TodayDomain', () => {
             { areaId: 'a1', minutes: 60, localDate: '2026-12-14' },
             { areaId: 'a1', minutes: 30, localDate: '2026-12-16' },
         ]);
+        daypartsDomain.getByDate.mockResolvedValue([]);
         sessionsDomain.getTimer.mockResolvedValue(null);
         tasksDomain.getList.mockResolvedValue([]);
     });
@@ -104,7 +108,7 @@ describe('TodayDomain', () => {
     it('reads the week of the user and recommends the area of the block holding now', async () => {
         const today = await domain.getToday('u1');
 
-        expect(plansDomain.getOne).toHaveBeenCalledWith('u1', '2026-12-14');
+        expect(plansDomain.getWeek).toHaveBeenCalledWith('u1', '2026-12-14');
         expect(sessionsDomain.getList).toHaveBeenCalledWith(
             'u1',
             '2026-12-14',
@@ -124,6 +128,38 @@ describe('TodayDomain', () => {
             task: null,
             reason: { areaId: 'a1', points: 6 },
         });
+    });
+
+    it('recommends the part of a divided block holding now, before the plan and without one', async () => {
+        const division = (areaId: string | null) => [
+            {
+                block: 'after_dhuhr',
+                startMinute: 780,
+                parts: [{ areaId, minutes: 60 }],
+            },
+        ];
+        daypartsDomain.getByDate.mockResolvedValue(division('a2'));
+        const today = await domain.getToday('u1');
+        expect(daypartsDomain.getByDate).toHaveBeenCalledWith(
+            'u1',
+            '2026-12-16',
+        );
+        expect(today.recommendation).toMatchObject({
+            areaId: 'a2',
+            reason: { points: 3 },
+        });
+
+        cache.clearUser('u1');
+        plansDomain.getWeek.mockResolvedValue(null);
+        expect((await domain.getToday('u1')).recommendation).toMatchObject({
+            areaId: 'a2',
+            reason: { points: 0 },
+        });
+
+        cache.clearUser('u1');
+        plansDomain.getWeek.mockResolvedValue(plan);
+        daypartsDomain.getByDate.mockResolvedValue(division(null));
+        expect((await domain.getToday('u1')).recommendation).toBeNull();
     });
 
     it('picks as now.habit the undone habit in its window that ends first', async () => {
@@ -150,7 +186,7 @@ describe('TodayDomain', () => {
 
         const today = await domain.getToday('u1');
 
-        expect(plansDomain.getOne).toHaveBeenCalledTimes(1);
+        expect(plansDomain.getWeek).toHaveBeenCalledTimes(1);
         expect(today.at).toBe(now);
     });
 
@@ -161,18 +197,18 @@ describe('TodayDomain', () => {
         now = new Date('2026-12-16T12:11:00.000Z');
         await domain.getToday('u1');
 
-        expect(plansDomain.getOne).toHaveBeenCalledTimes(3);
+        expect(plansDomain.getWeek).toHaveBeenCalledTimes(3);
     });
 
     it('does not cache a snapshot read while a write of the user landed', async () => {
-        plansDomain.getOne.mockImplementationOnce(async () => {
+        plansDomain.getWeek.mockImplementationOnce(async () => {
             cache.clearUser('u1'); // the write ends while Today still loads
             return plan;
         });
         await domain.getToday('u1');
         await domain.getToday('u1');
 
-        expect(plansDomain.getOne).toHaveBeenCalledTimes(2);
+        expect(plansDomain.getWeek).toHaveBeenCalledTimes(2);
     });
 
     it('builds the new day after local midnight even inside the 30 s', async () => {
@@ -186,7 +222,7 @@ describe('TodayDomain', () => {
     });
 
     it('gives plan null and no recommendation without a plan this week', async () => {
-        plansDomain.getOne.mockResolvedValue(null);
+        plansDomain.getWeek.mockResolvedValue(null);
 
         const today = await domain.getToday('u1');
 

@@ -5,7 +5,9 @@ import { AccountConfirmationMismatchException } from '@modules/account/exception
 import type { AreasDomain } from '@modules/areas/domains/areas.domain';
 import type { BlocksDomain } from '@modules/blocks/domains/blocks.domain';
 import type { ClosesDomain } from '@modules/closes/domains/closes.domain';
+import type { DaypartsDomain } from '@modules/dayparts/domains/dayparts.domain';
 import type { HabitsDomain } from '@modules/habits/domains/habits.domain';
+import type { NotesDomain } from '@modules/notes/domains/notes.domain';
 import type { PlansDomain } from '@modules/plans/domains/plans.domain';
 import type { RemindersDomain } from '@modules/reminders/domains/reminders.domain';
 import type { ReviewsDomain } from '@modules/reviews/domains/reviews.domain';
@@ -23,7 +25,9 @@ describe('AccountDomain', () => {
         'reminder_settings',
         'areas',
         'tasks',
+        'notes',
         'weekly_plans',
+        'dayparts',
         'sessions',
         'weekly_reviews',
         'habits',
@@ -36,7 +40,9 @@ describe('AccountDomain', () => {
         reminders,
         areas,
         tasks,
+        notes,
         plans,
+        dayparts,
         sessions,
         reviews,
         habits,
@@ -48,7 +54,9 @@ describe('AccountDomain', () => {
         reminders as unknown as RemindersDomain,
         areas as unknown as AreasDomain,
         tasks as unknown as TasksDomain,
+        notes as unknown as NotesDomain,
         plans as unknown as PlansDomain,
+        dayparts as unknown as DaypartsDomain,
         sessions as unknown as SessionsDomain,
         reviews as unknown as ReviewsDomain,
         habits as unknown as HabitsDomain,
@@ -66,7 +74,7 @@ describe('AccountDomain', () => {
         const result = await domain.exportOf('u1');
 
         expect(result.date).toBe('2026-12-19');
-        expect(Object.keys(result.tables)).toHaveLength(10);
+        expect(Object.keys(result.tables)).toHaveLength(12);
         for (const module of [users, ...others]) {
             expect(module.exportOf).toHaveBeenCalledWith('u1');
         }

@@ -30,6 +30,7 @@ import type {
     IPlans,
     IPlansDetail,
     IPlansSchedule,
+    IPlansWeek,
     IPlansWithPoints,
 } from '@modules/plans/interfaces/plans.interface';
 import { PlansRepository } from '@modules/plans/repositories/plans.repository';
@@ -107,6 +108,23 @@ export class PlansDomain implements OnApplicationBootstrap {
         this.usersDomain.useLastPlannedWeek(userId =>
             this.plansRepository.findLastWeekStart(userId),
         );
+    }
+
+    /** The plan of a week without its goal tasks (three reads less than `getOne`), or `null`. */
+    async getWeek(
+        userId: string,
+        weekStart: string,
+    ): Promise<IPlansWeek | null> {
+        const plan = await this.findPlan(userId, weekStart);
+        if (!plan) {
+            return null;
+        }
+        const [points, rebalances] = await Promise.all([
+            this.findPoints(userId, plan.id),
+            this.findRebalances(userId, plan.id),
+        ]);
+
+        return { plan, points, rebalances };
     }
 
     /** FR-03: the plan of a week, or `null`; reading never creates data. */

@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
+import { HabitStreaks } from '@/features/habits'
 import {
   INSIGHTS_PERIODS,
   InsightsPage,
@@ -28,6 +29,7 @@ function InsightsRoute() {
     <InsightsPage
       search={search}
       onSearchChange={(next) => void navigate({ search: next })}
+      habitStreaks={<HabitStreaks />}
     />
   )
 }

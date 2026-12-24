@@ -7,7 +7,9 @@ import type { IAccountExport } from '@modules/account/interfaces/account.interfa
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import { BlocksDomain } from '@modules/blocks/domains/blocks.domain';
 import { ClosesDomain } from '@modules/closes/domains/closes.domain';
+import { DaypartsDomain } from '@modules/dayparts/domains/dayparts.domain';
 import { HabitsDomain } from '@modules/habits/domains/habits.domain';
+import { NotesDomain } from '@modules/notes/domains/notes.domain';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
 import { RemindersDomain } from '@modules/reminders/domains/reminders.domain';
 import { ReviewsDomain } from '@modules/reviews/domains/reviews.domain';
@@ -24,7 +26,9 @@ export class AccountDomain {
         private readonly remindersDomain: RemindersDomain,
         private readonly areasDomain: AreasDomain,
         private readonly tasksDomain: TasksDomain,
+        private readonly notesDomain: NotesDomain,
         private readonly plansDomain: PlansDomain,
+        private readonly daypartsDomain: DaypartsDomain,
         private readonly sessionsDomain: SessionsDomain,
         private readonly reviewsDomain: ReviewsDomain,
         private readonly habitsDomain: HabitsDomain,
@@ -45,7 +49,9 @@ export class AccountDomain {
                 this.remindersDomain,
                 this.areasDomain,
                 this.tasksDomain,
+                this.notesDomain,
                 this.plansDomain,
+                this.daypartsDomain,
                 this.sessionsDomain,
                 this.reviewsDomain,
                 this.habitsDomain,

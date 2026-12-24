@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DaypartsDomainModule } from '@modules/dayparts/dayparts.domain.module';
 import { DaysDomainModule } from '@modules/days/days.domain.module';
 import { HabitsDomainModule } from '@modules/habits/habits.domain.module';
 import { SessionsDomainModule } from '@modules/sessions/sessions.domain.module';
@@ -13,6 +14,7 @@ import { TodayHttpService } from '@modules/today/services/today.http.service';
     imports: [
         TodayDomainModule,
         DaysDomainModule,
+        DaypartsDomainModule,
         SessionsDomainModule,
         TasksDomainModule,
         HabitsDomainModule,

@@ -1,3 +1,4 @@
+import type { DayDivisionDto } from './dayparts.js'
 import type { DayBlockDto, DayPrayerDto } from './days.js'
 import type { HabitDto } from './habits.js'
 import type { SessionDto, TimerDto } from './sessions.js'
@@ -10,6 +11,8 @@ export type TodayNowKind = (typeof TODAY_NOW_KINDS)[number]
 /** A block of today; `areaId` is the area the plan gives it (arrange focus block), else `null`. */
 export interface TodayBlockDto extends DayBlockDto {
   areaId: string | null
+  /** How the user divided it today (it wins over `type` and `areaId`), else `null`. */
+  division: DayDivisionDto | null
 }
 
 /**
@@ -35,8 +38,6 @@ export interface TodayAreaMinutesDto {
 /** The week plan as Today shows it. Minutes are logged sessions; `targetMinutes` is the user's weekly target. */
 export interface TodayPlanDto {
   goalText: string
-  /** Goal tasks done, of all goal tasks. */
-  goalProgress: { done: number; total: number }
   weekMinutes: number
   targetMinutes: number
   todayMinutes: number
@@ -59,7 +60,8 @@ export interface TodayOwnAreaDto {
 
 /**
  * What to work on in the current focus block. Arrange: the block's area and its next open task (goal tasks first, then
- * the oldest `thisWeek` task; `null` when none). Own: the areas with points, most minutes left first, no task.
+ * the oldest `thisWeek` task; `null` when none). Own: the areas with points, most minutes left first, no task. A block
+ * the user divided today answers as arrange with the area of the part holding now, in both modes and without a plan.
  */
 export type TodayRecommendationDto =
   | { mode: 'arrange'; areaId: string; task: TaskDto | null; reason: TodayReasonDto }
@@ -68,8 +70,8 @@ export type TodayRecommendationDto =
 /**
  * Response of GET /v1/today: everything Today renders, cached per user for 30 s and cleared by any write of the user.
  * `plan` is `null` without a plan this week (clients show "Plan your week"). `recommendation` is `null` without a plan,
- * outside a focus block (rest block, prayer gap, night) or when the plan gives the block no area. Without a saved
- * location: 422 `users.settingsIncomplete`.
+ * outside a focus block (rest block, prayer gap, night) or when the plan gives the block no area; in a divided block, when
+ * the part holding now is rest or open. Without a saved location: 422 `users.settingsIncomplete`.
  */
 export interface TodayDto {
   /** The user's local `YYYY-MM-DD`. */

@@ -18,7 +18,7 @@ export interface HabitRow {
   status: HabitStatus
 }
 
-/** A habit with what the editor changes (block, length) and what the sheet shows (streak, this week, slipping). */
+/** A habit with what the editor changes (block, length) and what its progress shows (streak, this week, slipping). */
 export interface Habit extends HabitRow {
   block: Block
   minutes: HabitMinutes

@@ -193,7 +193,6 @@ describe('/v1/today (HTTP + PostgreSQL)', () => {
         ).toBe(work);
         expect(body.data.plan).toMatchObject({
             goalText: 'Ship the first version',
-            goalProgress: { done: 0, total: 1 },
             weekMinutes: 0,
             targetMinutes: 1140,
         });
@@ -246,7 +245,8 @@ describe('/v1/today (HTTP + PostgreSQL)', () => {
     });
 
     // A6.3 TR-06, owner decision: repeated loads are shared (33 down to 16); each module still reads its own tables.
-    it('runs at most 16 queries uncached and none cached for a full Today: plan, session, task and habit', async () => {
+    // 14 now: one more for the blocks divided today, three less without the goal tasks.
+    it('runs at most 14 queries uncached and none cached for a full Today: plan, session, task and habit', async () => {
         const auth = await signUp();
         const work = await area(auth, 'Work');
         await plan(auth, [{ areaId: work, points: 9 }], 'arrange', [
@@ -267,7 +267,7 @@ describe('/v1/today (HTTP + PostgreSQL)', () => {
             query.mockClear();
             expect((await today(auth)).status).toBe(200);
 
-            expect(uncached).toBeLessThanOrEqual(16);
+            expect(uncached).toBeLessThanOrEqual(14);
             expect(query.mock.calls.length).toBe(0);
         } finally {
             query.mockRestore();

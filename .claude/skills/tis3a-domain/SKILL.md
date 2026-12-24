@@ -12,6 +12,8 @@ Full rules: [domain-rules](../../../guides/general/domain-rules.md). The API com
 - **Blocks**: 5 prayers (adhan lib, ISNA default). 30-minute prayer gap after each adhan. 10 blocks: `before_fajr` (00:00→Fajr) …
   `after_isha` (Isha+30→24:00). Between prayers P→N: the window P+30→N; its last `min(60, round(0.4 × window))` minutes are `before_N`
   (dropped when < 30). Each block is Focus or Rest per user.
+- **Divided block**: a block of today split between areas and rest, for that day only; it goes before Focus/Rest and the plan, moves
+  nothing else, and is stored beside what was suggested. The recommendation follows the part holding now.
 - **Now** is a block, a prayer gap ("{Prayer} · prayer time") or night. Prayer notice 15 min before; "ends after {Prayer}" when a
   timer would cross it. Nothing stops automatically.
 - **Points**: exactly **9** integers ≥ 0 per week. Planned hours = `round(points/9 × target × 2)/2`, target 19 h default.
@@ -21,6 +23,7 @@ Full rules: [domain-rules](../../../guides/general/domain-rules.md). The API com
 - **Task state**: done → parked (area 0 points) → in progress (has a session) → pending.
 - **Timer**: one per user, on the server; elapsed = now − startedAt − pausedSeconds; < 300 s is discarded (Undo 5 s); the session is
   filed in the block it started in. Manual log: this week, ≤ 7 days back, no overlap, not in the future.
+- **Notes**: one line (1–200 characters) on an area or general, no date; stays until ticked off; can become a task of this week.
 - **Habits**: 30/60/90 min in a block (before-blocks end at the prayer); late = checked after the window; streak forgives **one** miss
   per week; consistency = done ÷ days since first check.
 - **Daily Close** after Isha, undo until the next Fajr; share image story 1080×1920 / post 1080×1440, signed link 15 min.

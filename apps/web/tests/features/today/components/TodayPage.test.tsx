@@ -10,11 +10,11 @@ import {
   restoreBrowserGlobals,
   stubBrowserGlobals,
 } from '../../../mocks/browser-globals'
-import { areasFixture, STUDY_ID } from '../../../mocks/fixtures/areas'
+import { areasFixture, STUDY_ID, WORK_ID } from '../../../mocks/fixtures/areas'
 import { errorFixture, meFixture } from '../../../mocks/fixtures/auth'
 import { planFixture } from '../../../mocks/fixtures/plans'
 import { taskFixture } from '../../../mocks/fixtures/tasks'
-import { todayFixture } from '../../../mocks/fixtures/today'
+import { timerFixture, todayFixture } from '../../../mocks/fixtures/today'
 import { apiUrl } from '../../../mocks/handlers'
 import { renderWithRouter } from '../../../mocks/render-with-router'
 import { server } from '../../../mocks/server'
@@ -60,12 +60,11 @@ const slots = () => ({
     <p>log dialog {JSON.stringify(block ?? null)}</p>
   )),
   session: vi.fn((id: string) => <p>session dialog {id}</p>),
-  blockType: vi.fn((block: string) => <p>block type {block}</p>),
-  editTask: vi.fn(() => null),
   finishQuestion: null,
   habits: () => null,
-  habitCheck: () => null,
-  habitDone: () => null,
+  notes: vi.fn((_areas: unknown, areaId: string | null) => (
+    <p>notes of {areaId ?? 'every area'}</p>
+  )),
   evening: vi.fn((_day: TodayEvening) => null),
 })
 
@@ -87,28 +86,113 @@ describe('TodayPage', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: at(time) })
     mockApi(overrides)
     const props = slots()
-    await renderWithRouter(<TodayPage name="أحمد" {...props} />)
+    await renderWithRouter(<TodayPage {...props} />)
     await screen.findByRole('heading', { level: 1 })
     return props
   }
 
-  it('shows the prayer state in the Maghrib gap at 20:20', async () => {
-    await renderAt('20:20')
-    const panel = screen.getByRole('region', { name: 'التركيز الآن' })
-    expect(within(panel).getByText('المغرب · وقت الصلاة')).toBeVisible()
-    expect(
-      within(panel).getByText('يبدأ بعد المغرب 20:41 · الدراسة'),
-    ).toBeVisible()
-    expect(screen.queryByText(/قبل الفجر ·/)).toBeNull()
+  const day = () =>
+    screen.getByRole('heading', { name: 'يومك' }).closest('section')!
+
+  it('shows the day by its prayers, with the areas worked on and the planned one ahead', async () => {
+    await renderAt('14:20')
+    const rows = within(day())
+      .getAllByRole('listitem')
+      .map((row) => row.textContent)
+    // A block over without any work is left out; rest ahead shows, so it can be changed for today.
+    expect(rows).toEqual([
+      'الفجر04:15',
+      'العمل1 س',
+      'الدراسة45 د',
+      'الظهر13:05',
+      'العمل30 د',
+      'وقت متاح1 س',
+      'العصربعد 2 س 30 د16:50',
+      'العملمقترح، 1 س 51 د',
+      'راحة1 س',
+      'المغرب20:11',
+      'الدراسةمقترح، 1 س 4 د',
+      'العشاء21:45',
+      'راحة1 س 45 د',
+    ])
+    expect(within(day()).getByText('ركّزت 2 س 15 د')).toBeVisible()
+    expect(day().querySelector('[data-current]')).toHaveAccessibleName(
+      'بعد الظهر، العمل 30 د',
+    )
   })
 
-  it('greets and shows the date and the next prayer', async () => {
-    await renderAt('14:20')
+  it('marks the prayer whose time it is', async () => {
+    await renderAt('20:20')
+    expect(within(day()).getByText('المغرب').closest('li')).toHaveTextContent(
+      'المغربالآن20:11',
+    )
+    expect(day().querySelector('[data-current]')).toBeNull()
+  })
+
+  it('works with nothing filled in: no plan, areas, sessions or habits', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    mockApi({
+      plan: null,
+      sessionsToday: [],
+      blocks: todayFixture().blocks.map((b) => ({ ...b, areaId: null })),
+    })
+    server.use(
+      http.get(url('/areas/list'), () => HttpResponse.json({ data: [] })),
+      http.get(url('/tasks/list'), () => HttpResponse.json({ data: [] })),
+    )
+    await renderWithRouter(<TodayPage {...slots()} />)
+    await screen.findByRole('heading', { name: 'يومك' })
+    expect(within(day()).getByText('لم تُسجَّل جلسات بعد')).toBeVisible()
+    expect(within(day()).getAllByText('وقت متاح').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'ابدأ' })).toBeEnabled()
     expect(
-      screen.getByRole('heading', { level: 1, name: 'مساء الخير، أحمد' }),
-    ).toBeVisible()
-    expect(screen.getByText('العصر 16:50 · بعد 2 س 30 د')).toBeVisible()
-    expect(screen.queryByText('اكتمل اليوم')).toBeNull()
+      within(screen.getByRole('list', { name: 'مجالاتك' })).getAllByRole(
+        'button',
+      ),
+    ).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'تخطيط الأسبوع' })).toHaveAttribute(
+      'href',
+      '/plan',
+    )
+  })
+
+  it('gives the notes the area being worked on, else every area', async () => {
+    const { unmount } = await (async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+      mockApi({ timer: timerFixture() })
+      return renderWithRouter(<TodayPage {...slots()} />)
+    })()
+    expect(await screen.findByText(`notes of ${WORK_ID}`)).toBeVisible()
+    unmount()
+    await renderAt('14:20')
+    expect(screen.getByText('notes of every area')).toBeVisible()
+  })
+
+  it('moves to the next block when the minute ticks past a boundary', async () => {
+    // Faked timeouts move the minute tick; the clock still runs so the fetch completes.
+    vi.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
+      now: at('15:49'),
+      shouldAdvanceTime: true,
+    })
+    mockApi()
+    await renderWithRouter(<TodayPage {...slots()} />)
+    await screen.findByRole('heading', { name: 'يومك' })
+    const current = () => day().querySelector('[data-current]')
+    expect(current()).toHaveAccessibleName(/بعد الظهر/)
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(current()).toHaveAccessibleName(/قبل العصر/)
+  })
+
+  it('opens a session from its block', async () => {
+    const user = userEvent.setup()
+    const props = await renderAt('14:20')
+    await user.click(within(day()).getByRole('button', { name: /بعد الظهر،/ }))
+    await user.click(
+      screen.getByRole('button', { name: 'العمل · 14:00 · 30 د' }),
+    )
+    expect(screen.getByText('session dialog s3')).toBeVisible()
+    expect(props.session).toHaveBeenCalledWith('s3', expect.any(Function))
   })
 
   it('keeps the evening review away before Maghrib', async () => {
@@ -133,136 +217,23 @@ describe('TodayPage', () => {
     },
   )
 
-  it('marks the day complete once no focus block is left', async () => {
-    await renderAt('22:30')
-    expect(screen.getByText('اكتمل اليوم')).toBeVisible()
-  })
-
-  it('anchors the prayers, puts the now line in the current block and folds the past', async () => {
+  it('opens the panel of a block over: its work to correct or add, nothing to divide', async () => {
     const user = userEvent.setup()
     await renderAt('14:20')
-    const agenda = screen
-      .getByRole('heading', { name: 'بقية يومك' })
-      .closest('section')!
-    const current = within(agenda)
-      .getByRole('button', { name: /^بعد الظهر،/ })
-      .closest('[data-current]')!
-    expect(within(current as HTMLElement).getByText('الآن 14:20')).toBeVisible()
-    expect(within(agenda).getByText('العصر')).toBeVisible()
-    expect(within(agenda).getByText('بعد 2 س 30 د')).toBeVisible()
-
-    const past = within(agenda).getByRole('button', {
-      name: /في وقت سابق اليوم · جلستان · 1 س 45 د/,
-    })
-    expect(past).toHaveAttribute('aria-expanded', 'false')
+    await user.click(screen.getByRole('button', { name: /^قبل الظهر،/ }))
+    const panel = within(screen.getByRole('dialog', { name: 'قبل الظهر' }))
+    expect(panel.getByText('من 12:05 إلى 13:05')).toBeVisible()
     expect(
-      within(agenda).queryByRole('button', { name: /^بعد الفجر،/ }),
-    ).toBeNull()
-    await user.click(past)
-    expect(past).toHaveAttribute('aria-expanded', 'true')
-    expect(
-      within(agenda).getByRole('button', { name: /^بعد الفجر،/ }),
+      panel.getByRole('button', { name: 'الدراسة · 12:10 · 45 د' }),
     ).toBeVisible()
-  })
+    expect(panel.queryByText('أضف إلى هذه الفترة')).toBeNull()
+    expect(panel.queryByRole('button', { name: /^ابدأ/ })).toBeNull()
 
-  it('moves to the next block when the minute ticks past a boundary', async () => {
-    // Faked timeouts move the minute tick; the clock still runs so the fetch completes.
-    vi.useFakeTimers({
-      toFake: ['Date', 'setTimeout', 'clearTimeout'],
-      now: at('15:49'),
-      shouldAdvanceTime: true,
-    })
-    mockApi()
-    await renderWithRouter(<TodayPage {...slots()} />)
-    await screen.findByText('الآن 15:49')
-    const current = () =>
-      screen
-        .getByText(/^الآن /)
-        .closest('[data-current]')
-        ?.querySelector('button')
-        ?.getAttribute('aria-label')
-    expect(current()).toMatch(/^بعد الظهر،/)
-    await act(() => vi.advanceTimersByTimeAsync(60_000))
-    expect(screen.getByText('الآن 15:50')).toBeVisible()
-    expect(current()).toMatch(/^قبل العصر،/)
-  })
-
-  it('opens a session from the agenda', async () => {
-    const user = userEvent.setup()
-    const props = await renderAt('14:20')
-    await user.click(
-      screen.getByRole('button', { name: 'العمل · 14:00 · 30 د' }),
-    )
-    expect(screen.getByText('session dialog s3')).toBeVisible()
-    expect(props.session).toHaveBeenCalledWith('s3', expect.any(Function))
-  })
-
-  it('opens the block dialog and logs work in a started block', async () => {
-    const user = userEvent.setup()
-    await renderAt('14:20')
-    await user.click(screen.getByRole('button', { name: /^بعد الظهر،/ }))
-    const dialog = screen.getByRole('dialog', { name: 'بعد الظهر' })
-    expect(within(dialog).getByText('block type after_dhuhr')).toBeVisible()
-    await user.click(
-      within(dialog).getByRole('button', { name: 'تسجيل عمل هنا' }),
-    )
+    await user.click(panel.getByRole('button', { name: 'إضافة عمل نسيته' }))
     expect(screen.getByText(/log dialog/)).toHaveTextContent(
-      JSON.stringify({ start: 815, end: 950, areaId: areasFixture()[0]!.id }),
+      JSON.stringify({ start: 725, end: 785, areaId: STUDY_ID }),
     )
-  })
-
-  it('keeps the open block dialog in step with Today after a Focus/Rest change', async () => {
-    const user = userEvent.setup()
-    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
-    mockApi()
-    const { queryClient } = await renderWithRouter(<TodayPage {...slots()} />)
-    await user.click(await screen.findByRole('button', { name: /^قبل العصر،/ }))
-    const dialog = screen.getByRole('dialog', { name: 'قبل العصر' })
-    expect(within(dialog).getByText('وقت تركيز')).toBeVisible()
-
-    const rest = todayFixture()
-    rest.blocks = rest.blocks.map((b) =>
-      b.name === 'before_asr' ? { ...b, type: 'rest' } : b,
-    )
-    server.use(http.get(url('/today'), () => HttpResponse.json({ data: rest })))
-    await act(() => queryClient.invalidateQueries({ queryKey: ['today'] }))
-    expect(await within(dialog).findByText('راحة')).toBeVisible()
-  })
-
-  it('says a block that has not started cannot take work yet', async () => {
-    const user = userEvent.setup()
-    await renderAt('14:20')
-    await user.click(screen.getByRole('button', { name: /^قبل العصر،/ }))
-    const dialog = screen.getByRole('dialog', { name: 'قبل العصر' })
-    expect(
-      within(dialog).getByText(
-        'تبدأ هذه الفترة 15:50. سجّل فيها عملًا بعد بدايتها.',
-      ),
-    ).toBeVisible()
-    expect(
-      within(dialog).queryByRole('button', { name: 'تسجيل عمل هنا' }),
-    ).toBeNull()
-  })
-
-  it('shows this week with today’s contribution', async () => {
-    await renderAt('14:20')
-    const week = screen
-      .getByRole('heading', { name: 'هذا الأسبوع' })
-      .closest('section')!
-    expect(
-      within(week).getByText('إطلاق النسخة الأولى من الموقع'),
-    ).toBeVisible()
-    expect(within(week).getByText('الهدف · 1 من 3 مهام')).toBeVisible()
-    expect(within(week).getByText('11 س من 19 س')).toBeVisible()
-    expect(
-      within(week).getByText('اليوم +2 س 15 د · العمل 1 س 45 د · الدراسة 30 د'),
-    ).toBeVisible()
-    expect(
-      await within(week).findByText('مهمة من الهدف تقدّمت اليوم'),
-    ).toBeVisible()
-    expect(
-      within(week).getByRole('link', { name: 'عرض الأسبوع' }),
-    ).toHaveAttribute('href', '/week')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('keeps the name of an area archived today from its sessions', async () => {
@@ -275,29 +246,16 @@ describe('TodayPage', () => {
         }),
       ),
     )
-    await renderWithRouter(<TodayPage name="أحمد" {...slots()} />)
-    const week = (
-      await screen.findByRole('heading', { name: 'هذا الأسبوع' })
-    ).closest('section')!
+    await renderWithRouter(<TodayPage {...slots()} />)
+    await screen.findByRole('heading', { name: 'يومك' })
     expect(
-      await within(week).findByText(
-        'اليوم +2 س 15 د · العمل 1 س 45 د · الدراسة 30 د',
-      ),
+      within(day()).getByRole('button', { name: /الدراسة.*45 د/ }),
     ).toBeVisible()
   })
 
-  it('asks to plan the week without a plan', async () => {
-    await renderAt('14:20', { plan: null })
-    expect(screen.getByRole('link', { name: 'تخطيط الأسبوع' })).toHaveAttribute(
-      'href',
-      '/plan',
-    )
-    expect(screen.queryByRole('heading', { name: 'هذا الأسبوع' })).toBeNull()
-  })
-
-  it('says the day’s blocks are done when none is left', async () => {
+  it('says so when today has no blocks', async () => {
     await renderAt('14:20', { blocks: [] })
-    expect(screen.getByText('انتهت فترات اليوم.')).toBeVisible()
+    expect(screen.getByText('لا فترات اليوم.')).toBeVisible()
   })
 
   it('shows the pending state while Today loads', async () => {
@@ -326,9 +284,7 @@ describe('TodayPage', () => {
     expect(await screen.findByRole('alert')).toBeVisible()
     fail = false
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
-    expect(
-      await screen.findByRole('heading', { name: 'بقية يومك' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'يومك' })).toBeVisible()
   })
 
   it('offers the wrap-up on the last day of the week', async () => {

@@ -3,80 +3,74 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
-import { errorMessage, t } from '@/shared/i18n/t'
-import {
-  useGoalTaskIds,
-  useToday,
-  useTodayAreas,
-  useTodayTasks,
-} from '../api/queries'
 import { useNow } from '@/shared/hooks/use-now'
+import { errorMessage, t } from '@/shared/i18n/t'
+import { useToday, useTodayAreas, useTodayTasks } from '../api/queries'
+import { offeredAreas } from '../lib/areas'
+import type { Length } from '../lib/length'
 import { localMinute } from '../lib/now'
+import { divisionOf, partAt } from '../lib/parts'
 import type {
+  TodayArea,
+  TodayBlock,
   TodayEvening,
   TodayHabit,
   TodayLogBlock,
-  TodayTask,
 } from '../types'
-import { BlockDialog } from './BlockDialog'
-import { DayAgenda } from './DayAgenda'
-import { FocusPanel } from './FocusPanel'
-import { TodayHeader } from './TodayHeader'
-import { WeekCard } from './WeekCard'
+import { DayColumn } from './DayColumn'
+import { PeriodPanel } from './PeriodPanel'
+import { TimerCard } from './TimerCard'
 import { WrapUpCard } from './WrapUpCard'
 
 interface TodayPageProps {
-  /** The user's display name, for the greeting. */
-  name?: string
   /** The log work dialog (sessions feature); `block` when opened from a block of today. */
   logWork: (block: TodayLogBlock | undefined, onClose: () => void) => ReactNode
   /** The dialog of one of today's sessions (sessions feature). */
   session: (id: string, onClose: () => void) => ReactNode
-  /** A block's Focus/Rest choice (settings feature). */
-  blockType: (block: Block) => ReactNode
-  /** The task editor on a task (tasks feature). */
-  editTask: (task: TodayTask, onClose: () => void) => ReactNode
   /** The finish question after a stop (sessions feature). */
   finishQuestion: ReactNode
-  /** The habits card of the side column (habits feature). */
+  /** The notes card (notes feature): of the area being worked on, or of every area. */
+  notes: (areas: TodayArea[], areaId: string | null) => ReactNode
+  /** The habits card (habits feature). */
   habits: (habits: TodayHabit[]) => ReactNode
-  /** A habit's check in the agenda (habits feature). */
-  habitCheck: (habit: TodayHabit) => ReactNode
-  /** "تمّت" on the focus panel during a habit's time (habits feature). */
-  habitDone: (habit: TodayHabit) => ReactNode
-  /** The evening review of the side column, from Maghrib on (close feature). */
+  /** The evening review, from Maghrib on (close feature). */
   evening: (day: TodayEvening) => ReactNode
 }
 
 type Opened =
-  // The name only: the block itself is read from the query, so a Focus/Rest change shows at once.
+  // The name only: the block itself is read from the query, so a change shows at once.
   | { kind: 'block'; name: Block }
   | { kind: 'log'; block?: TodayLogBlock }
   | { kind: 'session'; id: string }
   | null
 
-/** Today: the header, the focus panel, the day around the prayers and this week. "Now" moves on each minute. */
+// Phones: timer, day, then the rest. From `lg` the day stands beside them, over both rows.
+// On desktop the cards reach the bottom of the window (7.5rem: top bar and margins), up to a comfortable height.
+const GRID =
+  'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:min-h-[min(calc(100dvh-7.5rem),60rem)] lg:grid-rows-[1fr_auto]'
+const TOP = 'flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1'
+const DAY = 'flex min-w-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1'
+const REST =
+  'grid min-w-0 grid-cols-1 gap-6 lg:col-start-2 lg:row-start-2 md:grid-cols-2'
+
+/** Today, the work desk: the timer with the areas, the day around the prayers, notes and habits. */
 export function TodayPage({
-  name,
   logWork,
   session,
-  blockType,
-  editTask,
   finishQuestion,
+  notes,
   habits,
-  habitCheck,
-  habitDone,
   evening,
 }: TodayPageProps) {
   const today = useToday()
   const areas = useTodayAreas()
-  const goalTasks = useGoalTaskIds()
   const tasks = useTodayTasks()
   const now = useNow()
   const [opened, setOpened] = useState<Opened>(null)
+  const [length, setLength] = useState<Length>('60')
   const close = () => setOpened(null)
 
-  if (today.error) {
+  if (today.error && !today.data) {
     return (
       <div
         role="alert"
@@ -98,11 +92,11 @@ export function TodayPage({
       <output
         aria-busy="true"
         aria-label={t('common.pending')}
-        className="flex flex-col gap-6"
+        className={GRID}
       >
-        <Skeleton className="h-16 w-64" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-72 w-full rounded-2xl" />
+        <Skeleton className={`${TOP} h-60 rounded-2xl`} />
+        <Skeleton className={`${DAY} h-96 rounded-2xl`} />
+        <Skeleton className={`${REST} h-72 rounded-2xl`} />
       </output>
     )
   }
@@ -115,47 +109,47 @@ export function TodayPage({
   const openTasks = (tasks.data ?? []).filter(
     (task) => !task.done && view.sessions.some((s) => s.taskId === task.id),
   ).length
-  const openedBlock =
-    opened?.kind === 'block'
-      ? view.blocks.find((b) => b.name === opened.name)
-      : undefined
+  const panel = (block: TodayBlock) => (
+    <PeriodPanel
+      block={block}
+      minute={minute}
+      areas={offeredAreas(view, areaList)}
+      sessions={view.sessions.filter((s) => s.block === block.name)}
+      timer={view.timer}
+      length={length}
+      onClose={close}
+      onSession={(id) => setOpened({ kind: 'session', id })}
+      onLog={() =>
+        setOpened({
+          kind: 'log',
+          block: {
+            start: block.start,
+            end: block.end,
+            areaId:
+              partAt(divisionOf(block, minute), minute)?.areaId ?? block.areaId,
+          },
+        })
+      }
+    />
+  )
   return (
     <div className="flex flex-col gap-6">
-      <TodayHeader view={view} minute={minute} name={name} />
+      <h1 className="sr-only">{t('today.title')}</h1>
       <WrapUpCard date={view.date} />
-      {/* Wide: focus and agenda | the side column (340 px). Phones: focus, (review), (habits), agenda, this week. */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-          <div className="order-1 min-w-0 lg:order-none">
-            <FocusPanel
-              view={view}
-              minute={minute}
-              receivedAt={today.dataUpdatedAt}
-              areas={areaList}
-              tasks={tasks}
-              editTask={editTask}
-              finishQuestion={finishQuestion}
-              habitDone={habitDone}
-            />
-          </div>
-          <div className="order-4 min-w-0 lg:order-none">
-            <DayAgenda
-              view={view}
-              minute={minute}
-              areas={areaList}
-              onBlock={(block) =>
-                setOpened({ kind: 'block', name: block.name })
-              }
-              onSession={(id) => setOpened({ kind: 'session', id })}
-              onLogEarlier={() => setOpened({ kind: 'log' })}
-              habitCheck={habitCheck}
-            />
-          </div>
-        </div>
-        <div className="contents lg:flex lg:flex-col lg:gap-6">
-          {minute >= prayerMinute('maghrib') ? (
-            <div className="order-2 lg:order-none">
-              {evening({
+      <div className={GRID}>
+        <div className={TOP}>
+          <TimerCard
+            view={view}
+            minute={minute}
+            receivedAt={today.dataUpdatedAt}
+            areas={areaList}
+            tasks={tasks}
+            finishQuestion={finishQuestion}
+            length={length}
+            onLength={setLength}
+          />
+          {minute >= prayerMinute('maghrib')
+            ? evening({
                 date: view.date,
                 afterIsha: minute >= prayerMinute('isha'),
                 sessions: view.sessions,
@@ -164,41 +158,25 @@ export function TodayPage({
                 areas: areaList,
                 openTasks,
                 now: view.serverNow + Math.max(0, now - today.dataUpdatedAt),
-              })}
-            </div>
-          ) : null}
-          <div className="order-3 lg:order-none">{habits(view.habits)}</div>
-          {view.plan ? (
-            <div className="order-5 lg:order-none">
-              <WeekCard
-                plan={view.plan}
-                areas={areaList}
-                sessions={view.sessions}
-                goalTaskIds={goalTasks.data ?? []}
-              />
-            </div>
-          ) : null}
+              })
+            : null}
+        </div>
+        <div className={`${DAY} *:flex-1`}>
+          <DayColumn
+            view={view}
+            minute={minute}
+            areas={areaList}
+            opened={opened?.kind === 'block' ? opened.name : null}
+            onOpen={(name) => setOpened(name && { kind: 'block', name })}
+            panel={panel}
+            onLogEarlier={() => setOpened({ kind: 'log' })}
+          />
+        </div>
+        <div className={REST}>
+          {notes(areaList, view.timer?.areaId ?? null)}
+          {habits(view.habits)}
         </div>
       </div>
-      {openedBlock ? (
-        <BlockDialog
-          block={openedBlock}
-          minute={minute}
-          areas={areaList}
-          blockType={blockType(openedBlock.name)}
-          onClose={close}
-          onLog={() =>
-            setOpened({
-              kind: 'log',
-              block: {
-                start: openedBlock.start,
-                end: openedBlock.end,
-                areaId: openedBlock.areaId,
-              },
-            })
-          }
-        />
-      ) : null}
       {opened?.kind === 'log' ? logWork(opened.block, close) : null}
       {opened?.kind === 'session' ? session(opened.id, close) : null}
     </div>

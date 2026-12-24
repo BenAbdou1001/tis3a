@@ -87,6 +87,17 @@ Unique `(area_id, lower(name))`.
 `notes text null` (≤ 2000), `this_week bool default false`, `is_goal bool default false`, `done_at timestamptz null`,
 timestamps. Index `(user_id, area_id)`, `(user_id, this_week) where done_at is null`.
 
+### dayparts
+
+**dayparts**: `user_id` FK, `local_date date`, `block block_enum`, `start_minute int` (the block's start, or the minute it was first
+divided), `parts jsonb` (`[{ areaId | null = rest, minutes }]`, in order), `suggested_type block_type_enum`, `suggested_area_id` FK null
+(what the settings and the plan gave when it was first divided), timestamps. PK `(user_id, local_date, block)`.
+
+### notes
+
+**notes**: `id`, `user_id` FK, `area_id` FK null (`on delete set null`; null = a general note), `text text` (1–200),
+`done_at timestamptz null`, timestamps. Index `(user_id, created_at) where done_at is null`.
+
 ### plans
 
 **weekly_plans**: `id`, `user_id` FK, `week_start date` (the user's week-start day), `goal_text text` (10–200),

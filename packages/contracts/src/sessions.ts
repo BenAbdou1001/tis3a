@@ -87,6 +87,11 @@ export interface TimerStartRequest {
   oneOff?: boolean
 }
 
+/** Body of PUT /v1/sessions/timer/task: picks, changes or (`null`) clears the task; the time goes on. Unknown task: 404 `sessions.notFound`. */
+export interface TimerTaskRequest {
+  taskId: string | null
+}
+
 /**
  * Response of POST /v1/sessions/timer/stop. Under `MIN_SESSION_SECONDS` nothing is saved and the timer can be brought
  * back for 5 s with `restoreToken`; else the session is saved (source `timer`) and `askFinishTask` says whether to ask

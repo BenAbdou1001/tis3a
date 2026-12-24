@@ -33,6 +33,10 @@ export const toToday = (dto: TodayDto): TodayView => {
         end: toMinute(b.end),
         type: b.type,
         areaId: b.areaId,
+        division: b.division && {
+          start: toMinute(b.division.start),
+          parts: b.division.parts,
+        },
       })),
     sessions: dto.sessionsToday.map((s) => ({
       id: s.id,
@@ -44,33 +48,14 @@ export const toToday = (dto: TodayDto): TodayView => {
       minutes: s.minutes,
       block: s.block,
     })),
-    plan: dto.plan && {
-      goal: dto.plan.goalText,
-      goalDone: dto.plan.goalProgress.done,
-      goalTotal: dto.plan.goalProgress.total,
-      weekMinutes: dto.plan.weekMinutes,
-      targetMinutes: dto.plan.targetMinutes,
-      todayMinutes: dto.plan.todayMinutes,
-      todayByArea: dto.plan.todayByArea,
-    },
+    hasPlan: dto.plan !== null,
     timer: dto.timer && toTimer(dto.timer),
-    recommendation:
-      dto.recommendation &&
-      (dto.recommendation.mode === 'arrange'
-        ? {
-            mode: 'arrange',
-            areaId: dto.recommendation.areaId,
-            task:
-              dto.recommendation.task && toTodayTask(dto.recommendation.task),
-            points: dto.recommendation.reason.points,
-          }
-        : {
-            mode: 'own',
-            areas: dto.recommendation.areas.map(({ areaId, minutesLeft }) => ({
-              areaId,
-              minutesLeft,
-            })),
-          }),
+    suggestedAreaIds:
+      dto.recommendation === null
+        ? []
+        : dto.recommendation.mode === 'arrange'
+          ? [dto.recommendation.areaId]
+          : dto.recommendation.areas.map((area) => area.areaId),
     habits: dto.habits.map((h) => ({
       id: h.id,
       name: h.name,
@@ -99,11 +84,7 @@ export const toTimer = (dto: TimerDto): TodayTimer => ({
 export const toTodayTask = (dto: TaskDto): TodayTask => ({
   id: dto.id,
   title: dto.title,
-  notes: dto.notes ?? '',
   areaId: dto.areaId,
-  subCategoryId: dto.subCategoryId,
-  thisWeek: dto.thisWeek,
-  isGoal: dto.isGoal,
   done: dto.doneAt !== null,
 })
 
@@ -112,7 +93,3 @@ export const toTodayArea = (dto: AreaDto): TodayArea => ({
   name: dto.name,
   swatch: dto.swatch,
 })
-
-/** The ids of the goal tasks: Today counts the ones worked on today. */
-export const toGoalTaskIds = (dtos: TaskDto[]): string[] =>
-  dtos.filter((task) => task.isGoal).map((task) => task.id)

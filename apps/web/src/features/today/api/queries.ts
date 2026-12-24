@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { adjacentPlannableWeek, weekOf } from '@/shared/lib/week'
 import { todayKeys } from './keys'
-import { toGoalTaskIds, toToday, toTodayArea, toTodayTask } from './mappers'
+import { toToday, toTodayArea, toTodayTask } from './mappers'
 import { todayService } from './service'
 
 export const todayQueryOptions = () =>
@@ -59,14 +59,7 @@ export const useTodayAreas = () =>
     select: (dtos) => dtos.map(toTodayArea),
   })
 
-export const useGoalTaskIds = () =>
-  useQuery({
-    queryKey: todayKeys.tasks,
-    queryFn: () => todayService.tasks(),
-    select: toGoalTaskIds,
-  })
-
-/** The same list as `useGoalTaskIds` (one fetch): the focus panel's tasks. */
+/** Every task: the picker offers the open ones, a running timer names its own by id. */
 export const useTodayTasks = () =>
   useQuery({
     queryKey: todayKeys.tasks,

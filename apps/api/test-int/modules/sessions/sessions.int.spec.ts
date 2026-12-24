@@ -515,6 +515,36 @@ describe('/v1/sessions (HTTP + PostgreSQL)', () => {
         expect((await timer(auth, 'stop')).body.data.session.minutes).toBe(5);
     });
 
+    it('changes and clears the task of the running timer without touching its time', async () => {
+        const { auth, areaId } = await signUp();
+        const taskId = await makeTask(auth, areaId);
+        const setTask = (body: object) =>
+            request(server())
+                .put('/v1/sessions/timer/task')
+                .set('Authorization', auth)
+                .send(body);
+        expect((await setTask({ taskId })).status).toBe(404);
+        const started = (await timer(auth, 'start', { areaId })).body.data;
+        later(60);
+
+        const picked = await setTask({ taskId });
+        expect(picked.status).toBe(200);
+        expect(picked.body.data).toMatchObject({
+            taskId,
+            startedAt: started.startedAt,
+        });
+        const other = await signUp();
+        const foreign = await makeTask(other.auth, other.areaId);
+        expect((await setTask({ taskId: foreign })).status).toBe(404);
+        expect((await setTask({})).status).toBe(422);
+        expect((await timer(auth)).body.data.taskId).toBe(taskId);
+        expect((await setTask({ taskId: null })).body.data.taskId).toBeNull();
+        expect(
+            (await request(server()).put('/v1/sessions/timer/task').send({}))
+                .status,
+        ).toBe(401);
+    });
+
     it('refuses a stop overlapping a logged session and keeps the timer running', async () => {
         const { auth, areaId } = await signUp();
         const taskId = await makeTask(auth, areaId);

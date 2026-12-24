@@ -44,7 +44,13 @@ function mockApi(insights: InsightsDto | (() => Response) = insightsFixture()) {
 
 function Page({ initial = {} }: { initial?: InsightsSearch }) {
   const [search, setSearch] = useState(initial)
-  return <InsightsPage search={search} onSearchChange={setSearch} />
+  return (
+    <InsightsPage
+      search={search}
+      onSearchChange={setSearch}
+      habitStreaks={null}
+    />
+  )
 }
 
 const renderPage = (initial?: InsightsSearch) =>
