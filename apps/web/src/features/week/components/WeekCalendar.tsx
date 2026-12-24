@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { useIsDesktop } from '@/shared/hooks/use-is-desktop'
+import { useReplay } from '@/shared/hooks/use-replay'
 import { t } from '@/shared/i18n/t'
 import {
   dayMonth,
@@ -269,6 +270,7 @@ function DayByDay({
     rows.find(({ day }) => day.date === picked) ??
     rows.find(({ isToday }) => isToday) ??
     rows[0]
+  const chosen = useReplay<HTMLDivElement>(row?.day.date)
   if (!row) {
     return null
   }
@@ -316,7 +318,7 @@ function DayByDay({
           </button>
         ))}
       </div>
-      <div className="flex flex-col gap-3">
+      <div ref={chosen} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="text-lg font-medium">
             {row.isToday

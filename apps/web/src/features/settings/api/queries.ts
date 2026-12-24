@@ -1,4 +1,7 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query'
+import { loadPage } from '@/shared/lib/load-page'
+import { localDateIn } from '@/shared/lib/date'
 import { settingsKeys } from './keys'
 import { toPlace, toSettingsView } from './mappers'
 import { settingsService } from './service'
@@ -26,11 +29,26 @@ export const dayQueryOptions = (date: string | null) =>
     queryFn: date ? () => settingsService.day(date) : skipToken,
   })
 
-export const useBlockSettings = () =>
-  useQuery({
+const blocksOptions = () =>
+  queryOptions({
     queryKey: settingsKeys.blocks(),
     queryFn: () => settingsService.blocks(),
   })
+
+export const useBlockSettings = () => useQuery(blocksOptions())
+
+/** The route loader's prefetch: the account, today's times and the types of the blocks. */
+export async function prefetchSettings(queryClient: QueryClient) {
+  const { settings } = await queryClient.ensureQueryData(settingsMeOptions())
+  await loadPage(
+    queryClient.ensureQueryData(blocksOptions()),
+    settings.timezone
+      ? queryClient.ensureQueryData(
+          dayQueryOptions(localDateIn(settings.timezone)),
+        )
+      : Promise.resolve(),
+  )
+}
 
 export const useTodayDay = (date: string | null) =>
   useQuery(dayQueryOptions(date))

@@ -1,8 +1,8 @@
 import type { HabitWeekState, Swatch } from '@tis3a/contracts'
 import { Check, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { RowsSkeleton } from '@/shared/components/common/RowsSkeleton'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { weekdayLetter, weekdayName } from '@/shared/lib/date'
 import { SWATCH_BG, SWATCH_LINE } from '@/shared/lib/swatch'
@@ -41,7 +41,7 @@ export function HabitChains({ today }: { today: string }) {
     >
       {habits.data ? (
         habits.data.length > 0 ? (
-          <div className="grid grid-cols-1 gap-x-16 lg:grid-cols-2">
+          <div className="grid animate-in fade-in-0 grid-cols-1 gap-x-16 lg:grid-cols-2">
             <Days habit={habits.data[0]} today={today} />
             {habits.data.length > 1 ? (
               <Days
@@ -85,7 +85,10 @@ export function HabitChains({ today }: { today: string }) {
         </div>
       ) : (
         <output aria-busy="true" aria-label={t('common.pending')}>
-          <Skeleton className="h-40 w-full" />
+          <RowsSkeleton
+            className="lg:grid lg:grid-cols-2 lg:gap-x-16"
+            rows={4}
+          />
         </output>
       )}
       {editing === undefined ? null : (

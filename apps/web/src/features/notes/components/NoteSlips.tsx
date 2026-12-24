@@ -5,12 +5,12 @@ import { Dot } from '@/shared/components/common/Dot'
 import { ListSheet } from '@/shared/components/common/ListSheet'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
+import { useListMotion } from '@/shared/hooks/use-list-motion'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { dayMonth } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
 import { useFinishNote } from '../api/mutations'
-import { useNotesList } from '../api/queries'
-import { writtenOn } from '../lib/written'
+import { useNotesList, useWrittenOn } from '../api/queries'
 import type { Note, NoteArea } from '../types'
 import { NoteForm } from './NoteForm'
 import { NoteToTask } from './NoteToTask'
@@ -28,6 +28,8 @@ interface NoteSlipsProps {
 export function NoteSlips({ areas, areaId }: NoteSlipsProps) {
   const notes = useNotesList()
   const [listing, setListing] = useState(false)
+  const slips = useListMotion<HTMLUListElement>()
+  const all = useListMotion<HTMLUListElement>()
   const area = areas.find(({ id }) => id === areaId)
   const list = (notes.data ?? []).filter((note) => note.areaId === areaId)
   const title = area
@@ -72,15 +74,24 @@ export function NoteSlips({ areas, areaId }: NoteSlipsProps) {
           </Button>
         </div>
       ) : !notes.data ? (
-        <output aria-busy="true" aria-label={t('common.pending')}>
-          <Skeleton className="h-37 w-full" />
+        <output
+          aria-busy="true"
+          aria-label={t('common.pending')}
+          className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5"
+        >
+          <Skeleton className="h-24 rounded-sm md:h-37" />
+          <Skeleton className="h-24 rounded-sm max-md:hidden md:h-37" />
+          <Skeleton className="h-24 rounded-sm max-md:hidden md:h-37" />
         </output>
       ) : list.length === 0 ? (
         <p className="text-muted-foreground">
           {t(area ? 'notes.slips.emptyArea' : 'notes.slips.empty')}
         </p>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3 md:gap-5">
+        <ul
+          ref={slips}
+          className="relative m-0 grid animate-in fade-in-0 list-none grid-cols-1 gap-4 p-0 md:grid-cols-3 md:gap-5"
+        >
           {list.slice(0, SHOWN).map((note) => (
             <Slip key={note.id} note={note} onTint={area !== undefined} />
           ))}
@@ -98,19 +109,21 @@ export function NoteSlips({ areas, areaId }: NoteSlipsProps) {
         >
           {/* The page says which notes these are: no area to pick. */}
           <NoteForm areas={[]} areaId={areaId} />
-          {list.length === 0 ? (
-            <p className="text-muted-foreground">
-              {t(area ? 'notes.slips.emptyArea' : 'notes.slips.empty')}
-            </p>
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-4 p-0">
-              {list.map((note) => (
-                <Slip key={note.id} note={note} full>
-                  <Actions note={note} areas={areas} />
-                </Slip>
-              ))}
-            </ul>
-          )}
+          <ul
+            ref={all}
+            className="relative m-0 flex list-none flex-col gap-4 p-0"
+          >
+            {list.length === 0 ? (
+              <li className="text-muted-foreground">
+                {t(area ? 'notes.slips.emptyArea' : 'notes.slips.empty')}
+              </li>
+            ) : null}
+            {list.map((note) => (
+              <Slip key={note.id} note={note} full>
+                <Actions note={note} areas={areas} />
+              </Slip>
+            ))}
+          </ul>
         </ListSheet>
       ) : null}
     </section>
@@ -130,6 +143,7 @@ function Slip({
   onTint?: boolean
   children?: ReactNode
 }) {
+  const written = useWrittenOn(note)
   return (
     <li
       className={cn(
@@ -155,7 +169,7 @@ function Slip({
             full ? 'me-auto' : 'max-md:hidden',
           )}
         >
-          {dayMonth(writtenOn(note))}
+          {dayMonth(written)}
         </span>
         {children}
       </div>

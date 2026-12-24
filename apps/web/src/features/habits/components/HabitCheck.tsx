@@ -14,7 +14,7 @@ export function HabitCheck({ habit }: { habit: HabitRow }) {
     <span className="flex size-11 shrink-0 items-center justify-center">
       {/* The pseudo-element widens the hit area to 44 px around the 20 px circle. */}
       <Checkbox
-        className="relative size-5 rounded-full after:absolute after:-inset-3 after:content-['']"
+        className="relative size-5 rounded-full disabled:opacity-100 after:absolute after:-inset-3 after:content-['']"
         checked={isDone(habit)}
         disabled={toggle.isPending}
         onCheckedChange={(checked) =>

@@ -1,14 +1,14 @@
 import { ListPlus } from 'lucide-react'
-import { useRef } from 'react'
+import { useState } from 'react'
+import { RowsSkeleton } from '@/shared/components/common/RowsSkeleton'
 import { Dot } from '@/shared/components/common/Dot'
 import { Button } from '@/shared/components/ui/button'
 import { Checkbox } from '@/shared/components/ui/checkbox'
-import { Skeleton } from '@/shared/components/ui/skeleton'
+import { useListMotion } from '@/shared/hooks/use-list-motion'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { dayMonth } from '@/shared/lib/date'
 import { useFinishNote } from '../api/mutations'
-import { useNotesList } from '../api/queries'
-import { writtenOn } from '../lib/written'
+import { useNotesList, useWrittenOn } from '../api/queries'
 import type { Note, NoteArea } from '../types'
 import { NoteForm } from './NoteForm'
 import { NoteToTask } from './NoteToTask'
@@ -22,7 +22,7 @@ interface NotesCardProps {
 /** "ملاحظات": what not to forget. A note stays, whatever the day, until it is ticked off or becomes a task. */
 export function NotesCard({ areas, areaId }: NotesCardProps) {
   const notes = useNotesList()
-  const rows = useRef<HTMLUListElement>(null)
+  const rows = useListMotion<HTMLUListElement>()
   const active = areas.find((area) => area.id === areaId)
   const list = (notes.data ?? []).filter(
     (note) => areaId === null || note.areaId === areaId,
@@ -40,16 +40,7 @@ export function NotesCard({ areas, areaId }: NotesCardProps) {
           <span className="text-xs text-muted-foreground">{list.length}</span>
         ) : null}
       </div>
-      <NoteForm
-        areas={areas}
-        areaId={areaId}
-        onAdded={() => {
-          // The new note is the first row: a scrolled list would hide it.
-          if (rows.current) {
-            rows.current.scrollTop = 0
-          }
-        }}
-      />
+      <NoteForm areas={areas} areaId={areaId} />
       {notes.error && !notes.data ? (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p className="text-sm">
@@ -69,19 +60,20 @@ export function NotesCard({ areas, areaId }: NotesCardProps) {
           aria-label={t('common.pending')}
           className="flex flex-col gap-2"
         >
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
+          <RowsSkeleton rows={2} />
         </output>
-      ) : list.length === 0 ? (
-        <p className="flex min-h-14 items-center text-sm text-balance text-muted-foreground">
-          {t(active ? 'notes.emptyArea' : 'notes.empty')}
-        </p>
       ) : (
         // Half a row shows at the cut: the list goes on, and the card keeps its size however long it gets.
         <ul
           ref={rows}
-          className="m-0 flex max-h-49 list-none flex-col divide-y overflow-y-auto overscroll-contain p-0"
+          className="relative m-0 flex max-h-49 animate-in fade-in-0 list-none flex-col divide-y overflow-y-auto overscroll-contain p-0"
         >
+          {/* A row too, so the last note is seen leaving. */}
+          {list.length === 0 ? (
+            <li className="flex min-h-14 items-center text-sm text-balance text-muted-foreground">
+              {t(active ? 'notes.emptyArea' : 'notes.empty')}
+            </li>
+          ) : null}
           {list.map((note) => (
             <NoteRow
               key={note.id}
@@ -105,16 +97,22 @@ function NoteRow({
   areas: NoteArea[]
   showArea: boolean
 }) {
+  const written = useWrittenOn(note)
   const finish = useFinishNote()
+  // The note goes at once: the tick shows on the row as it leaves.
+  const [ticked, setTicked] = useState(false)
   const area = areas.find((entry) => entry.id === note.areaId)
   return (
     <li className="flex min-h-14 shrink-0 items-center gap-1 py-1">
       <span className="flex size-11 shrink-0 items-center justify-center">
         <Checkbox
-          className="relative size-5 rounded-full after:absolute after:-inset-3 after:content-['']"
-          checked={false}
+          className="relative size-5 rounded-full disabled:opacity-100 after:absolute after:-inset-3 after:content-['']"
+          checked={ticked}
           disabled={finish.isPending}
-          onCheckedChange={() => finish.mutate(note.id)}
+          onCheckedChange={() => {
+            setTicked(true)
+            finish.mutate(note.id)
+          }}
           aria-label={t('notes.finish', { note: note.text })}
         />
       </span>
@@ -128,7 +126,7 @@ function NoteRow({
               <span aria-hidden="true">·</span>
             </>
           ) : null}
-          {dayMonth(writtenOn(note))}
+          {dayMonth(written)}
         </span>
       </span>
       <NoteToTask

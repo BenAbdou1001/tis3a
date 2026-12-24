@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Tabs, TabsContent } from '@/shared/components/ui/tabs'
+import { useReplay } from '@/shared/hooks/use-replay'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { SWATCH_PAGE } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
@@ -26,6 +26,7 @@ import type {
 import { WeekCalendar } from './WeekCalendar'
 import { WeekHeader } from './WeekHeader'
 import { WeekOverview } from './WeekOverview'
+import { WeekSkeleton } from './WeekSkeleton'
 import { ALL, WeekTabs } from './WeekTabs'
 import { WeekTasks } from './WeekTasks'
 import { WrapUpStrip } from './WrapUpStrip'
@@ -120,6 +121,7 @@ export function WeekPage({
   const [opened, setOpened] = useState<Opened>(null)
   // Back from the rebalance: its buttons are gone, so the page takes the focus.
   const [isBack, setIsBack] = useState(false)
+  const page = useReplay<HTMLDivElement>(`${picked}:${rebalancing}`)
   const close = () => setOpened(null)
 
   if (view.error) {
@@ -136,17 +138,7 @@ export function WeekPage({
     )
   }
   if (!view.data || !clock) {
-    return (
-      <output
-        aria-busy="true"
-        aria-label={t('common.pending')}
-        className="flex flex-col gap-6"
-      >
-        <Skeleton className="h-16 w-56" />
-        <Skeleton className="h-160 w-full rounded-[24px]" />
-        <Skeleton className="h-96 w-full rounded-[24px]" />
-      </output>
-    )
+    return <WeekSkeleton />
   }
 
   const data = view.data
@@ -213,9 +205,10 @@ export function WeekPage({
           }
         />
         <TabsContent
+          ref={page}
           value={active}
           className={cn(
-            'rounded-[24px] px-5 py-7 focus-visible:outline-2 focus-visible:outline-ring lg:rounded-[28px] lg:p-10',
+            'rounded-[24px] px-5 py-7 transition-colors duration-(--motion-move) focus-visible:outline-2 focus-visible:outline-ring lg:rounded-[28px] lg:p-10',
             area ? SWATCH_PAGE[area.swatch] : 'bg-card',
             // The first tab and its page share their corner.
             active === ALL &&

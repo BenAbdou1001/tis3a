@@ -1,4 +1,6 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { loadPage } from '@/shared/lib/load-page'
 import {
   addDays,
   adjacentPlannableWeek,
@@ -39,6 +41,26 @@ export const weekDaysOptions = (weekStart: string) => {
     queryFn: () => plansService.days(weekStart, to),
     select: (dtos) => dtos.map(toPreviewDay),
   })
+}
+
+/** What the plan form of a week reads. */
+export const prefetchPlanForm = (queryClient: QueryClient, weekStart: string) =>
+  loadPage(
+    queryClient.ensureQueryData(planAreasOptions()),
+    queryClient.ensureQueryData(openTasksOptions()),
+    queryClient.ensureQueryData(weekDaysOptions(weekStart)),
+  )
+
+/** The route loader's prefetch: this week's plan and the form that makes it. */
+export async function prefetchPlanWeek(queryClient: QueryClient) {
+  const { settings } = await queryClient.ensureQueryData(weeklyTargetOptions())
+  if (settings.timezone) {
+    const weekStart = currentWeekStart(settings.timezone, settings)
+    await loadPage(
+      queryClient.ensureQueryData(planQueryOptions(weekStart)),
+      prefetchPlanForm(queryClient, weekStart),
+    )
+  }
 }
 
 /** The week a first plan is for: this week at the saved place. `null` while no place is saved. */

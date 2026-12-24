@@ -1,6 +1,7 @@
 import type { InsightsHabitDto } from '@tis3a/contracts'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { CardSkeleton } from '@/shared/components/common/CardSkeleton'
 import { Dot } from '@/shared/components/common/Dot'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -10,6 +11,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/shared/components/ui/tabs'
+import { useReplay } from '@/shared/hooks/use-replay'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { SWATCH_PAGE } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
@@ -31,6 +33,7 @@ export function HabitStreaks({ range, records }: HabitStreaksProps) {
   const [chosen, setChosen] = useState<string | null>(null)
   // `null` creates a habit.
   const [editing, setEditing] = useState<{ habitId?: string } | null>(null)
+  const page = useReplay<HTMLDivElement>(chosen)
   const editor = editing ? (
     <HabitEditorDialog {...editing} onClose={() => setEditing(null)} />
   ) : null
@@ -53,7 +56,15 @@ export function HabitStreaks({ range, records }: HabitStreaksProps) {
       </div>
     ) : (
       <output aria-busy="true" aria-label={t('common.pending')}>
-        <Skeleton className="h-90 rounded-[28px]" />
+        <span className="flex gap-6 px-4 py-4">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="h-5 w-24" />
+        </span>
+        <CardSkeleton
+          rows={4}
+          className="rounded-[28px] border-0 lg:px-12 lg:py-11"
+        />
       </output>
     )
   }
@@ -106,9 +117,10 @@ export function HabitStreaks({ range, records }: HabitStreaksProps) {
           </Button>
         </div>
         <TabsContent
+          ref={page}
           value={habit.id}
           className={cn(
-            'rounded-[24px] px-5 pt-6.5 pb-6 focus-visible:outline-2 focus-visible:outline-ring lg:rounded-[28px] lg:px-12 lg:py-11',
+            'rounded-[24px] px-5 pt-6.5 transition-colors duration-(--motion-move) pb-6 focus-visible:outline-2 focus-visible:outline-ring lg:rounded-[28px] lg:px-12 lg:py-11',
             SWATCH_PAGE[habit.swatch],
             // The first tab and its page share their corner.
             habit === habits.data[0] && 'rounded-ss-none lg:rounded-ss-none',
@@ -136,7 +148,7 @@ function HabitTab({ habit, isActive }: { habit: Habit; isActive: boolean }) {
     >
       <span
         className={cn(
-          'flex flex-col items-start gap-0.5 rounded-t-[20px] px-4 py-3 lg:px-4.5',
+          'flex flex-col items-start gap-0.5 rounded-t-[20px] px-4 py-3 transition-colors lg:px-4.5',
           isActive && SWATCH_PAGE[habit.swatch],
         )}
       >

@@ -109,7 +109,7 @@ describe('PlanForm', () => {
     await renderWithRouter(
       <PlanForm mode="first" weekStart={WEEK} onSaved={vi.fn()} />,
     )
-    expect(await screen.findByText('جارٍ التنفيذ…')).toBeInTheDocument()
+    expect(await screen.findByLabelText('جارٍ التنفيذ…')).toBeInTheDocument()
     expect(screen.queryByLabelText('هدف الأسبوع')).toBeNull()
   })
 

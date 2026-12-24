@@ -3,13 +3,13 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { cn } from '@/shared/lib/utils'
 import { useInsights } from '../api/queries'
 import type { InsightsRange, InsightsSearch } from '../types'
 import { InsightsCards } from './InsightsCards'
 import { InsightsHeader } from './InsightsHeader'
+import { InsightsSkeleton } from './InsightsSkeleton'
 
 interface InsightsPageProps {
   search: InsightsSearch
@@ -30,6 +30,7 @@ export function InsightsPage({
   const insights = useInsights(search)
   const { data, range, tooLong } = insights
   const [picking, setPicking] = useState(false)
+  const loading = !data && !insights.error && !tooLong
   return (
     <div className="flex flex-col gap-4.5 lg:gap-7">
       <InsightsHeader
@@ -39,6 +40,7 @@ export function InsightsPage({
         today={insights.today}
         weekStartDow={insights.weekStartDow}
         tooLong={tooLong}
+        loading={loading}
         picking={picking}
         onPickingChange={setPicking}
       />
@@ -47,7 +49,9 @@ export function InsightsPage({
         <div
           className={cn(
             'flex min-w-0 flex-col gap-8 lg:gap-14',
-            picking && 'max-lg:hidden',
+            picking
+              ? 'max-lg:hidden'
+              : 'max-lg:animate-in max-lg:fade-in-0 max-lg:slide-in-from-top-2',
           )}
         >
           <Body
@@ -56,7 +60,12 @@ export function InsightsPage({
             // A new period opens on its first card.
             key={range ? `${range.from}:${range.to}` : 'pending'}
           />
-          {range ? habits(range, data?.habits) : null}
+          {range ? (
+            // Hidden, not gone, while another period loads: the open habit stays open.
+            <div hidden={loading} className="min-w-0">
+              {habits(range, data?.habits)}
+            </div>
+          ) : null}
         </div>
       )}
     </div>
@@ -94,17 +103,5 @@ function Body({
       </div>
     )
   }
-  return (
-    <output
-      aria-busy="true"
-      aria-label={t('common.pending')}
-      className="flex flex-col gap-5"
-    >
-      <Skeleton className="h-11 rounded-full lg:h-23 lg:rounded-[22px]" />
-      <span className="grid gap-3 lg:grid-cols-[392px_minmax(0,1fr)] lg:gap-5">
-        <Skeleton className="h-109 rounded-[28px] lg:h-138 lg:rounded-[32px]" />
-        <Skeleton className="h-109 rounded-[24px] lg:h-138" />
-      </span>
-    </output>
-  )
+  return <InsightsSkeleton />
 }

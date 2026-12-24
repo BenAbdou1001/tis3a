@@ -1,0 +1,351 @@
+/* The motion of the app (guides/frontend/ui-brand.md §7): what answers a press, and what shows where a change came from.
+   It lives here, not in the shadcn primitives (CLI-only), so it reaches every one of them. */
+
+/* One curve (a spring that settles without a bounce) and four times, for everything that moves:
+   quick answers a press or a colour, move opens and shifts, large brings a dialog, a sheet, leave takes away. */
+@theme {
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-quick: 180ms;
+  --motion-move: 340ms;
+  --motion-large: 460ms;
+  --motion-leave: 220ms;
+  --default-transition-duration: var(--motion-quick);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+/* 1. The open and close classes the shadcn primitives are written with. They move `transform`: the primitives place
+   themselves with `translate`. */
+@property --motion-opacity {
+  syntax: '*';
+  inherits: false;
+}
+@property --motion-scale {
+  syntax: '*';
+  inherits: false;
+}
+@property --motion-x {
+  syntax: '*';
+  inherits: false;
+}
+@property --motion-y {
+  syntax: '*';
+  inherits: false;
+}
+@keyframes enter {
+  from {
+    opacity: var(--motion-opacity, 1);
+    transform: translate(var(--motion-x, 0), var(--motion-y, 0))
+      scale(var(--motion-scale, 1));
+  }
+}
+@keyframes exit {
+  to {
+    opacity: var(--motion-opacity, 1);
+    transform: translate(var(--motion-x, 0), var(--motion-y, 0))
+      scale(var(--motion-scale, 1));
+  }
+}
+@utility animate-in {
+  animation: enter var(--motion-move) var(--ease-out);
+}
+@utility animate-out {
+  animation: exit var(--motion-leave) var(--ease-out) forwards;
+}
+@utility fade-in-0 {
+  --motion-opacity: 0;
+}
+@utility fade-out-0 {
+  --motion-opacity: 0;
+}
+@utility zoom-in-* {
+  --motion-scale: calc(--value(integer) / 100);
+}
+@utility zoom-out-* {
+  --motion-scale: calc(--value(integer) / 100);
+}
+@utility slide-in-from-top-* {
+  --motion-y: calc(--value(integer) * var(--spacing) * -1);
+}
+@utility slide-in-from-bottom-* {
+  --motion-y: calc(--value(integer) * var(--spacing));
+}
+@utility slide-in-from-left-* {
+  --motion-x: calc(--value(integer) * var(--spacing) * -1);
+}
+@utility slide-in-from-right-* {
+  --motion-x: calc(--value(integer) * var(--spacing));
+}
+@utility slide-in-from-top {
+  --motion-y: -100%;
+}
+@utility slide-in-from-bottom {
+  --motion-y: 100%;
+}
+@utility slide-in-from-left {
+  --motion-x: -100%;
+}
+@utility slide-in-from-right {
+  --motion-x: 100%;
+}
+@utility slide-out-to-top {
+  --motion-y: -100%;
+}
+@utility slide-out-to-bottom {
+  --motion-y: 100%;
+}
+@utility slide-out-to-left {
+  --motion-x: -100%;
+}
+@utility slide-out-to-right {
+  --motion-x: 100%;
+}
+/* A dialog, a sheet and the shade behind them are large; they leave the way they came. */
+:is(
+  [data-slot$='dialog-content'],
+  [data-slot$='dialog-overlay'],
+  [data-slot='sheet-content'],
+  [data-slot='sheet-overlay']
+) {
+  animation-duration: var(--motion-large);
+  &[data-state='closed'] {
+    animation-duration: var(--motion-leave);
+  }
+}
+/* What opens from a button grows out of it, and goes back into it. */
+:is(
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content']
+) {
+  --motion-scale: 0.88;
+}
+/* A message that appears says so gently. */
+[role='alert'] {
+  --motion-opacity: 0;
+  --motion-y: -4px;
+  animation: enter var(--motion-move) var(--ease-out);
+}
+
+/* 2. A press gives way and comes back. Unlayered: a `transition-colors` on the element would leave `scale` out. */
+button:not([data-slot='checkbox'], [data-slot='switch']),
+a[class*='rounded'] {
+  transition-property:
+    color, background-color, border-color, box-shadow, opacity, filter, scale;
+  transition-duration: var(--motion-quick);
+  transition-timing-function: var(--ease-out);
+}
+button:not(
+    [data-slot='checkbox'],
+    [data-slot='switch'],
+    [aria-disabled='true']
+  ):active,
+a[class*='rounded']:active {
+  scale: 0.96;
+  transition-duration: 80ms;
+}
+/* The same 0.96 moves the ends of a wide control much further. */
+button[class~='w-full']:active {
+  scale: 0.985;
+}
+/* A folder tab stays on its page. */
+[role='tab'] {
+  transform-origin: bottom;
+}
+
+/* 3. A tick is drawn, and its box comes back. */
+[data-slot='checkbox'] {
+  transition:
+    background-color var(--motion-quick) var(--ease-out),
+    border-color var(--motion-quick) var(--ease-out),
+    box-shadow var(--motion-quick) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
+}
+[data-slot='checkbox']:active {
+  scale: 0.8;
+  transition-duration: 80ms;
+}
+[data-slot='checkbox-indicator'] path {
+  stroke-dasharray: 24;
+  animation: draw-tick var(--motion-move) var(--ease-out) backwards;
+}
+@keyframes draw-tick {
+  from {
+    stroke-dashoffset: -24;
+  }
+}
+[data-slot='switch-thumb'] {
+  transition:
+    translate var(--motion-move) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
+}
+[data-slot='switch']:active > [data-slot='switch-thumb'] {
+  scale: 0.8;
+}
+
+/* 4. Icons say what the press will do. */
+button > .lucide {
+  transition: rotate var(--motion-move) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  button:hover > .lucide-plus {
+    rotate: 90deg;
+  }
+  button:hover > .lucide-pencil {
+    rotate: -10deg;
+  }
+}
+
+/* 5. A field that was refused says so once. */
+[aria-invalid='true'] {
+  animation: refuse var(--motion-move) var(--ease-out);
+}
+@keyframes refuse {
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* 6. A page that opens rises into place. */
+#main-content > :not([aria-busy]) > * {
+  --motion-opacity: 0;
+  --motion-y: 10px;
+  animation: enter var(--motion-move) var(--ease-out) backwards;
+}
+#main-content > :not([aria-busy]) > :nth-child(2) {
+  animation-delay: 40ms;
+}
+#main-content > :not([aria-busy]) > :nth-child(n + 3) {
+  animation-delay: 80ms;
+}
+/* Its skeleton only fades in: a page that is there at once never shows it. The content then takes its place. */
+#main-content [aria-busy='true'] {
+  --motion-opacity: 0;
+  --motion-y: 0;
+  animation: enter var(--motion-move) ease-in backwards;
+}
+
+/* 7. `glide`, on a row of choices: its chosen surface slides from one to the next. The surface is the row's `before:`;
+   a browser without anchors keeps the surface on each choice. */
+@supports (anchor-scope: all) {
+  .glide {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --chosen;
+  }
+  .glide:has([aria-current='page'], [data-state='on'])::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    position-anchor: --chosen;
+    top: anchor(top);
+    right: anchor(right);
+    bottom: anchor(bottom);
+    left: anchor(left);
+    transition:
+      top var(--motion-move) var(--ease-out),
+      right var(--motion-move) var(--ease-out),
+      bottom var(--motion-move) var(--ease-out),
+      left var(--motion-move) var(--ease-out);
+  }
+  .glide :is([aria-current='page'], [data-state='on']) {
+    anchor-name: --chosen;
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* 8. A session that starts lights the nine segments, one after the other. */
+@utility light-up {
+  animation: light-up var(--motion-large) var(--ease-out) backwards;
+}
+@keyframes light-up {
+  from {
+    opacity: 0.9;
+  }
+}
+
+/* 9. While something loads, one wave goes through its shapes and a light goes round its ring. */
+[data-slot='skeleton'] {
+  animation: skeleton 1.6s ease-in-out var(--wave, 0ms) infinite;
+}
+@keyframes skeleton {
+  50% {
+    opacity: 0.4;
+  }
+}
+[data-slot='skeleton']:nth-child(2),
+.wave > :nth-child(2) {
+  --wave: 120ms;
+}
+[data-slot='skeleton']:nth-child(3),
+.wave > :nth-child(3) {
+  --wave: 240ms;
+}
+[data-slot='skeleton']:nth-child(4),
+.wave > :nth-child(4) {
+  --wave: 360ms;
+}
+[data-slot='skeleton']:nth-child(n + 5),
+.wave > :nth-child(n + 5) {
+  --wave: 480ms;
+}
+@utility ring-wait {
+  opacity: 0.15;
+  animation: ring-wait 1440ms linear infinite;
+}
+@keyframes ring-wait {
+  0% {
+    opacity: 0.6;
+  }
+  60% {
+    opacity: 0.15;
+  }
+}
+
+/* 10. Signing in: the form fades away and the app fades in behind it. Only those navigations ask for it. */
+::view-transition-old(root) {
+  animation: var(--motion-leave) ease-in both sign-in-old;
+}
+::view-transition-new(root) {
+  animation: var(--motion-large) var(--ease-out) 120ms both sign-in-new;
+}
+@keyframes sign-in-old {
+  to {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes sign-in-new {
+  from {
+    opacity: 0;
+    scale: 1.015;
+  }
+}
+
+/* Less motion asked for: everything is where it ends (security-a11y-performance.md). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+  :is(button, a):active,
+  [data-slot='switch']:active > [data-slot='switch-thumb'] {
+    scale: none;
+  }
+}

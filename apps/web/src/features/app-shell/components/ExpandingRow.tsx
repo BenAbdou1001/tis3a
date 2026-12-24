@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { Collapse } from '@/shared/components/common/Collapse'
 import { DropdownMenuItem } from '@/shared/components/ui/dropdown-menu'
 import { cn } from '@/shared/lib/utils'
 import { MENU_ROW } from '../lib/menu-row'
@@ -40,12 +41,12 @@ export function ExpandingRow({
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            'transition-transform motion-reduce:transition-none',
+            'transition-transform duration-(--motion-move)',
             open && 'rotate-180',
           )}
         />
       </DropdownMenuItem>
-      {open ? children : null}
+      <Collapse open={open}>{children}</Collapse>
     </>
   )
 }

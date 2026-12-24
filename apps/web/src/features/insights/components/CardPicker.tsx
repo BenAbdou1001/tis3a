@@ -35,7 +35,7 @@ export function CardPicker({ cards, active }: CardPickerProps) {
         >
           <span
             className={cn(
-              'flex h-11 w-full min-w-0 flex-col items-start justify-center rounded-full px-4.5 text-base font-normal lg:h-23 lg:rounded-[22px] lg:px-5.5',
+              'flex h-11 w-full min-w-0 flex-col items-start justify-center rounded-full px-4.5 text-base font-normal transition-shadow lg:h-23 lg:rounded-[22px] lg:px-5.5',
               card.surface,
               card.id === active &&
                 'font-medium ring-3 ring-primary ring-offset-2 ring-offset-background lg:ring-offset-3',

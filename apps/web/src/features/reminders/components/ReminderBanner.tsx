@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
+import { Collapse } from '@/shared/components/common/Collapse'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { hasSessionFlag, setSessionFlag } from '@/shared/lib/session-flags'
+import { cn } from '@/shared/lib/utils'
 import { useDueReminder, useReminderSettings } from '../api/queries'
 import { refreshWorker } from '../lib/push'
 
@@ -30,7 +32,7 @@ export function ReminderBanner() {
     return () => window.clearTimeout(timer)
   }, [key, endsAt])
 
-  if (!due || hidden === due.key || hasSessionFlag(dismissedFlag(due.key))) {
+  if (!due) {
     return null
   }
 
@@ -38,28 +40,36 @@ export function ReminderBanner() {
     prayer: due.prayer,
     minutes: due.minutesTo,
   }).split('{time}')
+  const open = hidden !== due.key && !hasSessionFlag(dismissedFlag(due.key))
   return (
-    <output className="flex items-center gap-2 rounded-xl border bg-card ps-4 pe-1 text-sm text-card-foreground">
-      <span className="flex-1 py-2">
-        {before}
-        <span className="font-num">{due.time}</span>
-        {after}
-      </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-11"
-        aria-label={t('reminders.dismiss')}
-        onClick={() => {
-          setSessionFlag(dismissedFlag(due.key))
-          setHidden(due.key)
-          // The button goes with the banner: keyboard focus moves to the page, not back to the document.
-          document.getElementById('main-content')?.focus()
-        }}
-      >
-        <X aria-hidden="true" />
-      </Button>
-    </output>
+    // Folded, it gives back the page's gap too.
+    <Collapse
+      key={due.key}
+      open={open}
+      className={cn('starting:-mb-6', !open && '-mb-6')}
+    >
+      <output className="flex items-center gap-2 rounded-xl border bg-card ps-4 pe-1 text-sm text-card-foreground">
+        <span className="flex-1 py-2">
+          {before}
+          <span className="font-num">{due.time}</span>
+          {after}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11"
+          aria-label={t('reminders.dismiss')}
+          onClick={() => {
+            setSessionFlag(dismissedFlag(due.key))
+            setHidden(due.key)
+            // The button goes with the banner: keyboard focus moves to the page, not back to the document.
+            document.getElementById('main-content')?.focus()
+          }}
+        >
+          <X aria-hidden="true" />
+        </Button>
+      </output>
+    </Collapse>
   )
 }

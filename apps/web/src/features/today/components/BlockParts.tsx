@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { LayoutGrid, Minus, Moon, Plus, RotateCcw, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
 import { Button } from '@/shared/components/ui/button'
+import { useSmoothHeight } from '@/shared/hooks/use-smooth-height'
 import { t } from '@/shared/i18n/t'
 import { duration, hmRange } from '@/shared/lib/date'
 import { SWATCH_SOFT } from '@/shared/lib/swatch'
@@ -43,7 +44,7 @@ export function BlockParts({
   date,
 }: BlockPartsProps) {
   const [picking, setPicking] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
+  const root = useSmoothHeight<HTMLDivElement>()
   const divide = useDivideBlock(date)
   const createArea = useCreateArea()
   const { start, parts } = divisionOf(block, minute)

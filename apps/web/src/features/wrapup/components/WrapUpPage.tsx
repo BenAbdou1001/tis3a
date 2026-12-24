@@ -7,7 +7,6 @@ import type { PlanCreateRequest, PlanDto } from '@tis3a/contracts'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { PageHeader } from '@/shared/components/common/PageHeader'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { weekNumber } from '@/shared/lib/week'
 import { toast } from '@/shared/stores/toast-store'
@@ -20,6 +19,7 @@ import type { Recap, WrapUpStep } from '../types'
 import { CarryStep } from './CarryStep'
 import { RecapStep } from './RecapStep'
 import { StepIndicator } from './StepIndicator'
+import { WrapUpSkeleton } from './WrapUpSkeleton'
 
 /** What the route needs to render next week's plan form (plans feature). */
 export interface NextWeekInput {
@@ -111,20 +111,7 @@ export function WrapUpPage({ nextWeek }: WrapUpPageProps) {
       </div>
     )
   }
-  {
-    return (
-      <output
-        aria-busy="true"
-        aria-label={t('common.pending')}
-        className="mx-auto flex w-full max-w-[720px] flex-col gap-6"
-      >
-        <Skeleton className="h-14 w-64" />
-        <Skeleton className="h-11 w-full rounded-full" />
-        <Skeleton className="h-48 w-full rounded-2xl" />
-        <Skeleton className="h-48 w-full rounded-2xl" />
-      </output>
-    )
-  }
+  return <WrapUpSkeleton />
 }
 
 const ORDER: readonly WrapUpStep[] = ['recap', 'carry', 'next']
@@ -222,7 +209,8 @@ function WrapUpFlow({
     tabIndex: -1,
     hidden: choices.step !== step,
     'aria-label': t(`wrapup.steps.${step}`),
-    className: 'flex flex-col gap-6 outline-none',
+    className:
+      'flex animate-in flex-col gap-6 fade-in-0 slide-in-from-bottom-2 outline-none',
   })
 
   return (

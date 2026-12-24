@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { useNow } from '@/shared/hooks/use-now'
+import { loadPage } from '@/shared/lib/load-page'
 import {
   adjacentPlannableWeek,
   adjacentWeek,
@@ -81,16 +82,16 @@ export async function prefetchWeek(
 ): Promise<void> {
   const me = await queryClient.ensureQueryData(meOptions())
   const weekStart = toWeekStart(me, week)
-  await Promise.all([
-    queryClient.prefetchQuery(weekQueryOptions(weekStart)),
-    queryClient.prefetchQuery(areasOptions()),
+  await loadPage(
+    queryClient.ensureQueryData(weekQueryOptions(weekStart)),
+    queryClient.ensureQueryData(areasOptions()),
     // Only this week asks for the wrap-up of the one before it.
     weekStart === toWeekStart(me, undefined)
-      ? queryClient.prefetchQuery(
+      ? queryClient.ensureQueryData(
           planOptions(adjacentPlannableWeek(weekStart, me.settings, -1).start),
         )
-      : undefined,
-  ])
+      : Promise.resolve(),
+  )
 }
 
 /** The week joined with the areas: `data` once both have loaded, else the first error (with a retry) or pending. */

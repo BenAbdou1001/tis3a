@@ -15,7 +15,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select'
+import { useReplay } from '@/shared/hooks/use-replay'
 import { useNow } from '@/shared/hooks/use-now'
+import { useSmoothHeight } from '@/shared/hooks/use-smooth-height'
 import { t } from '@/shared/i18n/t'
 import { duration, hm } from '@/shared/lib/date'
 import { SWATCH_INK, SWATCH_SOFT } from '@/shared/lib/swatch'
@@ -96,6 +98,9 @@ export function TimerCard({
     createTask.isPending
 
   const { timer } = view
+  // A session that starts, stops or moves to another area changes what the panel says.
+  const panel = useReplay<HTMLDivElement>(timer?.areaId)
+  const picker = useSmoothHeight<HTMLDivElement>()
   const current = areas.find((area) => area.id === timer?.areaId)
   const others = offeredAreas(view, areas).filter(
     (area) => area.id !== timer?.areaId,
@@ -158,8 +163,9 @@ export function TimerCard({
         <div className="flex flex-1 flex-col gap-2">
           <PopoverAnchor asChild>
             <div
+              ref={panel}
               className={cn(
-                'flex min-w-0 flex-1 flex-col items-center gap-4 rounded-xl p-4 @sm:flex-row @2xl:min-h-64 @2xl:justify-center @2xl:gap-12 @2xl:py-6 @2xl:[container-type:size]',
+                'flex min-w-0 flex-1 flex-col items-center gap-4 rounded-xl p-4 transition-colors duration-(--motion-move) @sm:flex-row @2xl:min-h-64 @2xl:justify-center @2xl:gap-12 @2xl:py-6 @2xl:[container-type:size]',
                 current ? SWATCH_SOFT[current.swatch] : 'bg-background',
               )}
             >
@@ -284,6 +290,7 @@ export function TimerCard({
           </ul>
         </div>
         <PopoverContent
+          ref={picker}
           align="end"
           collisionPadding={16}
           aria-label={t(
@@ -411,7 +418,11 @@ function AreaPanel({
         { area: area.name, length: today },
       )}
       onClick={onClick}
-      className={cn(PANEL, SWATCH_SOFT[area.swatch], 'hover:brightness-95')}
+      className={cn(
+        PANEL,
+        SWATCH_SOFT[area.swatch],
+        'group hover:brightness-95',
+      )}
     >
       <Dot swatch={area.swatch} className="size-3" />
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -420,7 +431,7 @@ function AreaPanel({
         </span>
         <span className="text-xs text-foreground/75">{today}</span>
       </span>
-      <PanelIcon>
+      <PanelIcon className="transition-transform group-hover:scale-110">
         <Play aria-hidden="true" className="size-3.5 fill-current" />
       </PanelIcon>
     </button>
@@ -474,6 +485,7 @@ function Running({
       <TimerRing
         // An open session has no end: the ring goes round once an hour.
         progress={shown.progress ?? (elapsed % 3600) / 3600}
+        isStarted
         className={cn(
           area ? SWATCH_INK[area.swatch] : 'text-muted-foreground',
           paused && 'opacity-55',
@@ -543,9 +555,15 @@ function Running({
             onClick={() => (paused ? resume : pause).mutate()}
           >
             {paused ? (
-              <Play aria-hidden="true" />
+              <Play
+                aria-hidden="true"
+                className="animate-in fade-in-0 zoom-in-50"
+              />
             ) : (
-              <Pause aria-hidden="true" />
+              <Pause
+                aria-hidden="true"
+                className="animate-in fade-in-0 zoom-in-50"
+              />
             )}
             {t(paused ? 'today.timer.resume' : 'today.timer.pause')}
           </Button>

@@ -2,11 +2,11 @@ import type { Block } from '@tis3a/contracts'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { useNow } from '@/shared/hooks/use-now'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { useToday, useTodayAreas, useTodayTasks } from '../api/queries'
 import { offeredAreas } from '../lib/areas'
+import { DAY, GRID, REST, TOP } from '../lib/layout'
 import type { Length } from '../lib/length'
 import { localMinute } from '../lib/now'
 import { divisionOf, partAt } from '../lib/parts'
@@ -20,6 +20,7 @@ import type {
 import { DayColumn } from './DayColumn'
 import { PeriodPanel } from './PeriodPanel'
 import { TimerCard } from './TimerCard'
+import { TodaySkeleton } from './TodaySkeleton'
 import { WrapUpCard } from './WrapUpCard'
 
 interface TodayPageProps {
@@ -43,15 +44,6 @@ type Opened =
   | { kind: 'log'; block?: TodayLogBlock }
   | { kind: 'session'; id: string }
   | null
-
-// Phones: timer, day, then the rest. From `lg` the day stands beside them, over both rows.
-// On desktop the cards reach the bottom of the window (7.5rem: top bar and margins), up to a comfortable height.
-const GRID =
-  'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:min-h-[min(calc(100dvh-7.5rem),60rem)] lg:grid-rows-[1fr_auto]'
-const TOP = 'flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1'
-const DAY = 'flex min-w-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1'
-const REST =
-  'grid min-w-0 grid-cols-1 gap-6 lg:col-start-2 lg:row-start-2 md:grid-cols-2'
 
 /** Today, the work desk: the timer with the areas, the day around the prayers, notes and habits. */
 export function TodayPage({
@@ -88,17 +80,7 @@ export function TodayPage({
     )
   }
   if (!today.data) {
-    return (
-      <output
-        aria-busy="true"
-        aria-label={t('common.pending')}
-        className={GRID}
-      >
-        <Skeleton className={`${TOP} h-60 rounded-2xl`} />
-        <Skeleton className={`${DAY} h-96 rounded-2xl`} />
-        <Skeleton className={`${REST} h-72 rounded-2xl`} />
-      </output>
-    )
+    return <TodaySkeleton />
   }
 
   const view = today.data

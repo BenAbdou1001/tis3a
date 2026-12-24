@@ -85,7 +85,7 @@ describe('HabitStreaks', () => {
     mockApi(habitFixture())
     await open()
     const panel = await screen.findByRole('tabpanel')
-    expect(within(panel).getByText('يومان متتاليان')).toBeVisible()
+    expect(await within(panel).findByText('يومان متتاليان')).toBeVisible()
     expect(
       within(panel).getByText('يوم الراحة ما زال متاحًا هذا الأسبوع.'),
     ).toBeVisible()

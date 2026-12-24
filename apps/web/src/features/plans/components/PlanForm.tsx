@@ -4,11 +4,11 @@ import { useForm, useStore } from '@tanstack/react-form'
 import { CheckCircle } from 'lucide-react'
 import { GOAL_MIN_LENGTH } from '@tis3a/contracts'
 import type { PlanCreateRequest, PlanDto, ScheduleMode } from '@tis3a/contracts'
+import { CardSkeleton } from '@/shared/components/common/CardSkeleton'
 import { Segmented } from '@/shared/components/common/Segmented'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Textarea } from '@/shared/components/ui/textarea'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { cn } from '@/shared/lib/utils'
@@ -76,16 +76,14 @@ export function PlanForm({
   }
   if (!data) {
     return (
-      <div className="flex flex-col gap-6">
-        <output className="sr-only">{t('common.pending')}</output>
-        {Array.from({ length: 3 }, (_, index) => (
-          <Skeleton
-            key={index}
-            aria-hidden="true"
-            className="h-48 w-full rounded-2xl"
-          />
-        ))}
-      </div>
+      <output
+        aria-busy="true"
+        aria-label={t('common.pending')}
+        className="flex flex-col gap-6"
+      >
+        <CardSkeleton rows={1} />
+        <CardSkeleton rows={4} />
+      </output>
     )
   }
   return (

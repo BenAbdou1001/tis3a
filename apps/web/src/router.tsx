@@ -15,6 +15,9 @@ export function getRouter() {
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
+    // A page already loaded opens with no skeleton in between; one that shows does not flash.
+    defaultPendingMs: 50,
+    defaultPendingMinMs: 200,
   })
 
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })

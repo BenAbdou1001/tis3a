@@ -128,7 +128,7 @@ export function insightsCards(
           : t(`insights.total.title.${period}`),
       figure: duration(insights.focus.minutes),
       sentence: totalSentence(insights, period),
-      surface: 'bg-foreground text-card',
+      surface: 'bg-card',
     },
     area && {
       id: 'area',

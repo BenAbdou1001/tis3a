@@ -36,7 +36,7 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
         }
         return
       }
-      await navigate({ href: toDestination(user) })
+      await navigate({ href: toDestination(user), viewTransition: true })
     },
   })
 

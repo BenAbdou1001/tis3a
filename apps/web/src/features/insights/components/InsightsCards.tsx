@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import { Tabs, TabsContent } from '@/shared/components/ui/tabs'
+import { useReplay } from '@/shared/hooks/use-replay'
 import { insightsCards, leadingArea } from '../lib/cards'
 import type { Insights, InsightsPeriod } from '../types'
 import { CardPicker } from './CardPicker'
@@ -19,6 +20,7 @@ const SWIPE_PX = 48
 export function InsightsCards({ insights, period }: InsightsCardsProps) {
   const [cardId, setCardId] = useState('total')
   const [areaId, setAreaId] = useState<string | null>(null)
+  const page = useReplay<HTMLDivElement>(cardId)
   const openCard = useRef<HTMLElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const area =
@@ -63,6 +65,7 @@ export function InsightsCards({ insights, period }: InsightsCardsProps) {
     >
       <CardPicker cards={cards} active={card.id} />
       <TabsContent
+        ref={page}
         value={card.id}
         className="grid min-w-0 grid-cols-1 gap-3 rounded-[32px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:grid-cols-[minmax(0,392px)_minmax(0,1fr)] lg:gap-5"
       >

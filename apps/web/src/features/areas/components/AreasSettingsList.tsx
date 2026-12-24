@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
+import { RowsSkeleton } from '@/shared/components/common/RowsSkeleton'
 import { Dot } from '@/shared/components/common/Dot'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
+import { useListMotion } from '@/shared/hooks/use-list-motion'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { useMoveArea } from '../api/mutations'
 import { useAreas } from '../api/queries'
@@ -18,6 +19,7 @@ const MOVES = [
 export function AreasSettingsList() {
   const areas = useAreas()
   const move = useMoveArea()
+  const rows = useListMotion<HTMLUListElement>()
   const [editing, setEditing] = useState<{ id?: string } | null>(null)
   const add = (
     <Button
@@ -47,12 +49,9 @@ export function AreasSettingsList() {
           </Button>
         </div>
       ) : !areas.data ? (
-        <div className="flex flex-col gap-2">
-          <output className="sr-only">{t('common.pending')}</output>
-          {Array.from({ length: 2 }, (_, index) => (
-            <Skeleton key={index} aria-hidden="true" className="h-12 w-full" />
-          ))}
-        </div>
+        <output aria-busy="true" aria-label={t('common.pending')}>
+          <RowsSkeleton />
+        </output>
       ) : areas.data.length === 0 ? (
         <EmptyState
           title={t('areas.list.empty')}
@@ -61,7 +60,10 @@ export function AreasSettingsList() {
         />
       ) : (
         <>
-          <ul className="m-0 flex list-none flex-col p-0">
+          <ul
+            ref={rows}
+            className="relative m-0 flex animate-in fade-in-0 list-none flex-col p-0"
+          >
             {areas.data.map((area, index) => (
               <li key={area.id} className="flex min-h-14 items-center">
                 <Dot swatch={area.swatch} className="me-3" />

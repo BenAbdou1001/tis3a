@@ -24,11 +24,10 @@ interface NoteFormProps {
   /** Offered while no area is at hand; empty: the note is a general one. */
   areas: NoteArea[]
   areaId: string | null
-  onAdded?: () => void
 }
 
 /** Writes a note: of the area at hand, or of the one picked. */
-export function NoteForm({ areas, areaId, onAdded }: NoteFormProps) {
+export function NoteForm({ areas, areaId }: NoteFormProps) {
   const [text, setText] = useState('')
   const [picked, setPicked] = useState(GENERAL)
   const create = useCreateNote()
@@ -47,10 +46,7 @@ export function NoteForm({ areas, areaId, onAdded }: NoteFormProps) {
     create.mutate(
       { text: line, areaId: target },
       {
-        onSuccess: () => {
-          setText('')
-          onAdded?.()
-        },
+        onSuccess: () => setText(''),
       },
     )
   }
