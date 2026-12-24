@@ -199,6 +199,76 @@ describe('/v1/insights/get (HTTP + PostgreSQL)', () => {
         });
     });
 
+    it('gives the tasks of an area, the longest day and the goal of a week reviewed as achieved', async () => {
+        const { auth, work, study, habitId } = await recorded();
+        const task = (
+            await post(auth, '/v1/tasks/create', {
+                title: 'Landing page',
+                areaId: work,
+            })
+        ).id as string;
+        await post(auth, '/v1/sessions/create', {
+            areaId: work,
+            taskId: task,
+            date: '2026-12-16',
+            startMinute: 400,
+            minutes: 120,
+        });
+        const completed = await request(server())
+            .post('/v1/reviews/complete/2026-12-14')
+            .set('Authorization', auth)
+            .send({
+                verdict: 'achieved',
+                carryTaskIds: [],
+                nextPlan: {
+                    weekStart: '2026-12-21',
+                    goalText: 'Ship the second version',
+                    goalTaskIds: [],
+                    newGoalTasks: [],
+                    points: [
+                        { areaId: work, points: 5 },
+                        { areaId: study, points: 4 },
+                    ],
+                    newAreas: [],
+                    scheduleMode: 'arrange',
+                },
+            });
+        expect(completed.status).toBe(201);
+
+        const response = await insights(auth, '2026-12-14', '2026-12-20');
+
+        expect(response.status).toBe(200);
+        const data = InsightsSchema.parse(response.body.data);
+        expect(data.areas[0]).toMatchObject({
+            areaId: work,
+            minutes: 390,
+            previousMinutes: null,
+            topPeriod: 'fajrDhuhr',
+            tasks: [
+                {
+                    taskId: task,
+                    title: 'Landing page',
+                    done: false,
+                    minutes: 120,
+                },
+            ],
+        });
+        expect(data.days.map(day => [day.date, day.minutes])).toEqual([
+            ['2026-12-15', 180],
+            ['2026-12-16', 120],
+            ['2026-12-14', 90],
+        ]);
+        expect(data.days[1].habitIds).toEqual([habitId]);
+        expect(data.goals).toEqual([
+            {
+                weekStart: '2026-12-14',
+                goalText: 'Ship the first version',
+                verdict: 'achieved',
+                tasks: [],
+            },
+        ]);
+    });
+
     it("keeps an archived area's time and name, in Insights and the session list", async () => {
         const { auth, work } = await recorded();
         const archived = await request(server())

@@ -169,6 +169,15 @@ export class ClosesDomain {
         await this.closesRepository.undo(userId, id, now);
     }
 
+    /** The note of each closed day from `from` to `to` (insights). */
+    async getNotes(
+        userId: string,
+        from: string,
+        to: string,
+    ): Promise<Pick<ICloses, 'localDate' | 'note'>[]> {
+        return this.closesRepository.findNotes(userId, from, to);
+    }
+
     /** Every row this module stores for the user, keyed by table name, for the account export. */
     async exportOf(userId: string): Promise<IDatabaseTableRows> {
         return this.closesRepository.findAllForExport(userId);

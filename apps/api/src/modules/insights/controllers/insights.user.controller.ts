@@ -16,7 +16,7 @@ export class InsightsUserController {
 
     @Get('/get')
     @ApiSuccessResponse(
-        "A period's focus figures, planned vs logged per area, prayer periods, bars, habit rates, the previous period when comparable, and up to four observations",
+        "A period's focus figures, planned vs logged per area, prayer periods, bars, habit rates, the previous period when comparable, each area's time, the longest days, the reviewed goals, and up to four observations",
         InsightsSchema,
         200,
     )

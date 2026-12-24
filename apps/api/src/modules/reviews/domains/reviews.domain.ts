@@ -7,7 +7,10 @@ import type { IPlansDetail } from '@modules/plans/interfaces/plans.interface';
 import type { ReviewsCompleteRequestDto } from '@modules/reviews/dtos/request/reviews.complete.request.dto';
 import { ReviewsAlreadyCompletedException } from '@modules/reviews/exceptions/reviews.already-completed.exception';
 import { ReviewsCarryInvalidException } from '@modules/reviews/exceptions/reviews.carry-invalid.exception';
-import type { IReviewsComplete } from '@modules/reviews/interfaces/reviews.interface';
+import type {
+    IReviews,
+    IReviewsComplete,
+} from '@modules/reviews/interfaces/reviews.interface';
 import { ReviewsRepository } from '@modules/reviews/repositories/reviews.repository';
 import { ReviewsUtil } from '@modules/reviews/utils/reviews.util';
 import { TasksDomain } from '@modules/tasks/domains/tasks.domain';
@@ -130,6 +133,14 @@ export class ReviewsDomain {
                 nextPlan.weekStart,
             )) as IPlansDetail,
         };
+    }
+
+    /** The verdict of each given plan that was reviewed (insights). */
+    async getVerdicts(
+        userId: string,
+        planIds: string[],
+    ): Promise<Pick<IReviews, 'planId' | 'verdict'>[]> {
+        return this.reviewsRepository.findVerdicts(userId, planIds);
     }
 
     /** Every row this module stores for the user, keyed by table name, for the account export. */

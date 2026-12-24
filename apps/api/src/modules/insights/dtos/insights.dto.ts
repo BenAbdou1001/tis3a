@@ -1,4 +1,4 @@
-import { PRAYER_PERIODS, SWATCHES } from '@tis3a/contracts';
+import { PRAYER_PERIODS, SWATCHES, VERDICTS } from '@tis3a/contracts';
 import { z } from 'zod';
 
 const FocusSchema = z.object({
@@ -6,8 +6,21 @@ const FocusSchema = z.object({
     sessions: z.number().int(),
     activeDays: z.number().int(),
     averageMinutes: z.number().int(),
+    longestMinutes: z.number().int(),
 });
 const PeriodEnum = z.enum(PRAYER_PERIODS);
+const WeekdaySchema = z.union([
+    z.literal(0),
+    z.literal(1),
+    z.literal(2),
+    z.literal(3),
+    z.literal(4),
+    z.literal(5),
+    z.literal(6),
+]);
+const BarsSchema = z.array(
+    z.object({ start: z.iso.date(), minutes: z.number().int() }),
+);
 
 /**
  * Shapes the Insights page data on the wire (contracts `InsightsDto`).
@@ -16,6 +29,7 @@ const PeriodEnum = z.enum(PRAYER_PERIODS);
 export const InsightsSchema = z.object({
     from: z.iso.date(),
     to: z.iso.date(),
+    recordFrom: z.iso.date(),
     focus: FocusSchema,
     previous: FocusSchema.nullable(),
     areas: z.array(
@@ -25,6 +39,26 @@ export const InsightsSchema = z.object({
             swatch: z.enum(SWATCHES),
             plannedMinutes: z.number().int(),
             loggedMinutes: z.number().int(),
+            minutes: z.number().int(),
+            previousMinutes: z.number().int().nullable(),
+            bars: BarsSchema,
+            tasks: z.array(
+                z.object({
+                    taskId: z.uuid(),
+                    title: z.string(),
+                    done: z.boolean(),
+                    minutes: z.number().int(),
+                }),
+            ),
+            days: z.array(
+                z.object({
+                    date: z.iso.date(),
+                    minutes: z.number().int(),
+                    period: PeriodEnum,
+                }),
+            ),
+            topPeriod: PeriodEnum.nullable(),
+            topWeekday: WeekdaySchema.nullable(),
         }),
     ),
     periods: z.array(
@@ -33,10 +67,37 @@ export const InsightsSchema = z.object({
             minutes: z.number().int(),
             sessions: z.number().int(),
             averageMinutes: z.number().int(),
+            topAreaId: z.uuid().nullable(),
+            topWeekday: WeekdaySchema.nullable(),
         }),
     ),
     barUnit: z.enum(['day', 'week']),
-    bars: z.array(z.object({ start: z.iso.date(), minutes: z.number().int() })),
+    bars: BarsSchema,
+    areaBarUnit: z.enum(['day', 'week', 'month']),
+    days: z.array(
+        z.object({
+            date: z.iso.date(),
+            minutes: z.number().int(),
+            sessions: z.array(
+                z.object({
+                    areaId: z.uuid(),
+                    period: PeriodEnum,
+                    minutes: z.number().int(),
+                }),
+            ),
+            note: z.string().nullable(),
+            tasks: z.array(z.string()),
+            habitIds: z.array(z.uuid()),
+        }),
+    ),
+    goals: z.array(
+        z.object({
+            weekStart: z.iso.date(),
+            goalText: z.string(),
+            verdict: z.enum(VERDICTS),
+            tasks: z.array(z.string()),
+        }),
+    ),
     habits: z.array(
         z.object({
             habitId: z.uuid(),
