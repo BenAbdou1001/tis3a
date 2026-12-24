@@ -27,7 +27,7 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
     `before_N` block that day and `after_P` takes the whole window.
 - Each block is **Focus** or **Rest** per user. Default Rest: `before_fajr`, `before_asr`, `before_maghrib`,
   `after_isha`; all others Focus. A change applies from today.
-- **Divided block**: on Today the user can divide a block that is not over between areas and rest, in parts
+- **Divided block**: the user can divide a block that is not over, of today or of a coming day of this week, between areas and rest, in parts
   (steps of 15 minutes in the apps). The parts follow each other from the block's start, or from the minute it was first
   divided when it was already running; what passes the block's end is cut and the time after the last part stays open. It counts **for that day only**
   and goes before the block's Focus/Rest and the plan's area; the settings, the plan and the other blocks do not move, and no timer
@@ -44,7 +44,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
   Derived state, in this order: **done** (marked done) → **parked** (its area has 0 points this week) → **in progress**
   (has at least one session) → **pending**.
 - A week plan holds: a goal sentence (**≥ 10** characters), goal task IDs, exactly **9 points** (integers ≥ 0) across
-  areas, and a schedule mode: `arrange` ("Arrange it for me") or `own` ("Just my hours").
+  areas, and a schedule mode: `arrange` ("Arrange it for me") or `own` ("Just my hours"). On the current week, a task
+  marked as a goal after the plan was made is listed with its goal tasks.
 - Planned hours per area = `round(points ÷ 9 × weeklyTarget × 2) ÷ 2` (target default **19 h**).
 - **Arrange**: for each day, focus blocks sorted longest first (ties: earlier start) are each given to the area with the
   most remaining share of the day's focus minutes (share = points ÷ 9). 0-point areas get nothing; ties keep area order.

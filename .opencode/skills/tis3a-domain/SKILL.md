@@ -12,7 +12,7 @@ Full rules: [domain-rules](../../../guides/general/domain-rules.md). The API com
 - **Blocks**: 5 prayers (adhan lib, ISNA default). 30-minute prayer gap after each adhan. 10 blocks: `before_fajr` (00:00→Fajr) …
   `after_isha` (Isha+30→24:00). Between prayers P→N: the window P+30→N; its last `min(60, round(0.4 × window))` minutes are `before_N`
   (dropped when < 30). Each block is Focus or Rest per user.
-- **Divided block**: a block of today split between areas and rest, for that day only; it goes before Focus/Rest and the plan, moves
+- **Divided block**: a block of today or a coming day of this week, split between areas and rest, for that day only; it goes before Focus/Rest and the plan, moves
   nothing else, and is stored beside what was suggested. The recommendation follows the part holding now.
 - **Now** is a block, a prayer gap ("{Prayer} · prayer time") or night. Prayer notice 15 min before; "ends after {Prayer}" when a
   timer would cross it. Nothing stops automatically.

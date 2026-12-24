@@ -80,7 +80,7 @@ export function useRebalance(weekStart: LocalDate) {
 | session create/delete/restore          | `['sessions']`, `['today']`, `['weeks']`, `['tasks']`     |
 | task create/update/delete              | `['tasks']`, `['today']`, `['weeks']`                     |
 | timer task                             | `['sessions','timer']`, `['today']`                       |
-| divide a block of today                | `['today']`                                               |
+| divide a block of today or this week   | `['today']`, `['weeks']`                                  |
 | note create/tick/undo                  | `['notes']`                                               |
 | note turned into a task                | `['notes']`, `['tasks']`, `['today']`, `['weeks']`        |
 | plan create/rebalance, review complete | `['plans']`, `['today']`, `['weeks']`                     |
@@ -89,7 +89,7 @@ export function useRebalance(weekStart: LocalDate) {
 | habit check/undo/save                  | `['habits']`, `['today']`                                 |
 | settings (location, method, blocks)    | `['me']`, `['days']`, `['today']`, `['plans','schedule']` |
 
-- **Optimistic updates** only for instant controls (habit check, task done, timer pause/resume, dividing a block of today), with an `onMutate` snapshot and an
+- **Optimistic updates** only for instant controls (habit check, task done, timer pause/resume, dividing a block), with an `onMutate` snapshot and an
   `onError` rollback.
 - **Freshness**: default `staleTime` 30 s; `me` 5 min; `today` refetches on window focus and every 60 s; the timer display ticks locally
   from `startedAt` (never refetch every second).
