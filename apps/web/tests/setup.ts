@@ -36,4 +36,10 @@ afterEach(() => {
   // sonner keeps its toasts in a module-level store that a new toaster replays: dismissed, none leak into the next test.
   toast.dismiss()
 })
-afterAll(() => server.close())
+afterAll(async () => {
+  server.close()
+  // sonner removes a closed toast 200 ms later, even once unmounted: let that timer run while `window` still exists.
+  if (toast.getHistory().length > 0) {
+    await new Promise((done) => setTimeout(done, 250))
+  }
+})
