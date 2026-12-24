@@ -11,7 +11,7 @@ const ICONS = { day: SunMedium, areas: Target, account: UserRound }
 export function SettingsTabs({ current }: { current: SettingsSection }) {
   return (
     <nav aria-label={t('settings.sections')} className="w-full sm:w-auto">
-      <ul className="m-0 grid list-none grid-cols-3 gap-1 rounded-3xl border bg-card p-1 sm:flex sm:rounded-full">
+      <ul className="glide m-0 grid list-none grid-cols-3 gap-1 rounded-3xl border bg-card p-1 before:rounded-2xl before:bg-accent sm:flex sm:rounded-full sm:before:rounded-full">
         {SETTINGS_SECTIONS.map((section) => {
           const Icon = ICONS[section]
           const open = section === current

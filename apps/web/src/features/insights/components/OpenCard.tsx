@@ -25,7 +25,7 @@ export function OpenCard({
     <section
       {...props}
       className={cn(
-        'flex min-h-109 min-w-0 flex-col rounded-[28px] px-6 pt-6 pb-5 lg:min-h-138 lg:rounded-[32px] lg:px-8 lg:pt-7.5 lg:pb-7',
+        'flex min-h-109 min-w-0 flex-col rounded-[28px] px-6 pt-6 pb-5 transition-colors duration-(--motion-move) lg:min-h-138 lg:rounded-[32px] lg:px-8 lg:pt-7.5 lg:pb-7',
         card.surface,
         className,
       )}

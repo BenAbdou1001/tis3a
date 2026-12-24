@@ -35,7 +35,10 @@ export function LoginForm({ next }: LoginFormProps) {
         setFailure(toFormFailure(error).message)
         return
       }
-      await navigate({ href: toDestination(user, next) })
+      await navigate({
+        href: toDestination(user, next),
+        viewTransition: true,
+      })
     },
   })
 

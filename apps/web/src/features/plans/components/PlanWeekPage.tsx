@@ -2,11 +2,11 @@ import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { toast } from '@/shared/stores/toast-store'
 import { planQueryOptions, useCurrentWeekStart } from '../api/queries'
 import { PlanForm } from './PlanForm'
+import { PlanWeekSkeleton } from './PlanWeekSkeleton'
 
 /** "خطّط أسبوعك": the first plan of this week, made once the user is in the app; a planned week goes back to Week. */
 export function PlanWeekPage() {
@@ -42,6 +42,9 @@ export function PlanWeekPage() {
   if (plan.data) {
     return <Navigate to="/week" replace />
   }
+  if (week.data === undefined || plan.data === undefined) {
+    return <PlanWeekSkeleton />
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
@@ -51,18 +54,14 @@ export function PlanWeekPage() {
           {t('plans.page.description')}
         </p>
       </div>
-      {week.data === undefined || plan.data === undefined ? (
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      ) : (
-        <PlanForm
-          mode="first"
-          weekStart={week.data}
-          onSaved={() => {
-            toast(t('plans.page.ready'))
-            void navigate({ to: '/today' })
-          }}
-        />
-      )}
+      <PlanForm
+        mode="first"
+        weekStart={week.data}
+        onSaved={() => {
+          toast(t('plans.page.ready'))
+          void navigate({ to: '/today' })
+        }}
+      />
     </div>
   )
 }

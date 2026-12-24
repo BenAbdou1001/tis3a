@@ -28,6 +28,7 @@ export function NineRing({ value, className, label }: NineRingProps) {
           stroke="currentColor"
           strokeWidth={11}
           opacity={index < filled ? 1 : 0.25}
+          className="transition-opacity"
         />
       ))}
     </svg>

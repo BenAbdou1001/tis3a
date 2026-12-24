@@ -1,18 +1,26 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { EveningReview } from '@/features/close'
+import { EveningReview, prefetchClosePreview } from '@/features/close'
 import { HabitCheck, HabitsCard } from '@/features/habits'
-import { NotesCard } from '@/features/notes'
+import { NotesCard, notesListOptions } from '@/features/notes'
 import {
   FinishQuestion,
   LogWorkDialog,
   TodaySessionDialog,
+  prefetchTimer,
 } from '@/features/sessions'
-import { TodayPage, todayQueryOptions } from '@/features/today'
+import { TodayPage, TodaySkeleton, prefetchToday } from '@/features/today'
+import { loadPage } from '@/shared/lib/load-page'
 
 export const Route = createFileRoute('/_app/today')({
-  // prefetch, not ensure: a failed load shows the page's own error with a retry.
-  loader: ({ context }) =>
-    context.queryClient.prefetchQuery(todayQueryOptions()),
+  // Every query of the page: its skeleton stays until all of it can show.
+  loader: ({ context: { queryClient } }) =>
+    loadPage(
+      prefetchToday(queryClient),
+      prefetchClosePreview(queryClient),
+      prefetchTimer(queryClient),
+      queryClient.ensureQueryData(notesListOptions()),
+    ),
+  pendingComponent: TodaySkeleton,
   component: TodayRoute,
 })
 

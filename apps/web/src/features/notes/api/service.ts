@@ -1,5 +1,6 @@
 import type {
   ApiResponse,
+  MeDto,
   NoteCreateRequest,
   NoteDto,
   NoteToTaskRequest,
@@ -9,6 +10,8 @@ import type {
 import { apiClient } from '@/shared/lib/api-client'
 
 export const notesService = {
+  me: () =>
+    apiClient.get<ApiResponse<MeDto>>('/v1/me').then((res) => res.data.data),
   list: () =>
     apiClient
       .get<ApiResponse<NoteDto[]>>('/v1/notes/list')

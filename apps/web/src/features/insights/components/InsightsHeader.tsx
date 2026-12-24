@@ -7,6 +7,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from '@/shared/components/ui/popover'
+import { Skeleton } from '@/shared/components/ui/skeleton'
 import { useIsDesktop } from '@/shared/hooks/use-is-desktop'
 import { t } from '@/shared/i18n/t'
 import { MAX_RANGE_DAYS, rangeText } from '../lib/range'
@@ -23,6 +24,8 @@ interface InsightsHeaderProps {
   weekStartDow: Weekday
   /** The URL asks for more than the API serves. */
   tooLong: boolean
+  /** The figures are on their way, and with them the first day on record. */
+  loading: boolean
   /** Choosing the dates of a custom period. */
   picking: boolean
   onPickingChange: (picking: boolean) => void
@@ -36,6 +39,7 @@ export function InsightsHeader({
   today,
   weekStartDow,
   tooLong,
+  loading,
   picking,
   onPickingChange,
 }: InsightsHeaderProps) {
@@ -61,7 +65,9 @@ export function InsightsHeader({
           <h1 className="text-[28px] leading-10 font-medium">
             {t('insights.title')}
           </h1>
-          {period === 'custom' && range ? (
+          {loading ? (
+            <Skeleton className="my-0.5 h-4.5 w-36" />
+          ) : period === 'custom' && range ? (
             <Button
               variant="link"
               className="h-auto min-h-11 px-0 has-[>svg]:px-0 text-[15px] font-normal lg:-my-2.5"
@@ -110,7 +116,7 @@ export function InsightsHeader({
       {picking && !isDesktop ? (
         <section
           aria-label={t('insights.period.custom')}
-          className="rounded-[24px] bg-card p-4.5"
+          className="animate-in rounded-[24px] bg-card p-4.5 fade-in-0 slide-in-from-top-2"
         >
           {picker}
         </section>

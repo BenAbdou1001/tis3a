@@ -45,7 +45,12 @@ export function Stepper({
         <Minus aria-hidden="true" />
       </Button>
       <output className="min-w-10 text-center text-base font-medium tabular-nums">
-        {value}
+        <span
+          key={value}
+          className="inline-block animate-in fade-in-0 zoom-in-75"
+        >
+          {value}
+        </span>
       </output>
       <Button
         type="button"

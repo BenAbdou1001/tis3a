@@ -15,7 +15,10 @@ const tabs = () =>
 // the label stays in the DOM as the accessible name.
 export function NavTabs() {
   return (
-    <nav aria-label={t('shell.nav.label')} className="flex items-center gap-1">
+    <nav
+      aria-label={t('shell.nav.label')}
+      className="glide flex items-center gap-1 before:rounded-full before:bg-card before:shadow-sm"
+    >
       {tabs().map(({ to, label, icon: Icon }) => (
         <Link
           key={to}

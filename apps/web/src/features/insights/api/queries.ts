@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { loadPage } from '@/shared/lib/load-page'
 import { isTooLong, rangeOf } from '../lib/range'
 import type { InsightsRange, InsightsSearch } from '../types'
 import { insightsKeys } from './keys'
@@ -39,19 +40,21 @@ export async function prefetchInsights(
   search: InsightsSearch,
 ): Promise<void> {
   // Never throws: a failed `me` or `today` (no saved location: 422) shows the page's own error with a retry.
-  await Promise.all([
-    queryClient.prefetchQuery(meOptions()),
-    queryClient.prefetchQuery(todayOptions()),
-  ])
+  await loadPage(
+    queryClient.ensureQueryData(meOptions()),
+    queryClient.ensureQueryData(todayOptions()),
+  )
   const today = queryClient.getQueryData(todayOptions().queryKey)
   if (!today) {
     return
   }
   const range = rangeOf(search, today.date)
-  await Promise.all([
-    isTooLong(range) ? null : queryClient.prefetchQuery(insightsOptions(range)),
-    queryClient.prefetchQuery(habitsOptions()),
-  ])
+  await loadPage(
+    isTooLong(range)
+      ? Promise.resolve()
+      : queryClient.ensureQueryData(insightsOptions(range)),
+    queryClient.ensureQueryData(habitsOptions()),
+  )
 }
 
 /**

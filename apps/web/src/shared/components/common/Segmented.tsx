@@ -39,7 +39,10 @@ export function Segmented<Value extends string>({
           onValueChange(chosen.value)
         }
       }}
-      className={cn('w-full rounded-full bg-muted p-1', className)}
+      className={cn(
+        'glide w-full rounded-full bg-muted p-1 before:rounded-full before:bg-accent',
+        className,
+      )}
     >
       {options.map((option) => (
         <ToggleGroupItem

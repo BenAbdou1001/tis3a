@@ -5,6 +5,7 @@ import { SettingsItem } from '@/shared/components/common/SettingsItem'
 import { CitySearch } from '@/shared/components/common/CitySearch'
 import { Button } from '@/shared/components/ui/button'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { useSmoothHeight } from '@/shared/hooks/use-smooth-height'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { needsHighLatitudeRule, toLocationInput } from '../api/mappers'
 import { useSaveSettings } from '../api/mutations'
@@ -21,6 +22,7 @@ const SEARCH_DELAY_MS = 800
 export function LocationRow({ settings }: { settings: SettingsView }) {
   const [changing, setChanging] = useState(false)
   const [text, setText] = useState('')
+  const city = useSmoothHeight<HTMLDivElement>()
   const term = useDebouncedValue(text.trim(), SEARCH_DELAY_MS)
   const search = useCitySearch(term)
   const save = useSaveSettings()
@@ -44,47 +46,49 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
 
   return (
     <SettingsRow title={t('settings.location.title')}>
-      {changing ? (
-        <div className="flex flex-col gap-3 px-5 py-4 sm:px-8">
-          <CitySearch
-            focusOnMount
-            value={text}
-            onValueChange={setText}
-            options={searchable ? search.data : undefined}
-            searchable={searchable}
-            pending={search.isFetching}
-            error={search.isError ? errorMessage(search.error) : undefined}
-            onRetry={() => void search.refetch()}
-            onSelect={onSelect}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 self-start"
-            onClick={() => {
-              setChanging(false)
-              setText('')
-            }}
-          >
-            {t('common.cancel')}
-          </Button>
-        </div>
-      ) : (
-        <SettingsItem label={t('settings.location.city')}>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full justify-between bg-transparent px-3 font-normal shadow-xs sm:w-72"
-            onClick={() => setChanging(true)}
-          >
-            <span className="min-w-0 truncate">
-              <span className="sr-only">{t('settings.location.change')}</span>{' '}
-              {settings.city ?? t('settings.location.none')}
-            </span>
-            <Search aria-hidden="true" className="opacity-50" />
-          </Button>
-        </SettingsItem>
-      )}
+      <div ref={city}>
+        {changing ? (
+          <div className="flex animate-in fade-in-0 flex-col gap-3 px-5 py-4 sm:px-8">
+            <CitySearch
+              focusOnMount
+              value={text}
+              onValueChange={setText}
+              options={searchable ? search.data : undefined}
+              searchable={searchable}
+              pending={search.isFetching}
+              error={search.isError ? errorMessage(search.error) : undefined}
+              onRetry={() => void search.refetch()}
+              onSelect={onSelect}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 self-start"
+              onClick={() => {
+                setChanging(false)
+                setText('')
+              }}
+            >
+              {t('common.cancel')}
+            </Button>
+          </div>
+        ) : (
+          <SettingsItem label={t('settings.location.city')}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full justify-between bg-transparent px-3 font-normal shadow-xs sm:w-72"
+              onClick={() => setChanging(true)}
+            >
+              <span className="min-w-0 truncate">
+                <span className="sr-only">{t('settings.location.change')}</span>{' '}
+                {settings.city ?? t('settings.location.none')}
+              </span>
+              <Search aria-hidden="true" className="opacity-50" />
+            </Button>
+          </SettingsItem>
+        )}
+      </div>
 
       <LabeledSelect
         label={t('settings.location.method')}

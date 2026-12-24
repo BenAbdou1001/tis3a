@@ -70,7 +70,9 @@ export function useRebalance(weekStart: LocalDate) {
 ## 3. Rules
 
 - **Loaders prefetch, components read.** A route loader calls `queryClient.ensureQueryData(xQueryOptions(…))`; the page component calls
-  the matching `useQuery`. No fetching in effects.
+  the matching `useQuery`. No fetching in effects. The loader waits for every query the page shows, cards from other
+  features included: `loadPage(prefetchX(queryClient), queryClient.ensureQueryData(yOptions()), …)`. The page appears once, whole; a
+  failed query shows its own error there. Data of a dialog or a closed tab loads when it opens.
 - **Keys are hierarchical** and come from `keys.ts`; never inline arrays in components.
 - **Invalidate what changed**, using this table:
 

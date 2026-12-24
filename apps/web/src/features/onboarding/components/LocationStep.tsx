@@ -120,7 +120,8 @@ export function LocationStep() {
       {
         onSuccess: () =>
           complete.mutate(undefined, {
-            onSuccess: () => void navigate({ to: '/today' }),
+            onSuccess: () =>
+              void navigate({ to: '/today', viewTransition: true }),
           }),
       },
     )

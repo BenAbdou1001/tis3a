@@ -8,6 +8,7 @@ import {
   SheetTitle,
 } from '@/shared/components/ui/sheet'
 import { t } from '@/shared/i18n/t'
+import { leaveOnScreen } from '@/shared/lib/leave-on-screen'
 import { endSide } from '@/shared/lib/locale'
 
 interface ListSheetProps {
@@ -21,6 +22,7 @@ export function ListSheet({ title, onClose, children }: ListSheetProps) {
   return (
     <Sheet open onOpenChange={(open) => (open ? undefined : onClose())}>
       <SheetContent
+        ref={leaveOnScreen}
         side={endSide()}
         showCloseButton={false}
         aria-describedby={undefined}

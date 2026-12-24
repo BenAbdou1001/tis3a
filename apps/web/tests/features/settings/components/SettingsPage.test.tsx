@@ -182,7 +182,7 @@ describe('SettingsPage', () => {
   it('shows a pending state, then the page', async () => {
     mockApi()
     await renderPage()
-    expect(screen.getByText('جارٍ التنفيذ…')).toBeInTheDocument()
+    expect(screen.getByLabelText('جارٍ التنفيذ…')).toBeInTheDocument()
     expect(
       await screen.findByRole('heading', { level: 2, name: 'يومك' }),
     ).toBeVisible()

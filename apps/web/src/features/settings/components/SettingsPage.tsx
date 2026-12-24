@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Prayer } from '@tis3a/contracts'
 import { PageHeader } from '@/shared/components/common/PageHeader'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
+import { useReplay } from '@/shared/hooks/use-replay'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { cn } from '@/shared/lib/utils'
 import { useSettingsMe } from '../api/queries'
@@ -14,6 +14,7 @@ import { DataRow } from './DataRow'
 import { DayRow } from './DayRow'
 import { LocationRow } from './LocationRow'
 import { SettingsRow } from './SettingsRow'
+import { SettingsSkeleton } from './SettingsSkeleton'
 import { SettingsTabs } from './SettingsTabs'
 import { WeekRow } from './WeekRow'
 
@@ -46,6 +47,7 @@ export function SettingsPage({
   signingOut,
 }: SettingsPageProps) {
   const me = useSettingsMe()
+  const page = useReplay<HTMLDivElement>(section)
 
   if (me.isError) {
     return (
@@ -68,15 +70,7 @@ export function SettingsPage({
     )
   }
   if (!me.data) {
-    return (
-      <div className="flex flex-col gap-4">
-        <PageHeader title={t('settings.title')} />
-        <output className="sr-only">{t('common.pending')}</output>
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} aria-hidden="true" className="h-28 w-full" />
-        ))}
-      </div>
-    )
+    return <SettingsSkeleton />
   }
 
   const settings = me.data
@@ -128,7 +122,9 @@ export function SettingsPage({
         </h1>
         <SettingsTabs current={section} />
       </div>
-      {tabs[section]}
+      <div ref={page} className="flex flex-col gap-6">
+        {tabs[section]}
+      </div>
     </div>
   )
 }

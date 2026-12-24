@@ -79,7 +79,7 @@ export function DayRow({ settings, reminderOf }: DayRowProps) {
           <EmptyState title={t('settings.day.empty')} />
         ) : (
           // Wide: five columns whose rows line up (before, the prayer, after).
-          <ul className="m-0 grid list-none gap-y-6 p-0 @3xl:-mx-3 @3xl:grid-cols-5 @3xl:grid-rows-[repeat(3,auto)] @3xl:gap-0">
+          <ul className="m-0 grid animate-in fade-in-0 list-none gap-y-6 p-0 @3xl:-mx-3 @3xl:grid-cols-5 @3xl:grid-rows-[repeat(3,auto)] @3xl:gap-0">
             {PRAYERS.map((prayer) => {
               const before = `before_${prayer}` as const
               const after = `after_${prayer}` as const

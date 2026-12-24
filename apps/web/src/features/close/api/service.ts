@@ -5,10 +5,15 @@ import type {
   ClosePreviewDto,
   ShareDto,
   ShareRequest,
+  TodayDto,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
 
 export const closeService = {
+  today: () =>
+    apiClient
+      .get<ApiResponse<TodayDto>>('/v1/today')
+      .then((res) => res.data.data),
   preview: (date: string) =>
     apiClient
       .get<ApiResponse<ClosePreviewDto>>(`/v1/closes/preview/${date}`)

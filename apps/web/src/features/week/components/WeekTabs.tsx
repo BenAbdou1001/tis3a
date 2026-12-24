@@ -117,7 +117,7 @@ function Tab({ value, surface, dot, name, hours, disabled }: TabProps) {
     >
       <span
         className={cn(
-          'flex min-h-12 flex-col items-start justify-center gap-0.5 rounded-t-[20px] px-4 py-3 lg:min-h-20 lg:px-6',
+          'flex min-h-12 flex-col items-start justify-center gap-0.5 rounded-t-[20px] px-4 py-3 transition-colors lg:min-h-20 lg:px-6',
           surface,
         )}
       >

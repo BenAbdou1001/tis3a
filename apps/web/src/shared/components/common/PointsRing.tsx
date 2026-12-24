@@ -56,13 +56,14 @@ export function PointsRing({
               fill="none"
               stroke="currentColor"
               strokeWidth={width}
-              className={
+              className={cn(
+                'transition-[stroke-width,color]',
                 point.open
                   ? 'text-primary'
                   : point.swatch
                     ? SWATCH_INK[point.swatch]
-                    : 'text-muted-foreground'
-              }
+                    : 'text-muted-foreground',
+              )}
             >
               <path
                 d={arcPath(SIZE / 2, RADIUS, from, sweep)}

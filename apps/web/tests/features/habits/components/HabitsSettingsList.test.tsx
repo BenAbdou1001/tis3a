@@ -56,7 +56,7 @@ describe('HabitsSettingsList', () => {
   it('shows pending, then each habit with its block, length and time', async () => {
     mockApi(listOf(habitFixture()))
     await renderWithRouter(<HabitsSettingsList />)
-    expect(screen.getByText('جارٍ التنفيذ…')).toBeInTheDocument()
+    expect(screen.getByLabelText('جارٍ التنفيذ…')).toBeInTheDocument()
     const item = await screen.findByRole('listitem')
     expect(item).toHaveTextContent('قراءة القرآن')
     expect(item).toHaveTextContent('بعد الفجر · 30 د · \u206606:30–07:00\u2069')

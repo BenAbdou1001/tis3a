@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query'
 import type { LogArea, LogTask, LogWeek, Session } from '../types'
 import { sessionsKeys } from './keys'
@@ -96,3 +97,10 @@ export const timerOptions = () =>
     select: (dto) => dto && toTimer(dto),
     refetchOnWindowFocus: true,
   })
+
+/** For the route loaders: the running timer with the area it names, so the top bar comes with the page. */
+export async function prefetchTimer(queryClient: QueryClient) {
+  if (await queryClient.ensureQueryData(timerOptions())) {
+    await queryClient.ensureQueryData(logAreasOptions())
+  }
+}

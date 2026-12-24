@@ -113,8 +113,16 @@ The mark is never recoloured except: ink on light, paper on dark, white on lapis
 
 - Toasts (sonner via `src/shared/components/ui/sonner.tsx`): one at a time, 2.4 s; 5 s with an action (Undo); announced politely.
 - Dialogs with edits ask "تجاهل التغييرات؟" before closing (`useDirtyGuard`).
-- Loading = skeletons shaped like the content; no full-page spinners; no layout shift.
-- Motion: 150–250 ms ease-out for state changes; the running-timer dot pulses; everything static under `prefers-reduced-motion`.
+- Loading = skeletons shaped like the content; no full-page spinners; no layout shift. Build them from `Skeleton`, `RowsSkeleton`,
+  `CardSkeleton` and `RingSkeleton`, inside one `<output aria-busy="true">`; the wave through them comes with it.
+- Motion: one curve and four times, the tokens of `src/shared/styles/motion.css`: `--motion-quick` (180 ms: a press, a colour),
+  `--motion-move` (340 ms: what opens, shifts or swaps), `--motion-large` (460 ms: a dialog, a sheet), `--motion-leave` (220 ms: every
+  exit, along the way it came). No bounce, no other curve or time in a component. The running-timer dot pulses; everything is static
+  under `prefers-reduced-motion`. That file reaches every button, checkbox, switch, menu, dialog and error message by itself; do not
+  add a press or an entrance per component. For the rest: `glide` on a row of choices (its chosen surface slides), `Collapse` for what a
+  row opens under it, `useSmoothHeight` on a box whose content is replaced by something taller or shorter, `useListMotion` on a list
+  whose rows come and go, `useReplay` on content that changes in place. Figures being read do not move.
+  Signing in fades into the app (`viewTransition: true` on that navigation only).
 
 ## 8. Copy tone
 

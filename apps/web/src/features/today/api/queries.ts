@@ -1,4 +1,6 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { loadPage } from '@/shared/lib/load-page'
 import { adjacentPlannableWeek, weekOf } from '@/shared/lib/week'
 import { todayKeys } from './keys'
 import { toToday, toTodayArea, toTodayTask } from './mappers'
@@ -17,16 +19,63 @@ export const useToday = () => useQuery(todayQueryOptions())
 
 const ME_STALE_MS = 5 * 60_000
 
+const meOptions = () =>
+  queryOptions({
+    queryKey: todayKeys.me,
+    queryFn: () => todayService.me(),
+    staleTime: ME_STALE_MS,
+  })
+
+const planOptions = (weekStart: string) =>
+  queryOptions({
+    queryKey: todayKeys.plan(weekStart),
+    queryFn: () => todayService.plan(weekStart),
+  })
+
+const areasOptions = () =>
+  queryOptions({
+    queryKey: todayKeys.areas,
+    queryFn: () => todayService.areas(),
+    select: (dtos) => dtos.map(toTodayArea),
+  })
+
+const tasksOptions = () =>
+  queryOptions({
+    queryKey: todayKeys.tasks,
+    queryFn: () => todayService.tasks(),
+    select: (dtos) => dtos.map(toTodayTask),
+  })
+
+/** The plans that say whether a wrap-up is due. */
+async function prefetchWrapUpDue(queryClient: QueryClient) {
+  const [{ settings }, { date }] = await Promise.all([
+    queryClient.ensureQueryData(meOptions()),
+    queryClient.ensureQueryData(todayQueryOptions()),
+  ])
+  const week = weekOf(date, settings)
+  const lastWeek = adjacentPlannableWeek(week.start, settings, -1).start
+  await loadPage(
+    queryClient.ensureQueryData(planOptions(lastWeek)),
+    week.end === date
+      ? queryClient.ensureQueryData(planOptions(week.start))
+      : Promise.resolve(),
+  )
+}
+
+/** The route loader's prefetch: the day, its areas and tasks, and the plans behind the wrap-up card. */
+export const prefetchToday = (queryClient: QueryClient) =>
+  loadPage(
+    prefetchWrapUpDue(queryClient),
+    queryClient.ensureQueryData(areasOptions()),
+    queryClient.ensureQueryData(tasksOptions()),
+  )
+
 /**
  * Which wrap-up Today offers: `lastWeek` while last week's plan is still open (never wrapped up), `thisWeek` on the
  * last day of the week until its plan is wrapped, else `null`.
  */
 export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
-  const me = useQuery({
-    queryKey: todayKeys.me,
-    queryFn: () => todayService.me(),
-    staleTime: ME_STALE_MS,
-  })
+  const me = useQuery(meOptions())
   const settings = me.data?.settings
   const week = settings === undefined ? undefined : weekOf(date, settings)
   const thisWeek = week?.start ?? date
@@ -37,13 +86,11 @@ export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
       : adjacentPlannableWeek(thisWeek, settings, -1).start
   const lastDay = week?.end === date
   const lastPlan = useQuery({
-    queryKey: todayKeys.plan(lastWeek),
-    queryFn: () => todayService.plan(lastWeek),
+    ...planOptions(lastWeek),
     enabled: week !== undefined,
   })
   const thisPlan = useQuery({
-    queryKey: todayKeys.plan(thisWeek),
-    queryFn: () => todayService.plan(thisWeek),
+    ...planOptions(thisWeek),
     enabled: lastDay,
   })
   if (lastPlan.data?.status === 'active') {
@@ -52,17 +99,7 @@ export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
   return lastDay && thisPlan.data?.status === 'active' ? 'thisWeek' : null
 }
 
-export const useTodayAreas = () =>
-  useQuery({
-    queryKey: todayKeys.areas,
-    queryFn: () => todayService.areas(),
-    select: (dtos) => dtos.map(toTodayArea),
-  })
+export const useTodayAreas = () => useQuery(areasOptions())
 
 /** Every task: the picker offers the open ones, a running timer names its own by id. */
-export const useTodayTasks = () =>
-  useQuery({
-    queryKey: todayKeys.tasks,
-    queryFn: () => todayService.tasks(),
-    select: (dtos) => dtos.map(toTodayTask),
-  })
+export const useTodayTasks = () => useQuery(tasksOptions())

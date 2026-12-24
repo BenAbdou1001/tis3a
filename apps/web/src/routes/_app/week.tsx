@@ -2,13 +2,19 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AreaEditorDialog } from '@/features/areas'
-import { HabitChains } from '@/features/habits'
-import { NoteSlips } from '@/features/notes'
+import { HabitChains, habitsListOptions } from '@/features/habits'
+import { NoteSlips, notesListOptions } from '@/features/notes'
 import { RebalancePanel } from '@/features/plans'
-import { LogWorkDialog, SessionDialog, timerOptions } from '@/features/sessions'
+import {
+  LogWorkDialog,
+  SessionDialog,
+  prefetchTimer,
+  timerOptions,
+} from '@/features/sessions'
 import { TaskEditorDialog } from '@/features/tasks'
 import { DayPeriodPanel, StartFocus } from '@/features/today'
-import { WeekPage, prefetchWeek } from '@/features/week'
+import { WeekPage, WeekSkeleton, prefetchWeek } from '@/features/week'
+import { loadPage } from '@/shared/lib/load-page'
 
 // A bad `?week=` falls back to this week instead of erroring.
 const weekSearch = z.object({ week: z.iso.date().optional().catch(undefined) })
@@ -16,8 +22,15 @@ const weekSearch = z.object({ week: z.iso.date().optional().catch(undefined) })
 export const Route = createFileRoute('/_app/week')({
   validateSearch: weekSearch,
   loaderDeps: ({ search }) => ({ week: search.week }),
-  // prefetch, not ensure: a failed load shows the page's own error with a retry.
-  loader: ({ context, deps }) => prefetchWeek(context.queryClient, deps.week),
+  // Every query of the page: its skeleton stays until all of it can show.
+  loader: ({ context: { queryClient }, deps }) =>
+    loadPage(
+      prefetchWeek(queryClient, deps.week),
+      prefetchTimer(queryClient),
+      queryClient.ensureQueryData(notesListOptions()),
+      queryClient.ensureQueryData(habitsListOptions()),
+    ),
+  pendingComponent: WeekSkeleton,
   component: WeekRoute,
 })
 

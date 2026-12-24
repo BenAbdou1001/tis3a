@@ -42,7 +42,7 @@ export function RegisterForm() {
         setFailure(toFormFailure(error))
         return
       }
-      await navigate({ href: toDestination(user) })
+      await navigate({ href: toDestination(user), viewTransition: true })
     },
   })
   const emailTaken = failure?.field === 'email'

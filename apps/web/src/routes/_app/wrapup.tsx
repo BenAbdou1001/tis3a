@@ -1,10 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PlanForm } from '@/features/plans'
-import { WrapUpPage, prefetchWrapUp } from '@/features/wrapup'
+import { PlanForm, prefetchPlanForm } from '@/features/plans'
+import { prefetchTimer } from '@/features/sessions'
+import { WrapUpPage, WrapUpSkeleton, prefetchWrapUp } from '@/features/wrapup'
+import { loadPage } from '@/shared/lib/load-page'
 
 export const Route = createFileRoute('/_app/wrapup')({
-  // prefetch, not ensure: a failed load shows the page's own error with a retry.
-  loader: ({ context }) => prefetchWrapUp(context.queryClient),
+  // Every query of the page: its skeleton stays until all of it can show.
+  loader: ({ context: { queryClient } }) =>
+    loadPage(
+      prefetchWrapUp(queryClient).then((nextWeek) =>
+        prefetchPlanForm(queryClient, nextWeek),
+      ),
+      prefetchTimer(queryClient),
+    ),
+  pendingComponent: WrapUpSkeleton,
   component: WrapUpRoute,
 })
 

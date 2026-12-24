@@ -1,11 +1,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
-import { HabitStreaks } from '@/features/habits'
+import { HabitStreaks, prefetchHabitStreaks } from '@/features/habits'
 import {
   INSIGHTS_PERIODS,
   InsightsPage,
+  InsightsPageSkeleton,
   prefetchInsights,
 } from '@/features/insights'
+import { prefetchTimer } from '@/features/sessions'
+import { loadPage } from '@/shared/lib/load-page'
 
 // A bad value falls back to the default (the last 30 days, or the last 14 for a custom range) instead of erroring.
 const insightsSearch = z.object({
@@ -17,8 +20,17 @@ const insightsSearch = z.object({
 export const Route = createFileRoute('/_app/insights')({
   validateSearch: insightsSearch,
   loaderDeps: ({ search }) => search,
-  // prefetch, not ensure: a failed load shows the page's own error with a retry.
-  loader: ({ context, deps }) => prefetchInsights(context.queryClient, deps),
+  // Every query of the page: its skeleton stays until all of it can show.
+  loader: ({ context: { queryClient }, deps, cause }) => {
+    const page = loadPage(
+      prefetchInsights(queryClient, deps),
+      prefetchHabitStreaks(queryClient),
+      prefetchTimer(queryClient),
+    )
+    // Another period: the page stays, with its header, and only its figures load.
+    return cause === 'stay' ? undefined : page
+  },
+  pendingComponent: InsightsPageSkeleton,
   component: InsightsRoute,
 })
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Button } from '@/shared/components/ui/button'
+import { useListMotion } from '@/shared/hooks/use-list-motion'
 import { t } from '@/shared/i18n/t'
 import type { HabitRow } from '../types'
 import { HabitCheck } from './HabitCheck'
@@ -12,6 +13,7 @@ import { HabitState } from '@/shared/components/common/HabitState'
 /** Today's card "العادات": check them off, missed ones first (they still need a slot). Their streaks are in Insights. */
 export function HabitsCard({ habits }: { habits: HabitRow[] }) {
   const [adding, setAdding] = useState(false)
+  const rows = useListMotion<HTMLUListElement>()
   const done = habits.filter(
     (h) => h.status === 'done' || h.status === 'late',
   ).length
@@ -47,7 +49,10 @@ export function HabitsCard({ habits }: { habits: HabitRow[] }) {
         />
       ) : (
         // The same height limit as the notes beside it: both cards keep their size however many entries they hold.
-        <ul className="m-0 flex max-h-49 list-none flex-col divide-y overflow-y-auto overscroll-contain p-0">
+        <ul
+          ref={rows}
+          className="relative m-0 flex max-h-49 list-none flex-col divide-y overflow-y-auto overscroll-contain p-0"
+        >
           {ordered.map((habit) => (
             <li
               key={habit.id}

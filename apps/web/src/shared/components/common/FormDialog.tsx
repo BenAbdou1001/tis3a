@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog'
+import { leaveOnScreen } from '@/shared/lib/leave-on-screen'
 
 interface FormDialogProps {
   title: ReactNode
@@ -30,6 +31,7 @@ export function FormDialog({
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent
         {...contentProps}
+        ref={leaveOnScreen}
         showCloseButton={false}
         className="max-h-[90dvh] gap-4 overflow-y-auto rounded-2xl bg-card p-5 sm:max-w-[620px] sm:p-6"
       >

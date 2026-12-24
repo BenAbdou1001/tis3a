@@ -1,9 +1,9 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { RowsSkeleton } from '@/shared/components/common/RowsSkeleton'
 import { Dot } from '@/shared/components/common/Dot'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Button } from '@/shared/components/ui/button'
-import { Skeleton } from '@/shared/components/ui/skeleton'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { duration, hmRange } from '@/shared/lib/date'
 import { useHabitsList } from '../api/queries'
@@ -41,12 +41,9 @@ export function HabitsSettingsList() {
           </Button>
         </div>
       ) : !habits.data ? (
-        <div className="flex flex-col gap-2">
-          <output className="sr-only">{t('common.pending')}</output>
-          {Array.from({ length: 2 }, (_, index) => (
-            <Skeleton key={index} aria-hidden="true" className="h-12 w-full" />
-          ))}
-        </div>
+        <output aria-busy="true" aria-label={t('common.pending')}>
+          <RowsSkeleton />
+        </output>
       ) : habits.data.length === 0 ? (
         <EmptyState
           title={t('habits.card.empty')}
@@ -55,7 +52,7 @@ export function HabitsSettingsList() {
         />
       ) : (
         <>
-          <ul className="m-0 grid list-none p-0 lg:grid-cols-2 lg:gap-x-16">
+          <ul className="m-0 grid animate-in fade-in-0 list-none p-0 lg:grid-cols-2 lg:gap-x-16">
             {habits.data.map((habit) => (
               <li key={habit.id} className="flex min-h-14 items-center gap-3">
                 <Dot swatch={habit.swatch} />

@@ -30,6 +30,21 @@ export function HabitStreak({
   const days = history.data?.filter(
     ({ date }) => date >= range.from && date <= range.to,
   )
+  if (!days && !history.error) {
+    return (
+      <output
+        aria-busy="true"
+        aria-label={t('common.pending')}
+        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-x-14"
+      >
+        <span className="flex flex-col gap-4">
+          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-4 w-56 max-w-full" />
+        </span>
+        <Skeleton className="h-65 rounded-[20px]" />
+      </output>
+    )
+  }
   const isWide = (days?.length ?? 0) > WIDE_DAYS
   const inDays = (count: number) => t('habits.streaks.days', { count })
   const facts = [
@@ -102,7 +117,7 @@ export function HabitStreak({
               swatch={habit.swatch}
             />
           ) : null
-        ) : history.error ? (
+        ) : (
           <div role="alert" className="flex flex-col items-start gap-3">
             <p>
               {t('habits.streaks.failed')} {errorMessage(history.error)}
@@ -115,10 +130,6 @@ export function HabitStreak({
               {t('common.retry')}
             </Button>
           </div>
-        ) : (
-          <output aria-busy="true" aria-label={t('common.pending')}>
-            <Skeleton className="h-65 rounded-[20px]" />
-          </output>
         )}
       </div>
       <dl

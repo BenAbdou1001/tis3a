@@ -182,7 +182,7 @@ function Step({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div className="flex min-h-0 animate-in flex-col gap-2 fade-in-0 slide-in-from-bottom-2">
       <div className="flex min-h-11 items-center justify-between gap-2 ps-2">
         <h3 className="min-w-0 truncate font-medium">{title}</h3>
         {onBack ? (
