@@ -1,12 +1,12 @@
-import type { Block, Prayer } from '@tis3a/contracts'
-import { PERIODS } from '@/shared/lib/periods'
+import type { Block } from '@tis3a/contracts'
+import { columnsOf } from '@/shared/lib/blocks'
 import type { WeekBlock, WeekClock, WeekDay, WeekSession } from '../types'
 
 /** Under this nothing is saved as a session (domain rule), so less than it is no time to plan either. */
 const LEAST = 5
 const DAY_END = 1440
 
-/** One thing a period holds: work done, time planned for an area, open focus time or rest. */
+/** One thing a cell holds: work done, time planned for an area, open focus time or rest. */
 export type CellLine =
   | {
       kind: 'done'
@@ -21,10 +21,10 @@ export type CellLine =
   | { kind: 'free' | 'rest'; minutes: number }
 
 export interface Cell {
-  prayer: Prayer
+  block: Block
   lines: CellLine[]
-  /** The blocks of it that are not over. */
-  blocks: WeekBlock[]
+  /** The block while it is not over, else `null`; also where that day does not have it. */
+  ahead: WeekBlock | null
   sessions: WeekSession[]
   /** Work can be logged in it: it has begun. */
   begun: boolean
@@ -77,25 +77,20 @@ function doneLines(sessions: WeekSession[]): CellLine[] {
   return [...lines.values()]
 }
 
-function aheadLines(blocks: WeekBlock[], from: number): CellLine[] {
+function aheadLines(block: WeekBlock, from: number): CellLine[] {
   const planned = new Map<string, number>()
   let free = 0
   let rest = 0
-  for (const block of blocks) {
-    // The night before Fajr is nobody's plan until the user gives it one.
-    const isNight =
-      block.name === 'before_fajr' && !block.division && !block.areaId
-    for (const { areaId, minutes } of isNight ? [] : partsAhead(block, from)) {
-      if (minutes < LEAST) {
-        continue
-      }
-      if (areaId === undefined) {
-        free += minutes
-      } else if (areaId === null) {
-        rest += minutes
-      } else {
-        planned.set(areaId, (planned.get(areaId) ?? 0) + minutes)
-      }
+  for (const { areaId, minutes } of partsAhead(block, from)) {
+    if (minutes < LEAST) {
+      continue
+    }
+    if (areaId === undefined) {
+      free += minutes
+    } else if (areaId === null) {
+      rest += minutes
+    } else {
+      planned.set(areaId, (planned.get(areaId) ?? 0) + minutes)
     }
   }
   return [
@@ -109,22 +104,41 @@ function aheadLines(blocks: WeekBlock[], from: number): CellLine[] {
   ]
 }
 
-/** A day as the calendar shows it: one cell per prayer. Rest is only named where there is nothing else. */
-export function dayCells(day: WeekDay, clock: WeekClock): Cell[] {
+/** The night before Fajr is nobody's plan until the user gives it one. */
+const isQuietNight = ({ name, division, areaId }: WeekBlock) =>
+  name === 'before_fajr' && !division && !areaId
+
+/** The columns of the calendar: the blocks that come on one of the days, or hold work. */
+export const weekColumns = (days: WeekDay[]): Block[] =>
+  columnsOf(
+    days.map(({ blocks, sessions }) => [
+      ...blocks.filter((b) => !isQuietNight(b)).map(({ name }) => name),
+      ...sessions.map(({ block }) => block),
+    ]),
+  )
+
+/** A day as the calendar shows it: one cell per column. Rest is only named where there is nothing else. */
+export function dayCells(
+  day: WeekDay,
+  clock: WeekClock,
+  columns: Block[],
+): Cell[] {
   const from = aheadFrom(day.date, clock)
-  return PERIODS.map(({ prayer, blocks: names }) => {
-    const ofPeriod = day.blocks.filter((block) => names.includes(block.name))
-    const blocks = ofPeriod.filter((block) => block.end - LEAST >= from)
-    const sessions = day.sessions.filter(({ block }) => names.includes(block))
-    const lines = [...doneLines(sessions), ...aheadLines(blocks, from)]
+  return columns.map((name) => {
+    const block = day.blocks.find((b) => b.name === name)
+    const ahead = block && block.end - LEAST >= from ? block : null
+    const sessions = day.sessions.filter((session) => session.block === name)
+    const lines = [
+      ...doneLines(sessions),
+      ...(ahead && !isQuietNight(ahead) ? aheadLines(ahead, from) : []),
+    ]
     const work = lines.filter((line) => line.kind !== 'rest')
-    const adhan = day.prayers.find(({ name }) => name === prayer)?.minute ?? 0
     return {
-      prayer,
+      block: name,
       lines: work.length > 0 ? work : lines,
-      blocks,
+      ahead,
       sessions,
-      begun: adhan < from,
+      begun: sessions.length > 0 || (block !== undefined && block.start < from),
     }
   })
 }

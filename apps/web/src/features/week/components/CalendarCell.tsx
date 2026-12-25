@@ -15,14 +15,14 @@ interface CalendarCellProps {
   areas: WeekAreaName[]
   /** The area in view: its cells stand out. */
   activeAreaId: string | null
-  /** This week's periods can still be planned. */
+  /** This week's blocks can still be planned. */
   canPlan: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   panel: () => ReactNode
 }
 
-/** The time after one prayer of one day: work done filled, planned time outlined. It opens beside itself. */
+/** One block of one day: work done filled, planned time outlined. It opens beside itself. */
 export function CalendarCell({
   date,
   cell,
@@ -45,8 +45,7 @@ export function CalendarCell({
         t('week.calendar.archived'))
       : t(line.kind === 'free' ? 'week.calendar.free' : 'week.calendar.rest')
   const single = cell.lines.length === 1
-  const canOpen =
-    cell.sessions.length > 0 || (canPlan && cell.blocks.length > 0)
+  const canOpen = cell.sessions.length > 0 || (canPlan && cell.ahead !== null)
 
   const lines = cell.lines.map((line) => {
     const area = areaOf(line)
@@ -66,10 +65,11 @@ export function CalendarCell({
         // One line per kind and area.
         key={`${line.kind}-${area?.id ?? name}`}
         className={cn(
-          'flex rounded-[14px] px-3.5 text-sm group-hover:brightness-97',
+          'flex rounded-[14px] px-3.5 text-sm group-hover:brightness-97 lg:px-2.5',
           single
             ? 'min-h-20 flex-col justify-between py-3'
-            : 'min-h-11 items-center justify-between gap-2 py-1.5',
+            : // A column of the table is narrow: the length goes under the name.
+              'min-h-11 justify-between gap-x-2 py-1.5 max-lg:items-center lg:flex-col',
           line.kind === 'done'
             ? area
               ? SWATCH_FILL[area.swatch]
@@ -92,12 +92,14 @@ export function CalendarCell({
           {line.kind === 'free' && canPlan ? (
             <Plus aria-hidden="true" className="size-4 shrink-0" />
           ) : null}
-          <span className="truncate">{name}</span>
+          <span className="min-w-0 truncate lg:line-clamp-2 lg:break-words lg:whitespace-normal">
+            {name}
+          </span>
         </span>
-        <span className="flex shrink-0 items-center justify-between gap-2 text-[13px] text-foreground/75">
+        <span className="flex shrink-0 items-center justify-between gap-2 text-[13px] whitespace-nowrap text-foreground/75">
           {duration(line.minutes)}
           {line.kind === 'done' && single ? (
-            <span className="font-num text-xs">{hm(line.start)}</span>
+            <span className="font-num text-xs lg:hidden">{hm(line.start)}</span>
           ) : null}
         </span>
       </span>
@@ -109,7 +111,7 @@ export function CalendarCell({
   }
   const label = t('week.calendar.cell', {
     day: weekdayName(date),
-    prayer: t(`prayers.${cell.prayer}`),
+    block: t(`blocks.${cell.block}`),
     what: cell.lines
       .map((line) =>
         [

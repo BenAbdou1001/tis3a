@@ -52,12 +52,12 @@ export function WeekSkeleton() {
           {Array.from({ length: 7 }, (_, day) => (
             <div
               key={day}
-              className="grid min-h-16 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 not-first:border-t lg:min-h-26 lg:grid-cols-[7rem_repeat(5,minmax(0,1fr))]"
+              className="grid min-h-16 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 not-first:border-t lg:min-h-26 lg:grid-cols-[7rem_repeat(8,minmax(0,1fr))]"
             >
               <Skeleton className="h-4 w-16" />
-              {Array.from({ length: 5 }, (_, prayer) => (
+              {Array.from({ length: 8 }, (_, block) => (
                 <Skeleton
-                  key={prayer}
+                  key={block}
                   className="h-10 rounded-[14px] not-nth-2:max-lg:hidden lg:h-20"
                 />
               ))}

@@ -36,17 +36,15 @@ describe('DayPeriodPanel', () => {
     const { queryClient } = await renderWithRouter(
       <DayPeriodPanel
         date="2026-12-18"
-        prayer="dhuhr"
-        blocks={[
-          {
-            name: 'after_dhuhr',
-            start: 780,
-            end: 900,
-            type: 'focus',
-            areaId: WORK_ID,
-            division: null,
-          },
-        ]}
+        name="after_dhuhr"
+        block={{
+          name: 'after_dhuhr',
+          start: 780,
+          end: 900,
+          type: 'focus',
+          areaId: WORK_ID,
+          division: null,
+        }}
         minute={0}
         areas={areasFixture()}
         sessions={[]}
@@ -59,7 +57,9 @@ describe('DayPeriodPanel', () => {
       ...week,
       days: week.days.map((day) => ({ ...day, blocks: [weekBlockFixture()] })),
     })
-    expect(screen.getByRole('heading', { name: 'الجمعة، الظهر' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'الجمعة، بعد الظهر' }),
+    ).toBeVisible()
     // No work can be logged on a day to come.
     expect(screen.queryByRole('button', { name: /جلسة|عمل نسيته/ })).toBeNull()
     await user.click(screen.getByRole('button', { name: /الدراسة/ }))

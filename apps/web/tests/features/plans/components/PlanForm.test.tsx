@@ -443,20 +443,20 @@ describe('PlanForm', () => {
     expect(within(grid).queryByText('العمل')).toBeNull()
   })
 
-  it('switches the time after a prayer to rest and back', async () => {
+  it('switches one side of a prayer to rest and back', async () => {
     onDesktop()
     mockApi()
     const user = userEvent.setup()
     await renderForm()
     await addPoints(user, 'العمل', 9)
-    const evening = screen.getByRole('button', { name: /المغرب/ })
+    const evening = screen.getByRole('button', { name: /^بعد المغرب/ })
     expect(evening).toHaveTextContent('تركيز')
     await user.click(evening)
     await waitFor(() => expect(evening).toHaveTextContent('راحة'))
-    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(7)
+    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(14)
     await user.click(evening)
     await waitFor(() => expect(evening).toHaveTextContent('تركيز'))
-    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(14)
+    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(21)
   })
 
   it('takes the unticked open tasks of last week out of this one', async () => {

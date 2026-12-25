@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BLOCKS } from '@tis3a/contracts'
 import type { Block, BlockSettingDto } from '@tis3a/contracts'
-import { planDays, switchPeriod } from '@/features/plans/lib/calendar'
+import { planDays } from '@/features/plans/lib/calendar'
 import type { PreviewDay } from '@/features/plans/types'
 
 const settings = (...focus: Block[]): BlockSettingDto[] =>
@@ -9,8 +9,6 @@ const settings = (...focus: Block[]): BlockSettingDto[] =>
     block,
     type: focus.includes(block) ? 'focus' : 'rest',
   }))
-const focusOf = (list: readonly BlockSettingDto[]) =>
-  list.filter(({ type }) => type === 'focus').map(({ block }) => block)
 
 const day = (date: string): PreviewDay => ({
   date,
@@ -21,7 +19,7 @@ const day = (date: string): PreviewDay => ({
   ].map((block) => ({ ...block, name: block.name as Block, type: 'focus' })),
 })
 const kinds = (days: ReturnType<typeof planDays>) =>
-  days.map(({ cells }) => cells.slice(0, 2).map(({ kind }) => kind))
+  days.map(({ cells }) => cells.map(({ kind }) => kind))
 
 describe('planDays', () => {
   const focus = settings('after_fajr', 'after_dhuhr')
@@ -37,14 +35,14 @@ describe('planDays', () => {
       ['over', 'focus'],
       ['focus', 'focus'],
     ])
-    expect(plan[1]?.cells[0]?.keys).toEqual(['a'])
+    expect(plan[1]?.cells[0]?.key).toBe('a')
   })
 
   it('places nothing for points not given, nor in own hours', () => {
     const now = { date: '2026-12-21', time: '00:00' }
     for (const points of [[{ key: 'a', points: 0 }], null]) {
       const cells = planDays(days, focus, points, now).flatMap((d) => d.cells)
-      expect(cells.flatMap(({ keys }) => keys)).toEqual([])
+      expect(cells.filter(({ key }) => key !== null)).toEqual([])
     }
   })
 
@@ -53,18 +51,26 @@ describe('planDays', () => {
     const plan = planDays(days, settings('after_dhuhr'), null, now)
     expect(kinds(plan)[0]).toEqual(['rest', 'focus'])
   })
-})
 
-describe('switchPeriod', () => {
-  it('gives back what the period had, and leaves the night alone', () => {
-    const before = settings('before_fajr', 'before_dhuhr')
-    const rest = switchPeriod(before, before, 'fajr')
-    expect(focusOf(rest)).toEqual(['before_fajr'])
-    expect(switchPeriod(rest, before, 'fajr')).toEqual(before)
-  })
-
-  it('starts a period that was all rest with the block after the prayer', () => {
-    const before = settings()
-    expect(focusOf(switchPeriod(before, before, 'asr'))).toEqual(['after_asr'])
+  it('has a column for each block of the days left, but the night', () => {
+    const evening = { start: '17:00', end: '17:40', durationMinutes: 40 }
+    const last: PreviewDay = {
+      ...day('2026-12-22'),
+      blocks: [
+        { name: 'before_fajr', type: 'rest', ...evening },
+        { name: 'before_maghrib', type: 'rest', ...evening },
+      ],
+    }
+    const now = { date: '2026-12-21', time: '00:00' }
+    const plan = planDays([days[0]!, last], focus, null, now)
+    expect(plan[0]!.cells.map(({ block }) => block)).toEqual([
+      'after_fajr',
+      'after_dhuhr',
+      'before_maghrib',
+    ])
+    expect(kinds(plan)).toEqual([
+      ['focus', 'focus', 'none'],
+      ['none', 'none', 'rest'],
+    ])
   })
 })

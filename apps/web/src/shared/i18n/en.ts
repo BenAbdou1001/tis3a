@@ -39,6 +39,8 @@ export const en: Catalogue = {
     retry: 'Try again',
     pending: 'Working…',
     listSeparator: ', ',
+    today: 'Today',
+    days: 'Days of the week',
     weekdays: {
       '0': 'Monday',
       '1': 'Tuesday',
@@ -689,7 +691,7 @@ export const en: Catalogue = {
       reset: 'Back to the suggestion',
     },
     week: {
-      title: '{day}, {prayer}',
+      title: '{day}, {block}',
       start: 'Start',
       startArea: 'Start {area}',
       running: 'The timer is running',
@@ -804,9 +806,8 @@ export const en: Catalogue = {
     },
     calendar: {
       title: 'This is how your week looks',
-      hint: 'It changes with every point. Press a prayer to make the time after it rest or focus every day, from today.',
+      hint: 'It changes with every point. Each prayer has a time before it and a time after it: press one to make it rest or focus every day, from today.',
       mode: 'Who arranges the week?',
-      after: 'After',
       focus: 'Focus time',
       rest: 'Rest',
       over: 'Over',
@@ -906,7 +907,7 @@ export const en: Catalogue = {
       nothing: 'Nothing logged',
       log: 'Log work',
       logDay: 'Log work on {day}',
-      cell: '{day}, {prayer}: {what}',
+      cell: '{day}, {block}: {what}',
       archived: 'Archived area',
     },
     wrapUp: {

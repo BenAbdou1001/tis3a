@@ -156,9 +156,9 @@ export interface WeekNotesInput {
 /** What the panel of a period (today feature) needs from the page. */
 export interface WeekPeriodInput {
   date: string
-  prayer: Prayer
-  /** What is left of it to plan. */
-  blocks: WeekBlock[]
+  name: Block
+  /** The block while something of it is left to plan, else `null`. */
+  block: WeekBlock | null
   minute: number
   areas: WeekAreaName[]
   sessions: WeekSession[]

@@ -34,13 +34,16 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   its page are one surface (`card` for the week, the area's swatch mixed into it for an area). On it: the nine points as a ring, what
   is left and how to reach it, the goal or the area's tasks, and notes as paper slips. Three tasks and three notes show, clamped; the
   rest is in a list at the end side (full screen on phones). Under it, in their own cards and without titles: the calendar (days by
-  prayers, done filled, planned outlined; on phones a small map of the week over the chosen day) and the habit chains. The rebalance
+  blocks, done filled, planned outlined) and the habit chains. The rebalance
   takes the place of the page and offers every active area, in the plan or not. The wrap-up shows on the last day, or while
   last week is still open (never wrapped up), and then it is the one primary button.
 - **Planning the week follows Week** (December 2026), on `/plan` and as the last step of the wrap-up: the nine points as a big ring
   beside one band per area, then the goal as one large line and its tasks as chips; the tasks still open; the calendar (days by
-  prayers), which changes with every point; the habits. One dark bar stays in reach at the bottom: it says the next thing to do and
+  blocks), which changes with every point; the habits. One dark bar stays in reach at the bottom: it says the next thing to do and
   holds the one primary button. Goal tasks, open tasks and habits are optional, and the page must work with no area yet.
+- **A calendar of the week** (Week and planning) has one column per block, so the time before a prayer is never mixed with the time
+  after it. A prayer is a line with its name and hour, between its two blocks. Phones show one day, chosen by its name; no map of
+  colours.
 - **Insights is the owner's exception as well** (December 2026): a row of small cards to choose from (name chips on phones, where the
   open card can also be swiped), then the open card beside a white panel with the story behind it and one share button. One control
   sets the period for everything. Each card has one picture: bands per area, bars, arches for the prayer periods; no rings, no

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayCells, slotsAhead } from '@/features/week/lib/calendar'
+import { dayCells, slotsAhead, weekColumns } from '@/features/week/lib/calendar'
 import type { WeekBlock, WeekDay, WeekSession } from '@/features/week/types'
 
 const block = (overrides: Partial<WeekBlock> = {}): WeekBlock => ({
@@ -35,51 +35,25 @@ const day = (overrides: Partial<WeekDay> = {}): WeekDay => ({
 
 const at = (minute: number, today = '2026-12-16') => ({ today, minute })
 const dhuhr = (of: WeekDay, clock = at(0)) =>
-  dayCells(of, clock).find(({ prayer }) => prayer === 'dhuhr')!
+  dayCells(of, clock, ['after_dhuhr'])[0]!
 
 describe('dayCells', () => {
-  it('has one cell per prayer', () => {
-    expect(dayCells(day(), at(0)).map(({ prayer }) => prayer)).toEqual([
-      'fajr',
-      'dhuhr',
-      'asr',
-      'maghrib',
-      'isha',
-    ])
-  })
-
-  it('adds the blocks of a prayer up per area, then the open time', () => {
-    const cell = dhuhr(
-      day({
-        blocks: [
-          block({ areaId: 'work' }),
-          block({ name: 'before_asr', start: 900, end: 960, areaId: 'work' }),
-        ],
-      }),
-    )
-    expect(cell.lines).toEqual([
-      { kind: 'planned', areaId: 'work', minutes: 180 },
+  it('keeps the time before a prayer apart from the time after it', () => {
+    const of = day({
+      blocks: [
+        block({ areaId: 'work' }),
+        block({ name: 'before_asr', start: 900, end: 960, type: 'rest' }),
+      ],
+    })
+    const columns = weekColumns([of, day({ blocks: [block()] })])
+    expect(columns).toEqual(['after_dhuhr', 'before_asr'])
+    expect(dayCells(of, at(0), columns).map(({ lines }) => lines)).toEqual([
+      [{ kind: 'planned', areaId: 'work', minutes: 120 }],
+      [{ kind: 'rest', minutes: 60 }],
     ])
     expect(dhuhr(day({ blocks: [block()] })).lines).toEqual([
       { kind: 'free', minutes: 120 },
     ])
-  })
-
-  it('names rest only where there is nothing else', () => {
-    const rest = block({ type: 'rest' })
-    expect(dhuhr(day({ blocks: [rest] })).lines).toEqual([
-      { kind: 'rest', minutes: 120 },
-    ])
-    expect(
-      dhuhr(
-        day({
-          blocks: [
-            rest,
-            block({ name: 'before_asr', start: 900, end: 960, areaId: 'work' }),
-          ],
-        }),
-      ).lines,
-    ).toEqual([{ kind: 'planned', areaId: 'work', minutes: 60 }])
   })
 
   it('reads a divided block from its parts, with the time after them open', () => {
@@ -110,7 +84,7 @@ describe('dayCells', () => {
     expect(dhuhr(today, at(840)).lines).toEqual([
       { kind: 'planned', areaId: 'work', minutes: 60 },
     ])
-    expect(dhuhr(today, at(896))).toMatchObject({ lines: [], blocks: [] })
+    expect(dhuhr(today, at(896))).toMatchObject({ lines: [], ahead: null })
   })
 
   it('shows only the work done on a past day, one line per area', () => {
@@ -129,20 +103,30 @@ describe('dayCells', () => {
       { kind: 'done', areaId: 'work', name: 'العمل', minutes: 45, start: 790 },
       { kind: 'done', areaId: 'gone', name: null, minutes: 30, start: 860 },
     ])
-    expect(cell.blocks).toEqual([])
+    expect(cell.ahead).toBeNull()
     expect(cell.sessions).toHaveLength(3)
   })
 
-  it('has begun once its adhan has passed', () => {
-    expect(dhuhr(day(), at(700)).begun).toBe(false)
-    expect(dhuhr(day(), at(760)).begun).toBe(true)
+  it('has begun once its first minute has passed', () => {
+    const today = day({ blocks: [block()] })
+    expect(dhuhr(today, at(780)).begun).toBe(false)
+    expect(dhuhr(today, at(781)).begun).toBe(true)
+    expect(dhuhr(day(), at(800)).begun).toBe(false)
   })
 
   it('leaves the night before Fajr out until the user plans it', () => {
     const night = block({ name: 'before_fajr', start: 0, end: 300 })
-    const fajr = (of: WeekBlock) => dayCells(day({ blocks: [of] }), at(0))[0]!
-    expect(fajr(night).lines).toEqual([])
-    expect(fajr({ ...night, areaId: 'work' }).lines).toHaveLength(1)
+    const columns = (of: Partial<WeekDay>) => weekColumns([day(), day(of)])
+    expect(columns({ blocks: [night] })).toEqual([])
+    expect(columns({ blocks: [{ ...night, areaId: 'work' }] })).toEqual([
+      'before_fajr',
+    ])
+    expect(columns({ sessions: [session({ block: 'before_fajr' })] })).toEqual([
+      'before_fajr',
+    ])
+    expect(
+      dayCells(day({ blocks: [night] }), at(0), ['before_fajr'])[0]!.lines,
+    ).toEqual([])
   })
 })
 
