@@ -254,6 +254,7 @@ describe('/v1/insights/get (HTTP + PostgreSQL)', () => {
         expect(data.goals).toEqual([
             {
                 weekStart: '2026-12-14',
+                weekEnd: '2026-12-20',
                 goalText: 'Ship the first version',
                 verdict: 'achieved',
                 tasks: [],

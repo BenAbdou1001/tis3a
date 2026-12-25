@@ -80,7 +80,10 @@ export function useInsights(search: InsightsSearch) {
       return {
         range,
         today: today.data?.date,
-        weekStartDow: me.data?.settings.weekStartDow ?? 0,
+        weekStartDow:
+          me.data?.settings.weekStartNext?.dow ??
+          me.data?.settings.weekStartDow ??
+          0,
         tooLong,
         data:
           !tooLong && insights.data && habits.data && today.data

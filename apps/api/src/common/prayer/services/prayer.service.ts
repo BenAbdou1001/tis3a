@@ -18,11 +18,7 @@ import {
     isValidTimezone,
     usableMinutes,
 } from '@common/prayer/utils/prayer.calculation.util';
-import {
-    isFullWeek,
-    shiftDate,
-    weekOf,
-} from '@common/prayer/utils/prayer.week.util';
+import { shiftDate, weekOf } from '@common/prayer/utils/prayer.week.util';
 
 const FALLBACK_RULE: HighLatRule = 'seventh_of_the_night';
 
@@ -49,18 +45,6 @@ export class PrayerService {
             throw new PrayerDateInvalidException();
         }
         return this.weekOf(date, calendar);
-    }
-
-    /** The next (or, with `step` -1, previous) week that can be planned: the short week is skipped. */
-    adjacentPlannableWeek(
-        week: IPrayerWeek,
-        calendar: IPrayerWeekCalendar,
-        step: 1 | -1,
-    ): IPrayerWeek {
-        const adjacent = this.adjacentWeek(week, calendar, step);
-        return isFullWeek(adjacent)
-            ? adjacent
-            : this.adjacentWeek(adjacent, calendar, step);
     }
 
     /**

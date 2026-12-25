@@ -52,7 +52,8 @@ export class TodayDomain {
         const { settings } = await this.usersDomain.getOneById(userId);
         const date = localDate(at, timezone);
         const calendar = calendarOf(settings);
-        const weekStart = this.prayerService.weekOf(date, calendar).start;
+        const week = this.prayerService.weekOf(date, calendar);
+        const weekStart = week.start;
         const [plan, weekSessions, timer, openTasks, habitRecords, divisions] =
             await Promise.all([
                 this.plansDomain.getWeek(userId, weekStart),
@@ -70,7 +71,10 @@ export class TodayDomain {
         return {
             timezone,
             calendar,
-            weeklyTargetMinutes: settings.weeklyTargetMinutes,
+            weeklyTargetMinutes: this.plansUtil.weekTargetMinutes(
+                settings.weeklyTargetMinutes,
+                week,
+            ),
             day: scheduled?.day ?? (await this.daysDomain.dayFor(userId, date)),
             plan,
             schedule:

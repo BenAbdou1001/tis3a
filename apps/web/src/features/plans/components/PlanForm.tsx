@@ -11,8 +11,9 @@ import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
 import { Textarea } from '@/shared/components/ui/textarea'
 import { errorMessage, t } from '@/shared/i18n/t'
+import { dayRange, duration } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
-import { weekNumber } from '@/shared/lib/week'
+import { weekLength, weekNumber } from '@/shared/lib/week'
 import { ApiError } from '@/shared/types'
 import type { PlanFormValues } from '@/shared/types'
 import { toFormValues } from '../api/mappers'
@@ -206,6 +207,14 @@ function PlanFormBody({
         void form.handleSubmit()
       }}
     >
+      {weekLength(data.week) < 7 ? (
+        <p className="rounded-2xl border bg-card px-6 py-4 text-foreground">
+          {t('plans.form.shortWeek', {
+            days: dayRange(data.week.start, data.week.end),
+            target: duration(data.weeklyTargetMinutes),
+          })}
+        </p>
+      ) : null}
       <PlanSection title={t('plans.goal.title')}>
         <form.Field name="goalText">
           {(field) => (

@@ -46,7 +46,7 @@ export function weekOf(date: string, calendar: WeekCalendar): Week {
   }
 }
 
-/** How many days `week` has: 7, or 1–6 for the short week. */
+/** How many days `week` has: 7, or 1–6 for a short week (a user's first one, or the days before a week-start change). */
 export function weekLength({ start, end }: Week): number {
   return Math.round(
     (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) /
@@ -66,18 +66,6 @@ export function adjacentWeek(
     step === 1 ? addDays(week.end, 1) : addDays(week.start, -1),
     calendar,
   )
-}
-
-/** The next or previous week that can be planned: the short week is skipped. */
-export function adjacentPlannableWeek(
-  weekStart: string,
-  calendar: WeekCalendar,
-  step: 1 | -1,
-): Week {
-  const week = adjacentWeek(weekStart, calendar, step)
-  return weekLength(week) === 7
-    ? week
-    : adjacentWeek(week.start, calendar, step)
 }
 
 /** `YYYY-MM-DD` of the first day of the week holding today at `timezone`. */
@@ -118,7 +106,7 @@ export function weekNumber(weekStart: string): number {
 }
 
 /**
- * The week the wrap-up closes on `date`: the previous plannable week while its plan is still open (never wrapped up),
+ * The week the wrap-up closes on `date`: the previous week while its plan is still open (never wrapped up),
  * else this week.
  * shortcut: looks back one week only; an older open week stays open until the API offers a list of them.
  */
@@ -128,7 +116,5 @@ export function wrapUpWeekStart(
   lastWeekOpen: boolean,
 ): string {
   const thisWeek = weekOf(date, calendar).start
-  return lastWeekOpen
-    ? adjacentPlannableWeek(thisWeek, calendar, -1).start
-    : thisWeek
+  return lastWeekOpen ? adjacentWeek(thisWeek, calendar, -1).start : thisWeek
 }

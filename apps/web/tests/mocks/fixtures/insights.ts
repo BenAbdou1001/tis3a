@@ -108,12 +108,14 @@ export const insightsFixture = (
   goals: [
     {
       weekStart: '2026-12-07',
+      weekEnd: '2026-12-13',
       goalText: 'إطلاق الموقع',
       verdict: 'achieved',
       tasks: ['صفحة الهبوط', 'ربط الدومين'],
     },
     {
       weekStart: '2026-11-30',
+      weekEnd: '2026-12-06',
       goalText: 'مراجعة ثلاثة فصول',
       verdict: 'partly',
       tasks: [],

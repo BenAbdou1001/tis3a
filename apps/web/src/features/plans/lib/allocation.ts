@@ -1,5 +1,6 @@
 import { FOCUS_POINTS, SWATCHES } from '@tis3a/contracts'
 import type { Block, Swatch } from '@tis3a/contracts'
+import { weekLength, type Week } from '@/shared/lib/week'
 import type { PreviewBlock } from '../types'
 
 // Client copy of the API's plan rules (apps/api plans.util), so the form previews a plan before it exists.
@@ -13,6 +14,12 @@ export function plannedMinutes(points: number, targetMinutes: number): number {
     Math.round((points / FOCUS_POINTS) * (targetMinutes / PlannedStepMinutes)) *
     PlannedStepMinutes
   )
+}
+
+/** Domain rule: a week's share of the weekly target, by its days (a short week has fewer), in 30-minute steps. */
+export function weekTargetMinutes(targetMinutes: number, week: Week): number {
+  const steps = (targetMinutes * weekLength(week)) / 7 / PlannedStepMinutes
+  return Math.max(1, Math.round(steps)) * PlannedStepMinutes
 }
 
 export function totalPoints(points: Readonly<Record<string, number>>): number {

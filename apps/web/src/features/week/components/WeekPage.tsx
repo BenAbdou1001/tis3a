@@ -182,12 +182,8 @@ export function WeekPage({
         weekEnd={weekEnd}
         isCurrent={data.isCurrent}
         previous={neighbours?.previous ?? data.weekStart}
-        // Next week is the last one the API serves, unless this is the short week before it.
-        next={
-          data.isCurrent || data.isPast || neighbours?.isShort
-            ? (neighbours?.next ?? null)
-            : null
-        }
+        // Next week is the last one the API serves.
+        next={data.isCurrent || data.isPast ? (neighbours?.next ?? null) : null}
       />
       {isWrapUpDue && !isRebalancing ? (
         <WrapUpStrip view={data} isOverdue={isLastWeekOpen} />

@@ -17,7 +17,8 @@ export interface MeSettingsDto {
   weekStartDow: Weekday
   /**
    * A week-start change waiting for the planned weeks to end (A1.8 FR-04): weeks start on `dow` from `from`
-   * (`YYYY-MM-DD`). The days between the last planned week and `from` form one short week. `null` without a change.
+   * (`YYYY-MM-DD`). The days between the last planned week and `from` form one short week. A new user's first week is
+   * short this way too: it runs from the day onboarding ended to the day before `from`. `null` without a change.
    */
   weekStartNext: { dow: Weekday; from: string } | null
   weeklyTargetMinutes: number

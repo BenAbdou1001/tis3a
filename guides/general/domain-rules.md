@@ -10,7 +10,10 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
   local date. The wrap-up day is the last day of the week (default Sunday).
 - A week-start change applies at once while no week from today on is planned. Otherwise the planned weeks keep their
   start: the new day applies from its first occurrence after the latest planned week, and the 1–6 days before it form
-  one **short week** that cannot be planned (its focus target is the weekly target × days / 7).
+  one **short week**.
+- **First week**: it starts the day onboarding ends, never before, and runs to the day before the first week-start day.
+- A short week (the first one, or the one before a week-start change) is planned and wrapped up like any other. Its focus
+  target is the weekly target × days / 7, rounded to 30 minutes (at least 30).
 - Clock times are shown `HH:MM`, 24-hour, Latin digits, isolated LTR inside Arabic text.
 
 ## Prayers and blocks
@@ -46,7 +49,7 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - A week plan holds: a goal sentence (**≥ 10** characters), goal task IDs, exactly **9 points** (integers ≥ 0) across
   areas, and a schedule mode: `arrange` ("Arrange it for me") or `own` ("Just my hours"). On the current week, a task
   marked as a goal after the plan was made is listed with its goal tasks.
-- Planned hours per area = `round(points ÷ 9 × weeklyTarget × 2) ÷ 2` (target default **19 h**).
+- Planned hours per area = `round(points ÷ 9 × weeklyTarget × 2) ÷ 2` (target default **19 h**; a short week uses its own).
 - **Arrange**: for each day, focus blocks sorted longest first (ties: earlier start) are each given to the area with the
   most remaining share of the day's focus minutes (share = points ÷ 9). 0-point areas get nothing; ties keep area order.
 - **Own**: blocks stay unassigned; Today offers areas with points, sorted by hours left this week.
@@ -105,7 +108,7 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - Cards: the total, the area that grew most (else the one with the most time; the user can put any area on it), the best prayer
   period, the best day, and the last weekly goal reached. A card without data is left out.
 - Focused time = sum of session minutes. Active day = elapsed day with ≥ 1 session. Average session = minutes ÷ count.
-- Planned time per area = for each day with a plan, `plannedHours(pointsOnDay) ÷ 7`, summed.
+- Planned time per area = for each day with a plan, `plannedHours(pointsOnDay) ÷ the days of its week`, summed.
 - Six prayer periods (before Fajr … after Isha) from that day's prayer times; a session's minutes are split across the
   periods it overlaps; it counts (sessions, average) in the period it started.
 - Habit rate = days done (on time or late) ÷ days on record.

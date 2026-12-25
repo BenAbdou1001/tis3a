@@ -162,7 +162,7 @@ describe('PlansDomain', () => {
         );
     });
 
-    it('skips the short week before a week-start change: never planned, the week after it is next (A1.8 FR-04)', async () => {
+    it('plans the short week before a week-start change, with its share of the target (A1.8 FR-04)', async () => {
         usersDomain.getOneById.mockResolvedValue({
             settings: {
                 ...settings,
@@ -172,15 +172,20 @@ describe('PlansDomain', () => {
         });
 
         await expect(
-            domain.create('u', body({ weekStart: '2026-12-21' })),
+            domain.create('u', body({ weekStart: '2026-12-26' })),
         ).rejects.toThrow(PlansWeekInvalidException);
-        await domain.create('u', body({ weekStart: '2026-12-26' }));
+        const created = await domain.create(
+            'u',
+            body({ weekStart: '2026-12-21' }),
+        );
 
         expect(plansRepository.create).toHaveBeenCalledWith(
             'u',
-            expect.objectContaining({ weekStart: '2026-12-26' }),
+            expect.objectContaining({ weekStart: '2026-12-21' }),
             'tx',
         );
+        // Monday to Friday: 5 of 7 days of 19 h, to the nearest 30 minutes.
+        expect(created.weeklyTargetMinutes).toBe(810);
     });
 
     it('refuses an area that is not an active one of the user', async () => {

@@ -196,17 +196,14 @@ describe('WeeksDomain.getWeek', () => {
         const week = await domain.getWeek('u1', '2026-12-21');
 
         expect(week).toMatchObject({ isCurrent: false, isPast: false });
-        // Monday to Friday: 5 of 7 days.
-        expect(week.weeklyTargetMinutes).toBe(814);
+        // Monday to Friday: 5 of 7 days, to the nearest 30 minutes.
+        expect(week.weeklyTargetMinutes).toBe(810);
         expect(sessionsDomain.getList).toHaveBeenCalledWith(
             'u1',
             '2026-12-21',
             '2026-12-25',
         );
-        expect(await domain.getWeek('u1', '2026-12-26')).toMatchObject({
-            weekStart: '2026-12-26',
-        });
-        await expect(domain.getWeek('u1', '2027-01-02')).rejects.toThrow(
+        await expect(domain.getWeek('u1', '2026-12-26')).rejects.toThrow(
             PlansWeekInvalidException,
         );
     });

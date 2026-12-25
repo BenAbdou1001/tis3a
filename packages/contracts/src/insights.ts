@@ -113,6 +113,8 @@ export interface InsightsDayDto {
 /** The goal of a reviewed week and what its wrap-up said. */
 export interface InsightsGoalDto {
   weekStart: string
+  /** The last day of its week: 7 days, or fewer for a short week. */
+  weekEnd: string
   goalText: string
   verdict: Verdict
   /** Titles of its goal tasks that are done; filled for the first goal only. */

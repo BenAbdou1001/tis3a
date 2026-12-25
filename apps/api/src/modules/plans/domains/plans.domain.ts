@@ -14,7 +14,7 @@ import type {
     IPrayerWeekCalendar,
 } from '@common/prayer/interfaces/prayer.interface';
 import { PrayerService } from '@common/prayer/services/prayer.service';
-import { isFullWeek } from '@common/prayer/utils/prayer.week.util';
+import { weekStarting } from '@common/prayer/utils/prayer.week.util';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import type { PlansCreateRequestDto } from '@modules/plans/dtos/request/plans.create.request.dto';
@@ -155,7 +155,10 @@ export class PlansDomain implements OnApplicationBootstrap {
             points,
             goalTasks,
             rebalances,
-            weeklyTargetMinutes: settings.weeklyTargetMinutes,
+            weeklyTargetMinutes: this.plansUtil.weekTargetMinutes(
+                settings.weeklyTargetMinutes,
+                weekStarting(weekStart, settings),
+            ),
         };
     }
 
@@ -168,14 +171,11 @@ export class PlansDomain implements OnApplicationBootstrap {
         return this.plansRepository.findByWeekRange(userId, fromWeek, toWeek);
     }
 
-    /** A1.8 FR-04: the start of the plannable week after the week of `weekStart` (the short week is skipped). */
-    async nextPlannableWeekStart(
-        userId: string,
-        weekStart: string,
-    ): Promise<string> {
+    /** The start of the week after the week of `weekStart`. */
+    async nextWeekStart(userId: string, weekStart: string): Promise<string> {
         const { settings } = await this.usersDomain.getOneById(userId);
 
-        return this.prayerService.adjacentPlannableWeek(
+        return this.prayerService.adjacentWeek(
             this.prayerService.weekOf(weekStart, settings),
             settings,
             1,
@@ -229,16 +229,8 @@ export class PlansDomain implements OnApplicationBootstrap {
         if (weekStart < current.start) {
             throw new PlansWeekOverException();
         }
-        // A1.8 FR-04: the short week before a week-start change is never planned; the next plannable week skips it.
-        const next = this.prayerService.adjacentPlannableWeek(
-            current,
-            settings,
-            1,
-        );
-        if (
-            !(weekStart === current.start && isFullWeek(current)) &&
-            weekStart !== next.start
-        ) {
+        const next = this.prayerService.adjacentWeek(current, settings, 1);
+        if (weekStart !== current.start && weekStart !== next.start) {
             throw new PlansWeekInvalidException();
         }
 
@@ -425,7 +417,7 @@ export class PlansDomain implements OnApplicationBootstrap {
         return (await this.getOne(userId, weekStart)) as IPlansDetail;
     }
 
-    /** A2.4 FR-02: the seven days of a week with each focus block's area (arrange) or each area's minutes left (own). */
+    /** A2.4 FR-02: the days of a week with each focus block's area (arrange) or each area's minutes left (own). */
     async getSchedule(
         userId: string,
         weekStart: string,
@@ -434,18 +426,14 @@ export class PlansDomain implements OnApplicationBootstrap {
         if (!plan) {
             throw new PlansNotFoundException();
         }
-        const [stored, rebalances, areas, { settings }, days] =
-            await Promise.all([
-                this.findPoints(userId, plan.id),
-                this.findRebalances(userId, plan.id),
-                this.areasDomain.getList(userId),
-                this.usersDomain.getOneById(userId),
-                this.daysDomain.rangeFor(
-                    userId,
-                    weekStart,
-                    this.plansUtil.addDays(weekStart, 6),
-                ),
-            ]);
+        const { settings } = await this.usersDomain.getOneById(userId);
+        const week = weekStarting(weekStart, settings);
+        const [stored, rebalances, areas, days] = await Promise.all([
+            this.findPoints(userId, plan.id),
+            this.findRebalances(userId, plan.id),
+            this.areasDomain.getList(userId),
+            this.daysDomain.rangeFor(userId, week.start, week.end),
+        ]);
         // Ties keep area order; an area no longer listed goes last.
         const order = (areaId: string): number => {
             const index = areas.findIndex(area => area.id === areaId);
@@ -478,7 +466,10 @@ export class PlansDomain implements OnApplicationBootstrap {
                       points,
                       rebalances,
                       days.map(day => day.date),
-                      settings.weeklyTargetMinutes,
+                      this.plansUtil.weekTargetMinutes(
+                          settings.weeklyTargetMinutes,
+                          week,
+                      ),
                   ),
         };
     }

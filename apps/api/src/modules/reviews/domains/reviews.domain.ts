@@ -38,7 +38,7 @@ export class ReviewsDomain {
     ): Promise<IReviewsComplete> {
         if (
             nextPlan.weekStart !==
-            (await this.plansDomain.nextPlannableWeekStart(userId, weekStart))
+            (await this.plansDomain.nextWeekStart(userId, weekStart))
         ) {
             throw new PlansWeekInvalidException();
         }

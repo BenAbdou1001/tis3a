@@ -741,6 +741,8 @@ export const en: Catalogue = {
       loadFailed: "We couldn't load your plan.",
       startFirst: 'Start my week',
       startNext: 'Start week {n}',
+      shortWeek:
+        'This is a short week ({days}), so its target is only {target}.',
     },
     goal: {
       title: 'Goal',

@@ -8,6 +8,7 @@ import type {
   Theme,
 } from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
+import { localDateIn } from '@/shared/lib/date'
 import type { ThemeMode } from '@/shared/lib/theme'
 import type { BlockRow, Place, SettingsView } from '../types'
 
@@ -15,6 +16,15 @@ const round5 = (value: number) => Math.round(value * 1e5) / 1e5
 
 /** Beyond this latitude the sun may not reach the twilight angles, so the high-latitude rule matters. */
 export const HIGH_LATITUDE = 48
+
+/** The day a week-start change applies from, while that day is still to come. */
+const waitingFrom = ({
+  weekStartNext,
+  timezone,
+}: MeDto['settings']): string | null =>
+  weekStartNext && timezone && localDateIn(timezone) < weekStartNext.from
+    ? weekStartNext.from
+    : null
 
 export const toSettingsView = (dto: MeDto): SettingsView => ({
   name: dto.displayName,
@@ -30,7 +40,7 @@ export const toSettingsView = (dto: MeDto): SettingsView => ({
   madhab: dto.settings.madhab,
   highLatRule: dto.settings.highLatRule,
   weekStartDow: dto.settings.weekStartNext?.dow ?? dto.settings.weekStartDow,
-  weekStartFrom: dto.settings.weekStartNext?.from ?? null,
+  weekStartFrom: waitingFrom(dto.settings),
   weeklyTargetMinutes: dto.settings.weeklyTargetMinutes,
   theme: dto.settings.theme,
 })

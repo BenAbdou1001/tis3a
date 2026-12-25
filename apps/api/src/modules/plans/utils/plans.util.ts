@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { FOCUS_POINTS } from '@tis3a/contracts';
 import type { Block, DayBlockDto } from '@tis3a/contracts';
-import type { IPrayerBlock } from '@common/prayer/interfaces/prayer.interface';
+import type {
+    IPrayerBlock,
+    IPrayerWeek,
+} from '@common/prayer/interfaces/prayer.interface';
+import { weekDays } from '@common/prayer/utils/prayer.week.util';
 import type { PlansDto } from '@modules/plans/dtos/plans.dto';
 import type { PlansScheduleDto } from '@modules/plans/dtos/plans.schedule.dto';
 import type {
@@ -31,6 +35,14 @@ export class PlansUtil {
         return new Date(Date.parse(date) + days * DayMs)
             .toISOString()
             .slice(0, 10);
+    }
+
+    /** Domain rule: a week's share of the weekly target, by its days (a short week has fewer), in 30-minute steps. */
+    weekTargetMinutes(targetMinutes: number, week: IPrayerWeek): number {
+        const steps =
+            (targetMinutes * weekDays(week).length) / 7 / PlannedStepMinutes;
+
+        return Math.max(1, Math.round(steps)) * PlannedStepMinutes;
     }
 
     total(points: Pick<IPlansPoints, 'points'>[]): number {

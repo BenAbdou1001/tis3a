@@ -16,6 +16,12 @@ function shift(day: Date, days: number): string {
         .slice(0, 10);
 }
 
+/** Weekday of a date (0 = Monday … 6 = Sunday), or `null` when it is not a real date. */
+export function weekdayOf(date: string): Weekday | null {
+    const day = calendarDay(date);
+    return day && (((day.getDay() + 6) % 7) as Weekday);
+}
+
 /** First day of the week holding `date` (`weekStartDow`: 0 = Monday … 6 = Sunday), or `null` when `date` is not a real date. */
 export function weekStartOf(
     date: string,
@@ -78,9 +84,18 @@ export function weekDays({ start, end }: IPrayerWeek): string[] {
     return days;
 }
 
-/** Whether `week` has all 7 days; only a full week can be planned (the short week cannot). */
-export function isFullWeek(week: IPrayerWeek): boolean {
-    return weekDays(week).length === WeekLength;
+/** The week a plan stored for `weekStart` covers: 7 days when weeks no longer start on that day (an older alignment). */
+export function weekStarting(
+    weekStart: string,
+    calendar: IPrayerWeekCalendar,
+): IPrayerWeek {
+    const week = weekOf(weekStart, calendar);
+    return week?.start === weekStart
+        ? week
+        : {
+              start: weekStart,
+              end: shiftDate(weekStart, WeekLength - 1) ?? weekStart,
+          };
 }
 
 /** The week alignment out of a settings row (only the three columns, so a cached copy holds nothing else). */

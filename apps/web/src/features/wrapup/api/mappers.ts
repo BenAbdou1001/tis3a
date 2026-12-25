@@ -5,11 +5,7 @@ import type {
   TodayDto,
   WeekRecapDto,
 } from '@tis3a/contracts'
-import {
-  adjacentPlannableWeek,
-  weekOf,
-  wrapUpWeekStart,
-} from '@/shared/lib/week'
+import { adjacentWeek, weekOf, wrapUpWeekStart } from '@/shared/lib/week'
 import type { Recap, WrapUpWeek } from '../types'
 
 /** This week's and last week's starts, from the server's local date (never the device clock). */
@@ -17,7 +13,7 @@ export const weeksOf = (me: MeDto, today: TodayDto) => {
   const thisWeek = weekOf(today.date, me.settings).start
   return {
     thisWeek,
-    lastWeek: adjacentPlannableWeek(thisWeek, me.settings, -1).start,
+    lastWeek: adjacentWeek(thisWeek, me.settings, -1).start,
   }
 }
 
@@ -35,7 +31,7 @@ export const toWrapUpWeek = (
   )
   return {
     weekStart,
-    nextWeekStart: adjacentPlannableWeek(weekStart, me.settings, 1).start,
+    nextWeekStart: adjacentWeek(weekStart, me.settings, 1).start,
     userId: me.id,
     done:
       weekStart === weeksOf(me, today).thisWeek &&

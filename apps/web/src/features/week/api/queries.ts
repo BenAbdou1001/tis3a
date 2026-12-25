@@ -2,12 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { useNow } from '@/shared/hooks/use-now'
 import { loadPage } from '@/shared/lib/load-page'
-import {
-  adjacentPlannableWeek,
-  adjacentWeek,
-  weekLength,
-  weekOf,
-} from '@/shared/lib/week'
+import { adjacentWeek } from '@/shared/lib/week'
 import type { WeekClock } from '../types'
 import { weekKeys } from './keys'
 import { toWeekClock, toWeekStart, toWeekView } from './mappers'
@@ -45,7 +40,7 @@ export function useIsLastWeekOpen(thisWeek: string | undefined): boolean {
   const settings = useQuery(meOptions()).data?.settings
   const lastWeek =
     settings && thisWeek !== undefined
-      ? adjacentPlannableWeek(thisWeek, settings, -1).start
+      ? adjacentWeek(thisWeek, settings, -1).start
       : undefined
   const plan = useQuery({
     ...planOptions(lastWeek ?? ''),
@@ -58,10 +53,7 @@ export function useIsLastWeekOpen(thisWeek: string | undefined): boolean {
 export const useWeekStart = (week: string | undefined) =>
   useQuery({ ...meOptions(), select: (me) => toWeekStart(me, week) }).data
 
-/**
- * The weeks the header links to (A1.8 FR-04: the short week before a week-start change too), and whether the week
- * shown is that short week (never planned, so the API also serves the week after it).
- */
+/** The weeks the header links to (A1.8 FR-04: a short week too). */
 export const useWeekNeighbours = (weekStart: string | undefined) =>
   useQuery({
     ...meOptions(),
@@ -71,7 +63,6 @@ export const useWeekNeighbours = (weekStart: string | undefined) =>
         : {
             previous: adjacentWeek(weekStart, me.settings, -1).start,
             next: adjacentWeek(weekStart, me.settings, 1).start,
-            isShort: weekLength(weekOf(weekStart, me.settings)) < 7,
           },
   }).data
 
@@ -88,7 +79,7 @@ export async function prefetchWeek(
     // Only this week asks for the wrap-up of the one before it.
     weekStart === toWeekStart(me, undefined)
       ? queryClient.ensureQueryData(
-          planOptions(adjacentPlannableWeek(weekStart, me.settings, -1).start),
+          planOptions(adjacentWeek(weekStart, me.settings, -1).start),
         )
       : Promise.resolve(),
   )

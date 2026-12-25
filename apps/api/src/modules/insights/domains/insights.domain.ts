@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { calendarOf } from '@common/prayer/utils/prayer.week.util';
+import type { IPrayerWeekCalendar } from '@common/prayer/interfaces/prayer.interface';
+import {
+    calendarOf,
+    weekDays,
+    weekStarting,
+} from '@common/prayer/utils/prayer.week.util';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate } from '@common/clock/utils/clock.util';
 import { AreasDomain } from '@modules/areas/domains/areas.domain';
@@ -42,34 +47,49 @@ export class InsightsDomain {
     ) {}
 
     /**
-     * Domain rule: for each date with a plan, a seventh of the planned minutes of the points in force that day
-     * (`pointsOnDay`), summed per area and rounded once.
+     * Domain rule: for each date with a plan, an equal share (by the days of its week) of the planned minutes of the
+     * points in force that day (`pointsOnDay`), summed per area and rounded once.
      */
     private planned(
         plans: IPlansWithPoints[],
         dates: string[],
-        targetMinutes: number,
+        settings: IPrayerWeekCalendar & { weeklyTargetMinutes: number },
     ): Pick<IInsightsSource, 'planDates' | 'plannedMinutes'> {
         const totals = new Map<string, number>();
+        const weeks = plans.map(source => {
+            const week = weekStarting(source.plan.weekStart, settings);
+
+            return {
+                ...source,
+                week,
+                days: weekDays(week).length,
+                targetMinutes: this.plansUtil.weekTargetMinutes(
+                    settings.weeklyTargetMinutes,
+                    week,
+                ),
+            };
+        });
         const planDates = dates.filter(date => {
-            const week = plans.find(
-                ({ plan }) =>
-                    plan.weekStart <= date &&
-                    date <= this.insightsUtil.addDays(plan.weekStart, 6),
+            // The latest one: a short week can be followed by the next plan within 7 days.
+            const planned = weeks.findLast(
+                ({ week }) => week.start <= date && date <= week.end,
             );
-            if (!week) {
+            if (!planned) {
                 return false;
             }
             for (const { areaId, points } of this.plansUtil.pointsOnDay(
-                week.points,
-                week.rebalances,
+                planned.points,
+                planned.rebalances,
                 date,
             )) {
                 totals.set(
                     areaId,
                     (totals.get(areaId) ?? 0) +
-                        this.plansUtil.plannedMinutes(points, targetMinutes) /
-                            WeekDays,
+                        this.plansUtil.plannedMinutes(
+                            points,
+                            planned.targetMinutes,
+                        ) /
+                            planned.days,
                 );
             }
 
@@ -89,6 +109,7 @@ export class InsightsDomain {
     private async goals(
         userId: string,
         plans: IPlansWithPoints[],
+        calendar: IPrayerWeekCalendar,
     ): Promise<IInsightsGoal[]> {
         if (plans.length === 0) {
             return [];
@@ -106,7 +127,15 @@ export class InsightsDomain {
                 const verdict = verdicts.get(id);
 
                 return verdict
-                    ? [{ weekStart, goalText, verdict, taskIds: [] }]
+                    ? [
+                          {
+                              weekStart,
+                              weekEnd: weekStarting(weekStart, calendar).end,
+                              goalText,
+                              verdict,
+                              taskIds: [],
+                          },
+                      ]
                     : [];
             })
             .reverse();
@@ -174,7 +203,7 @@ export class InsightsDomain {
             this.daysDomain.daysFor(userId, [
                 ...new Set(sessions.map(session => session.localDate)),
             ]),
-            this.goals(userId, plans),
+            this.goals(userId, plans, settings),
         ]);
 
         return {
@@ -192,7 +221,7 @@ export class InsightsDomain {
             ...this.planned(
                 plans,
                 this.insightsUtil.datesBetween(from, end),
-                settings.weeklyTargetMinutes,
+                settings,
             ),
             habits,
             areas,

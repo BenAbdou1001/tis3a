@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { loadPage } from '@/shared/lib/load-page'
-import { adjacentPlannableWeek, weekOf } from '@/shared/lib/week'
+import { adjacentWeek, weekOf } from '@/shared/lib/week'
 import { todayKeys } from './keys'
 import { toToday, toTodayArea, toTodayTask } from './mappers'
 import { todayService } from './service'
@@ -53,7 +53,7 @@ async function prefetchWrapUpDue(queryClient: QueryClient) {
     queryClient.ensureQueryData(todayQueryOptions()),
   ])
   const week = weekOf(date, settings)
-  const lastWeek = adjacentPlannableWeek(week.start, settings, -1).start
+  const lastWeek = adjacentWeek(week.start, settings, -1).start
   await loadPage(
     queryClient.ensureQueryData(planOptions(lastWeek)),
     week.end === date
@@ -79,11 +79,8 @@ export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
   const settings = me.data?.settings
   const week = settings === undefined ? undefined : weekOf(date, settings)
   const thisWeek = week?.start ?? date
-  // The previous plannable week: the short week before a week-start change has no plan to wrap up.
   const lastWeek =
-    settings === undefined
-      ? date
-      : adjacentPlannableWeek(thisWeek, settings, -1).start
+    settings === undefined ? date : adjacentWeek(thisWeek, settings, -1).start
   const lastDay = week?.end === date
   const lastPlan = useQuery({
     ...planOptions(lastWeek),

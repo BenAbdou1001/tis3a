@@ -3,7 +3,6 @@ import { CacheService } from '@common/cache/services/cache.service';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localInstant } from '@common/clock/utils/clock.util';
 import { PrayerService } from '@common/prayer/services/prayer.service';
-import { weekDays } from '@common/prayer/utils/prayer.week.util';
 import { DaypartsDomain } from '@modules/dayparts/domains/dayparts.domain';
 import { DaysDomain } from '@modules/days/domains/days.domain';
 import { PlansDomain } from '@modules/plans/domains/plans.domain';
@@ -37,7 +36,7 @@ export class WeeksDomain {
         const today = localDate(this.clockService.now(), timezone);
         const current = this.prayerService.weekOf(today, settings).start;
         const week = this.prayerService.weekOf(weekStart, settings);
-        const next = this.prayerService.adjacentPlannableWeek(
+        const next = this.prayerService.adjacentWeek(
             this.prayerService.weekOf(today, settings),
             settings,
             1,
@@ -46,7 +45,10 @@ export class WeeksDomain {
             throw new PlansWeekInvalidException();
         }
         const weekEnd = week.end;
-        const length = weekDays(week).length;
+        const weeklyTargetMinutes = this.plansUtil.weekTargetMinutes(
+            settings.weeklyTargetMinutes,
+            week,
+        );
         const [plan, sessions, days, divisions, tasks] = await Promise.all([
             this.plansDomain.getOne(userId, weekStart),
             this.sessionsDomain.getList(userId, weekStart, weekEnd),
@@ -71,10 +73,7 @@ export class WeeksDomain {
             today,
             isCurrent,
             isPast: weekStart < current,
-            // The short week gets its share of the weekly target.
-            weeklyTargetMinutes: Math.round(
-                (settings.weeklyTargetMinutes * length) / 7,
-            ),
+            weeklyTargetMinutes,
             plan: plan && {
                 ...plan,
                 // A task marked "goal" after the plan was made counts too; a wrap-up clears the marks for the next week.
@@ -91,7 +90,7 @@ export class WeeksDomain {
                       plan.points,
                       plan.rebalances,
                       days.map(day => day.date),
-                      settings.weeklyTargetMinutes,
+                      weeklyTargetMinutes,
                   )
                 : [],
             sessions,
@@ -105,9 +104,8 @@ export class WeeksDomain {
     }
 
     /**
-     * FR-02, FR-04: a past, the current or the next plannable week; `weekStart` must start a user-week (A1.8 FR-04:
-     * the short week before a week-start change is one too), `plans.weekInvalid` otherwise or after the next
-     * plannable week. Reading never creates data.
+     * FR-02, FR-04: a past, the current or the next week; `weekStart` must start a user-week (A1.8 FR-04: a short week
+     * is one too), `plans.weekInvalid` otherwise or after the next week. Reading never creates data.
      */
     async getWeek(userId: string, weekStart: string): Promise<IWeeks> {
         return this.cacheService.readScope(() => this.read(userId, weekStart));
