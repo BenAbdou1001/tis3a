@@ -51,7 +51,7 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
   marked as a goal after the plan was made is listed with its goal tasks.
 - **Planning a week** starts from the points and the mode of the week before (a first plan starts from none). When that week was
   never reviewed, its open this-week tasks are listed, all ticked; an unticked one leaves the week and stays in its area. The apps
-  can switch the time after a prayer between Focus and Rest there: it is the block setting, so it applies from today to every day.
+  can switch a block between Focus and Rest there: it is the block setting, so it applies from today to every day.
 - Planned hours per area = `round(points ÷ 9 × weeklyTarget × 2) ÷ 2` (target default **19 h**; a short week uses its own).
 - **Arrange**: for each day, focus blocks sorted longest first (ties: earlier start) are each given to the area with the
   most remaining share of the day's focus minutes (share = points ÷ 9). 0-point areas get nothing; ties keep area order.

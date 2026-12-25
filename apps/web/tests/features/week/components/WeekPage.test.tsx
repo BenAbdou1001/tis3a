@@ -111,8 +111,8 @@ const slots = () => ({
   period: vi.fn(
     ({
       date,
-      prayer,
-      blocks,
+      name,
+      block,
       minute,
       sessions,
       onSession,
@@ -120,7 +120,7 @@ const slots = () => ({
     }: WeekPeriodInput) => (
       <div>
         <p>
-          period {date} {prayer} from {minute}, {blocks.length} left
+          period {date} {name} from {minute}, {block ? 'open' : 'over'}
         </p>
         {sessions.map(({ id }) => (
           <button key={id} type="button" onClick={() => onSession(id)}>
@@ -380,24 +380,24 @@ describe('WeekPage', () => {
   })
 
   describe('calendar', () => {
-    it('is a table of days and prayers on desktop: done, planned, and empty days', async () => {
+    it('is a table of days and blocks on desktop: done, planned, and empty days', async () => {
       onDesktop()
       await renderPage(arrangedWeek())
       const table = within(await screen.findByRole('table'))
       expect(
         table.getAllByRole('columnheader').map((head) => head.textContent),
-      ).toEqual(['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'])
+      ).toEqual(['الفجر بعد الفجر', 'الظهر بعد الظهر'])
       const row = (name: RegExp) =>
         within(table.getByRole('rowheader', { name }).closest('tr')!)
       expect(
         row(/^الاثنين/).getByRole('button', {
-          name: 'الاثنين، الفجر: العمل 1 س 30 د أنجزته',
+          name: 'الاثنين، بعد الفجر: العمل 1 س 30 د أنجزته',
         }),
       ).toBeVisible()
       expect(row(/^الثلاثاء/).getByText('لا شيء مسجّل')).toBeVisible()
       expect(
         row(/^اليوم/).getByRole('button', {
-          name: 'الأربعاء، الظهر: العمل 2 س مخطط له',
+          name: 'الأربعاء، بعد الظهر: العمل 2 س مخطط له',
         }),
       ).toBeVisible()
     })
@@ -417,12 +417,12 @@ describe('WeekPage', () => {
       onDesktop()
       await renderPage(arrangedWeek())
       const monday = await screen.findByRole('button', {
-        name: /^الاثنين، الفجر/,
+        name: /^الاثنين، بعد الفجر/,
       })
       await user.click(monday)
       // A period that is over has nothing left to plan.
       expect(
-        await screen.findByText('period 2026-12-14 fajr from 1440, 0 left'),
+        await screen.findByText('period 2026-12-14 after_fajr from 1440, over'),
       ).toBeVisible()
       await user.click(screen.getByRole('button', { name: 'open s1' }))
       expect(screen.getByText('session s1')).toBeVisible()
@@ -436,15 +436,15 @@ describe('WeekPage', () => {
       onDesktop()
       await renderPage(arrangedWeek())
       await user.click(
-        await screen.findByRole('button', { name: /^الخميس، الظهر/ }),
+        await screen.findByRole('button', { name: /^الخميس، بعد الظهر/ }),
       )
       expect(
-        await screen.findByText('period 2026-12-17 dhuhr from 0, 1 left'),
+        await screen.findByText('period 2026-12-17 after_dhuhr from 0, open'),
       ).toBeVisible()
       expect(screen.queryByRole('button', { name: 'log here' })).toBeNull()
     })
 
-    it('shows one day on phones, today first, chosen on the map', async () => {
+    it('shows one day on phones, today first, chosen by its name', async () => {
       const user = userEvent.setup()
       await renderPage(arrangedWeek())
       expect(

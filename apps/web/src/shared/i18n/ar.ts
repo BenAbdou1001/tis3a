@@ -62,6 +62,8 @@ export const ar = {
     retry: 'إعادة المحاولة',
     pending: 'جارٍ التنفيذ…',
     listSeparator: '، ',
+    today: 'اليوم',
+    days: 'أيام الأسبوع',
     // Keyed by weekday number, 0 = Monday … 6 = Sunday.
     weekdays: {
       '0': 'الاثنين',
@@ -731,7 +733,7 @@ export const ar = {
     },
     // On the Week page: a period of any of its days, and the start button.
     week: {
-      title: '{day}، {prayer}',
+      title: '{day}، {block}',
       start: 'ابدأ',
       startArea: 'ابدأ {area}',
       running: 'المؤقّت يعمل الآن',
@@ -847,9 +849,8 @@ export const ar = {
     },
     calendar: {
       title: 'هكذا يصير أسبوعك',
-      hint: 'يتغيّر مع كل نقطة. اضغط على صلاة ليصير ما بعدها راحة أو تركيزًا كل يوم، من اليوم.',
+      hint: 'يتغيّر مع كل نقطة. لكل صلاة ما قبلها وما بعدها: اضغط على أيّهما ليصير راحة أو تركيزًا كل يوم، من اليوم.',
       mode: 'من يرتّب الأسبوع؟',
-      after: 'بعد',
       focus: 'وقت تركيز',
       rest: 'راحة',
       over: 'مضى',
@@ -962,7 +963,7 @@ export const ar = {
       nothing: 'لا شيء مسجّل',
       log: 'تسجيل عمل',
       logDay: 'تسجيل عمل يوم {day}',
-      cell: '{day}، {prayer}: {what}',
+      cell: '{day}، {block}: {what}',
       archived: 'مجال مؤرشف',
     },
     wrapUp: {

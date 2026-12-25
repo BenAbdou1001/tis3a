@@ -1,23 +1,18 @@
-import type { Prayer } from '@tis3a/contracts'
+import type { Block, Prayer } from '@tis3a/contracts'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { BlockHead } from '@/shared/components/common/BlockHead'
+import { DayPicker } from '@/shared/components/common/DayPicker'
+import { PrayerLine } from '@/shared/components/common/PrayerLine'
 import { Button } from '@/shared/components/ui/button'
 import { useIsDesktop } from '@/shared/hooks/use-is-desktop'
 import { useReplay } from '@/shared/hooks/use-replay'
 import { t } from '@/shared/i18n/t'
-import {
-  dayMonth,
-  dayNumber,
-  duration,
-  hm,
-  weekdayLetter,
-  weekdayName,
-} from '@/shared/lib/date'
-import { PERIODS } from '@/shared/lib/periods'
-import { SWATCH_BG, SWATCH_LINE } from '@/shared/lib/swatch'
+import { prayerBefore } from '@/shared/lib/blocks'
+import { dayMonth, duration, hm, weekdayName } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
-import { aheadFrom, dayCells } from '../lib/calendar'
+import { aheadFrom, dayCells, weekColumns } from '../lib/calendar'
 import type { Cell } from '../lib/calendar'
 import type { WeekClock, WeekDay, WeekPeriodInput, WeekView } from '../types'
 import { CalendarCell } from './CalendarCell'
@@ -43,7 +38,7 @@ interface Row {
   cell: (cell: Cell) => ReactNode
 }
 
-/** The week by days and prayers: what was done and what is planned. Phones pick a day on a small map of the week. */
+/** The week by days and blocks, before and after each prayer: what was done and what is planned. Phones show one day. */
 export function WeekCalendar({
   view,
   clock,
@@ -54,6 +49,7 @@ export function WeekCalendar({
 }: WeekCalendarProps) {
   const isDesktop = useIsDesktop()
   const [opened, setOpened] = useState<string | null>(null)
+  const columns = weekColumns(view.days)
   const rows = view.days.map((day): Row => {
     const isToday = day.date === clock.today
     return {
@@ -61,9 +57,9 @@ export function WeekCalendar({
       isToday,
       isBlank: day.date < clock.today && day.sessions.length === 0,
       logged: day.sessions.reduce((sum, { minutes }) => sum + minutes, 0),
-      cells: dayCells(day, clock),
+      cells: dayCells(day, clock, columns),
       cell: (cell) => {
-        const key = `${day.date}:${cell.prayer}`
+        const key = `${day.date}:${cell.block}`
         return (
           <CalendarCell
             date={day.date}
@@ -76,8 +72,8 @@ export function WeekCalendar({
             panel={() =>
               period({
                 date: day.date,
-                prayer: cell.prayer,
-                blocks: view.isCurrent ? cell.blocks : [],
+                name: cell.block,
+                block: view.isCurrent ? cell.ahead : null,
                 minute: aheadFrom(day.date, clock),
                 areas: view.allAreas,
                 sessions: cell.sessions,
@@ -108,20 +104,15 @@ export function WeekCalendar({
       className="rounded-[24px] bg-card p-5 lg:px-7 lg:py-6"
     >
       {isDesktop ? (
-        <Table rows={rows} head={head} onLog={log} />
+        <Table rows={rows} columns={columns} head={head} onLog={log} />
       ) : (
-        <DayByDay
-          rows={rows}
-          activeAreaId={activeAreaId}
-          view={view}
-          onLog={log}
-        />
+        <DayByDay rows={rows} today={clock.today} onLog={log} />
       )}
     </section>
   )
 }
 
-const timeOf = (day: WeekDay | undefined, prayer: Prayer) => {
+const timeOf = (day: WeekDay | undefined, prayer: Prayer | null) => {
   const minute = day?.prayers.find(({ name }) => name === prayer)?.minute
   return minute === undefined ? '' : hm(minute)
 }
@@ -179,10 +170,12 @@ function Nothing({
 
 function Table({
   rows,
+  columns,
   head,
   onLog,
 }: {
   rows: Row[]
+  columns: Block[]
   head: Row | undefined
   onLog?: (date: string) => void
 }) {
@@ -190,24 +183,17 @@ function Table({
     <table className="w-full table-fixed border-collapse">
       <thead>
         <tr className="border-b text-start">
-          <td className="w-[12%] px-3 pb-4 align-top">
+          <td className="w-[11%] pe-2 pb-3 align-bottom">
             <Legend className="flex-col" />
           </td>
-          {PERIODS.map(({ prayer }, index) => (
-            <th
-              key={prayer}
-              scope="col"
-              className={cn(
-                'px-2 pb-4 text-start align-top font-medium',
-                // Mornings hold the longest work, the night the least.
-                ['w-[21%]', 'w-[21%]', 'w-[17%]', 'w-[17%]', 'w-[12%]'][index],
-              )}
+          {columns.map((block) => (
+            <BlockHead
+              key={block}
+              block={block}
+              time={timeOf(head?.day, prayerBefore(block))}
             >
-              <span className="block ps-3.5">{t(`prayers.${prayer}`)}</span>
-              <span className="block ps-3.5 text-[13px] font-normal text-muted-foreground">
-                <span className="font-num">{timeOf(head?.day, prayer)}</span>
-              </span>
-            </th>
+              <span className="text-sm">{t(`blocks.${block}`)}</span>
+            </BlockHead>
           ))}
         </tr>
       </thead>
@@ -237,12 +223,19 @@ function Table({
               </span>
             </th>
             {row.isBlank ? (
-              <td colSpan={PERIODS.length} className="px-2 py-3">
+              <td colSpan={columns.length} className="px-2 py-3">
                 <Nothing date={row.day.date} onLog={onLog} />
               </td>
             ) : (
               row.cells.map((cell) => (
-                <td key={cell.prayer} className="h-26 px-2 py-3 align-middle">
+                <td
+                  key={cell.block}
+                  className={cn(
+                    'h-26 px-2 py-3 align-middle',
+                    prayerBefore(cell.block) &&
+                      'border-s-2 border-s-muted-foreground/30',
+                  )}
+                >
                   {row.cell(cell)}
                 </td>
               ))
@@ -254,16 +247,14 @@ function Table({
   )
 }
 
-/** Phones: the week as a small map, one column a day, and the chosen day under it. */
+/** Phones: one day of the week at a time, chosen by its name. */
 function DayByDay({
   rows,
-  view,
-  activeAreaId,
+  today,
   onLog,
 }: {
   rows: Row[]
-  view: WeekView
-  activeAreaId: string | null
+  today: string
   onLog?: (date: string) => void
 }) {
   const [picked, setPicked] = useState<string | null>(null)
@@ -278,47 +269,12 @@ function DayByDay({
   const { date } = row.day
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex gap-1">
-        <div
-          aria-hidden="true"
-          className="flex flex-col justify-end gap-1 pe-1 pb-1.5 text-xs text-muted-foreground"
-        >
-          {PERIODS.map(({ prayer }) => (
-            <span key={prayer} className="flex h-7 items-center">
-              {t(`prayers.${prayer}`)}
-            </span>
-          ))}
-        </div>
-        {rows.map(({ day, isToday, cells }) => (
-          <button
-            key={day.date}
-            type="button"
-            aria-pressed={day.date === date}
-            aria-label={`${weekdayName(day.date)} ${dayMonth(day.date)}`}
-            onClick={() => setPicked(day.date)}
-            className="flex min-w-0 flex-1 flex-col gap-1 rounded-xl p-1 pt-1.5 pb-1.5 text-center text-xs focus-visible:outline-2 focus-visible:outline-ring aria-pressed:ring-2 aria-pressed:ring-primary"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'mb-1 flex flex-col leading-5',
-                isToday && 'font-medium text-primary',
-              )}
-            >
-              <span>{weekdayLetter(day.date)}</span>
-              <span>{dayNumber(day.date)}</span>
-            </span>
-            {cells.map((cell) => (
-              <MapCell
-                key={cell.prayer}
-                cell={cell}
-                view={view}
-                activeAreaId={activeAreaId}
-              />
-            ))}
-          </button>
-        ))}
-      </div>
+      <DayPicker
+        days={rows.map(({ day }) => day.date)}
+        today={today}
+        value={date}
+        onChange={setPicked}
+      />
       <div ref={chosen} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="text-lg font-medium">
@@ -336,65 +292,31 @@ function DayByDay({
           <Nothing date={date} onLog={onLog} />
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-            {row.cells.map((cell) => (
-              <li
-                key={cell.prayer}
-                className="grid min-h-14 grid-cols-[64px_minmax(0,1fr)] items-center gap-3"
-              >
-                <span className="flex flex-col items-start">
-                  <span className="font-medium">
-                    {t(`prayers.${cell.prayer}`)}
-                  </span>
-                  <span className="font-num text-xs text-muted-foreground">
-                    {timeOf(row.day, cell.prayer)}
-                  </span>
-                </span>
-                {row.cell(cell)}
-              </li>
-            ))}
+            {row.cells.map((cell) => {
+              const prayer = prayerBefore(cell.block)
+              return (
+                <li key={cell.block} className="flex flex-col gap-2.5">
+                  {prayer ? (
+                    <PrayerLine
+                      prayer={prayer}
+                      time={timeOf(row.day, prayer)}
+                    />
+                  ) : null}
+                  {cell.lines.length > 0 ? (
+                    <div className="grid min-h-14 grid-cols-[88px_minmax(0,1fr)] items-center gap-3">
+                      <span className="text-sm">
+                        {t(`blocks.${cell.block}`)}
+                      </span>
+                      {row.cell(cell)}
+                    </div>
+                  ) : null}
+                </li>
+              )
+            })}
           </ul>
         )}
         <Legend className="pt-2" />
       </div>
     </div>
-  )
-}
-
-/** A period on the map: the colours of its areas only, the words are in the list under it. */
-function MapCell({
-  cell,
-  view,
-  activeAreaId,
-}: {
-  cell: Cell
-  view: WeekView
-  activeAreaId: string | null
-}) {
-  const marks = cell.lines.flatMap((line) => {
-    const area =
-      'areaId' in line
-        ? view.allAreas.find(({ id }) => id === line.areaId)
-        : undefined
-    return area ? [{ area, kind: line.kind }] : []
-  })
-  return (
-    <span aria-hidden="true" className="flex h-7 w-full gap-0.5">
-      {marks.length === 0 ? (
-        <span className="flex-1 rounded-md bg-background" />
-      ) : (
-        marks.map(({ area, kind }) => (
-          <span
-            key={`${kind}-${area.id}`}
-            className={cn(
-              'flex-1 rounded-md',
-              kind === 'done'
-                ? [SWATCH_BG[area.swatch], 'opacity-75']
-                : ['border-2', SWATCH_LINE[area.swatch]],
-              activeAreaId !== null && activeAreaId !== area.id && 'opacity-25',
-            )}
-          />
-        ))
-      )}
-    </span>
   )
 }
