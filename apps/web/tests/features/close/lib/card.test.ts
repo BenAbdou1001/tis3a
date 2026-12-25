@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toClosePreview } from '@/features/close/api/mappers'
-import { cardFigures, cardHours, ringPaths } from '@/features/close/lib/card'
+import { cardFigures, cardHours } from '@/features/close/lib/card'
 import { closePreviewFixture } from '../../../mocks/fixtures/closes'
 
 describe('cardHours', () => {
@@ -26,19 +26,5 @@ describe('cardFigures', () => {
   it('keeps a note under 80 characters and drops a longer one', () => {
     expect(cardFigures(preview, 'ب'.repeat(79)).note).toBe('ب'.repeat(79))
     expect(cardFigures(preview, 'ب'.repeat(80)).note).toBeNull()
-  })
-})
-
-describe('ringPaths', () => {
-  it('draws an arc per session and a tick per prayer', () => {
-    const paths = ringPaths([{ start: 480, minutes: 60 }], [255, 785], 100)
-    expect(paths.arcs).toHaveLength(1)
-    expect(paths.ticks).toHaveLength(2)
-  })
-
-  it('keeps a whole-day session one minute short, so it still draws', () => {
-    const [arc] = ringPaths([{ start: 0, minutes: 1440 }], [], 100).arcs
-    // From midnight (top) round through more than half the circle.
-    expect(arc).toMatch(/^M50,3\.5 A46\.5 46\.5 0 1 1 /)
   })
 })

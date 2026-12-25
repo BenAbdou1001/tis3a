@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { addDays } from '@/shared/lib/week'
 import { closeKeys } from './keys'
 import { toClosePreview } from './mappers'
 import { closeService } from './service'
@@ -11,18 +12,27 @@ export const closePreviewOptions = (date: string) =>
     select: toClosePreview,
   })
 
-/** The day's close; asked only from Isha, before it the API answers 422 `closes.tooEarly`. */
-export const useClosePreview = (date: string, enabled: boolean) =>
-  useQuery({ ...closePreviewOptions(date), enabled })
+/** The day whose close is open: today from Isha on, before that yesterday (the API answers until today's Isha). */
+export const closableDate = (today: string, afterIsha: boolean) =>
+  afterIsha ? today : addDays(today, -1)
 
-/** For the Today loader: the day's close once Isha has come, so the evening card comes with the page. */
+export const useClosePreview = (date: string) =>
+  useQuery(closePreviewOptions(date))
+
+/** For the Today loader: the close of the day it can offer, so its card comes with the page. */
 export async function prefetchClosePreview(queryClient: QueryClient) {
   const today = await queryClient.ensureQueryData({
     queryKey: closeKeys.today,
     queryFn: () => closeService.today(),
   })
   const isha = today.prayers.find(({ name }) => name === 'isha')
-  if (isha && Date.parse(today.serverNow) >= Date.parse(isha.at)) {
-    await queryClient.ensureQueryData(closePreviewOptions(today.date))
-  }
+  await queryClient.ensureQueryData(
+    closePreviewOptions(
+      closableDate(
+        today.date,
+        isha !== undefined &&
+          Date.parse(today.serverNow) >= Date.parse(isha.at),
+      ),
+    ),
+  )
 }

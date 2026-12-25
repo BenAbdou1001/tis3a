@@ -2,6 +2,7 @@ import {
     RenderColors,
     RenderCopy,
     RenderSizes,
+    RenderSwatches,
 } from '@common/render/constants/render.constant';
 import type { IRenderCard } from '@common/render/interfaces/render.interface';
 
@@ -13,7 +14,9 @@ export interface IRenderNode {
     };
 }
 
-const DayMinutes = 1440;
+const SkyWidth = 1200;
+const SkyHeight = 580;
+const MoonPath = 'M-7 -26 A27 27 0 1 0 26 7 A21 21 0 0 1 -7 -26 Z';
 const Padding = 96;
 const ArabicText = /[\u0600-\u06FF]/;
 
@@ -32,40 +35,45 @@ function h(
 const svgUri = (svg: string): string =>
     `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 
-/** The prayer-clock ring of the day: 24 h around, midnight at the top, each session a lapis arc, each prayer an ink tick. */
-export function ringSvg(
+/**
+ * The day as a sky: the arc runs right to left from Fajr to Isha (further when a session starts before or ends after them),
+ * each session in its area's colour, a point per prayer, the moon where the day ends. The web preview draws the same one
+ * (`features/close/lib/sky.ts`).
+ */
+export function skySvg(
     sessions: IRenderCard['sessions'],
     prayers: IRenderCard['prayers'],
-    size: number,
+    width: number,
 ): string {
-    const stroke = size * 0.07;
-    const radius = (size - stroke) / 2;
-    const centre = size / 2;
-    const point = (minute: number, at = radius): string => {
-        const angle = (minute / DayMinutes) * 2 * Math.PI - Math.PI / 2;
-
-        return `${centre + at * Math.cos(angle)},${centre + at * Math.sin(angle)}`;
-    };
-    const ticks = prayers
+    const from = Math.min(
+        ...prayers,
+        ...sessions.map(({ startMinute }) => startMinute),
+    );
+    const to = Math.max(
+        ...prayers,
+        ...sessions.map(({ startMinute, minutes }) => startMinute + minutes),
+    );
+    // The ends stay a little above the horizon.
+    const at = (minute: number): number =>
+        0.05 + (0.9 * (minute - from)) / (to - from);
+    const point = (t: number): string =>
+        `${(600 + 480 * Math.cos(Math.PI * t)).toFixed(1)} ${(540 - 470 * Math.sin(Math.PI * t)).toFixed(1)}`;
+    const arc = (a: number, b: number): string =>
+        `M${point(a)} A480 470 0 0 0 ${point(b)}`;
+    const work = sessions
         .map(
-            minute =>
-                `<path d="M${point(minute, radius - stroke / 2)} L${point(minute, radius + stroke / 2)}" stroke="${RenderColors.ink}" stroke-width="${stroke / 6}"/>`,
+            ({ startMinute, minutes, swatch }) =>
+                `<path d="${arc(at(startMinute), at(startMinute + minutes))}" stroke="${RenderSwatches[swatch]}" stroke-width="28" stroke-linecap="round"/>`,
         )
         .join('');
-    const arcs = sessions
-        .map(({ startMinute, minutes }) => {
-            // A whole-day arc would start and end on one point and draw nothing.
-            const end = Math.min(
-                startMinute + minutes,
-                startMinute + DayMinutes - 1,
-            );
-            const large = end - startMinute > DayMinutes / 2 ? 1 : 0;
-
-            return `<path d="M${point(startMinute)} A${radius} ${radius} 0 ${large} 1 ${point(end)}" fill="none" stroke="${RenderColors.lapis}" stroke-width="${stroke}"/>`;
-        })
+    const points = prayers
+        .map(
+            minute =>
+                `<circle transform="translate(${point(at(minute))})" r="8" fill="${RenderColors.paper}"/>`,
+        )
         .join('');
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${centre}" cy="${centre}" r="${radius}" fill="none" stroke="${RenderColors.line}" stroke-width="${stroke}"/>${arcs}${ticks}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${(width * SkyHeight) / SkyWidth}" viewBox="0 0 ${SkyWidth} ${SkyHeight}"><g fill="none"><path d="${arc(0, 1)}" stroke="${RenderColors.line}" stroke-width="4"/>${work}</g>${points}<g transform="translate(${point(0.95)})"><circle r="34" fill="${RenderColors.ink}"/><path d="${MoonPath}" fill="${RenderColors.paper}"/></g></svg>`;
 }
 
 /** `h:mm`. */
@@ -101,7 +109,7 @@ function stat(value: string, label: string): IRenderNode {
                 style: {
                     fontFamily: 'Geist Mono',
                     fontSize: 64,
-                    color: RenderColors.ink,
+                    color: RenderColors.paper,
                     // "12 يوم" reads right to left; a bare number or "86%" stays left to right.
                     direction: ArabicText.test(value) ? 'rtl' : 'ltr',
                 },
@@ -112,10 +120,10 @@ function stat(value: string, label: string): IRenderNode {
     );
 }
 
-/** FR-01: the day card (`mark` is the brand mark's SVG) in the light theme, right to left. */
+/** FR-01: the day card (`mark` is the brand mark's SVG): the night sky of the day, right to left. */
 export function cardTree(card: IRenderCard, mark: string): IRenderNode {
     const { width, height } = RenderSizes[card.format];
-    const ring = card.format === 'story' ? 760 : 600;
+    const sky = width - 2 * Padding;
     const { streak } = card;
 
     return h(
@@ -130,8 +138,8 @@ export function cardTree(card: IRenderCard, mark: string): IRenderNode {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: Padding,
-                backgroundColor: RenderColors.paper,
-                color: RenderColors.ink,
+                backgroundColor: RenderColors.ink,
+                color: RenderColors.paper,
                 fontFamily: 'Alexandria',
             },
         },
@@ -159,16 +167,16 @@ export function cardTree(card: IRenderCard, mark: string): IRenderNode {
                 style: {
                     display: 'flex',
                     position: 'relative',
-                    width: ring,
-                    height: ring,
-                    alignItems: 'center',
+                    width: sky,
+                    height: (sky * SkyHeight) / SkyWidth,
+                    alignItems: 'flex-end',
                     justifyContent: 'center',
                 },
             },
             h('img', {
-                src: svgUri(ringSvg(card.sessions, card.prayers, ring)),
-                width: ring,
-                height: ring,
+                src: svgUri(skySvg(card.sessions, card.prayers, sky)),
+                width: sky,
+                height: (sky * SkyHeight) / SkyWidth,
                 style: { position: 'absolute', top: 0, left: 0 },
             }),
             h(

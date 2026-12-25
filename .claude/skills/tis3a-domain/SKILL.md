@@ -26,7 +26,7 @@ Full rules: [domain-rules](../../../guides/general/domain-rules.md). The API com
 - **Notes**: one line (1–200 characters) on an area or general, no date; stays until ticked off; can become a task of this week.
 - **Habits**: 30/60/90 min in a block (before-blocks end at the prayer); late = checked after the window; streak forgives **one** miss
   per week; consistency = done ÷ days since first check.
-- **Daily Close** after Isha, undo until the next Fajr; share image story 1080×1920 / post 1080×1440, signed link 15 min.
+- **Daily Close** from Isha to the next day's Isha (yesterday can be closed, its habits ticked); share image: night sky, story 1080×1920 / post 1080×1440, signed link 15 min.
 - **Wrap-up**: recap (logged vs planned, priority gap) → carry-over (all ticked) → next plan (prefilled points); verdict
   achieved/partly/not with the mismatch hint.
 - **Insights**: periods split by the day's prayers; planned time uses `pointsOnDay`; comparisons only when both periods are on record;

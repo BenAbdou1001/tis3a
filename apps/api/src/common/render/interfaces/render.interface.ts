@@ -1,14 +1,14 @@
-import type { ShareFormat } from '@tis3a/contracts';
+import type { ShareFormat, Swatch } from '@tis3a/contracts';
 
 /** What a day card shows; the caller drops a note that is too long. */
 export interface IRenderCard {
     format: ShareFormat;
     /** `YYYY-MM-DD`. */
     date: string;
-    /** The day's sessions, in minutes since local midnight. */
-    /** Minutes since local midnight of the day's five prayers, ticked on the ring. */
+    /** Minutes since local midnight of the day's five prayers, Fajr to Isha: points on the sky. */
     prayers: number[];
-    sessions: { startMinute: number; minutes: number }[];
+    /** The day's sessions, in minutes since local midnight, in the colour of their area. */
+    sessions: { startMinute: number; minutes: number; swatch: Swatch }[];
     minutes: number;
     sessionCount: number;
     /** `consistency` is a ratio from 0 to 1. */

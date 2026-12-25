@@ -94,12 +94,12 @@ is the week in nine slices. The product is calm: few colours, much paper, one ac
 
 ## 5. Brand graphics
 
-| Graphic                     | Component                                                                 | Use                                                                     |
-| --------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| The mark (9 with lapis dot) | `BrandMark`, `BrandLockup` (`src/shared/components/common/BrandMark.tsx`) | top bar, landing, auth pages, empty states (small)                      |
-| The nine-segment ring       | `NineRing`                                                                | points (filled = points), plan progress, rank display; label "N من 9"   |
-| Prayer-clock ring           | `PrayerClock` (W5.2)                                                      | the share card and the close dialog: the 24 h day with sessions as arcs |
-| Halftone dot field          | landing page only (W0.6)                                                  | marketing only                                                          |
+| Graphic                     | Component                                                                 | Use                                                                    |
+| --------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| The mark (9 with lapis dot) | `BrandMark`, `BrandLockup` (`src/shared/components/common/BrandMark.tsx`) | top bar, landing, auth pages, empty states (small)                     |
+| The nine-segment ring       | `NineRing`                                                                | points (filled = points), plan progress, rank display; label "N من 9"  |
+| The day sky                 | `DaySky` (close feature; `skySvg` on the API)                             | the close and the share card: an arc from Fajr to Isha, sessions on it |
+| Halftone dot field          | landing page only (W0.6)                                                  | marketing only                                                         |
 
 The mark is never recoloured except: ink on light, paper on dark, white on lapis. Its dot is always lapis.
 
@@ -126,7 +126,8 @@ The mark is never recoloured except: ink on light, paper on dark, white on lapis
   add a press or an entrance per component. For the rest: `glide` on a row of choices (its chosen surface slides), `Collapse` for what a
   row opens under it, `useSmoothHeight` on a box whose content is replaced by something taller or shorter, `useListMotion` on a list
   whose rows come and go, `useReplay` on content that changes in place. Figures being read do not move.
-  Signing in fades into the app (`viewTransition: true` on that navigation only).
+  Signing in fades into the app (`viewTransition: true` on that navigation only). One film: the closing sky (`use-day-film.ts`), about
+  4 s, skippable, with its own times.
 
 ## 8. Copy tone
 

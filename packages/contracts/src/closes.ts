@@ -1,3 +1,4 @@
+import type { DayPrayerDto } from './days.js'
 import type { HabitDto } from './habits.js'
 import type { Block } from './shared.js'
 import type { TaskDto } from './tasks.js'
@@ -6,12 +7,9 @@ import type { TaskDto } from './tasks.js'
 export const CLOSE_MODES = ['quiet', 'share'] as const
 export type CloseMode = (typeof CLOSE_MODES)[number]
 
-/** Cells of the day grid: one per 30 minutes from local midnight. */
-export const CLOSE_CELLS = 48
-
 /**
- * A closed day. It can be undone (POST /v1/closes/undo/:id) until `locksAt`, the next Fajr; after that 409
- * `closes.locked`.
+ * A closed day. It can be undone (POST /v1/closes/undo/:id) until `locksAt`, the next day's Isha; after
+ * that 409 `closes.locked`.
  */
 export interface CloseDto {
   id: string
@@ -21,25 +19,26 @@ export interface CloseDto {
   note: string | null
   /** ISO timestamp. */
   closedAt: string
-  /** ISO timestamp: the Fajr after the closed day. */
+  /** ISO timestamp: Isha of the day after the closed one. */
   locksAt: string
 }
 
 /**
- * Response of GET /v1/closes/preview/:date. A day can be previewed and closed from its Isha to the next Fajr: before
- * 422 `closes.tooEarly`, after 409 `closes.locked`.
+ * Response of GET /v1/closes/preview/:date. A day can be previewed and closed from its Isha to the next day's Isha:
+ * before 422 `closes.tooEarly`, after 409 `closes.locked`.
  */
 export interface ClosePreviewDto {
   /** `YYYY-MM-DD`. */
   date: string
   sessionCount: number
   minutes: number
-  /** Active habits with their status on that day. */
+  prayers: DayPrayerDto[]
+  /** The day's sessions, oldest first; `startMinute` from local midnight. */
+  sessions: { areaId: string; startMinute: number; minutes: number }[]
+  /** Active habits that existed that day, with their status on it. */
   habits: HabitDto[]
   /** Open tasks with a session that day. */
   unfinishedTasks: TaskDto[]
-  /** `CLOSE_CELLS` cells from local midnight: the area of the session filling each one, else `null`. */
-  cells: (string | null)[]
   /** The first focus block of the next day, its area and next task from that week's plan (arrange mode only). */
   tomorrow: { block: Block; startMinute: number; areaId: string | null; task: TaskDto | null } | null
   /** The longest current habit streak and the habit behind it; `null` without one. */

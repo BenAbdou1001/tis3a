@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { CloseMode, ClosePreviewDto, ShareFormat } from '@tis3a/contracts'
+import type { ClosePreviewDto, ShareFormat } from '@tis3a/contracts'
 import { errorMessage } from '@/shared/i18n/t'
 import { toast } from '@/shared/stores/toast-store'
 import type { ShareImage } from '../types'
@@ -12,14 +12,15 @@ const SHARE_POLLS = 5
 export const useCloseDay = (date: string) => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ note, mode }: { note: string; mode: CloseMode }) =>
+    mutationFn: (note: string) =>
       closeService.create({
         date,
-        mode,
+        // The sky always ends on the share card.
+        mode: 'share',
         ...(note.trim() ? { note: note.trim() } : {}),
       }),
     onSuccess: (close) => {
-      // The card and the share dialog read the close from the preview: write it in before the refetch.
+      // The card and the closing sky read the close from the preview: write it in before the refetch.
       queryClient.setQueryData<ClosePreviewDto>(
         closeKeys.preview(date),
         (preview) => preview && { ...preview, close },

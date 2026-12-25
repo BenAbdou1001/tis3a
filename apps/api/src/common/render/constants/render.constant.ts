@@ -1,4 +1,4 @@
-import type { ShareFormat } from '@tis3a/contracts';
+import type { ShareFormat, Swatch } from '@tis3a/contracts';
 
 /**
  * Pixel size of each share format: Story 9:16, Post 3:4.
@@ -12,16 +12,30 @@ export const RenderSizes: Readonly<
 };
 
 /**
- * The light theme of the brand kit: the card is never dark.
+ * The dark theme of the brand kit: the card is the night sky the day closes on, whatever the app's theme.
  * @public
  */
 export const RenderColors = {
-    paper: '#F3F1EC',
     ink: '#0E0E10',
-    mute: '#6B6A66',
-    line: '#E3E0D8',
-    lapis: '#2F45E0',
+    paper: '#F3F1EC',
+    mute: '#8C8B90',
+    line: '#2A2A2F',
 } as const;
+
+/**
+ * The area colours on ink (the dark `--swatch-*` tokens of the web app).
+ * @public
+ */
+export const RenderSwatches: Readonly<Record<Swatch, string>> = {
+    violet: '#B48BD8',
+    slate: '#8FA5BA',
+    ochre: '#E0A03A',
+    rose: '#E08AA3',
+    forest: '#6FB382',
+    teal: '#5CBAC2',
+    brick: '#E0866A',
+    khaki: '#B8B062',
+};
 
 /**
  * The card's Arabic copy.

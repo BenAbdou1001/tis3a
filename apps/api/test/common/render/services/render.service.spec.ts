@@ -10,9 +10,9 @@ describe('RenderService', () => {
         minutes: 210,
         sessionCount: 3,
         sessions: [
-            { startMinute: 360, minutes: 90 },
-            { startMinute: 840, minutes: 60 },
-            { startMinute: 1200, minutes: 60 },
+            { startMinute: 480, minutes: 90, swatch: 'rose' },
+            { startMinute: 840, minutes: 60, swatch: 'ochre' },
+            { startMinute: 980, minutes: 60, swatch: 'slate' },
         ],
         streak: { habitName: 'قراءة القرآن', days: 12, consistency: 0.86 },
         note: 'يوم هادئ والحمد لله',

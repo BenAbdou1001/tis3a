@@ -18,7 +18,7 @@ import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('ClosesDomain', () => {
     const isha = new Date('2026-12-19T17:40:00.000Z');
-    const fajr = new Date('2026-12-20T05:20:00.000Z');
+    const nextIsha = new Date('2026-12-20T17:40:00.000Z');
     let now = new Date('2026-12-19T20:00:00.000Z');
     const closesRepository = {
         findOneById: vi.fn(),
@@ -29,7 +29,7 @@ describe('ClosesDomain', () => {
     const daysDomain = {
         rangeFor: vi.fn(async () => [
             { date: '2026-12-19', times: { instants: { isha } } },
-            { date: '2026-12-20', times: { instants: { fajr } } },
+            { date: '2026-12-20', times: { instants: { isha: nextIsha } } },
         ]),
     };
     const domain = new ClosesDomain(
@@ -64,15 +64,16 @@ describe('ClosesDomain', () => {
         );
     });
 
-    it('refuses to close once the next Fajr has come', async () => {
-        now = fajr;
+    it("refuses to close from the next day's Isha", async () => {
+        now = nextIsha;
 
         await expect(domain.create('u1', body)).rejects.toThrow(
             ClosesLockedException,
         );
     });
 
-    it('closes the day, locked at the next Fajr, an empty note stored as none', async () => {
+    it("closes the day, locked at the next day's Isha, an empty note stored as none", async () => {
+        now = new Date('2026-12-20T17:39:00.000Z');
         closesRepository.create.mockResolvedValue({ id: 'c1' });
 
         await domain.create('u1', { ...body, note: '' });
@@ -81,7 +82,7 @@ describe('ClosesDomain', () => {
             localDate: '2026-12-19',
             mode: 'quiet',
             note: null,
-            locksAt: fajr,
+            locksAt: nextIsha,
         });
     });
 
@@ -94,7 +95,7 @@ describe('ClosesDomain', () => {
     });
 
     it("undoes a close before it locks, only the user's own", async () => {
-        closesRepository.findOneById.mockResolvedValue({ locksAt: fajr });
+        closesRepository.findOneById.mockResolvedValue({ locksAt: nextIsha });
 
         await domain.undo('u1', 'c1');
 
@@ -103,8 +104,10 @@ describe('ClosesDomain', () => {
     });
 
     it('refuses to undo a locked close or one that is not found', async () => {
-        now = fajr;
-        closesRepository.findOneById.mockResolvedValueOnce({ locksAt: fajr });
+        now = nextIsha;
+        closesRepository.findOneById.mockResolvedValueOnce({
+            locksAt: nextIsha,
+        });
         await expect(domain.undo('u1', 'c1')).rejects.toThrow(
             ClosesLockedException,
         );

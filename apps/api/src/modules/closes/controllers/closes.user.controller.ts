@@ -29,7 +29,7 @@ export class ClosesUserController {
 
     @Get('/preview/:date')
     @ApiSuccessResponse(
-        "What the day's close shows, from its Isha to the next Fajr",
+        "What the day's close shows, from its Isha to the next day's Isha",
         ClosesPreviewResponseSchema,
         200,
     )
@@ -43,7 +43,7 @@ export class ClosesUserController {
 
     @Post('/create')
     @ApiSuccessResponse(
-        'Close the day, once; it locks at the next Fajr',
+        "Close the day, once; it locks at the next day's Isha",
         ClosesSchema,
         201,
     )

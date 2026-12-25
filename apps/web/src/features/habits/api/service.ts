@@ -1,5 +1,6 @@
 import type {
   ApiResponse,
+  HabitCheckQuery,
   HabitCreateRequest,
   HabitDto,
   HabitHistoryDayDto,
@@ -27,13 +28,15 @@ export const habitsService = {
     apiClient
       .get<ApiResponse<HabitHistoryDayDto[]>>(`/v1/habits/history/${id}`)
       .then((res) => res.data.data),
-  check: (id: string) =>
+  check: (id: string, params?: HabitCheckQuery) =>
     apiClient
-      .post<ApiResponse<HabitDto>>(`/v1/habits/check/${id}`)
+      .post<ApiResponse<HabitDto>>(`/v1/habits/check/${id}`, undefined, {
+        params,
+      })
       .then((res) => res.data.data),
-  uncheck: (id: string) =>
+  uncheck: (id: string, params?: HabitCheckQuery) =>
     apiClient
-      .delete<ApiResponse<HabitDto>>(`/v1/habits/check/${id}`)
+      .delete<ApiResponse<HabitDto>>(`/v1/habits/check/${id}`, { params })
       .then((res) => res.data.data),
   today: () =>
     apiClient

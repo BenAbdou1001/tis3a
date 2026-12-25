@@ -195,22 +195,19 @@ describe('TodayPage', () => {
     expect(props.session).toHaveBeenCalledWith('s3', expect.any(Function))
   })
 
-  it('keeps the evening review away before Maghrib', async () => {
-    expect((await renderAt('20:05')).evening).not.toHaveBeenCalled()
-  })
-
   it.each([
-    ['20:20', false],
-    ['22:00', true],
+    ['20:05', false, false],
+    ['20:20', true, false],
+    ['22:00', true, true],
   ])(
-    'gives the evening review today at %s (after Isha: %s)',
-    async (time, afterIsha) => {
+    'gives the evening review today at %s (after Maghrib: %s, after Isha: %s)',
+    async (time, afterMaghrib, afterIsha) => {
       const { evening } = await renderAt(time)
       expect(evening).toHaveBeenLastCalledWith(
         expect.objectContaining({
           date: '2026-06-18',
+          afterMaghrib,
           afterIsha,
-          prayers: [255, 785, 1010, 1211, 1305],
         }),
       )
       expect(evening.mock.lastCall?.[0].sessions).toHaveLength(3)

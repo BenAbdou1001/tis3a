@@ -20,8 +20,8 @@ describe('prefetchClosePreview', () => {
   beforeEach(() => {
     asked.mockClear()
     server.use(
-      http.get(`${apiUrl}/v1/closes/preview/:date`, () => {
-        asked()
+      http.get(`${apiUrl}/v1/closes/preview/:date`, ({ params }) => {
+        asked(params.date)
         return HttpResponse.json({ data: closePreviewFixture() })
       }),
     )
@@ -29,15 +29,15 @@ describe('prefetchClosePreview', () => {
   afterEach(() => server.resetHandlers())
 
   it.each([
-    ['never asks before Isha: the API would refuse', isha - 1, 0],
-    ['asks from Isha on', isha, 1],
-  ])('%s', async (_name, now, times) => {
+    ['asks for yesterday before Isha', isha - 1, '2026-06-17'],
+    ['asks for today from Isha on', isha, '2026-06-18'],
+  ])('%s', async (_name, now, date) => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(closeKeys.today, {
       ...today,
       serverNow: new Date(now).toISOString(),
     })
     await prefetchClosePreview(queryClient)
-    expect(asked).toHaveBeenCalledTimes(times)
+    expect(asked.mock.calls).toEqual([[date]])
   })
 })

@@ -49,7 +49,7 @@ export class ClosesDomain {
         private readonly clockService: ClockService,
     ) {}
 
-    /** A day can be closed from its Isha to the next Fajr: before is too early, after is locked. */
+    /** A day can be closed from its Isha to the next day's Isha: before is too early, after is locked. */
     private async window(
         userId: string,
         date: string,
@@ -63,7 +63,7 @@ export class ClosesDomain {
         if (now < day.times.instants.isha) {
             throw new ClosesTooEarlyException();
         }
-        if (now >= next.times.instants.fajr) {
+        if (now >= next.times.instants.isha) {
             throw new ClosesLockedException();
         }
 
@@ -112,18 +112,27 @@ export class ClosesDomain {
                 this.closesRepository.findOneByDate(userId, date),
             ]);
         const calendar = calendarOf(settings);
-        const habits = this.habitsDomain.listAt(records, {
-            day,
-            // After midnight the closed day is over.
-            minute:
-                localDate(now, day.timezone) === date
-                    ? localMinute(now, day.timezone)
-                    : DayMinutes,
-            calendar,
-        });
+        const habits = this.habitsDomain.listAt(
+            {
+                ...records,
+                habits: records.habits.filter(
+                    habit => localDate(habit.createdAt, day.timezone) <= date,
+                ),
+            },
+            {
+                day,
+                // After midnight the closed day is over.
+                minute:
+                    localDate(now, day.timezone) === date
+                        ? localMinute(now, day.timezone)
+                        : DayMinutes,
+                calendar,
+            },
+        );
 
         return {
-            date,
+            day,
+            sessions,
             sessionCount: sessions.length,
             minutes: sessions.reduce(
                 (sum, session) => sum + session.minutes,
@@ -133,14 +142,13 @@ export class ClosesDomain {
             unfinishedTasks: openTasks.filter(task =>
                 sessions.some(session => session.taskId === task.id),
             ),
-            cells: this.closesUtil.cells(sessions),
             tomorrow: await this.tomorrow(userId, next, calendar, openTasks),
             streak: this.closesUtil.longestStreak(habits),
             close,
         };
     }
 
-    /** FR-03, TR-05: one close per day, locked at the next Fajr. */
+    /** FR-03, TR-05: one close per day, locked at the next day's Isha. */
     async create(
         userId: string,
         { date, note, mode }: ClosesCreateRequestDto,
@@ -150,7 +158,7 @@ export class ClosesDomain {
             localDate: date,
             mode,
             note: note || null,
-            locksAt: next.times.instants.fajr,
+            locksAt: next.times.instants.isha,
         });
         if (!close) {
             throw new ClosesAlreadyClosedException();

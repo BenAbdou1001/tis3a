@@ -14,7 +14,7 @@ const asset = (file: string): Buffer => readFileSync(new URL(file, assets));
 /** Renders the day card: satori lays it out as SVG with the bundled fonts, resvg rasterises it to PNG. */
 @Injectable()
 export class RenderService {
-    private readonly mark = asset('tis3a-mark-ink.svg').toString('utf8');
+    private readonly mark = asset('tis3a-mark-paper.svg').toString('utf8');
     private readonly fonts = [
         {
             name: 'Alexandria',

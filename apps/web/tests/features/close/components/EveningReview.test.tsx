@@ -18,6 +18,7 @@ import {
   closeFixture,
   closePreviewFixture,
 } from '../../../mocks/fixtures/closes'
+import { habitFixture } from '../../../mocks/fixtures/weeks'
 import { apiUrl } from '../../../mocks/handlers'
 import { renderWithRouter } from '../../../mocks/render-with-router'
 import { server } from '../../../mocks/server'
@@ -27,13 +28,9 @@ const PNG_URL = `${apiUrl}/v1/share/token.png`
 
 const day = (overrides: Partial<CloseDay> = {}): CloseDay => ({
   date: '2026-06-18',
+  afterMaghrib: true,
   afterIsha: true,
-  sessions: [
-    { start: 480, minutes: 60 },
-    { start: 730, minutes: 45 },
-    { start: 840, minutes: 30 },
-  ],
-  prayers: [255, 785, 1010, 1211, 1305],
+  sessions: [{ minutes: 60 }, { minutes: 45 }, { minutes: 30 }],
   habits: [
     {
       id: 'quran',
@@ -57,17 +54,32 @@ const day = (overrides: Partial<CloseDay> = {}): CloseDay => ({
     { id: STUDY_ID, name: 'الدراسة', swatch: 'slate' },
   ],
   openTasks: 1,
-  now: Date.parse('2026-06-18T22:00:00+01:00'),
   ...overrides,
 })
+
+const stubMotion = (reduced: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query.includes('reduced-motion'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+
+/** The browser stubs with less motion asked for, so the sky stands at its end. */
+const stubStillBrowser = () => {
+  stubBrowserGlobals()
+  stubMotion(true)
+}
 
 async function renderReview(overrides: Partial<CloseDay> = {}) {
   return renderWithRouter(
     <>
       <EveningReview
         day={day(overrides)}
-        habitCheck={(habit) => (
-          <button type="button">{`تحقق ${habit.name}`}</button>
+        habitCheck={(habit, date) => (
+          <button type="button">
+            {`تحقق ${habit.name} ${date ?? 'اليوم'}`}
+          </button>
         )}
       />
       <AppToaster />
@@ -78,21 +90,29 @@ async function renderReview(overrides: Partial<CloseDay> = {}) {
 const preview = (data = closePreviewFixture()) =>
   http.get(url('/closes/preview/:date'), () => HttpResponse.json({ data }))
 
-async function openDialog() {
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'ختام اليوم' }),
-  )
-  return screen.findByRole('dialog', { name: /ختام اليوم/ })
+/** The sky with its film over: jsdom asks for less motion here. */
+async function openSky(name = 'ختام اليوم') {
+  await userEvent.click(await screen.findByRole('button', { name }))
+  return screen.findByRole('dialog', { name: 'ختام اليوم' })
 }
 
-/** Closes with `mode`, answering the create with a close (its note echoed) and the next preview as closed. */
+const undone = () => [
+  ...closePreviewFixture().habits,
+  habitFixture({ id: 'sport', name: 'رياضة', status: 'missed' }),
+]
+
+/** Answers the create with a close (its note echoed) and the next preview as closed. */
 function mockCreate() {
   const bodies: CloseCreateRequest[] = []
   let closed = false
   server.use(
-    http.get(url('/closes/preview/:date'), () =>
+    http.get(url('/closes/preview/:date'), ({ params }) =>
       HttpResponse.json({
-        data: closePreviewFixture({ close: closed ? closeFixture() : null }),
+        data: closePreviewFixture({
+          date: String(params.date),
+          habits: undone(),
+          close: closed ? closeFixture() : null,
+        }),
       }),
     ),
     http.post(url('/closes/create'), async ({ request }) => {
@@ -110,7 +130,7 @@ function mockCreate() {
 
 describe('EveningReview', () => {
   useFetchAdapter()
-  beforeEach(stubBrowserGlobals)
+  beforeEach(stubStillBrowser)
   afterEach(() => {
     vi.useRealTimers()
     useToastStore.setState({ current: null })
@@ -131,18 +151,11 @@ describe('EveningReview', () => {
     expect(screen.getByText('لم تُسجَّل جلسات اليوم بعد')).toBeVisible()
   })
 
-  it('keeps the close disabled before Isha and asks nothing from the API', async () => {
-    const asked = vi.fn()
-    server.use(
-      http.get(url('/closes/preview/:date'), () => {
-        asked()
-        return HttpResponse.json({ data: closePreviewFixture() })
-      }),
-    )
+  it('says when the close opens between Maghrib and Isha', async () => {
+    server.use(preview(closePreviewFixture({ sessionCount: 0 })))
     await renderReview({ afterIsha: false })
-    expect(screen.getByRole('button', { name: 'ختام اليوم' })).toBeDisabled()
-    expect(screen.getByText('بعد العشاء')).toBeVisible()
-    expect(asked).not.toHaveBeenCalled()
+    expect(screen.getByText('يفتح ختام اليوم بعد العشاء.')).toBeVisible()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('shows a skeleton while the close loads', async () => {
@@ -168,7 +181,7 @@ describe('EveningReview', () => {
     await renderReview()
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(
-      'قُفل اليوم عند الفجر، فلا يتغيّر ختامه بعد الآن.',
+      'قُفل هذا اليوم عند عشاء اليوم التالي، فلا يتغيّر ختامه بعد الآن.',
     )
     fail = false
     await userEvent.click(
@@ -179,121 +192,183 @@ describe('EveningReview', () => {
     ).toBeEnabled()
   })
 
-  it('shows the grid with its legend and the streak named after its habit', async () => {
+  it('replays the day, and lets it be skipped', async () => {
+    stubMotion(false)
     server.use(preview())
     await renderReview()
-    const dialog = await openDialog()
+    const sky = await openSky()
+    expect(within(sky).queryByRole('textbox')).toBeNull()
+    await userEvent.click(
+      within(sky).getByRole('button', { name: 'تخطَّ العرض' }),
+    )
     expect(
-      within(dialog).getByText('خانات اليوم: 5 من 48 فيها جلسات'),
-    ).toBeInTheDocument()
-    expect(within(dialog).getByText('كل خانة = 30 د')).toBeVisible()
-    expect(within(dialog).getByText('العمل')).toBeVisible()
-    expect(within(dialog).getByText('الدراسة')).toBeVisible()
-    expect(within(dialog).getByText('أطول سلسلة · القرآن')).toBeVisible()
-    expect(within(dialog).getByText('12 يومًا')).toBeVisible()
+      await within(sky).findByRole('heading', { name: 'أتممت يومك' }),
+    ).toHaveFocus()
+    expect(within(sky).getByText('2 س 15 د')).toBeVisible()
   })
 
-  it('offers the check of an undone habit, the unfinished task and tomorrow', async () => {
+  it('names the areas of the day with their time, and only the undone habits', async () => {
+    server.use(preview(closePreviewFixture({ habits: undone() })))
+    await renderReview()
+    const sky = await openSky()
+    const items = within(sky).getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'العمل1 س 30 د',
+      'الدراسة45 د',
+      'تحقق رياضة اليومرياضة',
+    ])
+  })
+
+  it('stays calm on a day without sessions, and asks nothing when every habit is done', async () => {
+    server.use(
+      preview(
+        closePreviewFixture({ sessions: [], sessionCount: 0, minutes: 0 }),
+      ),
+    )
+    await renderReview({ sessions: [] })
+    const sky = await openSky()
+    expect(within(sky).getByText('يوم بلا جلسات، ولا بأس.')).toBeVisible()
+    expect(within(sky).queryByText('هل أنجزت هذه اليوم؟')).toBeNull()
+  })
+
+  it('leaves the day open with "later"', async () => {
     server.use(preview())
     await renderReview()
-    const dialog = await openDialog()
+    const sky = await openSky()
+    await userEvent.click(within(sky).getByRole('button', { name: 'لاحقًا' }))
+    expect(screen.queryByRole('dialog', { hidden: false })).toBeNull()
+    expect(screen.getByRole('button', { name: 'ختام اليوم' })).toBeVisible()
+  })
+
+  it('closes with the line, becomes the card, then toasts with Undo', async () => {
+    const bodies = mockCreate()
+    const undo = vi.fn()
+    server.use(
+      http.post(url('/closes/undo/:id'), ({ params }) => {
+        undo(params.id)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    await renderReview()
+    const sky = await openSky()
+    await userEvent.type(within(sky).getByRole('textbox'), 'يوم هادئ')
+    await userEvent.click(
+      within(sky).getByRole('button', { name: 'اختم اليوم' }),
+    )
     expect(
-      within(dialog).getByRole('button', { name: 'تحقق رياضة' }),
-    ).toBeVisible()
+      await within(sky).findByRole('heading', { name: 'يومك صار بطاقة' }),
+    ).toHaveFocus()
+    expect(bodies).toEqual([
+      { date: '2026-06-18', mode: 'share', note: 'يوم هادئ' },
+    ])
     expect(
-      within(dialog).queryByRole('button', { name: 'تحقق القرآن' }),
-    ).toBeNull()
-    expect(within(dialog).getByText('كتابة صفحة الهبوط')).toBeVisible()
-    expect(
-      within(dialog).getByText(
+      within(sky).getByText(
         (_, node) =>
           node?.tagName === 'P' &&
           node.textContent ===
             'غدًا تبدأ بـ بعد الفجر 04:45 · العمل · مراجعة العقد',
       ),
     ).toBeVisible()
-  })
-
-  it('says so without habits or a streak', async () => {
-    server.use(preview(closePreviewFixture({ streak: null })))
-    await renderReview({ habits: [] })
-    const dialog = await openDialog()
-    expect(within(dialog).getByText('لا عادات بعد')).toBeVisible()
-    expect(within(dialog).getByText('لا سلسلة بعد')).toBeVisible()
-  })
-
-  it('cancels without closing the day', async () => {
-    server.use(preview())
-    await renderReview()
-    const dialog = await openDialog()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'إلغاء' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('button', { name: 'ختام اليوم' })).toBeVisible()
-  })
-
-  it('says nothing is left hanging without unfinished tasks', async () => {
-    server.use(
-      preview(closePreviewFixture({ unfinishedTasks: [], tomorrow: null })),
-    )
-    await renderReview()
-    const dialog = await openDialog()
-    expect(within(dialog).getByText('لا شيء معلّق.')).toBeVisible()
-    expect(within(dialog).queryByText(/غدًا تبدأ/)).toBeNull()
-  })
-
-  it('counts the note against 280 characters', async () => {
-    server.use(preview())
-    await renderReview()
-    const dialog = await openDialog()
-    await userEvent.type(
-      within(dialog).getByLabelText('سطر لنفسك (اختياري)'),
-      'يوم هادئ',
-    )
-    expect(within(dialog).getByText('8 / 280')).toBeVisible()
-  })
-
-  it('closes quietly with the note, toasts with Undo, and the card turns closed', async () => {
-    const bodies = mockCreate()
-    const undone = vi.fn()
-    server.use(
-      http.post(url('/closes/undo/:id'), ({ params }) => {
-        undone(params.id)
-        return new HttpResponse(null, { status: 204 })
-      }),
-    )
-    await renderReview()
-    const dialog = await openDialog()
-    await userEvent.type(
-      within(dialog).getByLabelText('سطر لنفسك (اختياري)'),
-      'يوم هادئ',
-    )
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'ختام اليوم' }),
+      within(sky).getByRole('button', { name: 'أبقها لنفسك' }),
     )
-    expect(bodies).toEqual([
-      { date: '2026-06-18', mode: 'quiet', note: 'يوم هادئ' },
-    ])
-    expect(await screen.findByText('خُتم اليوم بهدوء')).toBeVisible()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    // The test router mounts a toaster too.
+    expect((await screen.findAllByText('خُتم اليوم بهدوء'))[0]).toBeVisible()
     expect(await screen.findByText('خُتم اليوم')).toBeVisible()
     await userEvent.click(screen.getAllByRole('button', { name: 'تراجع' })[0]!)
-    await waitFor(() => expect(undone).toHaveBeenCalledWith(CLOSE_ID))
+    await waitFor(() => expect(undo).toHaveBeenCalledWith(CLOSE_ID))
   })
 
-  it('offers Undo on a closed day until the next Fajr', async () => {
-    server.use(preview(closePreviewFixture({ close: closeFixture() })))
-    // 04:14 on the server clock, a minute before Fajr.
-    await renderReview({ now: Date.parse('2026-06-19T04:14:00+01:00') })
-    expect(await screen.findByText('خُتم اليوم')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'تراجع' })).toBeEnabled()
+  it('keeps the sky open with the message when the close fails', async () => {
+    server.use(
+      preview(),
+      http.post(url('/closes/create'), () =>
+        HttpResponse.json(
+          { module: 'closes', statusCodeKey: 'locked', message: 'locked' },
+          { status: 409 },
+        ),
+      ),
+    )
+    await renderReview()
+    const sky = await openSky()
+    await userEvent.click(
+      within(sky).getByRole('button', { name: 'اختم اليوم' }),
+    )
+    expect(await within(sky).findByRole('alert')).toHaveTextContent('قُفل')
   })
 
-  it('no longer offers Undo once the next Fajr has passed', async () => {
+  it('shares the card of a day already closed', async () => {
     server.use(preview(closePreviewFixture({ close: closeFixture() })))
-    await renderReview({ now: Date.parse('2026-06-19T04:16:00+01:00') })
-    expect(await screen.findByText('خُتم اليوم')).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
-    expect(screen.getByText('قُفل اليوم عند الفجر.')).toBeVisible()
+    await renderReview()
+    await userEvent.click(await screen.findByRole('button', { name: 'مشاركة' }))
+    expect(
+      await screen.findByRole('dialog', { name: /شارك ختام اليوم/ }),
+    ).toBeVisible()
+  })
+})
+
+describe('EveningReview, yesterday left open', () => {
+  useFetchAdapter()
+  beforeEach(() => {
+    stubStillBrowser()
+    sessionStorage.clear()
+  })
+  afterEach(() => {
+    useToastStore.setState({ current: null })
+    restoreBrowserGlobals()
+  })
+  const morning = { afterMaghrib: false, afterIsha: false }
+
+  it('is offered until Isha, and closed with its own habits', async () => {
+    const bodies = mockCreate()
+    await renderReview(morning)
+    expect(
+      await screen.findByRole('heading', { name: 'أمس لم يُختم بعد' }),
+    ).toBeVisible()
+    const sky = await openSky('اختم الأمس')
+    expect(
+      within(sky).getByRole('heading', { name: 'هذا ما صنعته أمس' }),
+    ).toBeVisible()
+    expect(
+      within(sky).getByRole('button', { name: 'تحقق رياضة 2026-06-17' }),
+    ).toBeVisible()
+    await userEvent.click(
+      within(sky).getByRole('button', { name: 'اختم الأمس' }),
+    )
+    await userEvent.click(
+      await within(sky).findByRole('button', { name: 'أبقها لنفسك' }),
+    )
+    expect(bodies[0]?.date).toBe('2026-06-17')
+    expect((await screen.findAllByText('خُتم الأمس'))[0]).toBeVisible()
+    expect(screen.queryByText('أمس لم يُختم بعد')).toBeNull()
+  })
+
+  it('leaves for good once the user says so', async () => {
+    server.use(preview())
+    const { unmount } = await renderReview(morning)
+    await userEvent.click(await screen.findByRole('button', { name: 'اتركه' }))
+    expect(screen.queryByText('أمس لم يُختم بعد')).toBeNull()
+    unmount()
+    await renderReview(morning)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText('أمس لم يُختم بعد')).toBeNull()
+  })
+
+  it.each([
+    ['closed already', { close: closeFixture() }],
+    ['a day without sessions', { sessions: [], sessionCount: 0 }],
+  ])('is not offered: %s', async (_name, overrides) => {
+    const asked = vi.fn()
+    server.use(
+      http.get(url('/closes/preview/:date'), () => {
+        asked()
+        return HttpResponse.json({ data: closePreviewFixture(overrides) })
+      }),
+    )
+    await renderReview(morning)
+    await waitFor(() => expect(asked).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText('أمس لم يُختم بعد')).toBeNull()
   })
 })
 
@@ -307,7 +382,7 @@ describe('EveningReview share', () => {
       stubbed.push(key)
     }
   }
-  beforeEach(stubBrowserGlobals)
+  beforeEach(stubStillBrowser)
   afterEach(() => {
     for (const key of stubbed.splice(0)) {
       Reflect.deleteProperty(navigator, key)
@@ -316,7 +391,7 @@ describe('EveningReview share', () => {
     restoreBrowserGlobals()
   })
 
-  /** Closes and shares, then answers the share request with `answers` in turn (the last one repeats). */
+  /** Closes, then answers the share request with `answers` in turn (the last one repeats). */
   async function openShare(...answers: (() => Response | Promise<Response>)[]) {
     mockCreate()
     const formats: string[] = []
@@ -332,14 +407,12 @@ describe('EveningReview share', () => {
       ),
     )
     await renderReview()
-    const dialog = await openDialog()
+    const dialog = await openSky()
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'الختام والمشاركة' }),
+      within(dialog).getByRole('button', { name: 'اختم اليوم' }),
     )
-    return {
-      dialog: await screen.findByRole('dialog', { name: /شارك ختام اليوم/ }),
-      formats,
-    }
+    await within(dialog).findByRole('figure')
+    return { dialog, formats }
   }
 
   const ready = () =>

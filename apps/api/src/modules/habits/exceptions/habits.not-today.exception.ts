@@ -3,7 +3,7 @@ import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { EnumHabitsStatusCodeError } from '@modules/habits/enums/habits.status-code.enum';
 
 /**
- * Raised when an undo finds no check of today: only today's check can be undone.
+ * Raised when an undo finds no check of the day, or the day is neither today nor yesterday before today's Isha.
  * @public
  */
 export class HabitsNotTodayException extends AppBaseException {
@@ -13,6 +13,6 @@ export class HabitsNotTodayException extends AppBaseException {
     readonly httpStatus = HttpStatus.UNPROCESSABLE_ENTITY;
 
     constructor() {
-        super('Only a check of today can be undone');
+        super('Only a check of today, or of yesterday until Isha, can change');
     }
 }

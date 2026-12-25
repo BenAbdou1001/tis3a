@@ -8,12 +8,11 @@ import {
 } from '../../../mocks/fixtures/closes'
 
 describe('toClose', () => {
-  it('keeps the id, day and note, and reads the lock time in ms', () => {
+  it('keeps the id, day and note', () => {
     expect(toClose(closeFixture({ note: 'يوم هادئ' }))).toEqual({
       id: CLOSE_ID,
       date: '2026-06-18',
       note: 'يوم هادئ',
-      locksAt: Date.parse('2026-06-19T03:15:00.000Z'),
     })
   })
 })
@@ -25,6 +24,19 @@ describe('toClosePreview', () => {
       days: 12,
       consistency: 0.857,
     })
+  })
+
+  it('gives the sky its minutes: prayers, sessions and habit windows', () => {
+    const preview = toClosePreview(closePreviewFixture())
+    expect(preview.prayers.map(({ minute }) => minute)).toEqual([
+      255, 785, 1010, 1211, 1305,
+    ])
+    expect(preview.sessions[0]).toEqual({
+      areaId: WORK_ID,
+      start: 480,
+      minutes: 60,
+    })
+    expect(preview.habits[0]).toMatchObject({ id: 'quran', status: 'done' })
   })
 
   it('gives tomorrow its start minute, area and task title', () => {

@@ -3,6 +3,7 @@ import type { ClosesShareDomain } from '@modules/closes/domains/closes.share.dom
 import type { IClosesPreview } from '@modules/closes/interfaces/closes.interface';
 import { ClosesHttpService } from '@modules/closes/services/closes.http.service';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
+import type { DaysUtil } from '@modules/days/utils/days.util';
 import type { HabitsUtil } from '@modules/habits/utils/habits.util';
 import type { TasksUtil } from '@modules/tasks/utils/tasks.util';
 
@@ -10,23 +11,32 @@ describe('ClosesHttpService', () => {
     const closesDomain = { preview: vi.fn() };
     const closesShareDomain = { share: vi.fn() };
     const habitsUtil = { mapDto: vi.fn(habit => ({ habit: habit.id })) };
+    const daysUtil = { mapDto: vi.fn(day => ({ prayers: [day.date] })) };
     const tasksUtil = { mapDto: vi.fn(task => ({ task: task.id })) };
     const service = new ClosesHttpService(
         closesDomain as unknown as ClosesDomain,
         closesShareDomain as unknown as ClosesShareDomain,
         new ClosesUtil(),
+        daysUtil as unknown as DaysUtil,
         habitsUtil as unknown as HabitsUtil,
         tasksUtil as unknown as TasksUtil,
     );
 
-    it('maps the preview with the habits and tasks mapped by their utils', async () => {
+    it('maps the preview with the prayers, habits and tasks mapped by their utils', async () => {
         closesDomain.preview.mockResolvedValue({
-            date: '2026-12-19',
+            day: { date: '2026-12-19' },
+            sessions: [
+                {
+                    id: 's1',
+                    areaId: 'a1',
+                    startMinute: 600,
+                    minutes: 90,
+                },
+            ],
             sessionCount: 1,
             minutes: 90,
             habits: [{ id: 'h1' }],
             unfinishedTasks: [{ id: 't1' }],
-            cells: [],
             tomorrow: {
                 block: 'after_fajr',
                 startMinute: 420,
@@ -40,6 +50,8 @@ describe('ClosesHttpService', () => {
         const { data } = await service.preview('u1', '2026-12-19');
 
         expect(data).toMatchObject({
+            date: '2026-12-19',
+            prayers: ['2026-12-19'],
             habits: [{ habit: 'h1' }],
             unfinishedTasks: [{ task: 't1' }],
             tomorrow: {
@@ -49,6 +61,9 @@ describe('ClosesHttpService', () => {
             },
             close: null,
         });
+        expect(data?.sessions).toEqual([
+            { areaId: 'a1', startMinute: 600, minutes: 90 },
+        ]);
     });
 
     it('maps a ready share with its expiry as ISO, and a pending one as is', async () => {

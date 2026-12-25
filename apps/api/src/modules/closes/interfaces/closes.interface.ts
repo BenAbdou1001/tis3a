@@ -1,6 +1,8 @@
 import type { Block } from '@tis3a/contracts';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
+import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
 import type { ITasksWithState } from '@modules/tasks/interfaces/tasks.interface';
 import type { dailyClosesTable } from '@modules/closes/tables/closes.daily-closes.table';
 import type { shareImagesTable } from '@modules/closes/tables/closes.share-images.table';
@@ -15,12 +17,12 @@ export type IClosesCreate = Pick<
 
 /** What GET /v1/closes/preview/:date shows of a day. */
 export interface IClosesPreview {
-    date: string;
+    day: IDay;
+    sessions: Pick<ISessionsDetail, 'areaId' | 'startMinute' | 'minutes'>[];
     sessionCount: number;
     minutes: number;
     habits: IHabitsItem[];
     unfinishedTasks: ITasksWithState[];
-    cells: (string | null)[];
     tomorrow: {
         block: Block;
         startMinute: number;

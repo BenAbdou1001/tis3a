@@ -1,6 +1,6 @@
-import type { Block, HabitStatus, Swatch } from '@tis3a/contracts'
+import type { Block, HabitStatus, Prayer, Swatch } from '@tis3a/contracts'
 
-/** A habit of today as Today passes it; the same shape the habits feature's check reads. */
+/** A habit on its day; the same shape the habits feature's check reads. */
 export interface CloseHabit {
   id: string
   name: string
@@ -17,40 +17,37 @@ export interface CloseArea {
   swatch: Swatch
 }
 
-/** What the evening review reads from Today, from Maghrib on. */
+/** What the evening review reads from Today. */
 export interface CloseDay {
   /** Local `YYYY-MM-DD`. */
   date: string
-  /** The close opens at Isha (ClosePreviewDto). */
+  /** The review of today opens at Maghrib, its close at Isha. */
+  afterMaghrib: boolean
   afterIsha: boolean
-  /** Today's sessions in minutes since local midnight: the share card's ring. */
-  sessions: { start: number; minutes: number }[]
-  /** Minutes since local midnight of today's prayers: the ring's ticks. */
-  prayers: number[]
+  sessions: { minutes: number }[]
   habits: CloseHabit[]
   areas: CloseArea[]
   /** Open tasks with a session today. */
   openTasks: number
-  /** Now in ms on the server clock: the Undo deadline is a server instant. */
-  now: number
 }
 
-/** A closed day; `locksAt` (the next Fajr) in ms. */
+/** A closed day. */
 export interface Close {
   id: string
   date: string
   note: string | null
-  locksAt: number
 }
 
-/** GET /v1/closes/preview/:date as the close dialog reads it. */
+/** GET /v1/closes/preview/:date as the closing sky reads it. */
 export interface ClosePreview {
   date: string
   sessionCount: number
   minutes: number
-  /** 48 cells of 30 minutes from local midnight: the area filling each, else `null`. */
-  cells: (string | null)[]
-  unfinishedTasks: { id: string; title: string; areaId: string }[]
+  /** Oldest first; minutes since local midnight, as the prayers. */
+  sessions: { areaId: string; start: number; minutes: number }[]
+  /** Fajr to Isha. */
+  prayers: { name: Prayer; minute: number }[]
+  habits: CloseHabit[]
   tomorrow: {
     block: Block
     start: number

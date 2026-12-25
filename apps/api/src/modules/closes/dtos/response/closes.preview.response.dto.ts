@@ -1,6 +1,7 @@
-import { BLOCKS, CLOSE_CELLS } from '@tis3a/contracts';
+import { BLOCKS } from '@tis3a/contracts';
 import { z } from 'zod';
 import { ClosesSchema } from '@modules/closes/dtos/closes.dto';
+import { DaysResponseSchema } from '@modules/days/dtos/response/days.response.dto';
 import { HabitsSchema } from '@modules/habits/dtos/habits.dto';
 import { TasksSchema } from '@modules/tasks/dtos/tasks.dto';
 
@@ -10,11 +11,18 @@ import { TasksSchema } from '@modules/tasks/dtos/tasks.dto';
  */
 export const ClosesPreviewResponseSchema = z.object({
     date: z.iso.date(),
+    prayers: DaysResponseSchema.shape.prayers,
+    sessions: z.array(
+        z.object({
+            areaId: z.uuid(),
+            startMinute: z.number().int(),
+            minutes: z.number().int(),
+        }),
+    ),
     sessionCount: z.number().int(),
     minutes: z.number().int(),
     habits: z.array(HabitsSchema),
     unfinishedTasks: z.array(TasksSchema),
-    cells: z.array(z.uuid().nullable()).length(CLOSE_CELLS),
     tomorrow: z
         .object({
             block: z.enum(BLOCKS),

@@ -6,10 +6,16 @@ import {
     ApiSuccessResponse,
 } from '@app/decorators/app.swagger.decorator';
 import type { IAppRequestUser } from '@app/interfaces/app.interface';
-import { Body, Param } from '@common/request/decorators/request.decorator';
+import {
+    Body,
+    Param,
+    Query,
+} from '@common/request/decorators/request.decorator';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
 import { HabitsSchema } from '@modules/habits/dtos/habits.dto';
 import type { HabitsDto } from '@modules/habits/dtos/habits.dto';
+import { HabitsCheckRequestSchema } from '@modules/habits/dtos/request/habits.check.request.dto';
+import type { HabitsCheckRequestDto } from '@modules/habits/dtos/request/habits.check.request.dto';
 import { HabitsCreateRequestSchema } from '@modules/habits/dtos/request/habits.create.request.dto';
 import type { HabitsCreateRequestDto } from '@modules/habits/dtos/request/habits.create.request.dto';
 import { HabitsIdRequestSchema } from '@modules/habits/dtos/request/habits.id.request.dto';
@@ -90,23 +96,31 @@ export class HabitsUserController {
 
     @Post('/check/:id')
     @ApiSuccessResponse(
-        'Check the habit off for today; late after its window',
+        "Check the habit off for today (late after its window), or for yesterday until today's Isha",
         HabitsSchema,
         201,
     )
     async check(
         @AppUser() user: IAppRequestUser,
         @Param({ schema: HabitsIdRequestSchema }) params: HabitsIdRequestDto,
+        @Query({ schema: HabitsCheckRequestSchema })
+        query: HabitsCheckRequestDto,
     ): Promise<IResponseReturn<HabitsDto>> {
-        return this.habitsHttpService.check(user.id, params.id);
+        return this.habitsHttpService.check(user.id, params.id, query.date);
     }
 
     @Delete('/check/:id')
-    @ApiSuccessResponse("Undo today's check", HabitsSchema, 200)
+    @ApiSuccessResponse(
+        "Undo a check of today, or of yesterday until today's Isha",
+        HabitsSchema,
+        200,
+    )
     async uncheck(
         @AppUser() user: IAppRequestUser,
         @Param({ schema: HabitsIdRequestSchema }) params: HabitsIdRequestDto,
+        @Query({ schema: HabitsCheckRequestSchema })
+        query: HabitsCheckRequestDto,
     ): Promise<IResponseReturn<HabitsDto>> {
-        return this.habitsHttpService.uncheck(user.id, params.id);
+        return this.habitsHttpService.uncheck(user.id, params.id, query.date);
     }
 }

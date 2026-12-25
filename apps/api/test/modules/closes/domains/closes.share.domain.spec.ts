@@ -7,6 +7,7 @@ import { ClosesShareDomain } from '@modules/closes/domains/closes.share.domain';
 import { ClosesNotFoundException } from '@modules/closes/exceptions/closes.not-found.exception';
 import type { IClosesShareImageRow } from '@modules/closes/interfaces/closes.interface';
 import type { ClosesRepository } from '@modules/closes/repositories/closes.repository';
+import type { AreasDomain } from '@modules/areas/domains/areas.domain';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
 import type { HabitsDomain } from '@modules/habits/domains/habits.domain';
@@ -49,6 +50,9 @@ describe('ClosesShareDomain', () => {
             getOneById: async () => ({ settings: { weekStartDow: 1 } }),
         } as unknown as UsersDomain,
         {
+            getAll: async () => [{ id: 'a1', swatch: 'teal' }],
+        } as unknown as AreasDomain,
+        {
             dayFor: async () => ({
                 date: '2026-12-19',
                 times: { minutes: { fajr: 380, dhuhr: 760 } },
@@ -56,8 +60,8 @@ describe('ClosesShareDomain', () => {
         } as unknown as DaysDomain,
         {
             getList: async () => [
-                { startMinute: 600, minutes: 90 },
-                { startMinute: 900, minutes: 30 },
+                { areaId: 'a1', startMinute: 600, minutes: 90 },
+                { areaId: 'a1', startMinute: 900, minutes: 30 },
             ],
         } as unknown as SessionsDomain,
         habitsDomain as unknown as HabitsDomain,
@@ -122,8 +126,8 @@ describe('ClosesShareDomain', () => {
             date: '2026-12-19',
             prayers: [380, 760],
             sessions: [
-                { startMinute: 600, minutes: 90 },
-                { startMinute: 900, minutes: 30 },
+                { startMinute: 600, minutes: 90, swatch: 'teal' },
+                { startMinute: 900, minutes: 30, swatch: 'teal' },
             ],
             minutes: 120,
             sessionCount: 2,

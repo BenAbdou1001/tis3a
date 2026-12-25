@@ -69,15 +69,18 @@ export const useDeleteHabit = (id: string, onDeleted: () => void) => {
 
 /**
  * Checks a habit off for today, or undoes today's check (FR-04). The check is an instant control: optimistic, rolled
- * back on an error (data-layer); the undo waits for the server.
+ * back on an error (data-layer); the undo waits for the server. With `date` (yesterday, until today's Isha) today's own state
+ * does not change, so nothing is written ahead.
  */
-export const useToggleHabit = () => {
+export const useToggleHabit = (date?: string) => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, done }: { id: string; done: boolean }) =>
-      done ? habitsService.check(id) : habitsService.uncheck(id),
+      done
+        ? habitsService.check(id, { date })
+        : habitsService.uncheck(id, { date }),
     onMutate: async ({ id, done }) => {
-      if (!done) {
+      if (!done || date) {
         return undefined
       }
       await Promise.all(

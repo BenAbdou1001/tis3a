@@ -3,21 +3,18 @@ import { BrandMark } from '@/shared/components/common/BrandMark'
 import { t } from '@/shared/i18n/t'
 import { fullDate } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
-import { ringPaths } from '../lib/card'
-import type { CardFigures, CloseDay } from '../types'
+import type { CardFigures, CloseArea, ClosePreview } from '../types'
+import { DaySky } from './DaySky'
 
 interface ShareCardProps {
   format: ShareFormat
-  date: string
   figures: CardFigures
-  day: Pick<CloseDay, 'sessions' | 'prayers'>
+  day: ClosePreview
+  areas: CloseArea[]
 }
 
 // The server card is 1080 px wide; the preview is 260 (story) or 300 (post): same layout, scaled.
-const SIZES = {
-  story: { width: 260, ring: 183 },
-  post: { width: 300, ring: 167 },
-} as const
+const WIDTHS = { story: 260, post: 300 } as const
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -31,62 +28,28 @@ function Stat({ value, label }: { value: string; label: string }) {
   )
 }
 
-/** The live preview of the share image (FR-04): the server's card (A5.2), always in the light theme. */
-export function ShareCard({ format, date, figures, day }: ShareCardProps) {
-  const { width, ring } = SIZES[format]
-  const paths = ringPaths(day.sessions, day.prayers, ring)
+/** The live preview of the share image (FR-04): the server's card (A5.2), the night sky whatever the theme. */
+export function ShareCard({ format, figures, day, areas }: ShareCardProps) {
   const { streak } = figures
   return (
     <figure
       aria-label={t('close.share.preview')}
-      style={{ width }}
+      style={{ width: WIDTHS[format] }}
       className={cn(
-        'theme-light flex max-w-full flex-col items-center justify-between rounded-xl border bg-background p-6 text-foreground',
+        'theme-dark flex max-w-full flex-col items-center justify-between rounded-xl border bg-background p-6 text-foreground',
         format === 'story' ? 'aspect-[9/16]' : 'aspect-[3/4]',
       )}
     >
       <div className="flex w-full items-center justify-between">
         <BrandMark className="size-7" title={t('brand.name')} />
         <span className="text-[10px] text-muted-foreground">
-          {fullDate(date)}
+          {fullDate(day.date)}
         </span>
       </div>
-      <div
-        className="relative flex items-center justify-center"
-        style={{ width: ring, height: ring }}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 ${ring} ${ring}`}
-          className="absolute inset-0"
-        >
-          <circle
-            cx={paths.centre}
-            cy={paths.centre}
-            r={paths.radius}
-            fill="none"
-            strokeWidth={paths.stroke}
-            className="stroke-border"
-          />
-          {paths.arcs.map((d) => (
-            <path
-              key={d}
-              d={d}
-              fill="none"
-              strokeWidth={paths.stroke}
-              className="stroke-primary"
-            />
-          ))}
-          {paths.ticks.map((d) => (
-            <path
-              key={d}
-              d={d}
-              strokeWidth={paths.stroke / 6}
-              className="stroke-foreground"
-            />
-          ))}
-        </svg>
-        <div className="flex flex-col items-center gap-1">
+      <div className="relative w-full">
+        {/* The image is Arabic in every language: its day runs right to left. */}
+        <DaySky day={day} areas={areas} sign={-1} />
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1">
           <span className="font-num text-3xl">{figures.hours}</span>
           <span className="text-[10px] text-muted-foreground">
             {t('close.share.focusHours')}

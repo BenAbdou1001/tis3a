@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SHARE_LINK_MINUTES } from '@tis3a/contracts';
+import { SHARE_LINK_MINUTES, SWATCHES } from '@tis3a/contracts';
 import type { ShareFormat } from '@tis3a/contracts';
 import { calendarOf } from '@common/prayer/utils/prayer.week.util';
 import { ClockService } from '@common/clock/services/clock.service';
@@ -11,6 +11,7 @@ import type { IRenderCard } from '@common/render/interfaces/render.interface';
 import { RenderService } from '@common/render/services/render.service';
 import { WorkerService } from '@common/worker/services/worker.service';
 import type { IShareConfig } from '@configs/share.config';
+import { AreasDomain } from '@modules/areas/domains/areas.domain';
 import {
     ClosesShareBackoffSeconds,
     ClosesShareBatch,
@@ -44,6 +45,7 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
         private readonly closesRepository: ClosesRepository,
         private readonly closesUtil: ClosesUtil,
         private readonly usersDomain: UsersDomain,
+        private readonly areasDomain: AreasDomain,
         private readonly daysDomain: DaysDomain,
         private readonly sessionsDomain: SessionsDomain,
         private readonly habitsDomain: HabitsDomain,
@@ -66,12 +68,15 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
             throw new ClosesNotFoundException();
         }
         const date = close.localDate;
-        const [{ settings }, day, sessions, records] = await Promise.all([
-            this.usersDomain.getOneById(userId),
-            this.daysDomain.dayFor(userId, date),
-            this.sessionsDomain.getList(userId, date, date),
-            this.habitsDomain.getRecords(userId),
-        ]);
+        const [{ settings }, areas, day, sessions, records] = await Promise.all(
+            [
+                this.usersDomain.getOneById(userId),
+                this.areasDomain.getAll(userId),
+                this.daysDomain.dayFor(userId, date),
+                this.sessionsDomain.getList(userId, date, date),
+                this.habitsDomain.getRecords(userId),
+            ],
+        );
         const habits = this.habitsDomain.listAt(records, {
             day,
             minute: DayMinutes,
@@ -86,9 +91,12 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
             format,
             date,
             prayers: Object.values(day.times.minutes),
-            sessions: sessions.map(({ startMinute, minutes }) => ({
+            sessions: sessions.map(({ areaId, startMinute, minutes }) => ({
                 startMinute,
                 minutes,
+                swatch:
+                    areas.find(area => area.id === areaId)?.swatch ??
+                    SWATCHES[0],
             })),
             minutes: sessions.reduce(
                 (sum, session) => sum + session.minutes,

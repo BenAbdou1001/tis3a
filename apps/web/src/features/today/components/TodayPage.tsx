@@ -34,7 +34,7 @@ interface TodayPageProps {
   notes: (areas: TodayArea[], areaId: string | null) => ReactNode
   /** The habits card (habits feature). */
   habits: (habits: TodayHabit[]) => ReactNode
-  /** The evening review, from Maghrib on (close feature). */
+  /** The day's end: today's review from Maghrib on, before it yesterday when it was left open (close feature). */
   evening: (day: TodayEvening) => ReactNode
 }
 
@@ -130,18 +130,15 @@ export function TodayPage({
             length={length}
             onLength={setLength}
           />
-          {minute >= prayerMinute('maghrib')
-            ? evening({
-                date: view.date,
-                afterIsha: minute >= prayerMinute('isha'),
-                sessions: view.sessions,
-                prayers: view.prayers.map((p) => p.minute),
-                habits: view.habits,
-                areas: areaList,
-                openTasks,
-                now: view.serverNow + Math.max(0, now - today.dataUpdatedAt),
-              })
-            : null}
+          {evening({
+            date: view.date,
+            afterMaghrib: minute >= prayerMinute('maghrib'),
+            afterIsha: minute >= prayerMinute('isha'),
+            sessions: view.sessions,
+            habits: view.habits,
+            areas: areaList,
+            openTasks,
+          })}
         </div>
         <div className={`${DAY} *:flex-1`}>
           <DayColumn

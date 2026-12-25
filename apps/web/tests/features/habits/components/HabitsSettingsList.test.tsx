@@ -160,7 +160,7 @@ describe('HabitsSettingsList', () => {
     const alert = await within(dialog).findByRole('alert')
     expect(alert).toHaveTextContent('تعذّر تحميل فترات اليوم.')
     expect(alert).toHaveTextContent(
-      'أنجز العادة أو تراجع عن إنجازها لليوم فقط.',
+      'تتغيّر العادة لليوم، وللأمس حتى العشاء فقط.',
     )
     fail = false
     await user.click(

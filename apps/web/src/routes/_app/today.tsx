@@ -39,7 +39,7 @@ function TodayRoute() {
       evening={(day) => (
         <EveningReview
           day={day}
-          habitCheck={(habit) => <HabitCheck habit={habit} />}
+          habitCheck={(habit, date) => <HabitCheck habit={habit} date={date} />}
         />
       )}
     />
