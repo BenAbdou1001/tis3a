@@ -151,10 +151,9 @@ describe('TodayPage', () => {
         'button',
       ),
     ).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'تخطيط الأسبوع' })).toHaveAttribute(
-      'href',
-      '/plan',
-    )
+    expect(
+      await screen.findByRole('link', { name: 'تخطيط الأسبوع' }),
+    ).toHaveAttribute('href', '/plan')
   })
 
   it('gives the notes the area being worked on, else every area', async () => {
@@ -369,6 +368,16 @@ describe('TodayPage', () => {
       await screen.findByRole('heading', { name: 'يومك' })
       await waitFor(() => expect(calls.count).toBeGreaterThan(1))
       expect(screen.queryByRole('link', { name: 'أكمل الترتيب' })).toBeNull()
+    })
+
+    it('says when the week starts while only next week is planned', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+      mockApi({ plan: null }, { '2026-06-22': 'active' })
+      await renderWithRouter(<TodayPage {...slots()} />)
+      expect(
+        await screen.findByRole('link', { name: 'أسبوعك يبدأ الاثنين' }),
+      ).toHaveAttribute('href', '/week')
+      expect(screen.queryByRole('link', { name: 'تخطيط الأسبوع' })).toBeNull()
     })
 
     it('leads to the first session, then shows its colour in the day', async () => {

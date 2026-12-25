@@ -14,6 +14,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - **First week**: it starts the day onboarding ends, never before, and runs to the day before the first week-start day.
   Onboarding sets the week start to Sunday; the user changes it while planning the first week. Someone who joins after Isha
   plans from the next day, so on the last day of a week they plan the next one.
+- **Only next week is planned** (a first plan made on the last evening of a week): Week opens on next week, with a way back
+  to this one, and Today says when it starts. Neither asks for a second plan.
 - A short week (the first one, or the one before a week-start change) is planned and wrapped up like any other. Its focus
   target is the weekly target × days / 7, rounded to 30 minutes (at least 30).
 - Clock times are shown `HH:MM`, 24-hour, Latin digits, isolated LTR inside Arabic text.

@@ -15,6 +15,8 @@ import type { TodayArea, TodayBlock, TodayView } from '../types'
 
 interface DayColumnProps {
   view: TodayView
+  /** The first day of next week when only that one is planned; `undefined` until known. */
+  plannedNext: string | null | undefined
   minute: number
   areas: TodayArea[]
   /** The block whose panel is open. */
@@ -27,6 +29,7 @@ interface DayColumnProps {
 /** "يومك": the prayers, and between them the areas worked on, running or suggested. Free time reads as free, not as missing. */
 export function DayColumn({
   view,
+  plannedNext,
   minute,
   areas,
   opened,
@@ -81,13 +84,19 @@ export function DayColumn({
           {t('today.day.noBlocks')}
         </p>
       ) : null}
-      {view.hasPlan ? null : (
+      {view.hasPlan || plannedNext === undefined ? null : (
         <Button
           asChild
           variant="ghost"
           className="min-h-11 self-start text-primary"
         >
-          <Link to="/plan">{t('today.day.plan')}</Link>
+          {plannedNext ? (
+            <Link to="/week">
+              {t('today.day.planned', { day: weekdayName(plannedNext) })}
+            </Link>
+          ) : (
+            <Link to="/plan">{t('today.day.plan')}</Link>
+          )}
         </Button>
       )}
     </section>

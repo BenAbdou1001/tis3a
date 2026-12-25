@@ -8,6 +8,7 @@ import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import type { FirstWeek } from '@/shared/stores/first-week-store'
 import {
   useFirstWeekGuide,
+  usePlannedNext,
   useToday,
   useTodayAreas,
   useTodayTasks,
@@ -67,6 +68,10 @@ export function TodayPage({
   const areas = useTodayAreas()
   const tasks = useTodayTasks()
   const { owner, first, isDue } = useFirstWeekGuide(today.data?.date)
+  const plannedNext = usePlannedNext(
+    today.data?.date,
+    today.data?.hasPlan ?? true,
+  )
   const update = useFirstWeekStore((state) => state.update)
   const setMoment = useCallback(
     (moment: FirstWeek['today']) => {
@@ -163,6 +168,7 @@ export function TodayPage({
         <div className={`${DAY} *:flex-1`}>
           <DayColumn
             view={view}
+            plannedNext={plannedNext}
             minute={minute}
             areas={areaList}
             opened={opened?.kind === 'block' ? opened.name : null}

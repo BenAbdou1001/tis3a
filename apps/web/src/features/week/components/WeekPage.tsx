@@ -11,7 +11,7 @@ import {
   useIsLastWeekOpen,
   useWeekClock,
   useWeekNeighbours,
-  useWeekStart,
+  useShownWeek,
   useWeekView,
 } from '../api/queries'
 import type {
@@ -32,7 +32,7 @@ import { WeekTasks } from './WeekTasks'
 import { WrapUpStrip } from './WrapUpStrip'
 
 interface WeekPageProps {
-  /** `?week=`; absent = this week. */
+  /** `?week=`; absent = this week, or the next while only that one is planned. */
   week?: string
   /** The rebalance, in the place of the page (plans feature). */
   rebalance: (
@@ -108,7 +108,7 @@ export function WeekPage({
   period,
   habits,
 }: WeekPageProps) {
-  const weekStart = useWeekStart(week)
+  const { weekStart, current, plannedNext } = useShownWeek(week)
   const view = useWeekView(weekStart)
   const neighbours = useWeekNeighbours(weekStart)
   const clock = useWeekClock()
@@ -181,6 +181,8 @@ export function WeekPage({
         weekStart={data.weekStart}
         weekEnd={weekEnd}
         isCurrent={data.isCurrent}
+        isPast={data.isPast}
+        current={current ?? data.weekStart}
         previous={neighbours?.previous ?? data.weekStart}
         // Next week is the last one the API serves.
         next={data.isCurrent || data.isPast ? (neighbours?.next ?? null) : null}
@@ -229,6 +231,7 @@ export function WeekPage({
                 area={area}
                 takesFocus={isBack}
                 isWrapUpDue={isWrapUpDue}
+                plannedNext={plannedNext}
                 start={
                   data.isCurrent && data.plan && data.allAreas.length > 0
                     ? start({

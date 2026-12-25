@@ -11,6 +11,9 @@ interface WeekHeaderProps {
   /** The last day: 6 days on, fewer for the short week before a week-start change. */
   weekEnd: string
   isCurrent: boolean
+  isPast: boolean
+  /** The first day of this week: without it the way back could open the next one. */
+  current: string
   previous: string
   /** `null` past the last week the API serves (the next plannable one). */
   next: string | null
@@ -21,6 +24,8 @@ export function WeekHeader({
   weekStart,
   weekEnd,
   isCurrent,
+  isPast,
+  current,
   previous,
   next,
 }: WeekHeaderProps) {
@@ -30,14 +35,16 @@ export function WeekHeader({
         <h1 className="text-[28px] leading-10 font-medium">
           {isCurrent
             ? t('week.header.current')
-            : t('week.header.number', { number: weekNumber(weekStart) })}
+            : isPast
+              ? t('week.header.number', { number: weekNumber(weekStart) })
+              : t('week.header.next')}
         </h1>
         <p className="flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
           {dayRange(weekStart, weekEnd)}
           {isCurrent ? null : (
             <Link
               to="/week"
-              search={{}}
+              search={{ week: current }}
               className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
             >
               {t('week.header.back')}

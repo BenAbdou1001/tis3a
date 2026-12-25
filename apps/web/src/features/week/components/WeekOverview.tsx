@@ -20,6 +20,8 @@ interface WeekOverviewProps {
   takesFocus: boolean
   /** The wrap-up is asked for: it holds the one loud button. */
   isWrapUpDue: boolean
+  /** The first day of next week, when only that one is planned. */
+  plannedNext?: string
   /** The start button; `null` where nothing can be started. */
   start: ReactNode
   /** Absent where the week cannot be rebalanced. */
@@ -37,6 +39,7 @@ export function WeekOverview({
   area,
   takesFocus,
   isWrapUpDue,
+  plannedNext,
   start,
   onRebalance,
   onEditArea,
@@ -100,7 +103,13 @@ export function WeekOverview({
               {title}
             </h2>
             {text ? <p className="text-base text-balance">{text}</p> : null}
-            {view.plan ? null : <NoPlan view={view} isQuiet={isWrapUpDue} />}
+            {view.plan ? null : (
+              <NoPlan
+                view={view}
+                isQuiet={isWrapUpDue}
+                plannedNext={plannedNext}
+              />
+            )}
           </div>
           <div className="flex w-full flex-wrap items-center justify-center gap-2 lg:w-auto lg:pt-1">
             {area && onEditArea ? (
@@ -142,7 +151,31 @@ function History({ view, className }: { view: WeekView; className: string }) {
   ) : null
 }
 
-function NoPlan({ view, isQuiet }: { view: WeekView; isQuiet: boolean }) {
+function NoPlan({
+  view,
+  isQuiet,
+  plannedNext,
+}: {
+  view: WeekView
+  isQuiet: boolean
+  plannedNext?: string
+}) {
+  if (plannedNext) {
+    return (
+      <div className="flex flex-col items-center gap-4 lg:items-start">
+        <p>{t('week.noPlan.ahead', { day: weekdayName(plannedNext) })}</p>
+        <Button
+          asChild
+          variant="outline"
+          className="min-h-12 rounded-full px-6 text-base"
+        >
+          <Link to="/week" search={{ week: plannedNext }}>
+            {t('week.noPlan.open')}
+          </Link>
+        </Button>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col items-center gap-4 lg:items-start">
       <p>

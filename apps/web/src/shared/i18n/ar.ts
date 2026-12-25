@@ -687,6 +687,7 @@ export const ar = {
       // "30 د من 2 س"
       workedOf: '{worked} من {length}',
       noBlocks: 'لا فترات اليوم.',
+      planned: 'أسبوعك يبدأ {day}',
       logEarlier: 'تسجيل عمل سابق',
       plan: 'تخطيط الأسبوع',
     },
@@ -1007,6 +1008,9 @@ export const ar = {
       action: 'مراجعة الأسبوع',
     },
     noPlan: {
+      // Only next week is planned: `{day}` is its first day.
+      ahead: 'أسبوعك يبدأ {day}، وخطته جاهزة.',
+      open: 'افتح الخطة',
       now: 'وزّع نقاطك التسع على مجالاتك لتبدأ.',
       next: 'تُخطَّط الأسابيع في المراجعة.',
       past: 'لم تُوزَّع نقاط هذا الأسبوع.',

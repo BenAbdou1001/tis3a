@@ -642,6 +642,7 @@ export const en: Catalogue = {
       rest: 'Rest',
       workedOf: '{worked} of {length}',
       noBlocks: 'No blocks today.',
+      planned: 'Your week starts on {day}',
       logEarlier: 'Log earlier work',
       plan: 'Plan your week',
     },
@@ -946,6 +947,9 @@ export const en: Catalogue = {
       action: 'Wrap up the week',
     },
     noPlan: {
+      // Only next week is planned: `{day}` is its first day.
+      ahead: 'Your week starts on {day}, and its plan is ready.',
+      open: 'Open the plan',
       now: 'Give your nine points to your areas to start.',
       next: 'Weeks are planned in the wrap-up.',
       past: "This week's points were never given out.",
