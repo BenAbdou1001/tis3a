@@ -35,7 +35,7 @@ export interface ClosePreviewDto {
   prayers: DayPrayerDto[]
   /** The day's sessions, oldest first; `startMinute` from local midnight. */
   sessions: { areaId: string; startMinute: number; minutes: number }[]
-  /** Active habits that existed that day, with their status on it. */
+  /** Active habits that had begun that day, with their status on it. */
   habits: HabitDto[]
   /** Open tasks with a session that day. */
   unfinishedTasks: TaskDto[]

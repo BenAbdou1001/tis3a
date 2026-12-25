@@ -14,6 +14,8 @@ import { HabitState } from '@/shared/components/common/HabitState'
 export function HabitsCard({ habits }: { habits: HabitRow[] }) {
   const [adding, setAdding] = useState(false)
   const rows = useListMotion<HTMLUListElement>()
+  // A habit that begins tomorrow is not one of today's until it is done.
+  const total = habits.filter((h) => h.status !== 'tomorrow').length
   const done = habits.filter(
     (h) => h.status === 'done' || h.status === 'late',
   ).length
@@ -35,9 +37,9 @@ export function HabitsCard({ habits }: { habits: HabitRow[] }) {
     <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-base font-medium">{t('habits.card.title')}</h2>
-        {habits.length > 0 ? (
+        {total > 0 ? (
           <span className="text-xs text-muted-foreground">
-            {t('habits.card.count', { done, total: habits.length })}
+            {t('habits.card.count', { done, total })}
           </span>
         ) : null}
       </div>

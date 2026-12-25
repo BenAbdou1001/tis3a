@@ -466,7 +466,10 @@ describe('WeekPage', () => {
       http.get(url('/plans/get/:weekStart'), ({ params }) => {
         asked.push(params.weekStart)
         return HttpResponse.json({
-          data: planFixture({ weekStart: '2026-12-07', status: 'active' }),
+          data:
+            params.weekStart === '2026-12-07'
+              ? planFixture({ weekStart: '2026-12-07', status: 'active' })
+              : null,
         })
       }),
     )
@@ -476,7 +479,7 @@ describe('WeekPage', () => {
         name: 'لم تراجع الأسبوع الماضي بعد',
       }),
     ).toBeVisible()
-    expect(asked).toEqual(['2026-12-07'])
+    expect(asked).toContain('2026-12-07')
     expect(
       screen.getByRole('link', { name: 'مراجعة الأسبوع' }),
     ).toHaveAttribute('href', '/wrapup')
@@ -526,6 +529,46 @@ describe('WeekPage', () => {
       await screen.findByRole('link', { name: 'خطّط أسبوعك' }),
     ).toHaveAttribute('href', '/plan')
     expect(screen.queryByRole('button', { name: 'إعادة التوازن' })).toBeNull()
+  })
+
+  describe('while only next week is planned', () => {
+    const NEXT = '2026-12-21'
+    const render = async (week?: string) => {
+      mockApi(weekDtoFixture({ plan: null, areas: [] }))
+      server.use(
+        http.get(url(`/plans/get/${NEXT}`), () =>
+          HttpResponse.json({ data: planFixture({ weekStart: NEXT }) }),
+        ),
+        http.get(url(`/weeks/get/${NEXT}`), () =>
+          HttpResponse.json({
+            data: weekDtoFixture({ weekStart: NEXT, isCurrent: false }),
+          }),
+        ),
+      )
+      await renderWithRouter(<WeekPage week={week} {...slots()} />)
+    }
+
+    it('opens on it, with a way back to this week', async () => {
+      await render()
+      expect(
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'الأسبوع التالي',
+        }),
+      ).toBeVisible()
+      expect(await tab(/^العمل/)).toBeVisible()
+      expect(
+        screen.getByRole('link', { name: 'الرجوع إلى هذا الأسبوع' }),
+      ).toHaveAttribute('href', `/week?week=${WEEK}`)
+    })
+
+    it('leads there from this week, and asks for no second plan', async () => {
+      await render(WEEK)
+      expect(
+        await screen.findByRole('link', { name: 'افتح الخطة' }),
+      ).toHaveAttribute('href', `/week?week=${NEXT}`)
+      expect(screen.queryByRole('link', { name: 'خطّط أسبوعك' })).toBeNull()
+    })
   })
 
   it('stops at the next week', async () => {

@@ -23,7 +23,7 @@ export async function requireOnboardedUser(
     throw redirect({ to: '/login', search: { next: href } })
   }
   if (!user.onboarded) {
-    throw redirect({ to: '/onboarding', search: { step: 'intro' } })
+    throw redirect({ to: '/onboarding' })
   }
 }
 

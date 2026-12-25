@@ -7,7 +7,7 @@ import type {
     HabitStatus,
     HabitWeekState,
 } from '@tis3a/contracts';
-import { clock } from '@common/clock/utils/clock.util';
+import { clock, localDate } from '@common/clock/utils/clock.util';
 import type {
     IPrayerBlock,
     IPrayerWeekCalendar,
@@ -27,6 +27,7 @@ import type {
     IHabitDay,
     IHabitStreak,
     IHabitWindow,
+    IHabits,
     IHabitsItem,
 } from '@modules/habits/interfaces/habits.interface';
 
@@ -72,6 +73,19 @@ export class HabitsUtil {
         };
     }
 
+    /** A habit's first day; an older row has none stored and began the day it was added. */
+    firstDay(
+        habit: Pick<IHabits, 'startsOn' | 'createdAt'>,
+        timezone: string,
+    ): string {
+        return habit.startsOn ?? localDate(habit.createdAt, timezone);
+    }
+
+    /** The first day a habit added at this minute counts: today, or tomorrow once today's window is over. */
+    startsOn(window: IHabitWindow, date: string, minute: number): string {
+        return minute < window.endMinute ? date : shiftDate(date, 1);
+    }
+
     /** Today's status at a local minute; the window end is exclusive, so a check at that minute is late. */
     status(
         window: IHabitWindow,
@@ -90,7 +104,7 @@ export class HabitsUtil {
 
     /**
      * FR-01: the forgiving streak (domain-rules: Habits) and the record it is read from, one day per date from the
-     * habit's creation to today. Walking back from a date, the latest miss of each user-week is forgiven (a rest day,
+     * habit's first day to today. Walking back from a date, the latest miss of each user-week is forgiven (a rest day,
      * adding nothing) and an earlier miss of that week ends the streak. One forward pass gives the same: a done day adds
      * 1; a week's first miss keeps the streak; a later miss that week leaves only the days done since the previous miss.
      * Today not done yet is not a miss. `forgiven` marks the latest miss of each week as of today.
@@ -99,14 +113,14 @@ export class HabitsUtil {
         checks: IHabitCheckDay[],
         today: string,
         calendar: IPrayerWeekCalendar,
-        createdDate: string,
+        firstDay: string,
     ): IHabitStreak & { days: IHabitDay[] } {
         // Dates come from the server's own calendar, so weekOf never sees an invalid one.
         const weekOf = (date: string) =>
             weekOfDate(date, calendar)?.start ?? date;
         const byDate = new Map(checks.map(check => [check.localDate, check]));
-        // A zone change can put the creation date after today; the record then starts today.
-        const start = createdDate < today ? createdDate : today;
+        // A habit that begins tomorrow, or a zone change: the record then starts today.
+        const start = firstDay < today ? firstDay : today;
         const lastMiss = new Map<string, IHabitDay>();
         const days: IHabitDay[] = [];
         let streak = 0;

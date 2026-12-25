@@ -73,9 +73,6 @@ export async function renderGuardedApp(path: string) {
   const onboarding = createRoute({
     getParentRoute: () => auth,
     path: '/onboarding',
-    validateSearch: z.object({
-      step: z.literal([2, 3]).default(2).catch(2),
-    }),
     beforeLoad: ({ context, location }) =>
       requireSession(context.queryClient, location.href),
     component: () => <p>onboarding</p>,

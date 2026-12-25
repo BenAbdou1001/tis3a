@@ -255,7 +255,7 @@ export function TimerCard({
           </PopoverAnchor>
           <ul
             aria-label={t('today.areas.label')}
-            data-tour="areas"
+            data-guide="start"
             className="m-0 grid rounded-xl list-none grid-cols-1 gap-2 p-0 @xs:grid-cols-2 @2xl:grid-cols-4"
           >
             {others.slice(0, OFFERED).map((area) => (

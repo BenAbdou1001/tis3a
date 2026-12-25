@@ -16,6 +16,7 @@ import { HabitsAlreadyCheckedException } from '@modules/habits/exceptions/habits
 import { HabitsNotFoundException } from '@modules/habits/exceptions/habits.not-found.exception';
 import { HabitsNotTodayException } from '@modules/habits/exceptions/habits.not-today.exception';
 import type {
+    IHabitCheckDay,
     IHabitDay,
     IHabits,
     IHabitsAt,
@@ -96,6 +97,13 @@ export class HabitsDomain {
         };
     }
 
+    /** Where its record begins; a habit ticked the evening it was added, before its first day, keeps that tick. */
+    private recordStart(startsOn: string, checks: IHabitCheckDay[]): string {
+        const first = checks[0]?.localDate;
+
+        return first && first < startsOn ? first : startsOn;
+    }
+
     /** The user's active habits and their checks; Today caches this and computes the list per request. */
     async getRecords(userId: string): Promise<IHabitsRecords> {
         const [habits, checks] = await Promise.all([
@@ -115,26 +123,27 @@ export class HabitsDomain {
 
         return habits.map(habit => {
             const own = checks.filter(check => check.habitId === habit.id);
+            const startsOn = this.habitsUtil.firstDay(habit, day.timezone);
             const window = this.habitsUtil.habitWindow(
                 habit.block,
                 habit.minutes,
                 day.blocks,
             );
+            const check = own.find(({ localDate }) => localDate === today);
             const { days, ...streak } = this.habitsUtil.streaks(
                 own,
                 today,
                 calendar,
-                localDate(habit.createdAt, day.timezone),
+                this.recordStart(startsOn, own),
             );
 
             return {
                 ...habit,
                 window,
-                status: this.habitsUtil.status(
-                    window,
-                    minute,
-                    own.find(check => check.localDate === today),
-                ),
+                status:
+                    startsOn > today && !check
+                        ? 'tomorrow'
+                        : this.habitsUtil.status(window, minute, check),
                 streak,
                 week: this.habitsUtil.week(days, today, calendar),
                 slipping: this.habitsUtil.slipping(own, today),
@@ -152,7 +161,7 @@ export class HabitsDomain {
         return this.listAt(records, at);
     }
 
-    /** FR-03: the habit's record from its creation to today, for its 365-day history. */
+    /** FR-03: the habit's record from its first day to today, for its 365-day history. */
     async getHistory(
         userId: string,
         id: string,
@@ -166,22 +175,31 @@ export class HabitsDomain {
             checks,
             day.date,
             calendar,
-            localDate(habit.createdAt, day.timezone),
+            this.recordStart(
+                this.habitsUtil.firstDay(habit, day.timezone),
+                checks,
+            ),
         );
 
         return { days, today: day.date };
     }
 
-    /** Placed last; without a swatch it gets the first one. */
+    /** Placed last; without a swatch it gets the first one. Added after its time, it begins tomorrow. */
     async create(
         userId: string,
         { name, swatch, block, minutes }: HabitsCreateRequestDto,
     ): Promise<IHabitsItem> {
+        const { day, minute } = await this.at(userId);
         const created = await this.habitsRepository.create(userId, {
             name,
             swatch: swatch ?? SWATCHES[0],
             block,
             minutes,
+            startsOn: this.habitsUtil.startsOn(
+                this.habitsUtil.habitWindow(block, minutes, day.blocks),
+                day.date,
+                minute,
+            ),
         });
 
         return this.getOne(userId, created.id);
@@ -224,7 +242,10 @@ export class HabitsDomain {
             habitId: id,
             localDate: day.date,
             checkedAt: now,
-            late: minute >= window.endMinute,
+            // Before its first day it is early, not late.
+            late:
+                minute >= window.endMinute &&
+                day.date >= this.habitsUtil.firstDay(habit, day.timezone),
         });
         if (!check) {
             // Archived since it was read, or checked already that day.

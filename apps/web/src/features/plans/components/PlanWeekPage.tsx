@@ -1,30 +1,51 @@
-import { Navigate, useNavigate } from '@tanstack/react-router'
+import { Navigate, useHydrated, useNavigate } from '@tanstack/react-router'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { dayRange } from '@/shared/lib/date'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { toast } from '@/shared/stores/toast-store'
-import { planQueryOptions, useCurrentWeek } from '../api/queries'
+import type { PlanFormValues } from '../types'
+import { planAreasOptions, planQueryOptions, usePlanWeek } from '../api/queries'
 import { PlanForm } from './PlanForm'
 import { PlanWeekSkeleton } from './PlanWeekSkeleton'
 
 interface PlanWeekPageProps {
   /** The habits, near the end of the page (habits feature). */
-  habits?: ReactNode
+  habits: (guided: boolean) => ReactNode
 }
 
 /** "خطّط أسبوعك": the plan of this week, made once the user is in the app; a planned week goes back to Week. */
 export function PlanWeekPage({ habits }: PlanWeekPageProps) {
   const navigate = useNavigate()
-  const week = useCurrentWeek()
+  const isHydrated = useHydrated()
+  const { owner, first, week, ...me } = usePlanWeek()
+  const update = useFirstWeekStore((state) => state.update)
+  const areas = useQuery(planAreasOptions())
   const plan = useQuery({
-    ...planQueryOptions(week.data?.start ?? ''),
-    enabled: Boolean(week.data),
+    ...planQueryOptions(week?.start ?? ''),
+    enabled: Boolean(week),
   })
 
-  const failed = week.error ?? plan.error
+  // A plan that comes while the form is open is the one just saved: the page leaves for Today, not for Week.
+  const [wasOpen, setWasOpen] = useState(false)
+  if (plan.data === null && !wasOpen) {
+    setWasOpen(true)
+  }
+
+  const keepDraft = useCallback(
+    (values: PlanFormValues) => {
+      if (owner) {
+        update(owner, { values })
+      }
+    },
+    [owner, update],
+  )
+
+  const failed = me.error ?? plan.error
   if (failed) {
     return (
       <Alert variant="destructive">
@@ -34,7 +55,7 @@ export function PlanWeekPage({ habits }: PlanWeekPageProps) {
             type="button"
             variant="outline"
             className="min-h-11"
-            onClick={() => void (week.error ? week.refetch() : plan.refetch())}
+            onClick={() => void (me.error ? me.refetch() : plan.refetch())}
           >
             {t('common.retry')}
           </Button>
@@ -43,31 +64,59 @@ export function PlanWeekPage({ habits }: PlanWeekPageProps) {
     )
   }
   // This week is planned already (or there is no place yet): Week shows it, or Today asks for the place.
-  if (week.data === null) {
+  if (week === null) {
     return <Navigate to="/today" replace />
   }
   if (plan.data) {
-    return <Navigate to="/week" replace />
+    return <Navigate to={wasOpen ? '/today' : '/week'} replace />
   }
-  if (week.data === undefined || plan.data === undefined) {
+  // The draft of a first week is in the browser: a form drawn on the server would start empty and save over it.
+  if (!isHydrated || !owner || week === undefined || plan.data === undefined) {
     return <PlanWeekSkeleton />
   }
 
+  // Someone with no area has never planned a week: the guide leads them, wherever they left it.
+  const step = first.step ?? (areas.data?.length === 0 ? 1 : null)
   return (
-    <div className="flex flex-col gap-6">
+    // As tall as the window under the top bar, so the bar of the form is at its bottom from the first step.
+    <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="header-md text-foreground">{t('plans.page.title')}</h1>
         <p className="text-muted-foreground">
-          {dayRange(week.data.start, week.data.end)}
+          {dayRange(week.start, week.end)}
         </p>
       </div>
       <PlanForm
         mode="first"
-        weekStart={week.data.start}
-        habits={habits}
+        weekStart={week.start}
+        habits={habits(step !== null)}
+        draft={step ? first.values : undefined}
+        onDraftChange={step ? keepDraft : undefined}
+        guide={
+          step
+            ? {
+                step,
+                onStep: (next) => update(owner, { step: next }),
+                onLater: () => {
+                  update(owner, { step, today: 'home' })
+                  void navigate({ to: '/today', viewTransition: true })
+                },
+              }
+            : undefined
+        }
         onSaved={() => {
-          toast(t('plans.page.ready'))
-          void navigate({ to: '/today' })
+          if (step) {
+            update(owner, {
+              step: null,
+              from: null,
+              values: null,
+              // Planned in the last evening of a week, the new one starts tomorrow.
+              today: first.from === week.start ? 'rest' : 'session',
+            })
+          } else {
+            toast(t('plans.page.ready'))
+          }
+          void navigate({ to: '/today', viewTransition: Boolean(step) })
         }}
       />
     </div>

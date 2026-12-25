@@ -515,7 +515,7 @@ export class InsightsUtil {
     }
 
     /**
-     * Domain rule: days on record run from the habit's creation (local date) to today, inside the period; today counts
+     * Domain rule: days on record run from the habit's first day to today, inside the period; today counts
      * only once it is done. Late check-offs count as done.
      */
     habits(
@@ -526,10 +526,11 @@ export class InsightsUtil {
         timezone: string,
     ): InsightsHabitDto[] {
         return habits.map(habit => {
-            const created = localDate(habit.createdAt, timezone);
+            const firstDay =
+                habit.startsOn ?? localDate(habit.createdAt, timezone);
             const own = checks.filter(check => check.habitId === habit.id);
             const dates = this.datesBetween(
-                created > from ? created : from,
+                firstDay > from ? firstDay : from,
                 to < today ? to : today,
             );
             const done = own.filter(check => dates.includes(check.localDate));

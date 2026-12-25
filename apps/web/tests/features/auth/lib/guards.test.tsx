@@ -94,7 +94,7 @@ describe('session guards', () => {
     const out = await renderGuardedApp('/onboarding')
     expect(out.router.state.location.pathname).toBe('/login')
     expect(out.router.state.location.search).toEqual({
-      next: '/onboarding?step=2',
+      next: '/onboarding',
     })
     out.unmount()
 

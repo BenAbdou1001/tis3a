@@ -112,14 +112,8 @@ export class ClosesDomain {
                 this.closesRepository.findOneByDate(userId, date),
             ]);
         const calendar = calendarOf(settings);
-        const habits = this.habitsDomain.listAt(
-            {
-                ...records,
-                habits: records.habits.filter(
-                    habit => localDate(habit.createdAt, day.timezone) <= date,
-                ),
-            },
-            {
+        const habits = this.habitsDomain
+            .listAt(records, {
                 day,
                 // After midnight the closed day is over.
                 minute:
@@ -127,8 +121,9 @@ export class ClosesDomain {
                         ? localMinute(now, day.timezone)
                         : DayMinutes,
                 calendar,
-            },
-        );
+            })
+            // Not begun that day.
+            .filter(({ status }) => status !== 'tomorrow');
 
         return {
             day,

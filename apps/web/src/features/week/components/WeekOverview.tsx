@@ -20,6 +20,8 @@ interface WeekOverviewProps {
   takesFocus: boolean
   /** The wrap-up is asked for: it holds the one loud button. */
   isWrapUpDue: boolean
+  /** The first day of next week, when only that one is planned. */
+  plannedNext?: string
   /** The start button; `null` where nothing can be started. */
   start: ReactNode
   /** Absent where the week cannot be rebalanced. */
@@ -37,6 +39,7 @@ export function WeekOverview({
   area,
   takesFocus,
   isWrapUpDue,
+  plannedNext,
   start,
   onRebalance,
   onEditArea,
@@ -73,20 +76,18 @@ export function WeekOverview({
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[360px_minmax(0,1fr)] xl:gap-18">
       <div className="flex flex-col items-center gap-3">
-        <div data-tour="points" className="scroll-mb-56 rounded-full">
-          <PointsRing
-            points={weekRing(view.areas, area?.id ?? null)}
-            label={t('week.ring.label', { done, total })}
-            className="w-61 lg:w-75 xl:w-90"
-          >
-            <span className="text-4xl font-medium xl:text-[50px] xl:leading-14">
-              {done}
-            </span>
-            <span className="text-sm text-muted-foreground lg:text-[17px]">
-              {t('week.ring.of', { total })}
-            </span>
-          </PointsRing>
-        </div>
+        <PointsRing
+          points={weekRing(view.areas, area?.id ?? null)}
+          label={t('week.ring.label', { done, total })}
+          className="w-61 lg:w-75 xl:w-90"
+        >
+          <span className="text-4xl font-medium xl:text-[50px] xl:leading-14">
+            {done}
+          </span>
+          <span className="text-sm text-muted-foreground lg:text-[17px]">
+            {t('week.ring.of', { total })}
+          </span>
+        </PointsRing>
         {/* Beside "start" on phones, under the ring from `lg` on. */}
         {rebalance('mt-3 hidden lg:inline-flex')}
         {history('hidden lg:block')}
@@ -102,7 +103,13 @@ export function WeekOverview({
               {title}
             </h2>
             {text ? <p className="text-base text-balance">{text}</p> : null}
-            {view.plan ? null : <NoPlan view={view} isQuiet={isWrapUpDue} />}
+            {view.plan ? null : (
+              <NoPlan
+                view={view}
+                isQuiet={isWrapUpDue}
+                plannedNext={plannedNext}
+              />
+            )}
           </div>
           <div className="flex w-full flex-wrap items-center justify-center gap-2 lg:w-auto lg:pt-1">
             {area && onEditArea ? (
@@ -144,7 +151,31 @@ function History({ view, className }: { view: WeekView; className: string }) {
   ) : null
 }
 
-function NoPlan({ view, isQuiet }: { view: WeekView; isQuiet: boolean }) {
+function NoPlan({
+  view,
+  isQuiet,
+  plannedNext,
+}: {
+  view: WeekView
+  isQuiet: boolean
+  plannedNext?: string
+}) {
+  if (plannedNext) {
+    return (
+      <div className="flex flex-col items-center gap-4 lg:items-start">
+        <p>{t('week.noPlan.ahead', { day: weekdayName(plannedNext) })}</p>
+        <Button
+          asChild
+          variant="outline"
+          className="min-h-12 rounded-full px-6 text-base"
+        >
+          <Link to="/week" search={{ week: plannedNext }}>
+            {t('week.noPlan.open')}
+          </Link>
+        </Button>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col items-center gap-4 lg:items-start">
       <p>

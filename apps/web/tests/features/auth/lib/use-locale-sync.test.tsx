@@ -40,12 +40,19 @@ describe('useLocaleSync', () => {
     )
 
     const queryClient = renderSync('ar')
+    queryClient.setQueryData(authKeys.cities, [])
 
     await waitFor(() => expect(bodies).toEqual([{ locale: 'en' }]))
     await waitFor(() =>
       expect(queryClient.getQueryData(authKeys.me)).toMatchObject({
         locale: 'en',
       }),
+    )
+    // Cities named in the old language are asked for again.
+    await waitFor(() =>
+      expect(queryClient.getQueryState(authKeys.cities)?.isInvalidated).toBe(
+        true,
+      ),
     )
   })
 

@@ -1,10 +1,18 @@
 import type { Block } from '@tis3a/contracts'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { useNow } from '@/shared/hooks/use-now'
 import { errorMessage, t } from '@/shared/i18n/t'
-import { useToday, useTodayAreas, useTodayTasks } from '../api/queries'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
+import type { FirstWeek } from '@/shared/stores/first-week-store'
+import {
+  useFirstWeekGuide,
+  usePlannedNext,
+  useToday,
+  useTodayAreas,
+  useTodayTasks,
+} from '../api/queries'
 import { offeredAreas } from '../lib/areas'
 import { DAY, GRID, REST, TOP } from '../lib/layout'
 import type { Length } from '../lib/length'
@@ -18,6 +26,8 @@ import type {
   TodayLogBlock,
 } from '../types'
 import { DayColumn } from './DayColumn'
+import { FirstSessionGuide } from './FirstSessionGuide'
+import { FirstWeekCard } from './FirstWeekCard'
 import { PeriodPanel } from './PeriodPanel'
 import { TimerCard } from './TimerCard'
 import { TodaySkeleton } from './TodaySkeleton'
@@ -57,6 +67,20 @@ export function TodayPage({
   const today = useToday()
   const areas = useTodayAreas()
   const tasks = useTodayTasks()
+  const { owner, first, isDue } = useFirstWeekGuide(today.data?.date)
+  const plannedNext = usePlannedNext(
+    today.data?.date,
+    today.data?.hasPlan ?? true,
+  )
+  const update = useFirstWeekStore((state) => state.update)
+  const setMoment = useCallback(
+    (moment: FirstWeek['today']) => {
+      if (owner) {
+        update(owner, { today: moment })
+      }
+    },
+    [owner, update],
+  )
   const now = useNow()
   const [opened, setOpened] = useState<Opened>(null)
   const [length, setLength] = useState<Length>('60')
@@ -118,6 +142,7 @@ export function TodayPage({
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">{t('today.title')}</h1>
       <WrapUpCard date={view.date} />
+      {isDue ? <FirstWeekCard step={first.step ?? 1} /> : null}
       <div className={GRID}>
         <div className={TOP}>
           <TimerCard
@@ -143,6 +168,7 @@ export function TodayPage({
         <div className={`${DAY} *:flex-1`}>
           <DayColumn
             view={view}
+            plannedNext={plannedNext}
             minute={minute}
             areas={areaList}
             opened={opened?.kind === 'block' ? opened.name : null}
@@ -156,6 +182,13 @@ export function TodayPage({
           {habits(view.habits)}
         </div>
       </div>
+      {first.today ? (
+        <FirstSessionGuide
+          moment={first.today}
+          running={view.timer !== null}
+          onMoment={setMoment}
+        />
+      ) : null}
       {opened?.kind === 'log' ? logWork(opened.block, close) : null}
       {opened?.kind === 'session' ? session(opened.id, close) : null}
     </div>

@@ -158,9 +158,12 @@ describe('Habits: /v1/habits (HTTP + PostgreSQL)', () => {
 
     it('records a check after the window as late; a second check answers 409', async () => {
         // 22:00 in Algiers, long after Asr; signed in then, so the access token is fresh.
-        now = new Date('2026-12-19T21:00:00.000Z');
+        const night = new Date('2026-12-19T21:00:00.000Z');
+        now = night;
         const auth = await signUp();
+        now = morning;
         const habit = await create(auth);
+        now = night;
 
         const listed = await call(auth, 'get', '/v1/habits/list');
         expect(listed.body.data[0].status).toBe('missed');
@@ -173,6 +176,19 @@ describe('Habits: /v1/habits (HTTP + PostgreSQL)', () => {
         expect(second.body).toMatchObject({
             module: 'habits',
             statusCodeKey: 'alreadyChecked',
+        });
+    });
+
+    it('begins a habit added after its time the next day; done tonight, it is on time', async () => {
+        now = new Date('2026-12-19T21:00:00.000Z');
+        const auth = await signUp();
+        const habit = await create(auth);
+        expect(habit.status).toBe('tomorrow');
+
+        const done = await call(auth, 'post', `/v1/habits/check/${habit.id}`);
+        expect(done.body.data).toMatchObject({
+            status: 'done',
+            streak: { current: 1 },
         });
     });
 

@@ -5,6 +5,7 @@ import type {
   Prayer,
   ScheduleMode,
   Swatch,
+  Weekday,
 } from '@tis3a/contracts'
 import type { Week } from '@/shared/lib/week'
 
@@ -69,6 +70,8 @@ export interface PlanRow {
 /** Everything the form needs before it can render. */
 export interface PlanFormData {
   week: Week
+  /** The day the user chose for weeks to start on, applied yet or not. */
+  weekStartDow: Weekday
   areas: PlanArea[]
   tasks: PlanTask[]
   /** The target of this week: a share of the user's weekly one in a short week. */

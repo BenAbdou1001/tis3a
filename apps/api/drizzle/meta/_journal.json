@@ -148,6 +148,13 @@
       "when": 1798076426574,
       "tag": "0020_odd_stingray",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798229736429,
+      "tag": "0021_sparkling_franklin_richards",
+      "breakpoints": true
     }
   ]
 }

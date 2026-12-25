@@ -26,6 +26,8 @@ interface PlanCalendarProps {
   days: readonly PreviewDay[]
   blocks: readonly BlockSettingDto[]
   now: PlanNow
+  /** In the guide: the day the week starts on, in the place of who arranges it; the week then fills cell by cell. */
+  weekStart?: ReactNode
 }
 
 /** The week as the points leave it, by days and blocks. The head of a block switches it between focus and rest, every day. */
@@ -37,6 +39,7 @@ export function PlanCalendar({
   days,
   blocks,
   now,
+  weekStart,
 }: PlanCalendarProps) {
   const isDesktop = useIsDesktop()
   const save = useSaveBlocks()
@@ -57,6 +60,7 @@ export function PlanCalendar({
     return (
       <button
         type="button"
+        data-guide={block === ahead[0]?.cells[1]?.block ? 'rest' : undefined}
         onClick={() =>
           save.mutate(
             blocks.map((b) =>
@@ -64,9 +68,11 @@ export function PlanCalendar({
             ),
           )
         }
-        className="flex min-h-14 w-full flex-col items-start justify-center rounded-[14px] bg-background px-3 py-1.5 text-start whitespace-nowrap transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="flex min-h-14 w-full flex-col items-start justify-center rounded-[14px] bg-background px-3 py-1.5 text-start transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <span className="text-[15px] font-medium">{t(`blocks.${block}`)}</span>{' '}
+        <span className="text-[15px] leading-tight font-medium">
+          {t(`blocks.${block}`)}
+        </span>{' '}
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Icon aria-hidden="true" className="size-3.5 shrink-0" />
           {t(focus ? 'settings.day.focus' : 'settings.day.rest')}
@@ -77,22 +83,30 @@ export function PlanCalendar({
   return (
     <PlanSection
       title={t('plans.calendar.title')}
-      hint={t('plans.calendar.hint')}
+      hint={weekStart ? undefined : t('plans.calendar.hint')}
       action={
-        <Segmented<ScheduleMode>
-          label={t('plans.calendar.mode')}
-          value={mode}
-          onValueChange={onModeChange}
-          className="sm:w-80"
-          options={[
-            { value: 'arrange', label: t('plans.schedule.arrange') },
-            { value: 'own', label: t('plans.schedule.own') },
-          ]}
-        />
+        weekStart ?? (
+          <Segmented<ScheduleMode>
+            label={t('plans.calendar.mode')}
+            value={mode}
+            onValueChange={onModeChange}
+            className="sm:w-80"
+            options={[
+              { value: 'arrange', label: t('plans.schedule.arrange') },
+              { value: 'own', label: t('plans.schedule.own') },
+            ]}
+          />
+        )
       }
     >
       {isDesktop ? (
-        <Table days={ahead} rows={rows} toggle={toggle} timeOf={timeOf} />
+        <Table
+          days={ahead}
+          rows={rows}
+          toggle={toggle}
+          timeOf={timeOf}
+          inWaves={Boolean(weekStart)}
+        />
       ) : (
         <DayByDay
           days={ahead}
@@ -100,6 +114,7 @@ export function PlanCalendar({
           toggle={toggle}
           timeOf={timeOf}
           today={now.date}
+          inWaves={Boolean(weekStart)}
         />
       )}
     </PlanSection>
@@ -112,17 +127,29 @@ interface CalendarViewProps {
   toggle: (block: Block) => ReactNode
   /** `HH:MM` of the prayer a block starts after. */
   timeOf: (block: Block) => string
+  /** Cells change one after the other. */
+  inWaves: boolean
 }
 
 const nameOf = (row: PlanRow) => row.name.trim() || t('plans.points.newArea')
 
-function Cell({ cell, rows }: { cell: PlanCell; rows: readonly PlanRow[] }) {
+function Cell({
+  cell,
+  rows,
+  order,
+}: {
+  cell: PlanCell
+  rows: readonly PlanRow[]
+  /** Its turn in the wave. */
+  order: number
+}) {
   const row = rows.find(({ key }) => key === cell.key)
   if (cell.kind === 'none') {
     return null
   }
   return (
     <span
+      style={{ transitionDelay: `${order * 25}ms` }}
       className={cn(
         'flex min-h-13 items-center rounded-[14px] px-3 transition-colors',
         row
@@ -138,7 +165,7 @@ function Cell({ cell, rows }: { cell: PlanCell; rows: readonly PlanRow[] }) {
   )
 }
 
-function Table({ days, rows, toggle, timeOf }: CalendarViewProps) {
+function Table({ days, rows, toggle, timeOf, inWaves }: CalendarViewProps) {
   return (
     <table className="w-full table-fixed border-collapse">
       <caption className="sr-only">{t('plans.schedule.caption')}</caption>
@@ -153,7 +180,7 @@ function Table({ days, rows, toggle, timeOf }: CalendarViewProps) {
         </tr>
       </thead>
       <tbody>
-        {days.map((day) => (
+        {days.map((day, row) => (
           <tr key={day.date} className="border-b last:border-b-0">
             <th scope="row" className="py-2.5 text-start font-normal">
               <span className="block font-medium">{weekdayName(day.date)}</span>
@@ -161,7 +188,7 @@ function Table({ days, rows, toggle, timeOf }: CalendarViewProps) {
                 {dayMonth(day.date)}
               </span>
             </th>
-            {day.cells.map((cell) => (
+            {day.cells.map((cell, column) => (
               <td
                 key={cell.block}
                 className={cn(
@@ -170,7 +197,11 @@ function Table({ days, rows, toggle, timeOf }: CalendarViewProps) {
                     'border-s-2 border-s-muted-foreground/30',
                 )}
               >
-                <Cell cell={cell} rows={rows} />
+                <Cell
+                  cell={cell}
+                  rows={rows}
+                  order={inWaves ? row * 2 + column : 0}
+                />
               </td>
             ))}
           </tr>
@@ -187,9 +218,17 @@ function DayByDay({
   toggle,
   timeOf,
   today,
+  inWaves,
 }: CalendarViewProps & { today: string }) {
   const [picked, setPicked] = useState<string | null>(null)
-  const chosen = days.find(({ date }) => date === picked) ?? days[0]
+  // A day mostly over has little to show: the next one is open instead.
+  const chosen =
+    days.find(({ date }) => date === picked) ??
+    days.find(
+      ({ cells }) =>
+        cells.filter(({ kind }) => kind === 'over').length < cells.length / 2,
+    ) ??
+    days[0]
   if (!chosen) {
     return null
   }
@@ -202,7 +241,7 @@ function DayByDay({
         onChange={setPicked}
       />
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {chosen.cells.map((cell) => {
+        {chosen.cells.map((cell, index) => {
           const prayer = prayerBefore(cell.block)
           return (
             <li key={cell.block} className="flex flex-col gap-2.5">
@@ -211,7 +250,7 @@ function DayByDay({
               ) : null}
               <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-2">
                 {toggle(cell.block)}
-                <Cell cell={cell} rows={rows} />
+                <Cell cell={cell} rows={rows} order={inWaves ? index * 2 : 0} />
               </div>
             </li>
           )

@@ -49,9 +49,37 @@ export function useIsLastWeekOpen(thisWeek: string | undefined): boolean {
   return plan.data?.status === 'active'
 }
 
-/** The start of the week a `?week=` falls in, else of this week (`me` is already cached by the app guard). */
-export const useWeekStart = (week: string | undefined) =>
-  useQuery({ ...meOptions(), select: (me) => toWeekStart(me, week) }).data
+/**
+ * The week to show: the one a `?week=` falls in, else this week, or the next while only that one is planned (a first
+ * plan made on the last evening of a week). `plannedNext` is that next week, on this week too.
+ */
+export function useShownWeek(week: string | undefined) {
+  const me = useQuery(meOptions()).data
+  const current = me && toWeekStart(me, undefined)
+  const asked = me && toWeekStart(me, week)
+  const next = me && current && adjacentWeek(current, me.settings, 1).start
+  const isThisWeek = asked !== undefined && asked === current
+  const now = useQuery({
+    ...weekQueryOptions(current ?? ''),
+    enabled: isThisWeek,
+  })
+  const isUnplanned = isThisWeek && now.data?.plan === null
+  const ahead = useQuery({ ...planOptions(next ?? ''), enabled: isUnplanned })
+  const plannedNext = isUnplanned && ahead.data ? next : undefined
+  const isDeciding =
+    week === undefined &&
+    isThisWeek &&
+    (now.isPending || (isUnplanned && ahead.isPending))
+  return {
+    current,
+    plannedNext,
+    weekStart: isDeciding
+      ? undefined
+      : week === undefined
+        ? (plannedNext ?? asked)
+        : asked,
+  }
+}
 
 /** The weeks the header links to (A1.8 FR-04: a short week too). */
 export const useWeekNeighbours = (weekStart: string | undefined) =>
@@ -73,16 +101,28 @@ export async function prefetchWeek(
 ): Promise<void> {
   const me = await queryClient.ensureQueryData(meOptions())
   const weekStart = toWeekStart(me, week)
+  const isThisWeek = weekStart === toWeekStart(me, undefined)
   await loadPage(
     queryClient.ensureQueryData(weekQueryOptions(weekStart)),
     queryClient.ensureQueryData(areasOptions()),
     // Only this week asks for the wrap-up of the one before it.
-    weekStart === toWeekStart(me, undefined)
+    isThisWeek
       ? queryClient.ensureQueryData(
           planOptions(adjacentWeek(weekStart, me.settings, -1).start),
         )
       : Promise.resolve(),
   )
+  const shown = queryClient.getQueryData(weekQueryOptions(weekStart).queryKey)
+  if (isThisWeek && shown?.plan === null) {
+    const next = adjacentWeek(weekStart, me.settings, 1).start
+    await loadPage(
+      queryClient
+        .ensureQueryData(planOptions(next))
+        .then((plan) =>
+          plan ? queryClient.ensureQueryData(weekQueryOptions(next)) : null,
+        ),
+    )
+  }
 }
 
 /** The week joined with the areas: `data` once both have loaded, else the first error (with a retry) or pending. */

@@ -1,14 +1,22 @@
+import type { Swatch } from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
 import { hm } from '@/shared/lib/date'
 import { SWATCH_INK } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
-import { SKY_BOX, doneAt, skyArc, skyAt, skyHours, skyPoint } from '../lib/sky'
-import type { CloseArea, ClosePreview } from '../types'
+import {
+  SKY_BOX,
+  doneAt,
+  skyArc,
+  skyAt,
+  skyHours,
+  skyPoint,
+} from '@/shared/lib/sky'
+import type { SkyDay } from '@/shared/lib/sky'
 
 interface DaySkyProps {
-  day: Pick<ClosePreview, 'sessions' | 'prayers'>
-  areas: CloseArea[]
-  /** The minute the sun stands at; past the end of the day, the moon. */
+  day: SkyDay
+  areas: readonly { id: string; swatch: Swatch }[]
+  /** The minute the sun stands at; before the day no sun yet, past its end the moon. */
   minute: number
   /** 1 runs left to right, -1 right to left. */
   sign: number
@@ -91,9 +99,10 @@ export function DaySky({ day, areas, minute, sign, labels }: DaySkyProps) {
       <g transform={`translate(${sun})`}>
         <circle
           r={27}
+          data-sun
           className={cn(
             'fill-primary transition-opacity duration-500',
-            over && 'opacity-0',
+            (over || minute < hours.from) && 'opacity-0',
           )}
         />
         <g

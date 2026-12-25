@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   toLocationInput,
   toPlace,
-  toPrayerPreview,
+  toSkyPrayers,
 } from '@/features/onboarding/api/mappers'
 import { placeFixture, previewFixture } from '../../../mocks/fixtures/locations'
 
@@ -18,9 +18,9 @@ describe('toPlace', () => {
   })
 })
 
-describe('toPrayerPreview', () => {
-  it('lists the five times in prayer order', () => {
-    const { rows, methodLabel } = toPrayerPreview(
+describe('toSkyPrayers', () => {
+  it('lists the five times in prayer order, in minutes', () => {
+    const prayers = toSkyPrayers(
       previewFixture({
         times: {
           isha: '19:10',
@@ -31,21 +31,13 @@ describe('toPrayerPreview', () => {
         },
       }),
     )
-    expect(rows.map((row) => row.prayer)).toEqual([
-      'fajr',
-      'dhuhr',
-      'asr',
-      'maghrib',
-      'isha',
+    expect(prayers).toEqual([
+      { name: 'fajr', minute: 375 },
+      { name: 'dhuhr', minute: 729 },
+      { name: 'asr', minute: 862 },
+      { name: 'maghrib', minute: 1025 },
+      { name: 'isha', minute: 1150 },
     ])
-    expect(rows.map((row) => row.time)).toEqual([
-      '06:15',
-      '12:09',
-      '14:22',
-      '17:05',
-      '19:10',
-    ])
-    expect(methodLabel).toBe('Islamic Society of North America')
   })
 })
 

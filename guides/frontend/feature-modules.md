@@ -39,9 +39,10 @@ export type { TodayView } from './types'
 
 - A feature never imports another feature (**checked**). When Today needs the habit check toggle, the toggle moves to
   `src/shared/components/common` (or Today renders a slot the route fills from the habits barrel).
-- Cross-feature UI state (toast queue, quick-add open, finish-prompt queue, tour step) lives in `src/shared/stores`.
-- The tour after onboarding (`AppTour`, app-shell) finds its controls by `data-tour="<step>"`. Moving or removing such a control
-  means moving the attribute or the step with it; a step whose control is not on the page stays hidden.
+- Cross-feature UI state (toast queue, quick-add open, finish-prompt queue, first week) lives in `src/shared/stores`.
+- The first week: onboarding, the planning page and Today share `first-week-store` (kept in the browser, per user). `GuideBar`
+  says the next step and `GuideDot` waits beside its control, found by `data-guide="<name>"`. Moving or removing such a control
+  means moving the attribute with it; the dot stays hidden while there is none.
 - Copy belongs to the feature's section of `src/shared/i18n/ar.ts` (`today.*`, `habits.*`).
 
 ## 4. Tests

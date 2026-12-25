@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { loadPage } from '@/shared/lib/load-page'
 import { adjacentWeek, weekOf } from '@/shared/lib/week'
+import { useFirstWeek } from '@/shared/stores/first-week-store'
 import { todayKeys } from './keys'
 import { toToday, toTodayArea, toTodayTask } from './mappers'
 import { todayService } from './service'
@@ -46,9 +47,9 @@ const tasksOptions = () =>
     select: (dtos) => dtos.map(toTodayTask),
   })
 
-/** The plans that say whether a wrap-up is due. */
-async function prefetchWrapUpDue(queryClient: QueryClient) {
-  const [{ settings }, { date }] = await Promise.all([
+/** The plans that say whether a wrap-up is due, and without a plan the one that may wait for next week. */
+async function prefetchPlans(queryClient: QueryClient) {
+  const [{ settings }, { date, plan }] = await Promise.all([
     queryClient.ensureQueryData(meOptions()),
     queryClient.ensureQueryData(todayQueryOptions()),
   ])
@@ -59,13 +60,18 @@ async function prefetchWrapUpDue(queryClient: QueryClient) {
     week.end === date
       ? queryClient.ensureQueryData(planOptions(week.start))
       : Promise.resolve(),
+    plan
+      ? Promise.resolve()
+      : queryClient.ensureQueryData(
+          planOptions(adjacentWeek(week.start, settings, 1).start),
+        ),
   )
 }
 
 /** The route loader's prefetch: the day, its areas and tasks, and the plans behind the wrap-up card. */
 export const prefetchToday = (queryClient: QueryClient) =>
   loadPage(
-    prefetchWrapUpDue(queryClient),
+    prefetchPlans(queryClient),
     queryClient.ensureQueryData(areasOptions()),
     queryClient.ensureQueryData(tasksOptions()),
   )
@@ -94,6 +100,44 @@ export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
     return 'lastWeek'
   }
   return lastDay && thisPlan.data?.status === 'active' ? 'thisWeek' : null
+}
+
+/**
+ * The first day of next week when only that one is planned (a first plan made on the last evening of a week), else
+ * `null`; `undefined` until known.
+ */
+export function usePlannedNext(date: string | undefined, hasPlan: boolean) {
+  const settings = useQuery(meOptions()).data?.settings
+  const next =
+    settings && date
+      ? adjacentWeek(weekOf(date, settings).start, settings, 1).start
+      : undefined
+  const plan = useQuery({
+    ...planOptions(next ?? ''),
+    enabled: next !== undefined && !hasPlan,
+  })
+  return plan.isPending ? undefined : plan.data ? next : null
+}
+
+/**
+ * Whose day it is, how far they are with their first week, and whether Today must offer to plan it: its form was left
+ * half-way, or nothing was ever planned (no area). A plan made since, on any device, ends it.
+ */
+export function useFirstWeekGuide(date: string | undefined) {
+  const me = useQuery(meOptions())
+  const areas = useQuery(areasOptions())
+  const first = useFirstWeek(me.data?.id)
+  const open = first.step !== null || areas.data?.length === 0
+  // Tonight belongs to nothing planned yet: the plan to look for is the one that starts after it.
+  const from =
+    date && first.from && first.from > date ? first.from : (date ?? '')
+  const plan = useQuery({
+    ...planOptions(
+      me.data && from ? weekOf(from, me.data.settings).start : from,
+    ),
+    enabled: me.data !== undefined && from !== '' && open,
+  })
+  return { owner: me.data?.id, first, isDue: open && plan.data === null }
 }
 
 export const useTodayAreas = () => useQuery(areasOptions())

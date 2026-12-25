@@ -313,6 +313,25 @@ describe('InsightsUtil.habits', () => {
             )[0],
         ).toMatchObject({ daysOnRecord: 0 });
     });
+
+    it('counts from the first day when the habit began after it was added', () => {
+        const { habits, checks } = records(false);
+        expect(
+            util.habits(
+                {
+                    habits: habits.map(habit => ({
+                        ...habit,
+                        startsOn: '2026-12-11',
+                    })),
+                    checks,
+                },
+                '2026-12-07',
+                '2026-12-20',
+                '2026-12-16',
+                'Africa/Algiers',
+            )[0],
+        ).toMatchObject({ daysOnRecord: 5, done: 1 });
+    });
 });
 
 describe('InsightsUtil.observations thresholds', () => {

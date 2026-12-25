@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
     check,
+    date,
     index,
     integer,
     pgTable,
@@ -25,6 +26,8 @@ export const habitsTable = pgTable(
         block: blockEnum('block').notNull(),
         minutes: smallint('minutes').notNull(),
         position: integer('position').notNull(),
+        /** Its first day: the day it was added, or the next one when its time had passed. Null in older rows: that day. */
+        startsOn: date('starts_on'),
         archivedAt: timestamp('archived_at', { withTimezone: true }),
         createdAt: timestamp('created_at', { withTimezone: true })
             .notNull()

@@ -7,6 +7,7 @@ import type {
 } from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
 import { saveFile } from '@/shared/lib/save-file'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { toast } from '@/shared/stores/toast-store'
 import { toAvatarJpeg } from '../lib/avatar-image'
 import { settingsKeys, staleAfterSettings, staleAfterWeekStart } from './keys'
@@ -114,7 +115,10 @@ export const useStartFresh = () =>
   useMutation({
     mutationFn: (confirmation: string) =>
       settingsService.startFresh({ confirmation }),
-    onSuccess: () => window.location.assign('/onboarding'),
+    onSuccess: () => {
+      useFirstWeekStore.getState().reset()
+      window.location.assign('/onboarding')
+    },
   })
 
 /** Deletes the account; the API clears the cookies, the cache is emptied and the user lands on `/`. */
@@ -127,6 +131,7 @@ export const useDeleteAccount = () => {
     onSuccess: async () => {
       // Empty first: the landing guard must not see the old user, and no page may show their data again.
       queryClient.clear()
+      useFirstWeekStore.getState().reset()
       await navigate({ to: '/' })
     },
   })
