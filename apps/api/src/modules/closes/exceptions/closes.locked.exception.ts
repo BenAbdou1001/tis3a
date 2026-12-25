@@ -3,7 +3,7 @@ import { AppBaseException } from '@app/exceptions/app.base.exception';
 import { EnumClosesStatusCodeError } from '@modules/closes/enums/closes.status-code.enum';
 
 /**
- * Raised when the Fajr after the day has passed: the day can no longer be closed or undone.
+ * Raised when Isha of the next day has passed: the day can no longer be closed or undone.
  * @public
  */
 export class ClosesLockedException extends AppBaseException {
@@ -13,6 +13,6 @@ export class ClosesLockedException extends AppBaseException {
     readonly httpStatus = HttpStatus.CONFLICT;
 
     constructor() {
-        super('The day locked at Fajr');
+        super('The day locked at Isha of the next day');
     }
 }

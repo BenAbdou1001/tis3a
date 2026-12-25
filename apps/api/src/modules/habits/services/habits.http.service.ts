@@ -55,8 +55,9 @@ export class HabitsHttpService {
     async check(
         userId: string,
         id: string,
+        date?: string,
     ): Promise<IResponseReturn<HabitsDto>> {
-        const habit = await this.habitsDomain.check(userId, id);
+        const habit = await this.habitsDomain.check(userId, id, date);
 
         return { data: this.habitsUtil.mapDto(habit) };
     }
@@ -64,8 +65,9 @@ export class HabitsHttpService {
     async uncheck(
         userId: string,
         id: string,
+        date?: string,
     ): Promise<IResponseReturn<HabitsDto>> {
-        const habit = await this.habitsDomain.uncheck(userId, id);
+        const habit = await this.habitsDomain.uncheck(userId, id, date);
 
         return { data: this.habitsUtil.mapDto(habit) };
     }

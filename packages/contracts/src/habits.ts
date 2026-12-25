@@ -1,5 +1,14 @@
 import type { Block, HabitMinutes, Swatch } from './shared.js'
 
+/**
+ * Query of POST/DELETE /v1/habits/check/:id. Without `date`, today; yesterday too until today's Isha, while it can still be
+ * closed (recorded late). Any other day: 422 `habits.notToday`.
+ */
+export interface HabitCheckQuery {
+  /** `YYYY-MM-DD`. */
+  date?: string
+}
+
 /** Today's state of a habit: `missed` is after the window and not done, still checkable (recorded late). */
 export const HABIT_STATUSES = ['upcoming', 'now', 'done', 'late', 'missed'] as const
 export type HabitStatus = (typeof HABIT_STATUSES)[number]

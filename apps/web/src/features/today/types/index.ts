@@ -130,17 +130,15 @@ export interface TodayLogBlock {
   areaId: string | null
 }
 
-/** What the evening review (close feature) reads of today, from Maghrib on; minutes since local midnight. */
+/** What the evening review (close feature) reads of today. */
 export interface TodayEvening {
   date: string
-  /** The close opens at Isha. */
+  /** The review opens at Maghrib, the close at Isha. */
+  afterMaghrib: boolean
   afterIsha: boolean
-  sessions: { start: number; minutes: number }[]
-  prayers: number[]
+  sessions: { minutes: number }[]
   habits: TodayHabit[]
   areas: TodayArea[]
   /** Open tasks with a session today. */
   openTasks: number
-  /** Now in ms on the server clock, moved on by the device clock since the answer. */
-  now: number
 }

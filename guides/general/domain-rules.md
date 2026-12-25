@@ -84,7 +84,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 
 - A habit has a name, a swatch, a block and a length of **30, 60 or 90** minutes. Window: in a `before_*` block it ends
   at the prayer; otherwise it starts with the block. Length never exceeds the block.
-- Check-off is for today only; after the window end it is recorded **late** (still counts). Undo the same day.
+- Check-off is for today, and for yesterday until today's Isha (while closing it); after the window end it is recorded **late**
+  (still counts), so yesterday always is. Undo in the same time.
 - Status today: upcoming → now → done / late → missed its time (after the window, not done). A habit that missed its time stays
   doable for the rest of the day; checking it then records it late.
 - Forgiving streak: walking back from today, **one** missed day per week is forgiven (a "rest day"); a second miss in
@@ -94,10 +95,14 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 
 ## Daily Close and wrap-up
 
-- The Daily Close is offered after Isha: sessions, focused hours, habits (undone ones can be ticked), unfinished tasks
-  worked on today and tomorrow's first focus block. Optional note (≤ 280 chars; on the share card only when < 80).
-- A close can be undone until it locks at the next Fajr.
-- Share image: Story 1080×1920 or Post 1080×1440, always light theme, signed URL valid **15 minutes**.
+- The Daily Close is offered from Isha until **the next day's Isha**: a day the user worked and left open is offered the morning
+  after, and can be left as it is. The day replays on a sky from Fajr to Isha, then its focused hours, its undone habits to tick
+  and an optional line (≤ 280 chars). It ends on the share image and tomorrow's
+  first focus block.
+- A close can be undone until it locks at the next day's Isha.
+- Share image: Story 1080×1920 or Post 1080×1440, signed URL valid **15 minutes**. It says only how long the user focused and on
+  which date, never on what: no areas, tasks, habits, streak or note. A desk at a window: the light is the one of the prayer after
+  which most of the focus was, each started hour puts one more thing on the desk (up to 8), and tis3a's address is under it.
 - Wrap-up = Recap (per-area logged vs planned, priority gap) → Carry over (every open this-week task ticked by
   default; unticked ones leave the week) → Next week (plan form prefilled with this week's points).
 - Goal verdict: achieved / partly / not. Hint when "achieved" has open goal tasks, or "not" has all goal tasks done.

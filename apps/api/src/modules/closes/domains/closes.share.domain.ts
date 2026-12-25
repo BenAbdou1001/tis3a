@@ -4,7 +4,6 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SHARE_LINK_MINUTES } from '@tis3a/contracts';
 import type { ShareFormat } from '@tis3a/contracts';
-import { calendarOf } from '@common/prayer/utils/prayer.week.util';
 import { ClockService } from '@common/clock/services/clock.service';
 import { RenderFailedException } from '@common/render/exceptions/render.failed.exception';
 import type { IRenderCard } from '@common/render/interfaces/render.interface';
@@ -27,11 +26,8 @@ import type {
 import { ClosesRepository } from '@modules/closes/repositories/closes.repository';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
 import { DaysDomain } from '@modules/days/domains/days.domain';
-import { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
-import { UsersDomain } from '@modules/users/domains/users.domain';
 
-const DayMinutes = 1440;
 const HourMs = 3_600_000;
 const MinuteMs = 60_000;
 
@@ -43,10 +39,8 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
     constructor(
         private readonly closesRepository: ClosesRepository,
         private readonly closesUtil: ClosesUtil,
-        private readonly usersDomain: UsersDomain,
         private readonly daysDomain: DaysDomain,
         private readonly sessionsDomain: SessionsDomain,
-        private readonly habitsDomain: HabitsDomain,
         private readonly renderService: RenderService,
         private readonly workerService: WorkerService,
         private readonly clockService: ClockService,
@@ -66,43 +60,20 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
             throw new ClosesNotFoundException();
         }
         const date = close.localDate;
-        const [{ settings }, day, sessions, records] = await Promise.all([
-            this.usersDomain.getOneById(userId),
+        const [day, sessions] = await Promise.all([
             this.daysDomain.dayFor(userId, date),
             this.sessionsDomain.getList(userId, date, date),
-            this.habitsDomain.getRecords(userId),
         ]);
-        const habits = this.habitsDomain.listAt(records, {
-            day,
-            minute: DayMinutes,
-            calendar: calendarOf(settings),
-        });
-        const longest = this.closesUtil.longestStreak(habits);
-        const habit = habits.find(
-            candidate => candidate.id === longest?.habitId,
-        );
 
         return {
             format,
             date,
-            prayers: Object.values(day.times.minutes),
-            sessions: sessions.map(({ startMinute, minutes }) => ({
-                startMinute,
-                minutes,
-            })),
             minutes: sessions.reduce(
                 (sum, session) => sum + session.minutes,
                 0,
             ),
-            sessionCount: sessions.length,
-            streak: habit
-                ? {
-                      habitName: habit.name,
-                      days: habit.streak.current,
-                      consistency: habit.streak.consistency,
-                  }
-                : null,
-            note: this.closesUtil.cardNote(close.note),
+            prayer: this.closesUtil.bestPrayer(sessions, day.times.minutes),
+            address: this.config.address,
         };
     }
 
@@ -137,7 +108,7 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
             return;
         }
         try {
-            const png = await this.renderService.card(
+            const png = this.renderService.card(
                 await this.card(
                     claimed.userId,
                     claimed.closeId,

@@ -8,6 +8,7 @@ import type { ClosesDto } from '@modules/closes/dtos/closes.dto';
 import type { ClosesCreateRequestDto } from '@modules/closes/dtos/request/closes.create.request.dto';
 import type { ClosesPreviewResponseDto } from '@modules/closes/dtos/response/closes.preview.response.dto';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
+import { DaysUtil } from '@modules/days/utils/days.util';
 import { HabitsUtil } from '@modules/habits/utils/habits.util';
 import { TasksUtil } from '@modules/tasks/utils/tasks.util';
 
@@ -17,6 +18,7 @@ export class ClosesHttpService {
         private readonly closesDomain: ClosesDomain,
         private readonly closesShareDomain: ClosesShareDomain,
         private readonly closesUtil: ClosesUtil,
+        private readonly daysUtil: DaysUtil,
         private readonly habitsUtil: HabitsUtil,
         private readonly tasksUtil: TasksUtil,
     ) {}
@@ -30,6 +32,7 @@ export class ClosesHttpService {
 
         return {
             data: this.closesUtil.mapPreviewDto(preview, {
+                prayers: this.daysUtil.mapDto(preview.day).prayers,
                 habits: preview.habits.map(habit =>
                     this.habitsUtil.mapDto(habit),
                 ),

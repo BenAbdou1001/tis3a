@@ -3,40 +3,6 @@ import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
 
 describe('ClosesUtil', () => {
     const util = new ClosesUtil();
-    const filled = (cells: (string | null)[]) =>
-        cells.flatMap((areaId, index) => (areaId ? [[index, areaId]] : []));
-
-    it('fills three cells for a 90-minute session', () => {
-        const cells = util.cells([
-            { areaId: 'a', startMinute: 600, minutes: 90 },
-        ]);
-
-        expect(cells).toHaveLength(48);
-        expect(filled(cells)).toEqual([
-            [20, 'a'],
-            [21, 'a'],
-            [22, 'a'],
-        ]);
-    });
-
-    it('rounds to the nearest cell, fills at least one, keeps the first area and stops at midnight', () => {
-        const cells = util.cells([
-            { areaId: 'a', startMinute: 615, minutes: 10 },
-            { areaId: 'b', startMinute: 620, minutes: 60 },
-            { areaId: 'c', startMinute: 1410, minutes: 90 },
-        ]);
-
-        expect(filled(cells)).toEqual([
-            [21, 'a'],
-            [22, 'b'],
-            [47, 'c'],
-        ]);
-        expect(
-            filled(
-                util.cells([{ areaId: 'd', startMinute: 1425, minutes: 15 }]),
-            ),
-        ).toEqual([[47, 'd']]);
-    });
 
     it('names the habit with the longest current streak, or none', () => {
         const habit = (id: string, current: number) =>
@@ -167,10 +133,27 @@ describe('ClosesUtil', () => {
         expect(util.shareStuck(row(2), at(3600))).toBe(false);
     });
 
-    it('puts the note on the card only under 80 characters', () => {
-        expect(util.cardNote(null)).toBeNull();
-        expect(util.cardNote('')).toBeNull();
-        expect(util.cardNote('x'.repeat(79))).toBe('x'.repeat(79));
-        expect(util.cardNote('x'.repeat(80))).toBeNull();
+    it('names the prayer after which most of the focus was', () => {
+        const times = {
+            fajr: 380,
+            dhuhr: 760,
+            asr: 930,
+            maghrib: 1080,
+            isha: 1160,
+        };
+        const at = (startMinute: number, minutes: number) => ({
+            startMinute,
+            minutes,
+        });
+
+        expect(
+            util.bestPrayer([at(400, 60), at(940, 50), at(1000, 40)], times),
+        ).toBe('asr');
+        expect(util.bestPrayer([at(760, 30), at(1080, 30)], times)).toBe(
+            'dhuhr',
+        );
+        // Before Fajr is still the night.
+        expect(util.bestPrayer([at(200, 60), at(400, 30)], times)).toBe('isha');
+        expect(util.bestPrayer([], times)).toBe('isha');
     });
 });

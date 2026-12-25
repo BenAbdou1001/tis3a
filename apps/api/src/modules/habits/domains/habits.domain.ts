@@ -8,6 +8,8 @@ import { SWATCHES } from '@tis3a/contracts';
 import { ClockService } from '@common/clock/services/clock.service';
 import { localDate, localMinute } from '@common/clock/utils/clock.util';
 import { DaysDomain } from '@modules/days/domains/days.domain';
+import type { IDay } from '@modules/days/interfaces/days.interface';
+import { DaysUtil } from '@modules/days/utils/days.util';
 import type { HabitsCreateRequestDto } from '@modules/habits/dtos/request/habits.create.request.dto';
 import type { HabitsUpdateRequestDto } from '@modules/habits/dtos/request/habits.update.request.dto';
 import { HabitsAlreadyCheckedException } from '@modules/habits/exceptions/habits.already-checked.exception';
@@ -24,6 +26,8 @@ import { HabitsRepository } from '@modules/habits/repositories/habits.repository
 import { HabitsUtil } from '@modules/habits/utils/habits.util';
 import { UsersDomain } from '@modules/users/domains/users.domain';
 
+const DayMinutes = 1440;
+
 @Injectable()
 export class HabitsDomain {
     constructor(
@@ -31,6 +35,7 @@ export class HabitsDomain {
         private readonly habitsUtil: HabitsUtil,
         private readonly usersDomain: UsersDomain,
         private readonly daysDomain: DaysDomain,
+        private readonly daysUtil: DaysUtil,
         private readonly clockService: ClockService,
     ) {}
 
@@ -66,6 +71,29 @@ export class HabitsDomain {
         }
 
         return habit;
+    }
+
+    /** Today, or yesterday until today's Isha: as long as that day can still be closed. */
+    private async requireCheckable(
+        userId: string,
+        date?: string,
+    ): Promise<{ now: Date; day: IDay; minute: number }> {
+        const at = await this.at(userId);
+        if (!date || date === at.day.date) {
+            return at;
+        }
+        if (
+            this.daysUtil.countDays(date, at.day.date) !== 2 ||
+            at.now >= at.day.times.instants.isha
+        ) {
+            throw new HabitsNotTodayException();
+        }
+
+        return {
+            now: at.now,
+            day: await this.daysDomain.dayFor(userId, date),
+            minute: DayMinutes,
+        };
     }
 
     /** The user's active habits and their checks; Today caches this and computes the list per request. */
@@ -179,10 +207,14 @@ export class HabitsDomain {
         }
     }
 
-    /** Checks the habit off for today; late once its window has ended. */
-    async check(userId: string, id: string): Promise<IHabitsItem> {
+    /** Checks the habit off for today, or yesterday; late once its window has ended. */
+    async check(
+        userId: string,
+        id: string,
+        date?: string,
+    ): Promise<IHabitsItem> {
         const habit = await this.requireActive(userId, id);
-        const { now, day, minute } = await this.at(userId);
+        const { now, day, minute } = await this.requireCheckable(userId, date);
         const window = this.habitsUtil.habitWindow(
             habit.block,
             habit.minutes,
@@ -195,7 +227,7 @@ export class HabitsDomain {
             late: minute >= window.endMinute,
         });
         if (!check) {
-            // Archived since it was read, or checked already today.
+            // Archived since it was read, or checked already that day.
             await this.requireActive(userId, id);
             throw new HabitsAlreadyCheckedException();
         }
@@ -203,10 +235,14 @@ export class HabitsDomain {
         return this.getOne(userId, id);
     }
 
-    /** Undoes today's check; an older one cannot be undone. */
-    async uncheck(userId: string, id: string): Promise<IHabitsItem> {
+    /** Undoes a check of today, or of yesterday; an older one cannot be undone. */
+    async uncheck(
+        userId: string,
+        id: string,
+        date?: string,
+    ): Promise<IHabitsItem> {
         await this.requireActive(userId, id);
-        const { day } = await this.at(userId);
+        const { day } = await this.requireCheckable(userId, date);
         if (!(await this.habitsRepository.deleteCheck(userId, id, day.date))) {
             throw new HabitsNotTodayException();
         }

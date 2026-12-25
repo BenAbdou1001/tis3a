@@ -9,9 +9,7 @@ import type { IClosesShareImageRow } from '@modules/closes/interfaces/closes.int
 import type { ClosesRepository } from '@modules/closes/repositories/closes.repository';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
-import type { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import type { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
-import type { UsersDomain } from '@modules/users/domains/users.domain';
 
 describe('ClosesShareDomain', () => {
     const now = new Date('2026-12-19T20:00:00.000Z');
@@ -30,42 +28,41 @@ describe('ClosesShareDomain', () => {
         findDueImages: vi.fn(),
         purgeExpiredImages: vi.fn(),
     };
-    const habit = {
-        id: 'h1',
-        name: 'Quran',
-        streak: { current: 4, consistency: 0.75 },
-    };
-    const habitsDomain = {
-        getRecords: vi.fn(async () => ({ habits: [], checks: [] })),
-        listAt: vi.fn(() => [habit]),
-    };
-    const renderService = { card: vi.fn(async () => png) };
+    const renderService = { card: vi.fn(() => png) };
     const workerService = { registerIntervalJob: vi.fn() };
     const util = new ClosesUtil();
     const domain = new ClosesShareDomain(
         closesRepository as unknown as ClosesRepository,
         util,
         {
-            getOneById: async () => ({ settings: { weekStartDow: 1 } }),
-        } as unknown as UsersDomain,
-        {
             dayFor: async () => ({
                 date: '2026-12-19',
-                times: { minutes: { fajr: 380, dhuhr: 760 } },
+                times: {
+                    minutes: {
+                        fajr: 380,
+                        dhuhr: 760,
+                        asr: 930,
+                        maghrib: 1080,
+                        isha: 1160,
+                    },
+                },
             }),
         } as unknown as DaysDomain,
         {
             getList: async () => [
-                { startMinute: 600, minutes: 90 },
-                { startMinute: 900, minutes: 30 },
+                { areaId: 'a1', startMinute: 600, minutes: 90 },
+                { areaId: 'a1', startMinute: 900, minutes: 30 },
             ],
         } as unknown as SessionsDomain,
-        habitsDomain as unknown as HabitsDomain,
         renderService as unknown as RenderService,
         workerService as unknown as WorkerService,
         { now: () => now } as ClockService,
         {
-            getOrThrow: () => ({ apiOrigin: 'http://api.test', secret }),
+            getOrThrow: () => ({
+                apiOrigin: 'http://api.test',
+                address: 'web.test',
+                secret,
+            }),
         } as unknown as ConfigService,
     );
     const image = (
@@ -120,15 +117,9 @@ describe('ClosesShareDomain', () => {
         expect(renderService.card).toHaveBeenCalledWith({
             format: 'story',
             date: '2026-12-19',
-            prayers: [380, 760],
-            sessions: [
-                { startMinute: 600, minutes: 90 },
-                { startMinute: 900, minutes: 30 },
-            ],
             minutes: 120,
-            sessionCount: 2,
-            streak: { habitName: 'Quran', days: 4, consistency: 0.75 },
-            note: 'A calm day',
+            prayer: 'fajr',
+            address: 'web.test',
         });
         expect(closesRepository.completeImage).toHaveBeenCalledWith(id, 1, png);
         const expiresAt = new Date('2026-12-19T20:15:00.000Z');
@@ -172,7 +163,9 @@ describe('ClosesShareDomain', () => {
     });
 
     it('records a failed render, keeps it pending until the third try, then fails it', async () => {
-        renderService.card.mockRejectedValueOnce(new Error('boom'));
+        renderService.card.mockImplementationOnce(() => {
+            throw new Error('boom');
+        });
         await domain.render(image());
         expect(closesRepository.failImage).toHaveBeenLastCalledWith(
             id,
@@ -181,7 +174,9 @@ describe('ClosesShareDomain', () => {
             false,
         );
 
-        renderService.card.mockRejectedValueOnce(new Error('boom'));
+        renderService.card.mockImplementationOnce(() => {
+            throw new Error('boom');
+        });
         await domain.render(
             image({ attempts: 2, createdAt: new Date(now.getTime() - 10_000) }),
         );

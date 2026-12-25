@@ -3,6 +3,7 @@ import type { Block, BlockType } from '@tis3a/contracts';
 import type { ClockService } from '@common/clock/services/clock.service';
 import { blocksForDay } from '@common/prayer/utils/prayer.blocks.util';
 import type { DaysDomain } from '@modules/days/domains/days.domain';
+import { DaysUtil } from '@modules/days/utils/days.util';
 import { HabitsDomain } from '@modules/habits/domains/habits.domain';
 import { HabitsAlreadyCheckedException } from '@modules/habits/exceptions/habits.already-checked.exception';
 import { HabitsNotFoundException } from '@modules/habits/exceptions/habits.not-found.exception';
@@ -59,8 +60,12 @@ describe('HabitsDomain', () => {
                 date,
                 timezone: 'UTC',
                 blocks,
+                times: {
+                    instants: { isha: new Date(`${date}T19:00:00.000Z`) },
+                },
             })),
         } as unknown as DaysDomain,
+        new DaysUtil(),
         { now: () => now } as ClockService,
     );
 
@@ -145,6 +150,50 @@ describe('HabitsDomain', () => {
         await expect(domain.uncheck('u1', 'h1')).rejects.toThrow(
             HabitsNotTodayException,
         );
+    });
+
+    it("checks and undoes yesterday until today's Isha, always late", async () => {
+        now = new Date('2026-12-19T18:59:00.000Z');
+
+        const result = await domain.check('u1', 'h1', '2026-12-18');
+
+        expect(checks).toEqual([
+            {
+                habitId: 'h1',
+                localDate: '2026-12-18',
+                checkedAt: now,
+                late: true,
+            },
+        ]);
+        // Answers the habit as it is today: yesterday counts in the streak, today is still open.
+        expect(result).toMatchObject({
+            status: 'missed',
+            streak: { current: 1 },
+        });
+
+        habitsRepository.deleteCheck.mockResolvedValueOnce(true);
+        await domain.uncheck('u1', 'h1', '2026-12-18');
+        expect(habitsRepository.deleteCheck).toHaveBeenCalledWith(
+            'u1',
+            'h1',
+            '2026-12-18',
+        );
+    });
+
+    it.each([
+        ["yesterday from today's Isha", '19:00', '2026-12-18'],
+        ['an older day', '12:00', '2026-12-17'],
+        ['tomorrow', '12:00', '2026-12-20'],
+    ])('refuses %s', async (_name, time, date) => {
+        now = new Date(`2026-12-19T${time}:00.000Z`);
+
+        await expect(domain.check('u1', 'h1', date)).rejects.toThrow(
+            HabitsNotTodayException,
+        );
+        await expect(domain.uncheck('u1', 'h1', date)).rejects.toThrow(
+            HabitsNotTodayException,
+        );
+        expect(checks).toEqual([]);
     });
 
     it('lists each habit with only its own checks in its streak and week', async () => {

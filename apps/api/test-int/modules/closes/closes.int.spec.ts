@@ -3,13 +3,14 @@ import { VersioningType } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { DatabaseService } from '@common/database/services/database.service';
 import { ClosesSchema } from '@modules/closes/dtos/closes.dto';
 import { ClosesPreviewResponseSchema } from '@modules/closes/dtos/response/closes.preview.response.dto';
 import { readDatabaseUrl } from '@testint/support/database-url';
 
 describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
     let app: INestApplication;
-    // Saturday 19 December 2026 in Algiers (UTC+1): Isha is near 18:40 local, the next Fajr near 06:20 local.
+    // Saturday 19 December 2026 in Algiers (UTC+1): Isha is near 18:40 local, the next Isha near 18:41.
     const evening = new Date('2026-12-19T20:00:00.000Z');
     let now = evening;
     const server = () => app.getHttpServer();
@@ -57,6 +58,11 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
 
         return response.body.data;
     };
+    /** `created_at` comes from the database clock, not the fixed one: the habits existed before the day closed here. */
+    const backdateHabits = () =>
+        app
+            .get(DatabaseService)
+            .client.execute("update habits set created_at = '2026-12-01'");
     const preview = (auth: string, date = '2026-12-19') =>
         request(server())
             .get(`/v1/closes/preview/${date}`)
@@ -108,7 +114,7 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
         );
     });
 
-    it('previews the day: a 90-minute session fills three cells, the unfinished task and the habit streak', async () => {
+    it('previews the day: its prayers and sessions, the unfinished task and the habit streak', async () => {
         const auth = await signUp();
         const area = (await post(auth, '/v1/areas/create', { name: 'Work' }))
             .id as string;
@@ -143,6 +149,7 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
                 minutes: 30,
             })
         ).id as string;
+        await backdateHabits();
         await post(auth, `/v1/habits/check/${habit}`, {});
 
         const response = await preview(auth);
@@ -160,10 +167,16 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
         expect(data.habits.map(item => [item.id, item.status])).toEqual([
             [habit, 'late'],
         ]);
-        expect(
-            data.cells.flatMap((areaId, index) => (areaId ? [index] : [])),
-        ).toEqual([20, 21, 22]);
-        expect(data.cells.filter(Boolean)).toEqual([area, area, area]);
+        expect(data.sessions).toEqual([
+            { areaId: area, startMinute: 600, minutes: 90 },
+        ]);
+        expect(data.prayers.map(({ name }) => name)).toEqual([
+            'fajr',
+            'dhuhr',
+            'asr',
+            'maghrib',
+            'isha',
+        ]);
         expect(data.tomorrow).toMatchObject({
             areaId: area,
             task: { id: task },
@@ -196,7 +209,7 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
         ).toBe(201);
     });
 
-    it('refuses before Isha, and locks the day and its close at the next Fajr', async () => {
+    it("refuses before Isha, stays open the next morning, and locks at the next day's Isha", async () => {
         const auth = await signUp();
         now = new Date('2026-12-19T12:00:00.000Z');
         const early = await preview(auth);
@@ -204,14 +217,39 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
         expect(early.body.statusCodeKey).toBe('tooEarly');
 
         now = evening;
+        const habit = await post(auth, '/v1/habits/create', {
+            name: 'Quran',
+            block: 'after_isha',
+            minutes: 30,
+        });
+        // Made after the day: not one of its habits.
+        expect((await preview(auth)).body.data.habits).toEqual([]);
+        await backdateHabits();
         const created = await post(auth, '/v1/closes/create', {
             date: '2026-12-19',
             mode: 'quiet',
         });
 
-        now = new Date(created.locksAt as string);
+        // The next morning the day is still open: its close can be undone and made again.
+        now = new Date('2026-12-20T09:00:00.000Z');
+        const morning = await signIn(auth);
+        expect((await undo(morning, created.id as string)).status).toBe(204);
+        await post(
+            morning,
+            `/v1/habits/check/${habit.id as string}?date=2026-12-19`,
+            {},
+        );
+        expect((await preview(morning)).body.data.habits).toMatchObject([
+            { status: 'late', streak: { current: 1 } },
+        ]);
+        const again = await post(morning, '/v1/closes/create', {
+            date: '2026-12-19',
+            mode: 'share',
+        });
+
+        now = new Date(again.locksAt as string);
         const fresh = await signIn(auth);
-        const late = await undo(fresh, created.id as string);
+        const late = await undo(fresh, again.id as string);
         expect(late.status).toBe(409);
         expect(late.body).toMatchObject({
             module: 'closes',
@@ -264,16 +302,12 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
         expect((await preview(other)).body.data).toMatchObject({
             sessionCount: 0,
             minutes: 0,
+            sessions: [],
             habits: [],
             unfinishedTasks: [],
             streak: null,
             close: null,
         });
-        expect(
-            (await preview(other)).body.data.cells.every(
-                (cell: string | null) => cell === null,
-            ),
-        ).toBe(true);
         const response = await undo(other, created.id as string);
         expect(response.status).toBe(404);
         expect(response.body.statusCodeKey).toBe('notFound');
