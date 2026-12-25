@@ -12,6 +12,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
   start: the new day applies from its first occurrence after the latest planned week, and the 1–6 days before it form
   one **short week**.
 - **First week**: it starts the day onboarding ends, never before, and runs to the day before the first week-start day.
+  Onboarding sets the week start to Sunday; the user changes it while planning the first week. Someone who joins after Isha
+  plans from the next day, so on the last day of a week they plan the next one.
 - A short week (the first one, or the one before a week-start change) is planned and wrapped up like any other. Its focus
   target is the weekly target × days / 7, rounded to 30 minutes (at least 30).
 - Clock times are shown `HH:MM`, 24-hour, Latin digits, isolated LTR inside Arabic text.
@@ -19,7 +21,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 ## Prayers and blocks
 
 - Five prayers: Fajr, Dhuhr, Asr, Maghrib, Isha. Times are computed from the user's latitude, longitude, timezone,
-  calculation method (default **ISNA**), Asr juristic method (default Shafi'i) and a high-latitude rule (default
+  calculation method (default ISNA; onboarding sets the one of the city's country, or the Muslim World League where it has
+  none), Asr juristic method (default Shafi'i) and a high-latitude rule (default
   "middle of the night", angle-based where valid). Fixtures: Algiers, London, Oslo (summer and winter).
 - A **prayer gap of 30 minutes** follows each adhan. No block runs inside it.
 - Ten named blocks per day, in order: `before_fajr`, `after_fajr`, `before_dhuhr`, `after_dhuhr`, `before_asr`,
@@ -84,6 +87,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 
 - A habit has a name, a swatch, a block and a length of **30, 60 or 90** minutes. Window: in a `before_*` block it ends
   at the prayer; otherwise it starts with the block. Length never exceeds the block.
+- First day: the day it was added, or the next one when its window was already over. Until then it "starts tomorrow": never
+  missed, not in the evening review. Doing it that evening still counts, on time.
 - Check-off is for today, and for yesterday until today's Isha (while closing it); after the window end it is recorded **late**
   (still counts), so yesterday always is. Undo in the same time.
 - Status today: upcoming → now → done / late → missed its time (after the window, not done). A habit that missed its time stays
@@ -119,7 +124,7 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - Planned time per area = for each day with a plan, `plannedHours(pointsOnDay) ÷ the days of its week`, summed.
 - Six prayer periods (before Fajr … after Isha) from that day's prayer times; a session's minutes are split across the
   periods it overlaps; it counts (sessions, average) in the period it started.
-- Habit rate = days done (on time or late) ÷ days on record.
+- Habit rate = days done (on time or late) ÷ days on record, from the habit's first day.
 - A comparison with the previous period is shown only when both periods are fully on record.
 - Observations (rule-based, only above their threshold): one period ≥ 40 % of focus (≥ 3 sessions); plan gap ≥ 1 h
   and ≥ 30 %; habit steady ≥ 85 %, weak < 60 %, late ≥ 3.

@@ -250,59 +250,41 @@ export const en: Catalogue = {
     },
   },
   onboarding: {
-    intro: {
-      label: 'A short tour of tis3a',
-      scene: 'Scene {current} of {total}: {title}',
-      pause: 'Pause the tour',
-      play: 'Resume the tour',
+    label: 'Your first minute in tis3a',
+    city: {
+      looking: 'Finding your city…',
+      found: 'You seem to be in {city}',
+      ask: 'Which city are you in?',
+      why: 'It gives us your prayer times, and your day is built on them.',
+      how: "We read it from your device's time zone. We did not ask for your location.",
+      yes: 'Yes, this is my city',
+      another: 'Another city',
+    },
+    day: {
+      title: 'This is your day',
+      text: 'Five prayers divide it, and between them is your time.',
       skip: 'Skip',
-      next: 'Next',
-      start: 'Set my city',
-      example: 'An example; nothing here is saved',
-      points: {
-        title: 'Nine points for your week',
-        body: 'Your focus is limited. Give your nine points to what matters, and they become focus hours in your week.',
-        hint: 'Try it: tap an area to give it a point.',
-        areas: { work: 'Work', study: 'Study', sport: 'Sport' },
-        give: 'Give {area} a point',
-        points: '{count} of 9',
-      },
-      day: {
-        title: 'Your day follows the prayers',
-        body: 'The five prayers split your day into blocks, and you choose for each one: focus or rest.',
-        hint: 'Try it: tap a block to switch it.',
-        toggle: '{block}: {kind}',
-        legend: {
-          focus: 'Focus',
-          rest: 'Rest',
-          gap: '30 minutes after each adhan',
-        },
-      },
-      session: {
-        title: 'Your sessions write your week',
-        body: 'Pick a task and start the timer. When you stop, the session lands in your week by itself, so you see what you really did.',
-        task: 'Draft chapter three',
-      },
     },
-    step: '{current} of {total}',
-    stepLabel: 'Step {current} of {total}',
-    location: {
-      title: 'Where are you?',
-      inCity: "You're in {city}",
-      explain:
-        'We use your location to work out prayer times. Your browser will ask first.',
-      locating: 'Finding your location…',
-      timesLabel: "Today's prayer times",
-      looksRight: 'Confirm city',
-      more: 'Calculation method and week start',
-      chooseOther: 'Choose another city',
-      saving: 'Saving…',
-      timesFailed: "We couldn't load the prayer times.",
-      placeFailed: "We couldn't find your city. Search for it by name.",
-    },
-    account: {
-      method: 'Calculation method',
-      weekStart: 'Your week starts on',
+    now: {
+      title: 'It is {day} {part}',
+      parts: {
+        dawn: 'before dawn',
+        morning: 'morning',
+        noon: 'noon',
+        asr: 'afternoon',
+        maghrib: 'evening',
+        isha: 'night',
+      },
+      left: {
+        one: "Today is what is left of your week. Let's arrange it together in five short steps.",
+        other:
+          "{count} days are left of your week. Let's arrange them together in five short steps.",
+      },
+      whole:
+        "Your whole week is ahead. Let's arrange it together in five short steps.",
+      over: 'A week has ended, and a new one starts tomorrow',
+      overText: "Let's arrange it together tonight, in five short steps.",
+      start: "Let's start",
     },
     methods: {
       isna: 'North America (ISNA)',
@@ -318,15 +300,6 @@ export const en: Catalogue = {
       tehran: 'Institute of Geophysics, Tehran',
       moonsighting: 'Moonsighting Committee',
       algeria: 'Ministry of Religious Affairs (Algeria)',
-    },
-    plan: {
-      title: 'Plan your first week',
-      description:
-        'One goal, the tasks that finish it, and 9 points across your areas. You can add habits later from Today.',
-      back: 'Back',
-      ready: 'Your week is ready',
-      saved: "This week's plan is saved. Continue to your day.",
-      finish: 'Continue',
     },
   },
   settings: {
@@ -697,6 +670,32 @@ export const en: Catalogue = {
       running: 'The timer is running',
       pick: 'What will you work on?',
     },
+    firstWeek: {
+      new: {
+        title: 'Your week is not arranged yet',
+        text: 'Five short steps, and your day knows what is waiting for you.',
+        action: 'Arrange my week',
+      },
+      open: {
+        title: 'Your week is not finished yet',
+        text: 'You reached step {step} of 5, and what you entered is saved.',
+        action: 'Continue',
+      },
+    },
+    guide: {
+      session: {
+        title: 'And now, your first session',
+        text: 'Press an area to start the timer, even for five minutes.',
+      },
+      running: {
+        title: 'Your colour is in your day',
+        text: 'After Isha you close your day, and see all its colours in one sky.',
+      },
+      rest: {
+        title: 'Rest tonight',
+        text: 'Your week starts tomorrow after Fajr, and everything is in its place.',
+      },
+    },
     wrapUp: {
       text: 'Your week ends tonight. Take 2 minutes to wrap it up.',
       overdue:
@@ -735,6 +734,32 @@ export const en: Catalogue = {
     },
   },
   plans: {
+    guide: {
+      areas: {
+        title: 'Choose what takes your time',
+        text: 'Three areas are enough to start, and you can change them any time.',
+      },
+      points: {
+        title: 'Give more points to what matters most',
+        text: 'You have only nine points. Each one becomes hours of your week.',
+      },
+      goal: {
+        title: 'Write one goal',
+        text: 'When the week ends, we ask you about it.',
+      },
+      rest: {
+        title: 'Leave time to rest',
+        text: 'Each prayer has a time before it and a time after it. Press one to make it rest, and your areas rearrange themselves.',
+      },
+      habit: {
+        title: 'Add a small habit',
+        text: 'It follows a prayer, so you do not forget it. Or go on without one.',
+      },
+      ready: {
+        title: 'Your week is ready, and you arranged it',
+        text: 'This same page waits for you every week.',
+      },
+    },
     page: {
       title: 'Plan your week',
       ready: 'Your week is ready',
@@ -760,6 +785,7 @@ export const en: Catalogue = {
       tooShort: 'Write at least 10 characters.',
       ending: "This week's goal: {goal}",
       last: "Last week's goal: {goal}",
+      idea: 'Finish the most important thing in {area}',
       example:
         'For example: finish the client offer and send it before Thursday',
     },
@@ -807,6 +833,7 @@ export const en: Catalogue = {
     calendar: {
       title: 'This is how your week looks',
       hint: 'It changes with every point. Each prayer has a time before it and a time after it: press one to make it rest or focus every day, from today.',
+      weekStart: 'Your week starts on',
       mode: 'Who arranges the week?',
       focus: 'Focus time',
       rest: 'Rest',
@@ -1002,8 +1029,16 @@ export const en: Catalogue = {
       done: 'Done',
       late: 'Done late',
       missed: 'Its time passed at {time} · do it today',
+      tomorrow: 'Starts tomorrow',
     },
     check: '{habit} at {time}',
+    ideas: {
+      quran: 'Read the Quran',
+      sport: 'Exercise',
+      book: 'Read a book',
+      walk: 'Walk',
+      another: 'Another habit',
+    },
     settings: {
       row: '{block} · {length} · {range}',
       edit: 'Edit',
@@ -1256,35 +1291,12 @@ export const en: Catalogue = {
         'Start a focus session or log work you did, and your cards show up here.',
     },
   },
-  tour: {
+  guide: {
+    label: 'Next step',
+    step: 'Step {current} of {total}',
     next: 'Next',
-    skip: 'Skip the tour',
-    finish: 'End the tour',
-    step: '{current} of {total}',
-    areas: {
-      title: 'Start with an area',
-      text: 'An area is what you work on: work, study, family. Press here to add your first one and start the timer.',
-    },
-    period: {
-      title: 'Your day between the prayers',
-      text: 'Press any period to give it to an area or to rest, or to log what you did in it.',
-    },
-    add: {
-      title: 'Add a task from any page',
-      text: 'Tasks are optional. Add one when you need it, and link it to an area.',
-    },
-    week: {
-      title: 'Your whole week',
-      text: 'Press “Week” to see your seven days and your areas on one page.',
-    },
-    points: {
-      title: 'Nine focus points',
-      text: 'Give them to your areas when you plan your week, and they turn into hours. The ring fills with every session.',
-    },
-    insights: {
-      title: 'Insights',
-      text: 'After your first session, see here where your time went, and your habit streaks.',
-    },
+    later: 'Finish later',
+    ok: 'OK',
   },
   shell: {
     brand: { home: 'tis3a, go to Today' },

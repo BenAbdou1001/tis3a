@@ -3,6 +3,7 @@ import type {
   BlockSettingDto,
   PlanCreateRequest,
   PlanDto,
+  Weekday,
 } from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
 import { toast } from '@/shared/stores/toast-store'
@@ -12,8 +13,10 @@ import {
   staleAfterBlocks,
   staleAfterPlanCreate,
   staleAfterRebalance,
+  staleAfterWeekStart,
 } from './keys'
 import { toCreateRequest, toPlan } from './mappers'
+import { prefetchPlanForm } from './queries'
 import { plansService } from './service'
 
 /**
@@ -78,6 +81,27 @@ export const useSaveBlocks = () => {
         void queryClient.invalidateQueries({ queryKey })
       }
     },
+  })
+}
+
+/** The day weeks start on. What the form of `weekStart` then reads is loaded first, so the form never leaves the page. */
+export const useSaveWeekStart = (weekStart: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (weekStartDow: Weekday) => {
+      const { refetch: _refetch, ...me } = await plansService.saveSettings({
+        weekStartDow,
+      })
+      await prefetchPlanForm(queryClient, weekStart, me)
+      return me
+    },
+    onSuccess: (me) => {
+      queryClient.setQueryData(plansKeys.me, me)
+      for (const queryKey of staleAfterWeekStart) {
+        void queryClient.invalidateQueries({ queryKey })
+      }
+    },
+    onError: () => toast(t('common.failed')),
   })
 }
 

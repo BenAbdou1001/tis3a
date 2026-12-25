@@ -53,6 +53,32 @@ describe('HabitsSettingsList', () => {
   beforeEach(stubBrowserGlobals)
   afterEach(restoreBrowserGlobals)
 
+  it('offers ready habits in the first plan, each one until it is there', async () => {
+    const user = userEvent.setup()
+    const list = [habitFixture({ id: 'mine', name: 'رياضة' })]
+    const bodies = mockApi(() => HttpResponse.json({ data: list }))
+    await renderWithRouter(<HabitsSettingsList ideas />)
+    await user.click(
+      await screen.findByRole('button', { name: /قراءة القرآن/ }),
+    )
+    await waitFor(() =>
+      expect(bodies).toEqual([
+        {
+          method: 'create',
+          body: {
+            name: 'قراءة القرآن',
+            block: 'after_fajr',
+            swatch: 'forest',
+            minutes: 30,
+          },
+        },
+      ]),
+    )
+    expect(screen.queryByRole('button', { name: /رياضة بعد/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'عادة أخرى' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
   it('shows pending, then each habit with its block, length and time', async () => {
     mockApi(listOf(habitFixture()))
     await renderWithRouter(<HabitsSettingsList />)

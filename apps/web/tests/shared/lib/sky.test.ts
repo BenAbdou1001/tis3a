@@ -6,9 +6,9 @@ import {
   skyHours,
   skyPoint,
   skyTone,
-} from '@/features/close/lib/sky'
+} from '@/shared/lib/sky'
 import { toClosePreview } from '@/features/close/api/mappers'
-import { closePreviewFixture } from '../../../mocks/fixtures/closes'
+import { closePreviewFixture } from '../../mocks/fixtures/closes'
 
 const day = toClosePreview(closePreviewFixture())
 

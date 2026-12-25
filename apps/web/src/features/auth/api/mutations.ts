@@ -8,6 +8,7 @@ import type {
   MeDto,
 } from '@tis3a/contracts'
 import { errorMessage } from '@/shared/i18n/t'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { toast } from '@/shared/stores/toast-store'
 import { authKeys } from './keys'
 import { authService } from './service'
@@ -28,10 +29,13 @@ export const useSaveLocale = () => {
   return useMutation({
     mutationFn: authService.saveLocale,
     // Only the language: other fields in the cache may be fresher than this answer (a settings save in flight).
-    onSuccess: ({ locale }) =>
+    onSuccess: ({ locale }) => {
       queryClient.setQueryData<MeDto | null>(authKeys.me, (old) =>
         old ? { ...old, locale } : old,
-      ),
+      )
+      // The first screen may have asked for the city already, in the language the account had.
+      return queryClient.invalidateQueries({ queryKey: authKeys.cities })
+    },
   })
 }
 
@@ -70,6 +74,7 @@ export const useLogout = () => {
     onSuccess: async () => {
       // Empty first: the landing guard must not see the old user, and no page may show their data again.
       queryClient.clear()
+      useFirstWeekStore.getState().reset()
       await navigate({ to: '/' })
     },
     onError: (error) => toast(errorMessage(error)),

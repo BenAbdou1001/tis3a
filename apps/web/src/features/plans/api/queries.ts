@@ -1,8 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import type { MeDto } from '@tis3a/contracts'
 import { hmIn, localDateIn } from '@/shared/lib/date'
 import { loadPage } from '@/shared/lib/load-page'
 import { adjacentWeek, weekOf, type Week } from '@/shared/lib/week'
+import {
+  useFirstWeek,
+  useFirstWeekStore,
+} from '@/shared/stores/first-week-store'
+import type { FirstWeek } from '@/shared/stores/first-week-store'
 import { weekTargetMinutes } from '../lib/allocation'
 import type { PlanFormData } from '../types'
 import { plansKeys } from './keys'
@@ -56,8 +62,10 @@ const meOptions = () =>
 export async function prefetchPlanForm(
   queryClient: QueryClient,
   weekStart: string,
+  /** The user, when just changed and not in the cache yet. */
+  me?: MeDto,
 ) {
-  const { settings } = await queryClient.ensureQueryData(meOptions())
+  const { settings } = me ?? (await queryClient.ensureQueryData(meOptions()))
   await loadPage(
     queryClient.ensureQueryData(planAreasOptions()),
     queryClient.ensureQueryData(openTasksOptions()),
@@ -69,27 +77,43 @@ export async function prefetchPlanForm(
   )
 }
 
-/** The route loader's prefetch: this week's plan and the form that makes it. */
+/** The week to plan: this one, or the next when the user joined after Isha on its last day. `null`: no place yet. */
+const weekToPlan = ({ settings }: MeDto, { from }: FirstWeek) => {
+  if (!settings.timezone) {
+    return null
+  }
+  const today = localDateIn(settings.timezone)
+  return weekOf(from && from > today ? from : today, settings)
+}
+
+/** The route loader's prefetch: the plan of the week and the form that makes it. */
 export async function prefetchPlanWeek(queryClient: QueryClient) {
-  const { settings } = await queryClient.ensureQueryData(meOptions())
-  if (settings.timezone) {
-    const weekStart = weekOf(localDateIn(settings.timezone), settings).start
+  const me = await queryClient.ensureQueryData(meOptions())
+  const { owner, week: first } = useFirstWeekStore.getState()
+  const week = weekToPlan(
+    me,
+    owner === me.id ? first : { ...first, from: null },
+  )
+  if (week) {
     await loadPage(
-      queryClient.ensureQueryData(planQueryOptions(weekStart)),
-      prefetchPlanForm(queryClient, weekStart),
+      queryClient.ensureQueryData(planQueryOptions(week.start)),
+      prefetchPlanForm(queryClient, week.start),
     )
   }
 }
 
-/** This week at the saved place. `null` while no place is saved. */
-export const useCurrentWeek = () =>
-  useQuery({
-    ...meOptions(),
-    select: ({ settings }) =>
-      settings.timezone
-        ? weekOf(localDateIn(settings.timezone), settings)
-        : null,
-  })
+/** The week the planning page plans, whose user it is, and how far they are with their first one. */
+export function usePlanWeek() {
+  const me = useQuery(meOptions())
+  const first = useFirstWeek(me.data?.id)
+  return {
+    owner: me.data?.id,
+    first,
+    week: me.data && weekToPlan(me.data, first),
+    error: me.error,
+    refetch: me.refetch,
+  }
+}
 
 /**
  * Everything the plan form reads, in one state: `data` once all have loaded, else the first error or pending. The plan
@@ -135,6 +159,7 @@ export function usePlanFormData(weekStart: string) {
       const data: PlanFormData | undefined = ready
         ? {
             week,
+            weekStartDow: settings.weekStartNext?.dow ?? settings.weekStartDow,
             areas: areas.data,
             tasks: tasks.data,
             weeklyTargetMinutes: weekTargetMinutes(

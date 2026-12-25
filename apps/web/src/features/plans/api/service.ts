@@ -5,6 +5,8 @@ import type {
   BlockSettingsUpdateRequest,
   DayDto,
   MeDto,
+  MeSettingsUpdateRequest,
+  MeSettingsUpdateResponse,
   PlanCreateRequest,
   PlanDto,
   PlanRebalanceRequest,
@@ -50,6 +52,10 @@ export const plansService = {
   days: (from: string, to: string) =>
     apiClient
       .get<ApiResponse<DayDto[]>>('/v1/days/range', { params: { from, to } })
+      .then((res) => res.data.data),
+  saveSettings: (body: MeSettingsUpdateRequest) =>
+    apiClient
+      .put<ApiResponse<MeSettingsUpdateResponse>>('/v1/me/settings', body)
       .then((res) => res.data.data),
   me: () =>
     apiClient.get<ApiResponse<MeDto>>('/v1/me').then((res) => res.data.data),

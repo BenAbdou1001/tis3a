@@ -12,7 +12,7 @@ Vite plugin) and protected.
 | `/login`                                               | `_auth/login.tsx`      | signed in → `/today`                        | —                           | sign-in          |
 | `/register`                                            | `_auth/register.tsx`   | signed in → `/today`                        | —                           | sign-up          |
 | `/forgot-password`, `/reset-password`, `/verify-email` | `_auth/*.tsx`          | —                                           | —                           | account recovery |
-| `/onboarding`                                          | `_auth/onboarding.tsx` | signed out → `/login`; onboarded → `/today` | `me`                        | steps 2–3        |
+| `/onboarding`                                          | `_auth/onboarding.tsx` | signed out → `/login`; onboarded → `/today` | `me`                        | —                |
 | `/today`                                               | `_app/today.tsx`       | signed in + onboarded                       | `today`                     | Today            |
 | `/week?week=`                                          | `_app/week.tsx`        | same                                        | `weeks.get(week)`           | Week             |
 | `/wrapup`                                              | `_app/wrapup.tsx`      | same                                        | `weeks.recap(current)`      | Wrap-up          |

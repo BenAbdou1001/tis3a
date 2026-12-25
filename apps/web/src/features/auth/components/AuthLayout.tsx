@@ -2,11 +2,17 @@ import { Link, Outlet, useMatchRoute } from '@tanstack/react-router'
 import { BrandLockup } from '@/shared/components/common/BrandMark'
 import { LanguageToggle } from '@/shared/components/common/LanguageToggle'
 import { t } from '@/shared/i18n/t'
-import { cn } from '@/shared/lib/utils'
 
-/** The `_auth` layout: the lockup over a centred card on the paper background; onboarding gets a wider column of its own cards. */
+/** The `_auth` layout: the lockup over a centred card on the paper background; onboarding fills the screen by itself. */
 export function AuthLayout() {
-  const onboarding = Boolean(useMatchRoute()({ to: '/onboarding' }))
+  const isOnboarding = Boolean(useMatchRoute()({ to: '/onboarding' }))
+  if (isOnboarding) {
+    return (
+      <main>
+        <Outlet />
+      </main>
+    )
+  }
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-8 bg-background px-4 py-10">
       <Link
@@ -16,14 +22,7 @@ export function AuthLayout() {
       >
         <BrandLockup />
       </Link>
-      <main
-        className={cn(
-          'w-full',
-          onboarding
-            ? 'max-w-2xl'
-            : 'max-w-md rounded-2xl border bg-card p-5 text-card-foreground sm:p-6',
-        )}
-      >
+      <main className="w-full max-w-md rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
         <Outlet />
       </main>
       <LanguageToggle />

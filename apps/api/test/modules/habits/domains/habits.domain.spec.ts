@@ -23,6 +23,8 @@ describe('HabitsDomain', () => {
         minutes: 60,
         position: 0,
         archivedAt: null,
+        // An older row: it began the day it was added.
+        startsOn: null as string | null,
         createdAt: new Date('2026-12-14T08:00:00.000Z'),
     };
     let checks: IHabitCheck[] = [];
@@ -98,6 +100,65 @@ describe('HabitsDomain', () => {
         expect(result).toMatchObject({
             status: 'late',
             streak: { current: 1 },
+        });
+    });
+
+    it.each([
+        ['before its time', '14:00', '2026-12-19'],
+        ['in its time', '15:29', '2026-12-19'],
+        ['once its time is over', '15:30', '2026-12-20'],
+    ])(
+        'begins a habit added %s on the right day',
+        async (_, time, startsOn) => {
+            now = new Date(`2026-12-19T${time}:00.000Z`);
+            habitsRepository.create.mockResolvedValue(habit);
+
+            await domain.create('u1', {
+                name: 'Quran',
+                block: 'before_asr',
+                minutes: 60,
+            });
+
+            expect(habitsRepository.create).toHaveBeenCalledWith(
+                'u1',
+                expect.objectContaining({ startsOn }),
+            );
+        },
+    );
+
+    describe('a habit that begins tomorrow', () => {
+        const added = { ...habit, startsOn: '2026-12-20' };
+        beforeEach(() => {
+            habitsRepository.findActive.mockResolvedValue([added]);
+            habitsRepository.findOneActive.mockResolvedValue(added);
+        });
+        afterEach(() => {
+            habitsRepository.findActive.mockResolvedValue([habit]);
+            habitsRepository.findOneActive.mockResolvedValue(habit);
+        });
+
+        it('is not missed tonight, and tonight is no day of its record', async () => {
+            now = new Date('2026-12-19T20:00:00.000Z');
+            expect((await domain.getList('u1'))[0].status).toBe('tomorrow');
+
+            now = new Date('2026-12-20T20:00:00.000Z');
+            const [next] = await domain.getList('u1');
+            expect(next.status).toBe('missed');
+            expect(next.week).toContainEqual({
+                date: '2026-12-19',
+                state: 'none',
+            });
+        });
+
+        it('can be done tonight all the same: on time, and it counts', async () => {
+            now = new Date('2026-12-19T20:00:00.000Z');
+            expect(await domain.check('u1', 'h1')).toMatchObject({
+                status: 'done',
+                streak: { current: 1 },
+            });
+
+            now = new Date('2026-12-20T15:00:00.000Z');
+            expect((await domain.getList('u1'))[0].streak.current).toBe(1);
         });
     });
 
@@ -230,12 +291,10 @@ describe('HabitsDomain', () => {
             minutes: 30,
         });
 
-        expect(habitsRepository.create).toHaveBeenCalledWith('u1', {
-            name: 'Walk',
-            swatch: 'violet',
-            block: 'after_asr',
-            minutes: 30,
-        });
+        expect(habitsRepository.create).toHaveBeenCalledWith(
+            'u1',
+            expect.objectContaining({ name: 'Walk', swatch: 'violet' }),
+        );
     });
 
     it('answers notFound when an update or archive finds no active habit', async () => {

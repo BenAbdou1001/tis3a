@@ -9,8 +9,11 @@ export interface HabitCheckQuery {
   date?: string
 }
 
-/** Today's state of a habit: `missed` is after the window and not done, still checkable (recorded late). */
-export const HABIT_STATUSES = ['upcoming', 'now', 'done', 'late', 'missed'] as const
+/**
+ * Today's state of a habit: `missed` is after the window and not done, still checkable (recorded late). `tomorrow`: added
+ * after its time had passed today, so it begins tomorrow; checkable today, never missed.
+ */
+export const HABIT_STATUSES = ['upcoming', 'now', 'done', 'late', 'missed', 'tomorrow'] as const
 export type HabitStatus = (typeof HABIT_STATUSES)[number]
 
 /** A day of this week on a habit: `rest` is the one forgiven miss of the week, `none` a day before the habit existed. */

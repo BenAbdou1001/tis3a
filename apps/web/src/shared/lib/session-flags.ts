@@ -19,5 +19,5 @@ export function setSessionFlag(key: string): void {
   }
 }
 
-/** For a persisted store with the same life as the flags. */
-export const tabStorage = createJSONStorage(() => window.sessionStorage)
+/** For a store that must still be there the next day. What it keeps names its user, and signing out empties it. */
+export const deviceStorage = createJSONStorage(() => window.localStorage)

@@ -24,7 +24,7 @@ export type IHabitCheckDay = Pick<
 export type IHabitsCreate = Pick<
     InferInsertModel<typeof habitsTable>,
     'name' | 'swatch' | 'block'
-> & { minutes: HabitMinutes };
+> & { minutes: HabitMinutes; startsOn: string };
 export type IHabitsChange = Partial<
     Pick<IHabits, 'name' | 'swatch' | 'block' | 'minutes'>
 >;
@@ -38,7 +38,7 @@ export interface IHabitWindow {
     moved: boolean;
 }
 
-/** One day of a habit's record from its creation: `streak` as of that day, `forgiven` for a rest day. */
+/** One day of a habit's record from its first day: `streak` as of that day, `forgiven` for a rest day. */
 export interface IHabitDay {
     date: string;
     check: IHabitCheckDay | undefined;

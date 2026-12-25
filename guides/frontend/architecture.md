@@ -22,7 +22,7 @@ apps/web/src/
 │   ├── hooks/                    cross-feature hooks (useNow, useIsDesktop, useDirtyGuard)
 │   ├── i18n/ar.ts                every visible string (i18n-rtl.md)
 │   ├── lib/                      api-client, env, date, theme, utils (cn), storage
-│   ├── stores/                   cross-feature Zustand stores (toast, quick-add, finish-prompt, tour)
+│   ├── stores/                   cross-feature Zustand stores (toast, quick-add, finish-prompt, first-week)
 │   ├── styles/globals.css        Tailwind v4 + brand tokens (ui-brand.md)
 │   └── types/index.ts            ApiError, re-exported contract helpers
 └── integrations/tanstack-query/  QueryClient provider + devtools
@@ -61,7 +61,7 @@ Server state is never copied into stores. The running timer, Today, the plan and
 | Feature      | Owns                                                                                  | Issues           |
 | ------------ | ------------------------------------------------------------------------------------- | ---------------- |
 | `auth`       | Sign-in, register, password reset, `me` query, route guards, profile menu             | W1.1–W1.3        |
-| `onboarding` | the intro story and the location step; `CitySearch` lives in `shared/`                | W1.4, W2.4       |
+| `onboarding` | the first minute: the city (from the time zone) and the user's day on the sky         | W1.4, W2.4       |
 | `settings`   | Settings: three tabs of cards (`?section=`)                                           | W1.5, W1.6, W6.1 |
 | `reminders`  | reminder settings, web push subscription, service worker glue, in-app banner          | W1.7, W1.8, W2.9 |
 | `areas`      | area editor                                                                           | W2.1             |

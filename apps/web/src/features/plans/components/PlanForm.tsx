@@ -17,14 +17,17 @@ import { toFormValues } from '../api/mappers'
 import { useCreatePlan } from '../api/mutations'
 import { usePlanFormData } from '../api/queries'
 import { nextSwatch, totalPoints } from '../lib/allocation'
+import { GUIDE_STEPS } from '../lib/guide'
 import { GOAL_MAX_LENGTH, planFormSchema } from '../lib/schema'
 import type { Plan, PlanFormData, PlanFormMode, PlanRow } from '../types'
 import { GoalTasksPicker } from './GoalTasksPicker'
 import { PlanAreas } from './PlanAreas'
 import { PlanCalendar } from './PlanCalendar'
 import { PlanFormSkeleton } from './PlanFormSkeleton'
+import { PlanGuide } from './PlanGuide'
 import { PlanLeftovers } from './PlanLeftovers'
 import { PlanSection } from './PlanSection'
+import { WeekStartSelect } from './WeekStartSelect'
 
 interface PlanFormProps {
   mode: PlanFormMode
@@ -43,7 +46,16 @@ interface PlanFormProps {
   draft?: PlanFormValues | null
   /** Each change of the values, so the page can keep them as a draft. */
   onDraftChange?: (values: PlanFormValues) => void
+  /** The guide of a first plan: the page opens step by step, and the bar says what each one is for. */
+  guide?: {
+    step: number
+    onStep: (step: number) => void
+    onLater: () => void
+  }
 }
+
+/** The calendar stands a moment before the week fills. */
+const FILL_DELAY_MS = 700
 
 /** The plan of a week on one page: areas and their 9 points, goal, open tasks, calendar; saved in one request. */
 export function PlanForm({
@@ -56,6 +68,7 @@ export function PlanForm({
   isShownElsewhere,
   draft,
   onDraftChange,
+  guide,
 }: PlanFormProps) {
   const { data, error, retry } = usePlanFormData(weekStart)
   if (error) {
@@ -92,6 +105,7 @@ export function PlanForm({
       isShownElsewhere={isShownElsewhere}
       draft={draft}
       onDraftChange={onDraftChange}
+      guide={guide}
     />
   )
 }
@@ -114,6 +128,7 @@ function PlanFormBody({
   isShownElsewhere,
   draft,
   onDraftChange,
+  guide,
 }: PlanFormProps & { data: PlanFormData }) {
   const goalId = useId()
   const goalNoteId = useId()
@@ -156,6 +171,27 @@ function PlanFormBody({
   useEffect(() => {
     onDraftChange?.(values)
   }, [values, onDraftChange])
+  const step = guide?.step
+  const isGuided = step !== undefined && step <= GUIDE_STEPS.length
+  const hasCalendar = !step || step >= 4
+  const [filled, setFilled] = useState(!step)
+  useEffect(() => {
+    if (hasCalendar && !filled) {
+      const timer = setTimeout(() => setFilled(true), FILL_DELAY_MS)
+      return () => clearTimeout(timer)
+    }
+  }, [hasCalendar, filled])
+  // A part of the page comes in at its step, and rests while the guide speaks of another one.
+  const part = (...steps: number[]) =>
+    cn(
+      step && 'transition-opacity duration-(--motion-large)',
+      step &&
+        !steps.includes(1) &&
+        'animate-in fade-in-0 slide-in-from-bottom-6',
+      isGuided &&
+        !steps.includes(step) &&
+        'opacity-35 focus-within:opacity-100 hover:opacity-100',
+    )
   const ready = planFormSchema.safeParse(values).success
   const total = totalPoints(values.points)
   const goalLength = values.goalText.trim().length
@@ -215,8 +251,8 @@ function PlanFormBody({
 
   return (
     // A control reached by keyboard stops above the bar, not under it.
-    <div className="flex flex-col gap-6 [&_:is(button,input,textarea)]:scroll-mb-28">
-      {weekLength(data.week) < 7 ? (
+    <div className="flex grow flex-col gap-6 [&_:is(button,input,textarea)]:scroll-mb-44 sm:[&_:is(button,input,textarea)]:scroll-mb-28">
+      {weekLength(data.week) < 7 && !step ? (
         <p className="rounded-[20px] bg-primary/8 px-5 py-4 sm:px-8">
           {t('plans.form.shortWeek', {
             days: dayRange(data.week.start, data.week.end),
@@ -230,89 +266,132 @@ function PlanFormBody({
         className="flex flex-col gap-6"
         onSubmit={(event) => {
           event.preventDefault()
-          void form.handleSubmit()
+          // Enter in a field of the guide is not the end of the plan.
+          if (!isGuided) {
+            void form.handleSubmit()
+          }
         }}
       >
         <div className="flex flex-col gap-8 rounded-[24px] bg-card p-5 lg:gap-10 lg:rounded-[28px] lg:p-10">
-          <PlanAreas
-            rows={rows}
-            points={values.points}
-            total={total}
-            weeklyTargetMinutes={data.weeklyTargetMinutes}
-            previous={data.previous?.points ?? null}
-            suggest={data.areas.length === 0}
-            onPointsChange={setPoints}
-            onDraftRename={(key, name) =>
-              form.setFieldValue('drafts', (drafts) =>
-                drafts.map((draft) =>
-                  draft.key === key ? { ...draft, name } : draft,
-                ),
-              )
-            }
-            onDraftRemove={removeDraft}
-            onDraftAdd={addDraft}
-          />
+          <div data-guide-part="1 2" className={part(1, 2)}>
+            <PlanAreas
+              rows={rows}
+              points={values.points}
+              total={total}
+              weeklyTargetMinutes={data.weeklyTargetMinutes}
+              previous={data.previous?.points ?? null}
+              suggest={data.areas.length === 0}
+              guideStep={step}
+              onPointsChange={setPoints}
+              onDraftRename={(key, name) =>
+                form.setFieldValue('drafts', (drafts) =>
+                  drafts.map((draft) =>
+                    draft.key === key ? { ...draft, name } : draft,
+                  ),
+                )
+              }
+              onDraftRemove={removeDraft}
+              onDraftAdd={addDraft}
+            />
+          </div>
           {failureField === 'points' ? (
             <p role="alert" className="text-destructive">
               {failureText}
             </p>
           ) : null}
-          <div className="flex flex-col gap-5 border-t pt-8 lg:pt-10">
-            <form.Field name="goalText">
-              {(field) => (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor={goalId} className="text-xl font-medium">
-                    {t('plans.goal.label')}
-                  </label>
-                  <Textarea
-                    id={goalId}
-                    rows={1}
-                    maxLength={GOAL_MAX_LENGTH}
-                    placeholder={t('plans.goal.placeholder')}
-                    aria-describedby={goalNoteId}
-                    aria-invalid={failureField === 'goal' ? true : undefined}
-                    className="min-h-14 resize-none rounded-none border-0 border-b-2 border-foreground/25 bg-transparent! px-0 text-xl font-medium shadow-none focus-visible:border-primary focus-visible:ring-0 md:text-2xl"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                  />
-                  <p
-                    id={goalNoteId}
-                    aria-live="polite"
-                    className={cn(
-                      'min-h-6 text-sm',
-                      failureField === 'goal'
-                        ? 'text-destructive'
-                        : 'text-muted-foreground',
-                    )}
-                  >
-                    {failureField === 'goal'
-                      ? failureText
-                      : goalLength > 0 && goalShort
-                        ? t('plans.goal.tooShort')
-                        : data.previous
-                          ? t(
-                              mode === 'next'
-                                ? 'plans.goal.ending'
-                                : 'plans.goal.last',
-                              { goal: data.previous.goal },
-                            )
-                          : t('plans.goal.example')}
-                  </p>
-                </div>
+          {!step || step >= 3 ? (
+            <div
+              data-guide-part="3"
+              className={cn(
+                'flex flex-col gap-5 border-t pt-8 lg:pt-10',
+                part(3),
               )}
-            </form.Field>
-            <GoalTasksPicker
-              areas={data.areas}
-              tasks={data.tasks}
-              pickedIds={values.goalTaskIds}
-              newTitles={values.newGoalTasks}
-              onPickedChange={(ids) => form.setFieldValue('goalTaskIds', ids)}
-              onNewChange={(titles) =>
-                form.setFieldValue('newGoalTasks', titles)
-              }
-            />
-          </div>
+            >
+              <form.Field name="goalText">
+                {(field) => (
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor={goalId} className="text-xl font-medium">
+                      {t('plans.goal.label')}
+                    </label>
+                    <Textarea
+                      id={goalId}
+                      data-guide="goal"
+                      rows={1}
+                      maxLength={GOAL_MAX_LENGTH}
+                      placeholder={t('plans.goal.placeholder')}
+                      aria-describedby={goalNoteId}
+                      aria-invalid={failureField === 'goal' ? true : undefined}
+                      className="min-h-14 resize-none rounded-none border-0 border-b-2 border-foreground/25 bg-transparent! px-0 text-xl font-medium shadow-none focus-visible:border-primary focus-visible:ring-0 md:text-2xl"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                    />
+                    <p
+                      id={goalNoteId}
+                      aria-live="polite"
+                      className={cn(
+                        'min-h-6 text-sm',
+                        failureField === 'goal'
+                          ? 'text-destructive'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      {failureField === 'goal'
+                        ? failureText
+                        : goalLength > 0 && goalShort
+                          ? t('plans.goal.tooShort')
+                          : data.previous
+                            ? t(
+                                mode === 'next'
+                                  ? 'plans.goal.ending'
+                                  : 'plans.goal.last',
+                                { goal: data.previous.goal },
+                              )
+                            : t('plans.goal.example')}
+                    </p>
+                    {step && !field.state.value ? (
+                      <div className="flex flex-wrap gap-2">
+                        {rows
+                          .filter(({ key }) => values.points[key])
+                          .slice(0, 3)
+                          .map(({ key, name }) => {
+                            const goal = t('plans.goal.idea', {
+                              area: name.trim(),
+                            })
+                            return (
+                              <Button
+                                key={key}
+                                type="button"
+                                variant="outline"
+                                className="min-h-11 rounded-full px-4"
+                                onClick={() => {
+                                  field.handleChange(goal)
+                                  document.getElementById(goalId)?.focus()
+                                }}
+                              >
+                                {goal}
+                              </Button>
+                            )
+                          })}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+              </form.Field>
+              <GoalTasksPicker
+                areas={data.areas}
+                tasks={data.tasks}
+                pickedIds={values.goalTaskIds}
+                newTitles={values.newGoalTasks}
+                onPickedChange={(ids) => form.setFieldValue('goalTaskIds', ids)}
+                onNewChange={(titles) =>
+                  form.setFieldValue('newGoalTasks', titles)
+                }
+              />
+            </div>
+          ) : null}
         </div>
         {leftovers.length > 0 ? (
           <PlanLeftovers
@@ -322,18 +401,32 @@ function PlanFormBody({
             onChange={setLeftOut}
           />
         ) : null}
-        <PlanCalendar
-          mode={values.scheduleMode}
-          onModeChange={(next) => form.setFieldValue('scheduleMode', next)}
-          rows={rows}
-          points={values.points}
-          days={data.days}
-          blocks={data.blocks}
-          now={data.now}
-        />
+        {hasCalendar ? (
+          <div data-guide-part="4" className={part(4)}>
+            <PlanCalendar
+              mode={values.scheduleMode}
+              onModeChange={(next) => form.setFieldValue('scheduleMode', next)}
+              rows={rows}
+              points={filled ? values.points : {}}
+              days={data.days}
+              blocks={data.blocks}
+              now={data.now}
+              weekStart={
+                step ? (
+                  <WeekStartSelect
+                    value={data.weekStartDow}
+                    weekStart={weekStart}
+                  />
+                ) : undefined
+              }
+            />
+          </div>
+        ) : null}
       </form>
-      {habits ? (
-        <PlanSection title={t('plans.habits')}>{habits}</PlanSection>
+      {habits && (!step || step >= 5) ? (
+        <div data-guide-part="5" className={part(5)}>
+          <PlanSection title={t('plans.habits')}>{habits}</PlanSection>
+        </div>
       ) : null}
       {failure && !failureField ? (
         <Alert variant="destructive">
@@ -341,36 +434,51 @@ function PlanFormBody({
         </Alert>
       ) : null}
       {/* In reach all the way down: what is left to do, then the button. */}
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-foreground p-3 ps-5 text-background sm:ps-7">
-        <p aria-live="polite" className="min-w-40 flex-1 font-medium">
-          {total !== FOCUS_POINTS
-            ? t('plans.bar.points', { count: FOCUS_POINTS - total })
-            : unnamed
-              ? t('plans.points.unnamed')
-              : goalShort
-                ? t('plans.bar.goal')
-                : t('plans.bar.ready')}
-        </p>
-        <div className="flex gap-2 text-foreground *:min-h-12 *:rounded-[14px] max-sm:flex-1 max-sm:*:flex-1">
-          {back}
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSubmitting) => (
-              <Button
-                type="submit"
-                form={formId}
-                className="px-6 text-base disabled:opacity-60"
-                disabled={!ready || isSubmitting}
-              >
-                {isSubmitting
-                  ? t('common.pending')
-                  : mode === 'next'
-                    ? t('plans.form.startNext', { n: weekNumber(weekStart) })
-                    : t('plans.form.startFirst')}
-              </Button>
-            )}
-          </form.Subscribe>
+      {guide ? (
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <PlanGuide
+              step={guide.step}
+              facts={{ areas: rows.length, unnamed, total, goalShort }}
+              onNext={() => guide.onStep(guide.step + 1)}
+              onLater={guide.onLater}
+              formId={formId}
+              sending={isSubmitting}
+            />
+          )}
+        </form.Subscribe>
+      ) : (
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-foreground p-3 ps-5 text-background sm:ps-7">
+          <p aria-live="polite" className="min-w-40 flex-1 font-medium">
+            {total !== FOCUS_POINTS
+              ? t('plans.bar.points', { count: FOCUS_POINTS - total })
+              : unnamed
+                ? t('plans.points.unnamed')
+                : goalShort
+                  ? t('plans.bar.goal')
+                  : t('plans.bar.ready')}
+          </p>
+          <div className="flex gap-2 text-foreground *:min-h-12 *:rounded-[14px] max-sm:flex-1 max-sm:*:flex-1">
+            {back}
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  type="submit"
+                  form={formId}
+                  className="px-6 text-base disabled:opacity-60"
+                  disabled={!ready || isSubmitting}
+                >
+                  {isSubmitting
+                    ? t('common.pending')
+                    : mode === 'next'
+                      ? t('plans.form.startNext', { n: weekNumber(weekStart) })
+                      : t('plans.form.startFirst')}
+                </Button>
+              )}
+            </form.Subscribe>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

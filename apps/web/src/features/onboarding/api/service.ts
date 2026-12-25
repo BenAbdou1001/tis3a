@@ -8,7 +8,7 @@ import type {
   MeSettingsUpdateResponse,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
-import type { Coordinates } from '../types'
+import type { Place } from '../types'
 
 export const onboardingService = {
   search: (q: string) =>
@@ -17,13 +17,7 @@ export const onboardingService = {
         params: { q },
       })
       .then((res) => res.data.data),
-  reverse: ({ lat, lng }: Coordinates) =>
-    apiClient
-      .get<ApiResponse<LocationPlaceDto>>('/v1/locations/reverse', {
-        params: { lat, lng },
-      })
-      .then((res) => res.data.data),
-  preview: ({ lat, lng }: Coordinates, timezone: string, method: CalcMethod) =>
+  preview: ({ lat, lng, timezone }: Place, method: CalcMethod) =>
     apiClient
       .get<ApiResponse<LocationPreviewDto>>('/v1/locations/preview', {
         params: { lat, lng, timezone, method },

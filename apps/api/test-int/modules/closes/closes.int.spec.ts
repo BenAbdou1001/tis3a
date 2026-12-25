@@ -58,11 +58,11 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
 
         return response.body.data;
     };
-    /** `created_at` comes from the database clock, not the fixed one: the habits existed before the day closed here. */
+    /** The habits had begun before the day closed here. */
     const backdateHabits = () =>
         app
             .get(DatabaseService)
-            .client.execute("update habits set created_at = '2026-12-01'");
+            .client.execute("update habits set starts_on = '2026-12-01'");
     const preview = (auth: string, date = '2026-12-19') =>
         request(server())
             .get(`/v1/closes/preview/${date}`)
@@ -222,7 +222,7 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
             block: 'after_isha',
             minutes: 30,
         });
-        // Made after the day: not one of its habits.
+        // Added once its time was over: it begins the next day.
         expect((await preview(auth)).body.data.habits).toEqual([]);
         await backdateHabits();
         const created = await post(auth, '/v1/closes/create', {

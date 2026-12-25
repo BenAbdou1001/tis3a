@@ -21,5 +21,7 @@ export const Route = createFileRoute('/_app/plan')({
 })
 
 function PlanRoute() {
-  return <PlanWeekPage habits={<HabitsSettingsList />} />
+  return (
+    <PlanWeekPage habits={(guided) => <HabitsSettingsList ideas={guided} />} />
+  )
 }

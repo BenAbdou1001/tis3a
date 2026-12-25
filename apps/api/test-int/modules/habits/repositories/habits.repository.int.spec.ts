@@ -24,6 +24,7 @@ describe('HabitsRepository (PostgreSQL)', () => {
         swatch: 'teal' as const,
         block: 'before_asr' as const,
         minutes: 60 as const,
+        startsOn: '2026-12-20',
     };
     const check = (habitId: string) => ({
         habitId,
@@ -39,6 +40,7 @@ describe('HabitsRepository (PostgreSQL)', () => {
             const other = await makeUser(database, 'b@example.com');
 
             const first = await repository.create(owner, habit);
+            expect(first.startsOn).toBe('2026-12-20');
             const second = await repository.create(owner, habit);
             const elsewhere = await repository.create(other, habit);
 

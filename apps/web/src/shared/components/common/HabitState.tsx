@@ -18,6 +18,12 @@ export function HabitState({
           {hm(habit.start)}
         </span>
       )
+    case 'tomorrow':
+      return (
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {t('habits.status.tomorrow')}
+        </span>
+      )
     case 'now':
       return (
         <span className="shrink-0 text-xs text-muted-foreground">

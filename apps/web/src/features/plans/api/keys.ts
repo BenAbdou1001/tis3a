@@ -29,5 +29,13 @@ export const staleAfterBlocks = [
   ['plans', 'schedule'],
 ] as const
 
+// A week-start change moves the bounds of the weeks (data-layer: "settings" row).
+export const staleAfterWeekStart = [
+  ['plans'],
+  ['today'],
+  ['weeks'],
+  ['habits'],
+] as const
+
 // A rebalance moves the plan, Today's recommendation and the week (data-layer: "plan create/rebalance" row).
 export const staleAfterRebalance = [['plans'], ['today'], ['weeks']] as const

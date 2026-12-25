@@ -33,6 +33,8 @@ interface PlanAreasProps {
   previous: Readonly<Record<string, number>> | null
   /** The user has no area yet: common ones are offered. */
   suggest: boolean
+  /** The step of the guide, which says the hints itself: the points come at the second one. */
+  guideStep?: number
   onPointsChange: (key: string, points: number) => void
   onDraftRename: (key: string, name: string) => void
   onDraftRemove: (key: string) => void
@@ -47,6 +49,7 @@ export function PlanAreas({
   weeklyTargetMinutes,
   previous,
   suggest,
+  guideStep,
   onPointsChange,
   onDraftRename,
   onDraftRemove,
@@ -79,7 +82,12 @@ export function PlanAreas({
           rows.map(({ key, swatch }) => ({ swatch, points: points[key] ?? 0 })),
         )}
         label={t('plans.rebalance.ring', { given: total })}
-        className="w-61 justify-self-center lg:w-75 xl:w-86"
+        className={cn(
+          'w-61 justify-self-center lg:w-75 xl:w-86',
+          // On phones the guide keeps what it speaks of above its bar.
+          guideStep && 'max-sm:w-44',
+          guideStep === 1 && 'max-lg:hidden',
+        )}
       >
         <span className="text-3xl font-medium tabular-nums xl:text-[40px] xl:leading-12">
           {duration(rows.reduce((sum, { key }) => sum + minutesOf(key), 0))}
@@ -91,12 +99,19 @@ export function PlanAreas({
       <div className="flex min-w-0 flex-col gap-2.5">
         <div className="mb-2 flex flex-col gap-1">
           <h2 className="text-xl font-medium">{t('plans.points.title')}</h2>
-          <p className="text-muted-foreground">
-            {t(rows.length === 0 ? 'plans.points.empty' : 'plans.points.hint')}
-          </p>
+          {guideStep ? null : (
+            <p className="text-muted-foreground">
+              {t(
+                rows.length === 0 ? 'plans.points.empty' : 'plans.points.hint',
+              )}
+            </p>
+          )}
         </div>
         {rows.length > 0 ? (
-          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          <ul
+            data-guide="points"
+            className="m-0 flex list-none flex-col gap-2.5 p-0"
+          >
             {rows.map((row, index) => {
               const value = points[row.key] ?? 0
               const before = row.draft ? undefined : previous?.[row.key]
@@ -163,21 +178,23 @@ export function PlanAreas({
                         : null}
                     </span>
                   </div>
-                  <Stepper
-                    label={t('plans.points.area', {
-                      area: row.name.trim() || t('plans.points.newArea'),
-                    })}
-                    value={value}
-                    max={value + FOCUS_POINTS - total}
-                    className="shrink-0 rounded-full bg-card p-0.5 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:shadow-none [&_output]:min-w-6 max-sm:gap-0"
-                    onChange={(next) => onPointsChange(row.key, next)}
-                  />
+                  {guideStep === 1 ? null : (
+                    <Stepper
+                      label={t('plans.points.area', {
+                        area: row.name.trim() || t('plans.points.newArea'),
+                      })}
+                      value={value}
+                      max={value + FOCUS_POINTS - total}
+                      className="shrink-0 rounded-full bg-card p-0.5 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:shadow-none [&_output]:min-w-6 max-sm:gap-0"
+                      onChange={(next) => onPointsChange(row.key, next)}
+                    />
+                  )}
                 </li>
               )
             })}
           </ul>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-guide="areas" className="flex flex-wrap items-center gap-2">
           {offered.map((name) => (
             <Button
               key={name}

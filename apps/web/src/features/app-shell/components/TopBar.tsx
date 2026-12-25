@@ -23,6 +23,7 @@ export function TopBar({ timer, account }: TopBarProps) {
       <Link
         to="/today"
         aria-label={t('shell.brand.home')}
+        data-guide="home"
         className="flex h-11 items-center gap-2.5 justify-self-start rounded-full sm:pe-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <BrandMark className="size-10" />
@@ -41,7 +42,6 @@ export function TopBar({ timer, account }: TopBarProps) {
           size="icon-lg"
           aria-label={t('shell.quickAdd')}
           aria-haspopup="dialog"
-          data-tour="add"
           onClick={() => openQuickAdd(true)}
           className="relative rounded-full after:absolute after:-inset-0.5 hover:bg-muted! hover:text-foreground"
         >

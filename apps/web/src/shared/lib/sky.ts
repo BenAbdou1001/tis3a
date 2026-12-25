@@ -1,6 +1,15 @@
-import type { ClosePreview } from '../types'
+import type { Prayer } from '@tis3a/contracts'
 
-type SkyDay = Pick<ClosePreview, 'sessions' | 'prayers'>
+export interface SkyPrayer {
+  name: Prayer
+  minute: number
+}
+
+/** A day as the sky draws it; minutes since local midnight. */
+export interface SkyDay {
+  prayers: SkyPrayer[]
+  sessions: { start: number; minutes: number; areaId: string }[]
+}
 
 /** The drawing's box. */
 export const SKY_BOX = '0 0 1200 580'
@@ -40,10 +49,19 @@ export const doneAt = (
 
 export type SkyTone = 'dawn' | 'day' | 'asr' | 'dusk' | 'night'
 
+/** The colours of each light, on the element that holds the sky. */
+export const SKY_TONES: Readonly<Record<SkyTone, string>> = {
+  dawn: 'theme-light bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))]',
+  day: 'theme-light bg-background',
+  asr: 'theme-light bg-[color-mix(in_oklab,var(--swatch-ochre)_20%,var(--background))]',
+  dusk: 'theme-dark bg-[color-mix(in_oklab,var(--swatch-violet)_28%,var(--background))]',
+  night: 'theme-dark bg-background',
+}
+
 /** The light of the sky at a minute, from the day's own prayers. */
 export function skyTone(
   minute: number,
-  prayers: ClosePreview['prayers'],
+  prayers: readonly SkyPrayer[],
 ): SkyTone {
   const [fajr = 0, dhuhr = 0, asr = 0, maghrib = 0, isha = 0] = prayers.map(
     (p) => p.minute,

@@ -48,6 +48,20 @@ describe('HabitsCard', () => {
   beforeEach(stubBrowserGlobals)
   afterEach(restoreBrowserGlobals)
 
+  it('leaves a habit that begins tomorrow out of the count, never as missed', async () => {
+    await renderWithRouter(
+      <HabitsCard
+        habits={[
+          row({ id: 'a', status: 'done' }),
+          row({ id: 'b', name: 'القرآن', status: 'tomorrow' }),
+        ]}
+      />,
+    )
+    expect(screen.getByText('1 من 1')).toBeInTheDocument()
+    expect(screen.getByText('تبدأ غدًا')).toBeInTheDocument()
+    expect(screen.queryByText(/فات وقتها/)).toBeNull()
+  })
+
   it('counts the done habits and lists the missed ones first with their line', async () => {
     await renderWithRouter(
       <HabitsCard

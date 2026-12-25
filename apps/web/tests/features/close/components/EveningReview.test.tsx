@@ -145,6 +145,14 @@ describe('EveningReview', () => {
     expect(screen.getByText('مهمة واحدة عملت عليها ولم تنتهِ')).toBeVisible()
   })
 
+  it('says nothing of a habit that begins tomorrow', async () => {
+    server.use(preview())
+    await renderReview({
+      habits: day().habits.map((habit) => ({ ...habit, status: 'tomorrow' })),
+    })
+    expect(screen.queryByText(/عادة واحدة|كل العادات/)).toBeNull()
+  })
+
   it('says so calmly on a day without sessions', async () => {
     server.use(preview())
     await renderReview({ sessions: [] })

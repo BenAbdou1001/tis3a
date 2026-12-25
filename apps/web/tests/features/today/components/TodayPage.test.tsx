@@ -1,10 +1,11 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PlanStatus } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayPage } from '@/features/today'
 import type { TodayEvening } from '@/features/today'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
   restoreBrowserGlobals,
@@ -324,5 +325,78 @@ describe('TodayPage', () => {
         'لم تراجع الأسبوع الماضي بعد. دقيقتان لمراجعته وبدء هذا الأسبوع.',
       ),
     ).toBeVisible()
+  })
+
+  describe('the first week', () => {
+    const { update, reset } = useFirstWeekStore.getState()
+    const USER = meFixture().id
+    const moment = () => useFirstWeekStore.getState().week.today
+    const noAreas = () =>
+      server.use(
+        http.get(url('/areas/list'), () => HttpResponse.json({ data: [] })),
+      )
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = () => {}
+    })
+    afterEach(reset)
+
+    it('offers the first plan to someone who has none', async () => {
+      mockApi()
+      noAreas()
+      await renderWithRouter(<TodayPage {...slots()} />)
+      expect(
+        await screen.findByRole('link', { name: 'رتّب أسبوعك' }),
+      ).toHaveAttribute('href', '/plan')
+    })
+
+    it('says how far a plan left for later is', async () => {
+      mockApi()
+      update(USER, { step: 3 })
+      await renderWithRouter(<TodayPage {...slots()} />)
+      expect(
+        await screen.findByText('وصلت إلى الخطوة 3 من 5، وما أدخلته محفوظ.'),
+      ).toBeVisible()
+      expect(
+        screen.getByRole('link', { name: 'أكمل الترتيب' }),
+      ).toHaveAttribute('href', '/plan')
+    })
+
+    it('offers nothing once the week is planned, on any device', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+      const calls = mockApi({}, { '2026-06-15': 'active' })
+      update(USER, { step: 3 })
+      await renderWithRouter(<TodayPage {...slots()} />)
+      await screen.findByRole('heading', { name: 'يومك' })
+      await waitFor(() => expect(calls.count).toBeGreaterThan(1))
+      expect(screen.queryByRole('link', { name: 'أكمل الترتيب' })).toBeNull()
+    })
+
+    it('leads to the first session, then shows its colour in the day', async () => {
+      const user = userEvent.setup()
+      mockApi()
+      update(USER, { today: 'session' })
+      const { queryClient } = await renderWithRouter(<TodayPage {...slots()} />)
+      expect(
+        await screen.findByRole('heading', { name: 'والآن، أول جلسة' }),
+      ).toBeVisible()
+
+      mockApi({ timer: timerFixture() })
+      await act(() => queryClient.invalidateQueries({ queryKey: ['today'] }))
+      expect(
+        await screen.findByRole('heading', { name: 'ظهر لونك في يومك' }),
+      ).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'حسنًا' }))
+      expect(moment()).toBe('home')
+      await waitFor(() => expect(moment()).toBeNull(), { timeout: 3000 })
+    })
+
+    it('never guides another user of this browser', async () => {
+      mockApi()
+      update('another-user', { step: 3, today: 'session' })
+      await renderWithRouter(<TodayPage {...slots()} />)
+      await screen.findByRole('heading', { name: 'يومك' })
+      expect(screen.queryByText('والآن، أول جلسة')).toBeNull()
+      expect(screen.queryByRole('link', { name: 'أكمل الترتيب' })).toBeNull()
+    })
   })
 })

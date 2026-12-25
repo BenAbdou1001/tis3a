@@ -2,20 +2,13 @@ import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
 import { Draggable } from 'gsap/Draggable'
 import { InertiaPlugin } from 'gsap/InertiaPlugin'
-import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { DIRECTION, getLocale } from './locale'
 
-// The one place GSAP is set up (the landing story and the onboarding intro). Plugins register in the browser only:
+// The one place GSAP is set up (the landing story, the sky of a day). Plugins register in the browser only:
 // the server renders the resting frames and never runs a tween; every tween lives inside `useGSAP` (client only).
 if (typeof window !== 'undefined') {
-  gsap.registerPlugin(
-    useGSAP,
-    ScrollTrigger,
-    Draggable,
-    InertiaPlugin,
-    MotionPathPlugin,
-  )
+  gsap.registerPlugin(useGSAP, ScrollTrigger, Draggable, InertiaPlugin)
 }
 
 /** The brand's ease-out for state changes (ui-brand.md §7), as a GSAP ease. */

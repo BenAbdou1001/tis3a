@@ -127,7 +127,7 @@ hides the timer; restorable for 5 s), `pause_token_hash text null` + `stop_token
 ### habits
 
 **habits**: `id`, `user_id` FK, `name text` (1–40), `swatch swatch_enum`, `block block_enum`, `minutes smallint`
-(check in 30, 60, 90), `position int`, `archived_at null`, timestamps.
+(check in 30, 60, 90), `position int`, `starts_on date null` (its first day; null in older rows), `archived_at null`, timestamps.
 
 **habit_checks**: PK `(habit_id, local_date)`, `user_id` FK, `checked_at timestamptz`, `late bool`.
 

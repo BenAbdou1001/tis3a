@@ -120,7 +120,9 @@ export function EveningReview({ day, habitCheck }: EveningReviewProps) {
     )
   } else if (day.afterMaghrib) {
     const minutes = day.sessions.reduce((sum, s) => sum + s.minutes, 0)
-    const openHabits = day.habits.filter((habit) => !isDone(habit)).length
+    // One that begins tomorrow is not a habit of this day.
+    const habits = day.habits.filter((habit) => habit.status !== 'tomorrow')
+    const openHabits = habits.filter((habit) => !isDone(habit)).length
     let footer: ReactNode
     if (yesterday) {
       footer = (
@@ -199,11 +201,13 @@ export function EveningReview({ day, habitCheck }: EveningReviewProps) {
                 })
               : t('close.review.noSessions')}
           </li>
-          <li className={openHabits ? 'text-warning' : undefined}>
-            {openHabits
-              ? t('close.review.openHabits', { count: openHabits })
-              : t('close.review.allHabits')}
-          </li>
+          {habits.length > 0 ? (
+            <li className={openHabits ? 'text-warning' : undefined}>
+              {openHabits
+                ? t('close.review.openHabits', { count: openHabits })
+                : t('close.review.allHabits')}
+            </li>
+          ) : null}
           {day.openTasks > 0 ? (
             <li>{t('close.review.openTasks', { count: day.openTasks })}</li>
           ) : null}

@@ -97,6 +97,7 @@ describe('HabitsUtil', () => {
                 minutes: 60,
                 position: 0,
                 archivedAt: null,
+                startsOn: null,
                 createdAt: at,
                 updatedAt: at,
                 window: {

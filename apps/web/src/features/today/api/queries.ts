@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { loadPage } from '@/shared/lib/load-page'
 import { adjacentWeek, weekOf } from '@/shared/lib/week'
+import { useFirstWeek } from '@/shared/stores/first-week-store'
 import { todayKeys } from './keys'
 import { toToday, toTodayArea, toTodayTask } from './mappers'
 import { todayService } from './service'
@@ -94,6 +95,27 @@ export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
     return 'lastWeek'
   }
   return lastDay && thisPlan.data?.status === 'active' ? 'thisWeek' : null
+}
+
+/**
+ * Whose day it is, how far they are with their first week, and whether Today must offer to plan it: its form was left
+ * half-way, or nothing was ever planned (no area). A plan made since, on any device, ends it.
+ */
+export function useFirstWeekGuide(date: string | undefined) {
+  const me = useQuery(meOptions())
+  const areas = useQuery(areasOptions())
+  const first = useFirstWeek(me.data?.id)
+  const open = first.step !== null || areas.data?.length === 0
+  // Tonight belongs to nothing planned yet: the plan to look for is the one that starts after it.
+  const from =
+    date && first.from && first.from > date ? first.from : (date ?? '')
+  const plan = useQuery({
+    ...planOptions(
+      me.data && from ? weekOf(from, me.data.settings).start : from,
+    ),
+    enabled: me.data !== undefined && from !== '' && open,
+  })
+  return { owner: me.data?.id, first, isDue: open && plan.data === null }
 }
 
 export const useTodayAreas = () => useQuery(areasOptions())

@@ -8,9 +8,15 @@ import { errorMessage, t } from '@/shared/i18n/t'
 import { duration, hmRange } from '@/shared/lib/date'
 import { useHabitsList } from '../api/queries'
 import { HabitEditorDialog } from './HabitEditorDialog'
+import { HabitIdeas } from './HabitIdeas'
+
+interface HabitsSettingsListProps {
+  /** Offer ready habits instead of an empty list (the first plan). */
+  ideas?: boolean
+}
 
 /** The habits in Settings → مجالاتك وأسبوعك: each habit's block, length and time, with Edit, and "إضافة عادة". */
-export function HabitsSettingsList() {
+export function HabitsSettingsList({ ideas = false }: HabitsSettingsListProps) {
   const habits = useHabitsList()
   const [editing, setEditing] = useState<{ id?: string } | null>(null)
   const add = (
@@ -40,7 +46,7 @@ export function HabitsSettingsList() {
         <output aria-busy="true" aria-label={t('common.pending')}>
           <RowsSkeleton />
         </output>
-      ) : habits.data.length === 0 ? (
+      ) : habits.data.length === 0 && !ideas ? (
         <EmptyState
           title={t('habits.card.empty')}
           description={t('habits.card.emptyDescription')}
@@ -75,7 +81,11 @@ export function HabitsSettingsList() {
               </li>
             ))}
           </ul>
-          <div>{add}</div>
+          {ideas ? (
+            <HabitIdeas habits={habits.data} onOther={() => setEditing({})} />
+          ) : (
+            <div>{add}</div>
+          )}
         </>
       )}
       {editing ? (

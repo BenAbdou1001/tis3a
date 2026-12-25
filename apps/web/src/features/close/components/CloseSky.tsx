@@ -3,6 +3,7 @@ import { CLOSE_NOTE_MAX } from '@tis3a/contracts'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
+import { DaySky } from '@/shared/components/common/DaySky'
 import { Dot } from '@/shared/components/common/Dot'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
@@ -18,13 +19,11 @@ import { errorMessage, t } from '@/shared/i18n/t'
 import { duration, hm, weekdayName } from '@/shared/lib/date'
 import { leaveOnScreen } from '@/shared/lib/leave-on-screen'
 import { inlineSign } from '@/shared/lib/motion'
+import { SKY_TONES, doneAt, skyTone } from '@/shared/lib/sky'
 import { cn } from '@/shared/lib/utils'
 import { useCloseDay } from '../api/mutations'
 import { useDayFilm } from '../hooks/use-day-film'
-import { doneAt, skyTone } from '../lib/sky'
-import type { SkyTone } from '../lib/sky'
 import type { CloseArea, CloseHabit, ClosePreview } from '../types'
-import { DaySky } from './DaySky'
 import { SharePanel } from './SharePanel'
 
 interface CloseSkyProps {
@@ -36,14 +35,6 @@ interface CloseSkyProps {
   from: { x: number; y: number }
   habitCheck: (habit: CloseHabit) => ReactNode
   onClose: () => void
-}
-
-const TONES: Readonly<Record<SkyTone, string>> = {
-  dawn: 'theme-light bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))]',
-  day: 'theme-light bg-background',
-  asr: 'theme-light bg-[color-mix(in_oklab,var(--swatch-ochre)_20%,var(--background))]',
-  dusk: 'theme-dark bg-[color-mix(in_oklab,var(--swatch-violet)_28%,var(--background))]',
-  night: 'theme-dark bg-background',
 }
 
 const isOpen = (habit: CloseHabit) =>
@@ -162,7 +153,7 @@ export function CloseSky({
               ref={film.sky}
               className={cn(
                 'absolute inset-0 overflow-x-hidden overflow-y-auto text-foreground transition-colors duration-700',
-                TONES[
+                SKY_TONES[
                   yesterday ? 'night' : skyTone(film.minute, preview.prayers)
                 ],
                 close && 'pointer-events-none',

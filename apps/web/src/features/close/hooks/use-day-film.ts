@@ -5,7 +5,7 @@ import {
   prefersReducedMotion,
   useGSAP,
 } from '@/shared/lib/motion'
-import { skyHours } from '../lib/sky'
+import { skyHours } from '@/shared/lib/sky'
 import type { ClosePreview } from '../types'
 
 interface DayFilmOptions {

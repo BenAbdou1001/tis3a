@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useTourStore } from '@/shared/stores/tour-store'
 import { OnboardingPage } from '@/features/onboarding'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
   restoreBrowserGlobals,
@@ -16,6 +16,7 @@ import { renderWithRouter } from '../../../mocks/render-with-router'
 import { server } from '../../../mocks/server'
 
 const url = (path: string) => `${apiUrl}/v1${path}`
+const YES = 'نعم، هذه مدينتي'
 
 const constantine = placeFixture({
   displayName: 'قسنطينة',
@@ -23,351 +24,183 @@ const constantine = placeFixture({
   lat: 36.365,
   lng: 6.6147,
 })
-const constantineTimes = previewFixture({
-  times: {
-    fajr: '06:01',
-    dhuhr: '12:02',
-    asr: '14:15',
-    maghrib: '16:58',
-    isha: '18:23',
-  },
-})
 
-type Position = (
-  success: PositionCallback,
-  failure: PositionErrorCallback,
-) => void
-
-function stubGeolocation(getCurrentPosition: Position | null) {
-  Reflect.deleteProperty(navigator, 'geolocation')
-  if (getCurrentPosition) {
-    Object.defineProperty(navigator, 'geolocation', {
-      configurable: true,
-      value: { getCurrentPosition },
-    })
-  }
-}
-
-const granted: Position = (success) =>
-  success({
-    coords: { latitude: 36.7538, longitude: 3.0588 },
-  } as GeolocationPosition)
-
-const denied: Position = (_success, failure) =>
-  failure({ code: 1, message: 'denied' } as GeolocationPositionError)
-
-/** The API of a user in Algiers; every handler a test does not override answers like the real one. */
-function mockLocations() {
+/** The API of a new user; every search answers with `places`. */
+function mockApi(places = [placeFixture()]) {
+  const saves: unknown[] = []
+  const searches: string[] = []
+  const completed = { count: 0 }
   server.use(
-    http.get(url('/locations/reverse'), () =>
-      HttpResponse.json({ data: placeFixture() }),
+    http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
+    http.get(url('/locations/search'), ({ request }) => {
+      searches.push(new URL(request.url).searchParams.get('q') ?? '')
+      return HttpResponse.json({ data: places })
+    }),
+    http.get(url('/locations/preview'), () =>
+      HttpResponse.json({ data: previewFixture() }),
     ),
-    http.get(url('/locations/search'), () =>
-      HttpResponse.json({ data: [placeFixture(), constantine] }),
-    ),
-    http.get(url('/locations/preview'), ({ request }) => {
-      const lat = new URL(request.url).searchParams.get('lat')
-      return HttpResponse.json({
-        data: lat === '36.365' ? constantineTimes : previewFixture(),
-      })
+    http.put(url('/me/settings'), async ({ request }) => {
+      saves.push(await request.json())
+      return HttpResponse.json({ data: { ...meFixture(), refetch: [] } })
+    }),
+    http.post(url('/me/onboarding/complete'), () => {
+      completed.count += 1
+      return HttpResponse.json({ data: meFixture() })
     }),
   )
+  return { saves, searches, completed }
 }
 
-const timeOf = (prayer: string) =>
-  within(screen.getByRole('list', { name: 'مواقيت الصلاة اليوم' })).getByText(
-    prayer,
-  ).nextElementSibling?.textContent
+const inTimezone = (timeZone: string) =>
+  vi
+    .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions)
 
-describe('OnboardingPage, the place', () => {
+/** Algiers is one hour ahead of UTC. */
+const at = (time: string) =>
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${time}:00+01:00`) })
+
+/** Confirms the city and skips the film of the day. */
+async function arrive() {
+  const user = userEvent.setup()
+  const { router } = await renderWithRouter(<OnboardingPage />)
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: YES })).toBeEnabled(),
+  )
+  await user.click(screen.getByRole('button', { name: YES }))
+  expect(
+    await screen.findByRole('heading', { name: 'هذا يومك' }),
+  ).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'تخطّي' }))
+  await screen.findByRole('button', { name: 'لنبدأ' })
+  return { user, router }
+}
+
+describe('OnboardingPage', () => {
   useFetchAdapter()
   beforeEach(() => {
     stubBrowserGlobals()
-    mockLocations()
+    inTimezone('Africa/Algiers')
   })
   afterEach(() => {
+    // First: a page still on screen would read the machine's own time zone.
+    cleanup()
     restoreBrowserGlobals()
-    stubGeolocation(null)
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+    useFirstWeekStore.getState().reset()
   })
 
-  it('shows the detected city with the method and the five times', async () => {
-    stubGeolocation(granted)
-    await renderWithRouter(<OnboardingPage step="place" />)
+  it('finds the city from the time zone, and saves it with the first settings', async () => {
+    at('2026-12-23T15:30')
+    const { saves, searches } = mockApi()
+    await arrive()
+    expect(searches).toEqual(['Algiers'])
+    expect(saves).toEqual([
+      expect.objectContaining({
+        location: expect.objectContaining({ city: 'الجزائر' }),
+        calcMethod: 'algeria',
+        weekStartDow: 6,
+      }),
+    ])
+  })
 
+  it('says when it is and what is left of the week, then goes to the plan', async () => {
+    at('2026-12-23T15:30')
+    const { completed } = mockApi()
+    const { user, router } = await arrive()
     expect(
-      await screen.findByRole('heading', { name: 'أنت في الجزائر' }),
-    ).toBeVisible()
-    expect(await screen.findByText('06:15')).toBeVisible()
-    expect(timeOf('الفجر')).toBe('06:15')
-    expect(timeOf('الظهر')).toBe('12:09')
-    expect(timeOf('العصر')).toBe('14:22')
-    expect(timeOf('المغرب')).toBe('17:05')
-    expect(timeOf('العشاء')).toBe('18:30')
-    expect(screen.queryByRole('searchbox', { name: 'المدينة' })).toBeNull()
-  })
+      screen.getByRole('heading', { name: 'نحن الآن في عصر الأربعاء' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/بقي من أسبوعك 4 أيام/)).toBeInTheDocument()
 
-  it('says what it is doing while the browser decides', async () => {
-    stubGeolocation(() => {})
-    await renderWithRouter(<OnboardingPage step="place" />)
-
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'نستخدم موقعك لحساب مواقيت الصلاة',
-    )
-    expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeDisabled()
-  })
-
-  it('shows the search at once when geolocation is denied, and confirming finishes onboarding', async () => {
-    stubGeolocation(denied)
-    let saved: unknown
-    let completed = false
-    server.use(
-      http.post(url('/me/onboarding/complete'), () => {
-        completed = true
-        return HttpResponse.json({ data: meFixture() })
-      }),
-      http.put(url('/me/settings'), async ({ request }) => {
-        saved = await request.json()
-        return HttpResponse.json({
-          data: { ...meFixture(), refetch: ['today', 'days'] },
-        })
-      }),
-      http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
-    )
-    const user = userEvent.setup()
-    const { router } = await renderWithRouter(<OnboardingPage step="place" />)
-
-    const search = await screen.findByRole('searchbox', { name: 'المدينة' })
-    expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeDisabled()
-    await user.type(search, 'الج')
-    await user.click(await screen.findByRole('button', { name: /^الجزائر،/ }))
-    expect(await screen.findByText('06:15')).toBeVisible()
-    expect(screen.queryByRole('searchbox', { name: 'المدينة' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
-    expect(completed).toBe(true)
-    // The tour of the app starts there.
-    expect(useTourStore.getState().step).toBe(0)
-    useTourStore.setState({ step: null })
-    expect(saved).toEqual({
-      location: {
-        lat: 36.7538,
-        lng: 3.0588,
-        city: 'الجزائر',
-        countryCode: 'DZ',
-        timezone: 'Africa/Algiers',
-      },
-      calcMethod: 'isna',
-      weekStartDow: 0,
+    await user.click(screen.getByRole('button', { name: 'لنبدأ' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plan'))
+    expect(completed.count).toBe(1)
+    expect(useFirstWeekStore.getState()).toMatchObject({
+      owner: meFixture().id,
+      week: { step: 1, from: null, today: null },
     })
   })
 
-  it('shows the search when there is no geolocation at all', async () => {
-    stubGeolocation(null)
-    await renderWithRouter(<OnboardingPage step="place" />)
-
+  it('plans from tomorrow after Isha on the last day of the week', async () => {
+    at('2026-12-26T21:00')
+    mockApi()
+    const { user } = await arrive()
     expect(
-      await screen.findByRole('searchbox', { name: 'المدينة' }),
-    ).toBeVisible()
-  })
-
-  it('reloads the five times when another city is picked', async () => {
-    stubGeolocation(granted)
-    const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step="place" />)
-    await screen.findByText('06:15')
-
-    await user.click(screen.getByRole('button', { name: 'اختيار مدينة أخرى' }))
-    expect(
-      screen.queryByRole('button', { name: 'اختيار مدينة أخرى' }),
-    ).toBeNull()
-    await user.type(screen.getByRole('searchbox', { name: 'المدينة' }), 'قس')
-    await user.click(await screen.findByRole('button', { name: /قسنطينة/ }))
-
-    expect(
-      await screen.findByRole('heading', { name: 'أنت في قسنطينة' }),
-    ).toBeVisible()
-    // The search closes and focus leaves the box, so a phone's keyboard goes away.
-    expect(screen.queryByRole('searchbox', { name: 'المدينة' })).toBeNull()
-    expect(
-      screen.getByRole('button', { name: 'اختيار مدينة أخرى' }),
-    ).toHaveFocus()
-    await waitFor(() => expect(timeOf('الفجر')).toBe('06:01'))
-    expect(timeOf('العشاء')).toBe('18:23')
-  })
-
-  it('sends the chosen method with the location', async () => {
-    stubGeolocation(granted)
-    let saved: { calcMethod?: string } = {}
-    server.use(
-      http.put(url('/me/settings'), async ({ request }) => {
-        saved = (await request.json()) as typeof saved
-        return HttpResponse.json({ data: { ...meFixture(), refetch: [] } })
+      screen.getByRole('heading', {
+        name: 'انتهى أسبوع، ويبدأ غدًا أسبوع جديد',
       }),
-      http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'لنبدأ' }))
+    await waitFor(() =>
+      expect(useFirstWeekStore.getState().week.from).toBe('2026-12-27'),
     )
-    Element.prototype.hasPointerCapture = () => false
-    Element.prototype.scrollIntoView = () => {}
-    const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step="place" />)
-    await screen.findByText('06:15')
-
-    await user.click(screen.getByRole('combobox', { name: 'طريقة الحساب' }))
-    await user.click(
-      await screen.findByRole('option', { name: 'رابطة العالم الإسلامي' }),
-    )
-    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
-
-    await waitFor(() => expect(saved.calcMethod).toBe('mwl'))
   })
 
-  it('sends the chosen week start with the location, Monday by default', async () => {
-    stubGeolocation(granted)
-    let saved: { weekStartDow?: number } = {}
-    server.use(
-      http.put(url('/me/settings'), async ({ request }) => {
-        saved = (await request.json()) as typeof saved
-        return HttpResponse.json({ data: { ...meFixture(), refetch: [] } })
+  it('lets the user do it later: Today, with the first step kept', async () => {
+    at('2026-12-23T15:30')
+    mockApi()
+    const { user, router } = await arrive()
+    await user.click(screen.getByRole('button', { name: 'أكمل لاحقًا' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
+    expect(useFirstWeekStore.getState().week).toMatchObject({
+      step: 1,
+      today: 'home',
+    })
+  })
+
+  it('searches for another city', async () => {
+    const { saves } = mockApi([placeFixture(), constantine])
+    const user = userEvent.setup()
+    await renderWithRouter(<OnboardingPage />)
+    await user.click(await screen.findByRole('button', { name: 'مدينة أخرى' }))
+    await user.type(screen.getByRole('searchbox'), 'قسنطينة')
+    await user.click(
+      await screen.findByRole('button', { name: /قسنطينة/ }, { timeout: 3000 }),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'هذا يومك' }),
+    ).toBeInTheDocument()
+    expect(saves).toEqual([
+      expect.objectContaining({
+        location: expect.objectContaining({ city: 'قسنطينة' }),
       }),
-      http.get(url('/me'), () => HttpResponse.json({ data: meFixture() })),
-    )
-    const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step="place" />)
-    await screen.findByText('06:15')
-
-    const week = screen.getByRole('radiogroup', { name: 'يبدأ أسبوعك يوم' })
-    expect(within(week).getByRole('radio', { name: 'الاثنين' })).toBeChecked()
-    await user.click(within(week).getByRole('radio', { name: 'السبت' }))
-    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
-
-    await waitFor(() => expect(saved.weekStartDow).toBe(5))
+    ])
   })
 
-  it('starts on ISNA in the method select', async () => {
-    stubGeolocation(granted)
-    await renderWithRouter(<OnboardingPage step="place" />)
-
+  it('asks at once when no city keeps the time of the device', async () => {
+    inTimezone('Europe/Paris')
+    mockApi()
+    await renderWithRouter(<OnboardingPage />)
     expect(
-      screen.getByRole('combobox', { name: 'طريقة الحساب' }),
-    ).toHaveTextContent('أمريكا الشمالية (ISNA)')
+      await screen.findByRole('heading', { name: 'في أي مدينة أنت؟' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toBeInTheDocument()
   })
 
-  it('falls back to search when the city cannot be found', async () => {
-    stubGeolocation(granted)
-    server.use(
-      http.get(url('/locations/reverse'), () =>
-        HttpResponse.json(errorFixture('locations', 'unavailable'), {
-          status: 503,
-        }),
-      ),
-    )
-    await renderWithRouter(<OnboardingPage step="place" />)
-
-    expect(
-      await screen.findByText('تعذّر تحديد مدينتك. ابحث عنها بالاسم.'),
-    ).toBeVisible()
-    expect(screen.getByRole('searchbox', { name: 'المدينة' })).toBeVisible()
+  it('asks at once when the time zone names no city', async () => {
+    inTimezone('UTC')
+    const { searches } = mockApi()
+    await renderWithRouter(<OnboardingPage />)
+    expect(await screen.findByRole('searchbox')).toBeInTheDocument()
+    expect(searches).toEqual([])
   })
 
-  it('shows an error with retry when the times fail to load', async () => {
-    stubGeolocation(granted)
-    let fail = true
-    server.use(
-      http.get(url('/locations/preview'), () =>
-        fail
-          ? HttpResponse.json({}, { status: 500 })
-          : HttpResponse.json({ data: previewFixture() }),
-      ),
-    )
+  it('keeps the question and says why when the city is not saved', async () => {
     const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step="place" />)
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('تعذّر تحميل المواقيت.')
-    expect(alert).toHaveTextContent('تعذّر إكمال العملية. حاول مرة أخرى.')
-    fail = false
-    await user.click(
-      within(alert).getByRole('button', { name: 'إعادة المحاولة' }),
-    )
-
-    expect(await screen.findByText('06:15')).toBeVisible()
-  })
-
-  it('shows the empty state when the search finds nothing', async () => {
-    stubGeolocation(denied)
-    server.use(
-      http.get(url('/locations/search'), () => HttpResponse.json({ data: [] })),
-    )
-    const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step="place" />)
-    await user.type(
-      await screen.findByRole('searchbox', { name: 'المدينة' }),
-      'zzzz',
-    )
-
-    expect(await screen.findByText('لم نجد مدينة بهذا الاسم')).toBeVisible()
-  })
-
-  it('shows the error of a failed search with retry', async () => {
-    stubGeolocation(denied)
-    let fail = true
-    server.use(
-      http.get(url('/locations/search'), () =>
-        fail
-          ? HttpResponse.json({}, { status: 500 })
-          : HttpResponse.json({ data: [placeFixture()] }),
-      ),
-    )
-    const user = userEvent.setup()
-    await renderWithRouter(<OnboardingPage step="place" />)
-    await user.type(
-      await screen.findByRole('searchbox', { name: 'المدينة' }),
-      'الج',
-    )
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('تعذّر إكمال العملية. حاول مرة أخرى.')
-    fail = false
-    await user.click(
-      within(alert).getByRole('button', { name: 'إعادة المحاولة' }),
-    )
-
-    expect(await screen.findByRole('button', { name: /الجزائر/ })).toBeVisible()
-  })
-
-  it('stays on the step and says why when saving fails', async () => {
-    stubGeolocation(granted)
+    mockApi()
     server.use(
       http.put(url('/me/settings'), () =>
-        HttpResponse.json(errorFixture('request', 'validation'), {
-          status: 422,
-        }),
+        HttpResponse.json(errorFixture('app', 'internal'), { status: 500 }),
       ),
     )
-    const user = userEvent.setup()
-    const { router } = await renderWithRouter(<OnboardingPage step="place" />)
-    await screen.findByText('06:15')
-    await user.click(screen.getByRole('button', { name: 'تأكيد المدينة' }))
-
-    expect(
-      await screen.findByText('راجع ما أدخلته ثم حاول مرة أخرى.'),
-    ).toBeVisible()
-    expect(router.state.location.search).toEqual({})
-    expect(screen.getByRole('button', { name: 'تأكيد المدينة' })).toBeEnabled()
-  })
-
-  it('offers no way back', async () => {
-    stubGeolocation(granted)
-    await renderWithRouter(<OnboardingPage step="place" />)
-    await screen.findByText('06:15')
-
-    expect(screen.queryByRole('button', { name: /رجوع|السابق/ })).toBeNull()
-  })
-
-  it('never asks the browser before the step renders', () => {
-    const ask = vi.fn()
-    stubGeolocation(ask)
-
-    expect(ask).not.toHaveBeenCalled()
+    await renderWithRouter(<OnboardingPage />)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: YES })).toBeEnabled(),
+    )
+    await user.click(screen.getByRole('button', { name: YES }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: YES })).toBeEnabled()
   })
 })
