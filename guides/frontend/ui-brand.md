@@ -37,6 +37,10 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   prayers, done filled, planned outlined; on phones a small map of the week over the chosen day) and the habit chains. The rebalance
   takes the place of the page and offers every active area, in the plan or not. The wrap-up shows on the last day, or while
   last week is still open (never wrapped up), and then it is the one primary button.
+- **Planning the week follows Week** (December 2026), on `/plan` and as the last step of the wrap-up: the nine points as a big ring
+  beside one band per area, then the goal as one large line and its tasks as chips; the tasks still open; the calendar (days by
+  prayers), which changes with every point; the habits. One dark bar stays in reach at the bottom: it says the next thing to do and
+  holds the one primary button. Goal tasks, open tasks and habits are optional, and the page must work with no area yet.
 - **Insights is the owner's exception as well** (December 2026): a row of small cards to choose from (name chips on phones, where the
   open card can also be swiped), then the open card beside a white panel with the story behind it and one share button. One control
   sets the period for everything. Each card has one picture: bands per area, bars, arches for the prayer periods; no rings, no

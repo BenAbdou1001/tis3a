@@ -15,14 +15,14 @@ const areas: PlanArea[] = [
 ]
 
 describe('toPreviewDay', () => {
-  it('keeps only the focus blocks that exist that day', () => {
+  it('keeps the blocks that exist that day, with their type', () => {
     const day = toPreviewDay(dayFixture('2026-12-21'))
     expect(day.date).toBe('2026-12-21')
-    expect(day.focusBlocks.map((block) => block.name)).toEqual([
-      'after_fajr',
-      'before_dhuhr',
-      'after_maghrib',
-    ])
+    expect(
+      day.blocks
+        .filter(({ type }) => type === 'focus')
+        .map((block) => block.name),
+    ).toEqual(['after_fajr', 'before_dhuhr', 'after_maghrib'])
   })
 })
 

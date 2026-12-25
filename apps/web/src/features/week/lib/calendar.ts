@@ -1,22 +1,10 @@
 import type { Block, Prayer } from '@tis3a/contracts'
+import { PERIODS } from '@/shared/lib/periods'
 import type { WeekBlock, WeekClock, WeekDay, WeekSession } from '../types'
 
 /** Under this nothing is saved as a session (domain rule), so less than it is no time to plan either. */
 const LEAST = 5
 const DAY_END = 1440
-
-/** The columns of the calendar: a prayer and the blocks up to the next one. */
-export const PERIODS: readonly { prayer: Prayer; blocks: readonly Block[] }[] =
-  [
-    {
-      prayer: 'fajr',
-      blocks: ['before_fajr', 'after_fajr', 'before_dhuhr'],
-    },
-    { prayer: 'dhuhr', blocks: ['after_dhuhr', 'before_asr'] },
-    { prayer: 'asr', blocks: ['after_asr', 'before_maghrib'] },
-    { prayer: 'maghrib', blocks: ['after_maghrib', 'before_isha'] },
-    { prayer: 'isha', blocks: ['after_isha'] },
-  ]
 
 /** One thing a period holds: work done, time planned for an area, open focus time or rest. */
 export type CellLine =

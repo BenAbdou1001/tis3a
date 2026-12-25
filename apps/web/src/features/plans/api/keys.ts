@@ -7,6 +7,8 @@ export const plansKeys = {
   openTasks: ['tasks', 'open'] as const,
   // Under `days`, so a settings change (which invalidates `['days']`) refreshes the preview.
   days: (from: string, to: string) => ['days', 'range', from, to] as const,
+  // Focus or rest per block: owned by settings, read here under the same key for the calendar.
+  blocks: ['settings', 'blocks'] as const,
   // The signed-in user: owned by auth, read here under the same key for the weekly target.
   me: ['me'] as const,
 }
@@ -18,6 +20,13 @@ export const staleAfterPlanCreate = [
   ['weeks'],
   ['areas'],
   ['tasks'],
+] as const
+
+// Focus or rest for a block moves the days (data-layer: "settings" row).
+export const staleAfterBlocks = [
+  ['days'],
+  ['today'],
+  ['plans', 'schedule'],
 ] as const
 
 // A rebalance moves the plan, Today's recommendation and the week (data-layer: "plan create/rebalance" row).

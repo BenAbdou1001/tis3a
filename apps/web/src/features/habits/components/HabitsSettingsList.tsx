@@ -14,11 +14,7 @@ export function HabitsSettingsList() {
   const habits = useHabitsList()
   const [editing, setEditing] = useState<{ id?: string } | null>(null)
   const add = (
-    <Button
-      variant="ghost"
-      className="min-h-11 self-start"
-      onClick={() => setEditing({})}
-    >
+    <Button variant="ghost" className="min-h-11" onClick={() => setEditing({})}>
       <Plus aria-hidden="true" />
       {t('habits.card.add')}
     </Button>
@@ -79,7 +75,7 @@ export function HabitsSettingsList() {
               </li>
             ))}
           </ul>
-          {add}
+          <div>{add}</div>
         </>
       )}
       {editing ? (

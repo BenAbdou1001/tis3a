@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { Dot } from '@/shared/components/common/Dot'
 import { PointsRing } from '@/shared/components/common/PointsRing'
-import type { RingPoint } from '@/shared/components/common/PointsRing'
 import { Stepper } from '@/shared/components/common/Stepper'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
@@ -17,6 +16,7 @@ import { cn } from '@/shared/lib/utils'
 import { toast } from '@/shared/stores/toast-store'
 import { useRebalance } from '../api/mutations'
 import { plannedMinutes, totalPoints } from '../lib/allocation'
+import { givenRing } from '../lib/ring'
 
 interface RebalanceArea {
   id: string
@@ -37,24 +37,6 @@ interface RebalancePanelProps {
   areas: readonly RebalanceArea[]
   onNewArea: () => void
   onClose: () => void
-}
-
-/** The nine places as they would be: the points each area gains stand out, the ones not given yet wait. */
-function ringOf(
-  areas: readonly RebalanceArea[],
-  points: Readonly<Record<string, number>>,
-): RingPoint[] {
-  const given = areas.flatMap((area) =>
-    Array.from({ length: points[area.id] ?? 0 }, (_, index): RingPoint => ({
-      swatch: area.swatch,
-      fill: 1,
-      strong: index >= area.points,
-    })),
-  )
-  return Array.from(
-    { length: FOCUS_POINTS },
-    (_, index) => given[index] ?? { swatch: null, fill: 0, open: true },
-  )
 }
 
 /** "إعادة توازن الأسبوع", in the place of the week's page: new points from today to its end; applied only at 9. */
@@ -129,7 +111,13 @@ export function RebalancePanel({
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[360px_minmax(0,1fr)] xl:gap-18">
       <PointsRing
-        points={ringOf(areas, points)}
+        points={givenRing(
+          areas.map(({ id, swatch, points: was }) => ({
+            swatch,
+            points: points[id] ?? 0,
+            was,
+          })),
+        )}
         label={t('plans.rebalance.ring', { given: FOCUS_POINTS - free })}
         className="w-61 justify-self-center lg:mt-14 lg:w-75 xl:w-90"
       >

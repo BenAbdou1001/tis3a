@@ -1,9 +1,16 @@
-import type { Block, ScheduleMode, Swatch } from '@tis3a/contracts'
+import type {
+  Block,
+  BlockSettingDto,
+  BlockType,
+  Prayer,
+  ScheduleMode,
+  Swatch,
+} from '@tis3a/contracts'
 import type { Week } from '@/shared/lib/week'
 
 export type { DraftArea, PlanFormValues } from '@/shared/types'
 
-/** `first` in onboarding; `next` in the wrap-up: points prefilled from this week, its goal shown faded. */
+/** `first`: this week, planned on its own page; `next`: the week after, planned inside the wrap-up. */
 export type PlanFormMode = 'first' | 'next'
 
 /** An area as the plan form needs it: its dot and name. */
@@ -18,9 +25,10 @@ export interface PlanTask {
   id: string
   title: string
   areaId: string
+  thisWeek: boolean
 }
 
-/** A focus block of one day of the week being planned. */
+/** A block of one day of the week being planned. */
 export interface PreviewBlock {
   name: Block
   start: string
@@ -28,10 +36,17 @@ export interface PreviewBlock {
   durationMinutes: number
 }
 
-/** One day of the week being planned, with its focus blocks in day order. */
+/** One day of the week being planned: its prayers and the blocks that exist that day, in day order. */
 export interface PreviewDay {
   date: string
-  focusBlocks: PreviewBlock[]
+  prayers: { name: Prayer; time: string }[]
+  blocks: (PreviewBlock & { type: BlockType })[]
+}
+
+/** The user's local date and time (`HH:MM`): what is before them is not planned any more. */
+export interface PlanNow {
+  date: string
+  time: string
 }
 
 /** The plan of a week, as the form reads the previous one. */
@@ -59,6 +74,9 @@ export interface PlanFormData {
   /** The target of this week: a share of the user's weekly one in a short week. */
   weeklyTargetMinutes: number
   days: PreviewDay[]
-  /** The plan of the week before, in `next` mode. */
+  /** Focus or rest for each of the ten blocks. */
+  blocks: BlockSettingDto[]
+  now: PlanNow
+  /** The plan of the week before; `null` without one (the user's first). */
   previous: Plan | null
 }
