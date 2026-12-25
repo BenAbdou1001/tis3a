@@ -83,7 +83,7 @@ is the week in nine slices. The product is calm: few colours, much paper, one ac
 - **Alexandria** (variable) for everything; **Geist Mono** (`font-num`) for every clock time and timer; durations and counts in Alexandria.
 - Scale (the prototype's): page title 28/500, card title 16/500, body 16, secondary 14, captions 12; the running timer 44 px mono;
   big figures (hours focused, streak) 32–40 px weight 500.
-- Latin brand line "TIS3A — MAKE ROOM FOR WHAT MATTERS" only on the landing page and the share card, in `font-num`, tracking 0.3em.
+- Latin brand line "TIS3A — MAKE ROOM FOR WHAT MATTERS" only on the landing page, in `font-num`, tracking 0.3em.
 
 ## 4. Shape and space
 
@@ -94,12 +94,13 @@ is the week in nine slices. The product is calm: few colours, much paper, one ac
 
 ## 5. Brand graphics
 
-| Graphic                     | Component                                                                 | Use                                                                    |
-| --------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| The mark (9 with lapis dot) | `BrandMark`, `BrandLockup` (`src/shared/components/common/BrandMark.tsx`) | top bar, landing, auth pages, empty states (small)                     |
-| The nine-segment ring       | `NineRing`                                                                | points (filled = points), plan progress, rank display; label "N من 9"  |
-| The day sky                 | `DaySky` (close feature; `skySvg` on the API)                             | the close and the share card: an arc from Fajr to Isha, sessions on it |
-| Halftone dot field          | landing page only (W0.6)                                                  | marketing only                                                         |
+| Graphic                     | Component                                                                 | Use                                                                   |
+| --------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| The mark (9 with lapis dot) | `BrandMark`, `BrandLockup` (`src/shared/components/common/BrandMark.tsx`) | top bar, landing, auth pages, empty states (small)                    |
+| The nine-segment ring       | `NineRing`                                                                | points (filled = points), plan progress, rank display; label "N من 9" |
+| The day sky                 | `DaySky` (close feature)                                                  | the close: an arc from Fajr to Isha, sessions on it                   |
+| The desk at the window      | `sceneSvg` (`common/render` on the API)                                   | the share image only                                                  |
+| Halftone dot field          | landing page only (W0.6)                                                  | marketing only                                                        |
 
 The mark is never recoloured except: ink on light, paper on dark, white on lapis. Its dot is always lapis.
 

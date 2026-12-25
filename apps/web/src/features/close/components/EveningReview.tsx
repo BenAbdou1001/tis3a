@@ -238,8 +238,6 @@ export function EveningReview({ day, habitCheck }: EveningReviewProps) {
       opened.date === date ? (
         <ShareDialog
           close={closed}
-          preview={preview.data}
-          areas={day.areas}
           onClose={() => {
             setOpened(null)
             titleRef.current?.focus()

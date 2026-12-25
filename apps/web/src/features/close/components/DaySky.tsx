@@ -9,21 +9,15 @@ interface DaySkyProps {
   day: Pick<ClosePreview, 'sessions' | 'prayers'>
   areas: CloseArea[]
   /** The minute the sun stands at; past the end of the day, the moon. */
-  minute?: number
+  minute: number
   /** 1 runs left to right, -1 right to left. */
   sign: number
   /** The names of the prayers around the arc. */
-  labels?: boolean
+  labels: boolean
 }
 
 /** The day as a sky: the arc from Fajr to Isha, each session a line in its area's colour. The words beside it say the same. */
-export function DaySky({
-  day,
-  areas,
-  minute = Infinity,
-  sign,
-  labels = false,
-}: DaySkyProps) {
+export function DaySky({ day, areas, minute, sign, labels }: DaySkyProps) {
   const hours = skyHours(day)
   const over = minute >= hours.to
   const sun = skyPoint(skyAt(Math.min(minute, hours.to), hours), sign)

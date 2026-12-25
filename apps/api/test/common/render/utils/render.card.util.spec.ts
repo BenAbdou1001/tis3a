@@ -1,70 +1,64 @@
 import type { IRenderCard } from '@common/render/interfaces/render.interface';
-import {
-    arabicDate,
-    cardTree,
-    hours,
-    skySvg,
-} from '@common/render/utils/render.card.util';
+import { cardSvg, timeSpans } from '@common/render/utils/render.card.util';
 
 describe('render card util', () => {
+    const marks = { ink: 'ink-mark', paper: 'paper-mark' };
     const card: IRenderCard = {
         format: 'story',
         date: '2026-12-19',
-        prayers: [380, 760, 930, 1080, 1160],
-        minutes: 90,
-        sessionCount: 1,
-        sessions: [{ startMinute: 600, minutes: 90, swatch: 'teal' }],
-        streak: null,
-        note: null,
+        minutes: 210,
+        prayer: 'fajr',
+        address: 'tis3a.app',
     };
+    const words = (svg: string) => svg.replace(/<[^>]+>/g, '');
 
-    it('writes hours as h:mm', () => {
-        expect(hours(0)).toBe('0:00');
-        expect(hours(210)).toBe('3:30');
-        expect(hours(605)).toBe('10:05');
+    it.each([
+        [0, 'يوم راحة'],
+        [5, '5 دقائق'],
+        [45, '45 دقيقة'],
+        [60, 'ساعة واحدة'],
+        [61, 'ساعة ودقيقة واحدة'],
+        [125, 'ساعتان و5 دقائق'],
+        [180, '3 ساعات'],
+        [210, '3 ساعات و30 دقيقة'],
+        [668, '11 ساعة و8 دقائق'],
+    ])('writes %i minutes by the Arabic number rules', (minutes, expected) => {
+        expect(words(timeSpans(minutes))).toBe(expected);
     });
 
-    it('writes the date in Arabic with Latin digits', () => {
-        expect(arabicDate('2026-12-19')).toBe('السبت، 19 ديسمبر 2026');
+    it('shows the time, the day on the calendar and where to find tis3a', () => {
+        const shown = words(cardSvg(card, marks));
+
+        for (const part of [
+            'حصيلة يومي',
+            '3 ساعات و30 دقيقة',
+            'تركيزٌ هادئ، بعيدًا عن كل ما يشتّت',
+            '19ديسمبر',
+            'نظّم يومك حول الصلوات',
+            'tis3a.app',
+        ]) {
+            expect(shown).toContain(part);
+        }
     });
 
-    it('draws the sky from Fajr to Isha: a line per session in its colour, a point per prayer', () => {
-        const svg = skySvg(card.sessions, card.prayers, 600);
-
-        expect(svg.match(/stroke="#5CBAC2"/g)).toHaveLength(1);
-        expect(svg.match(/r="8"/g)).toHaveLength(5);
-        // Fajr starts at the right, 5% above the horizon; the moon stands on Isha.
-        expect(svg).toContain('translate(1074.1 466.5)');
-        expect(svg.match(/translate\(125\.9 466\.5\)/g)).toHaveLength(2);
-    });
-
-    it('makes room for work before Fajr and after Isha', () => {
-        const night = [
-            { startMinute: 180, minutes: 60, swatch: 'teal' as const },
-            { startMinute: 1300, minutes: 60, swatch: 'teal' as const },
-        ];
-        const svg = skySvg(night, card.prayers, 600);
-
-        expect(svg).toContain('d="M1074.1 466.5 A');
-        expect(svg).toContain(' 125.9 466.5" stroke="#5CBAC2"');
-    });
-
-    it('leaves the streak and the note out when there are none, and sets the note right to left', () => {
-        const json = (tree: unknown) => JSON.stringify(tree);
-
-        expect(json(cardTree(card, '<svg/>'))).not.toContain('أطول سلسلة');
-        const withNote = json(
-            cardTree(
-                {
-                    ...card,
-                    note: 'يوم هادئ',
-                    streak: { habitName: 'المشي', days: 3, consistency: 0.5 },
-                },
-                '<svg/>',
-            ),
+    it('leaves the focus line out of a day of rest', () => {
+        expect(words(cardSvg({ ...card, minutes: 0 }, marks))).not.toContain(
+            'تركيزٌ',
         );
-        expect(withNote).toContain('أطول سلسلة · المشي');
-        expect(withNote).toContain('"direction":"rtl"');
-        expect(withNote).toContain('50%');
+    });
+
+    it('takes the paper mark at night', () => {
+        const mark = Buffer.from('paper-mark').toString('base64');
+
+        expect(cardSvg(card, marks)).not.toContain(mark);
+        expect(cardSvg({ ...card, prayer: 'isha' }, marks)).toContain(mark);
+    });
+
+    it('writes a long address smaller', () => {
+        const address = 'web-production-0123456.up.example.app';
+
+        expect(cardSvg({ ...card, address }, marks)).toContain(
+            'font-size="25" font-weight="700" fill="#2F45E0">' + address,
+        );
     });
 });

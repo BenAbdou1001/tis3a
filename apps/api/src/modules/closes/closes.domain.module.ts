@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AreasDomainModule } from '@modules/areas/areas.domain.module';
 import { ClosesRepositoryModule } from '@modules/closes/closes.repository.module';
 import { ClosesDomain } from '@modules/closes/domains/closes.domain';
 import { ClosesShareDomain } from '@modules/closes/domains/closes.share.domain';
@@ -18,7 +17,6 @@ import { UsersDomainModule } from '@modules/users/users.domain.module';
     imports: [
         ClosesRepositoryModule,
         UsersDomainModule,
-        AreasDomainModule,
         DaysDomainModule,
         SessionsDomainModule,
         TasksDomainModule,

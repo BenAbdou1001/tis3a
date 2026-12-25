@@ -1,5 +1,5 @@
 import { useForm, useStore } from '@tanstack/react-form'
-import { SHARE_NOTE_MAX } from '@tis3a/contracts'
+import { CLOSE_NOTE_MAX } from '@tis3a/contracts'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
@@ -49,7 +49,7 @@ const TONES: Readonly<Record<SkyTone, string>> = {
 const isOpen = (habit: CloseHabit) =>
   habit.status !== 'done' && habit.status !== 'late'
 
-/** The closing screen: the day replays on the sky, then a habit to tick, a line to keep, and the sky becomes the share card. */
+/** The closing screen: the day replays on the sky, then a habit to tick, a line to keep, and the sky becomes the share image. */
 export function CloseSky({
   preview,
   areas,
@@ -139,8 +139,6 @@ export function CloseSky({
                 <div className="mb-auto w-full max-w-md">
                   <SharePanel
                     close={close}
-                    preview={preview}
-                    areas={areas}
                     leave={t('close.sky.keep')}
                     onLeave={guard.requestClose}
                   />
@@ -256,8 +254,7 @@ export function CloseSky({
                             <Input
                               aria-label={t('close.sky.note')}
                               placeholder={t('close.sky.note')}
-                              // Short enough for the card.
-                              maxLength={SHARE_NOTE_MAX}
+                              maxLength={CLOSE_NOTE_MAX}
                               value={field.state.value}
                               onBlur={field.handleBlur}
                               onChange={(event) =>

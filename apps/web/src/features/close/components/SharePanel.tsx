@@ -6,37 +6,32 @@ import { Segmented } from '@/shared/components/common/Segmented'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { t } from '@/shared/i18n/t'
-import { toast } from '@/shared/stores/toast-store'
-import { useShareImage } from '../api/mutations'
-import { cardFigures } from '../lib/card'
 import { canShareFile, saveFile } from '@/shared/lib/save-file'
-import type { Close, CloseArea, ClosePreview } from '../types'
-import { ShareCard } from './ShareCard'
+import { cn } from '@/shared/lib/utils'
+import { toast } from '@/shared/stores/toast-store'
+import { useShareImage } from '../api/queries'
+import type { Close } from '../types'
 
 interface SharePanelProps {
   close: Close
-  preview: ClosePreview
-  areas: CloseArea[]
   /** The words of the button that leaves without sharing. */
   leave: string
   onLeave: () => void
 }
 
-/** The share card of a closed day (FR-04, FR-05): format, live preview, then the image to share, save or link. */
-export function SharePanel({
-  close,
-  preview,
-  areas,
-  leave,
-  onLeave,
-}: SharePanelProps) {
+/** The share image of a closed day (FR-04, FR-05): its format, the image itself, then share, save or link. */
+export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
   const [format, setFormat] = useState<ShareFormat>('story')
-  const image = useShareImage(close.id, close.date)
-  const ready = image.data
+  const { data: image, isError, refetch } = useShareImage(close, format)
 
   const handleShare = async (file: File) => {
     try {
-      await navigator.share({ files: [file], title: t('close.share.title') })
+      await navigator.share({
+        files: [file],
+        title: t('close.share.title'),
+        // The address on the image cannot be tapped: this one can.
+        text: `${t('close.share.invite')}\n${window.location.origin}`,
+      })
     } catch {
       // Cancelling the share sheet is not an error worth a message.
     }
@@ -55,47 +50,37 @@ export function SharePanel({
       <Segmented
         label={t('close.share.format')}
         value={format}
-        onValueChange={(next) => {
-          setFormat(next)
-          image.reset()
-        }}
+        onValueChange={setFormat}
         options={[
           { value: 'story', label: t('close.share.story') },
           { value: 'post', label: t('close.share.post') },
         ]}
       />
-      <ShareCard
-        format={format}
-        figures={cardFigures(preview, close.note)}
-        day={preview}
-        areas={areas}
-      />
-      {image.isPending ? (
-        <output
-          aria-busy="true"
-          className="flex w-full flex-col items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Skeleton className="h-11 w-full" />
-          {t('close.share.preparing')}
-        </output>
-      ) : image.isError ? (
-        <div role="alert" className="flex w-full flex-col items-center gap-3">
-          <p className="text-sm">{t('close.share.failed')}</p>
-          <Button
-            variant="outline"
-            className="min-h-11"
-            onClick={() => image.mutate(format)}
-          >
-            {t('common.retry')}
-          </Button>
-        </div>
-      ) : ready ? (
+      <figure
+        className={cn(
+          'max-w-full overflow-hidden rounded-xl border',
+          format === 'story' ? 'aspect-[9/16] w-64' : 'aspect-[3/4] w-80',
+        )}
+      >
+        {image ? (
+          <img
+            src={image.url}
+            alt={t('close.share.preview')}
+            className="size-full animate-in fade-in-0"
+          />
+        ) : isError ? null : (
+          <output aria-busy="true" aria-label={t('close.share.preparing')}>
+            <Skeleton className="size-full rounded-none" />
+          </output>
+        )}
+      </figure>
+      {image ? (
         <div className="flex w-full flex-col gap-2">
           <div className="flex w-full flex-wrap gap-2">
-            {canShareFile(ready.file) ? (
+            {canShareFile(image.file) ? (
               <Button
                 className="min-h-11 flex-1"
-                onClick={() => void handleShare(ready.file)}
+                onClick={() => void handleShare(image.file)}
               >
                 <Share2 aria-hidden="true" />
                 {t('close.share.share')}
@@ -104,7 +89,7 @@ export function SharePanel({
             <Button
               variant="outline"
               className="min-h-11 flex-1"
-              onClick={() => saveFile(ready.file)}
+              onClick={() => saveFile(image.file)}
             >
               <Download aria-hidden="true" />
               {t('close.share.save')}
@@ -112,7 +97,7 @@ export function SharePanel({
             <Button
               variant="outline"
               className="min-h-11 flex-1"
-              onClick={() => void handleCopy(ready.url)}
+              onClick={() => void handleCopy(image.url)}
             >
               <Copy aria-hidden="true" />
               {t('close.share.copy')}
@@ -122,13 +107,20 @@ export function SharePanel({
             {t('close.share.linkNote', { minutes: SHARE_LINK_MINUTES })}
           </p>
         </div>
+      ) : isError ? (
+        <div role="alert" className="flex w-full flex-col items-center gap-3">
+          <p className="text-sm">{t('close.share.failed')}</p>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => void refetch()}
+          >
+            {t('common.retry')}
+          </Button>
+        </div>
       ) : (
-        <Button
-          className="min-h-11 w-full"
-          onClick={() => image.mutate(format)}
-        >
-          {t('close.share.prepare')}
-        </Button>
+        // As tall as the buttons and the line they become.
+        <Skeleton className="h-17 w-full" />
       )}
       <Button variant="ghost" className="min-h-11" onClick={onLeave}>
         {leave}

@@ -54,24 +54,11 @@ export interface ClosePreview {
     areaId: string | null
     taskTitle: string | null
   } | null
-  /** The longest current habit streak; `consistency` 0…1, as the share card prints it. */
-  streak: { habitName: string; days: number; consistency: number } | null
   close: Close | null
 }
 
-/** The figures of the share card, formatted as the server's image prints them. */
-export interface CardFigures {
-  /** `h:mm`. */
-  hours: string
-  sessions: number
-  streak: { days: number; habitName: string; percent: number } | null
-  /** Only a note short enough for the card. */
-  note: string | null
-}
-
-/** A rendered card: the signed link and the PNG itself (for the share sheet and the download). */
+/** A rendered image: the signed link and the PNG itself (for the share sheet and the download). */
 export interface ShareImage {
   url: string
-  expiresAt: number
   file: File
 }

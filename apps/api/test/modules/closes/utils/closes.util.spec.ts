@@ -133,10 +133,27 @@ describe('ClosesUtil', () => {
         expect(util.shareStuck(row(2), at(3600))).toBe(false);
     });
 
-    it('puts the note on the card only under 80 characters', () => {
-        expect(util.cardNote(null)).toBeNull();
-        expect(util.cardNote('')).toBeNull();
-        expect(util.cardNote('x'.repeat(79))).toBe('x'.repeat(79));
-        expect(util.cardNote('x'.repeat(80))).toBeNull();
+    it('names the prayer after which most of the focus was', () => {
+        const times = {
+            fajr: 380,
+            dhuhr: 760,
+            asr: 930,
+            maghrib: 1080,
+            isha: 1160,
+        };
+        const at = (startMinute: number, minutes: number) => ({
+            startMinute,
+            minutes,
+        });
+
+        expect(
+            util.bestPrayer([at(400, 60), at(940, 50), at(1000, 40)], times),
+        ).toBe('asr');
+        expect(util.bestPrayer([at(760, 30), at(1080, 30)], times)).toBe(
+            'dhuhr',
+        );
+        // Before Fajr is still the night.
+        expect(util.bestPrayer([at(200, 60), at(400, 30)], times)).toBe('isha');
+        expect(util.bestPrayer([], times)).toBe('isha');
     });
 });

@@ -411,7 +411,7 @@ describe('EveningReview share', () => {
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'اختم اليوم' }),
     )
-    await within(dialog).findByRole('figure')
+    await within(dialog).findByRole('radio', { name: 'منشور · 3:4' })
     return { dialog, formats }
   }
 
@@ -424,47 +424,31 @@ describe('EveningReview share', () => {
       },
     })
 
-  it('previews the figures the image prints', async () => {
-    const { dialog } = await openShare(ready)
-    const card = within(dialog).getByRole('figure', { name: 'معاينة البطاقة' })
-    for (const text of [
-      '2:15',
-      '3',
-      '12 يوم',
-      'أطول سلسلة · القرآن',
-      '86%',
-      'ساعات التركيز',
-    ]) {
-      expect(within(card).getByText(text)).toBeVisible()
-    }
-  })
-
-  it('switches between story and post', async () => {
-    const { dialog } = await openShare(ready)
-    const card = () =>
-      within(dialog).getByRole('figure', { name: 'معاينة البطاقة' })
-    expect(card()).toHaveClass('aspect-[9/16]')
+  it('makes the image at once, and again in the other format', async () => {
+    const { dialog, formats } = await openShare(ready)
+    const image = () =>
+      within(dialog).findByRole('img', {
+        name: 'حصيلة يومك فوق مكتب أمام نافذة',
+      })
+    expect(await image()).toHaveAttribute('src', PNG_URL)
     await userEvent.click(
       within(dialog).getByRole('radio', { name: 'منشور · 3:4' }),
     )
-    expect(card()).toHaveClass('aspect-[3/4]')
+    expect(await image()).toBeVisible()
+    expect(formats).toEqual(['story', 'post'])
   })
 
-  it('shows the progress while the image renders', async () => {
+  it('shows a skeleton while the image renders', async () => {
     const { dialog } = await openShare(() => new Promise<Response>(() => {}))
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
-    )
-    expect(within(dialog).getByText('جارٍ تجهيز الصورة…')).toBeVisible()
+    expect(
+      within(dialog).getByRole('status', { name: 'جارٍ تجهيز الصورة…' }),
+    ).toBeVisible()
   })
 
   it('polls a pending render, then offers Save and Copy without file sharing', async () => {
     const { dialog, formats } = await openShare(
       () => HttpResponse.json({ data: { status: 'pending' } }),
       ready,
-    )
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
     )
     expect(
       await within(dialog).findByRole('button', { name: 'حفظ' }),
@@ -482,13 +466,13 @@ describe('EveningReview share', () => {
     stubNavigator({ canShare: () => true, share })
     const { dialog } = await openShare(ready)
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
-    )
-    await userEvent.click(
       await within(dialog).findByRole('button', { name: 'مشاركة' }),
     )
     expect(share).toHaveBeenCalledWith(
-      expect.objectContaining({ files: [expect.any(File)] }),
+      expect.objectContaining({
+        files: [expect.any(File)],
+        text: `نظّم يومك حول الصلوات\n${window.location.origin}`,
+      }),
     )
   })
 
@@ -496,9 +480,6 @@ describe('EveningReview share', () => {
     const writeText = vi.fn(() => Promise.resolve())
     stubNavigator({ clipboard: { writeText } })
     const { dialog } = await openShare(ready)
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
-    )
     await userEvent.click(
       await within(dialog).findByRole('button', { name: 'نسخ الرابط' }),
     )
@@ -516,9 +497,6 @@ describe('EveningReview share', () => {
           { status: 503 },
         ),
       ready,
-    )
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'تجهيز الصورة' }),
     )
     expect(await within(dialog).findByText('تعذّر تجهيز الصورة')).toBeVisible()
     await userEvent.click(

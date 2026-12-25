@@ -2,7 +2,7 @@ import type { ClosePreview } from '../types'
 
 type SkyDay = Pick<ClosePreview, 'sessions' | 'prayers'>
 
-/** The drawing's box, the server's share image draws the same one (`render.card.util.ts` `skySvg`). */
+/** The drawing's box. */
 export const SKY_BOX = '0 0 1200 580'
 
 /** The day's hours on the sky: Fajr to Isha, further when a session starts before or ends after them. */

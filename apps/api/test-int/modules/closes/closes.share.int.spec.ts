@@ -83,19 +83,6 @@ describe('Share the day: /v1/closes/share and /v1/share (HTTP + PostgreSQL)', ()
         app = moduleRef.createNestApplication();
         app.enableVersioning({ type: VersioningType.URI });
         await app.init();
-        // The first render of a process starts satori's WASM engine; keep it out of the 2 s wait under test.
-        const { RenderService } =
-            await import('@common/render/services/render.service');
-        await app.get(RenderService).cardSvg({
-            format: 'post',
-            date: '2026-12-19',
-            prayers: [],
-            sessions: [],
-            minutes: 0,
-            sessionCount: 0,
-            streak: null,
-            note: null,
-        });
     }, 60_000);
 
     afterAll(async () => {

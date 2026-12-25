@@ -97,10 +97,12 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 
 - The Daily Close is offered from Isha until **the next day's Isha**: a day the user worked and left open is offered the morning
   after, and can be left as it is. The day replays on a sky from Fajr to Isha, then its focused hours, its undone habits to tick
-  and an optional line (the API takes ≤ 280 chars; the card, and so the web, < 80). It ends on the share card and tomorrow's
+  and an optional line (≤ 280 chars). It ends on the share image and tomorrow's
   first focus block.
 - A close can be undone until it locks at the next day's Isha.
-- Share image: Story 1080×1920 or Post 1080×1440, the day as a night sky in every theme, signed URL valid **15 minutes**.
+- Share image: Story 1080×1920 or Post 1080×1440, signed URL valid **15 minutes**. It says only how long the user focused and on
+  which date, never on what: no areas, tasks, habits, streak or note. A desk at a window: the light is the one of the prayer after
+  which most of the focus was, each started hour puts one more thing on the desk (up to 8), and tis3a's address is under it.
 - Wrap-up = Recap (per-area logged vs planned, priority gap) → Carry over (every open this-week task ticked by
   default; unticked ones leave the week) → Next week (plan form prefilled with this week's points).
 - Goal verdict: achieved / partly / not. Hint when "achieved" has open goal tasks, or "not" has all goal tasks done.

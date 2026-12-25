@@ -18,14 +18,6 @@ describe('toClose', () => {
 })
 
 describe('toClosePreview', () => {
-  it('takes the streak consistency from the streak habit', () => {
-    expect(toClosePreview(closePreviewFixture()).streak).toEqual({
-      habitName: 'القرآن',
-      days: 12,
-      consistency: 0.857,
-    })
-  })
-
   it('gives the sky its minutes: prayers, sessions and habit windows', () => {
     const preview = toClosePreview(closePreviewFixture())
     expect(preview.prayers.map(({ minute }) => minute)).toEqual([
@@ -48,11 +40,8 @@ describe('toClosePreview', () => {
     })
   })
 
-  it('keeps no streak, no tomorrow and no close as null', () => {
-    const preview = toClosePreview(
-      closePreviewFixture({ streak: null, tomorrow: null }),
-    )
-    expect(preview.streak).toBeNull()
+  it('keeps no tomorrow and no close as null', () => {
+    const preview = toClosePreview(closePreviewFixture({ tomorrow: null }))
     expect(preview.tomorrow).toBeNull()
     expect(preview.close).toBeNull()
   })

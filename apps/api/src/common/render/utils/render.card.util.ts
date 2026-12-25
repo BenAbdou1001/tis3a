@@ -2,244 +2,107 @@ import {
     RenderColors,
     RenderCopy,
     RenderSizes,
-    RenderSwatches,
 } from '@common/render/constants/render.constant';
-import type { IRenderCard } from '@common/render/interfaces/render.interface';
+import type {
+    IRenderCard,
+    IRenderMarks,
+} from '@common/render/interfaces/render.interface';
+import { roomTop, sceneSvg } from '@common/render/utils/render.scene.util';
 
-/** The element tree satori reads (React's shape, without React). */
-export interface IRenderNode {
-    type: string;
-    props: Record<string, unknown> & {
-        children?: (IRenderNode | string)[] | IRenderNode | string;
-    };
-}
+/** Opens a line that starts with a number, so it still runs right to left. */
+const RightToLeft = '\u200F';
+const InviteWidth = 560;
+/** The average width of a bold Latin letter, in ems. */
+const LetterWidth = 0.6;
 
-const SkyWidth = 1200;
-const SkyHeight = 580;
-const MoonPath = 'M-7 -26 A27 27 0 1 0 26 7 A21 21 0 0 1 -7 -26 Z';
-const Padding = 96;
-const ArabicText = /[\u0600-\u06FF]/;
+/** A number, or the word that carries one, is set large; the unit after it small. */
+const big = (value: number | string): string =>
+    `<tspan font-size="88" font-weight="700">${value}</tspan>`;
 
-function h(
-    type: string,
-    props: Record<string, unknown>,
-    ...children: (IRenderNode | string | null)[]
-): IRenderNode {
-    const kept = children.filter(
-        (child): child is IRenderNode | string => child !== null,
-    );
+/** One and two are the word itself, 3 to 10 take the plural, more the singular. */
+const counted = (
+    count: number,
+    [one, two, few, many]: readonly [string, string, string, string],
+): string =>
+    count <= 2
+        ? big(count === 1 ? one : two)
+        : `${big(count)} ${count <= 10 ? few : many}`;
 
-    return { type, props: { ...props, children: kept } };
-}
+/** "3 ساعات و30 دقيقة" as text spans, by the Arabic number rules. */
+export function timeSpans(minutes: number): string {
+    if (!minutes) {
+        return big(RenderCopy.rest);
+    }
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
 
-const svgUri = (svg: string): string =>
-    `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
-
-/**
- * The day as a sky: the arc runs right to left from Fajr to Isha (further when a session starts before or ends after them),
- * each session in its area's colour, a point per prayer, the moon where the day ends. The web preview draws the same one
- * (`features/close/lib/sky.ts`).
- */
-export function skySvg(
-    sessions: IRenderCard['sessions'],
-    prayers: IRenderCard['prayers'],
-    width: number,
-): string {
-    const from = Math.min(
-        ...prayers,
-        ...sessions.map(({ startMinute }) => startMinute),
-    );
-    const to = Math.max(
-        ...prayers,
-        ...sessions.map(({ startMinute, minutes }) => startMinute + minutes),
-    );
-    // The ends stay a little above the horizon.
-    const at = (minute: number): number =>
-        0.05 + (0.9 * (minute - from)) / (to - from);
-    const point = (t: number): string =>
-        `${(600 + 480 * Math.cos(Math.PI * t)).toFixed(1)} ${(540 - 470 * Math.sin(Math.PI * t)).toFixed(1)}`;
-    const arc = (a: number, b: number): string =>
-        `M${point(a)} A480 470 0 0 0 ${point(b)}`;
-    const work = sessions
-        .map(
-            ({ startMinute, minutes, swatch }) =>
-                `<path d="${arc(at(startMinute), at(startMinute + minutes))}" stroke="${RenderSwatches[swatch]}" stroke-width="28" stroke-linecap="round"/>`,
-        )
-        .join('');
-    const points = prayers
-        .map(
-            minute =>
-                `<circle transform="translate(${point(at(minute))})" r="8" fill="${RenderColors.paper}"/>`,
-        )
-        .join('');
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${(width * SkyHeight) / SkyWidth}" viewBox="0 0 ${SkyWidth} ${SkyHeight}"><g fill="none"><path d="${arc(0, 1)}" stroke="${RenderColors.line}" stroke-width="4"/>${work}</g>${points}<g transform="translate(${point(0.95)})"><circle r="34" fill="${RenderColors.ink}"/><path d="${MoonPath}" fill="${RenderColors.paper}"/></g></svg>`;
-}
-
-/** `h:mm`. */
-export function hours(minutes: number): string {
-    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
-}
-
-/** The date in Arabic with Latin digits, for example "السبت 19 ديسمبر 2026". */
-export function arabicDate(date: string): string {
-    return new Intl.DateTimeFormat('ar-u-nu-latn', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-    }).format(new Date(`${date}T00:00:00Z`));
-}
-
-function stat(value: string, label: string): IRenderNode {
-    return h(
-        'div',
-        {
-            style: {
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 8,
-            },
-        },
-        h(
-            'div',
-            {
-                style: {
-                    fontFamily: 'Geist Mono',
-                    fontSize: 64,
-                    color: RenderColors.paper,
-                    // "12 يوم" reads right to left; a bare number or "86%" stays left to right.
-                    direction: ArabicText.test(value) ? 'rtl' : 'ltr',
-                },
-            },
-            value,
-        ),
-        h('div', { style: { fontSize: 32, color: RenderColors.mute } }, label),
-    );
-}
-
-/** FR-01: the day card (`mark` is the brand mark's SVG): the night sky of the day, right to left. */
-export function cardTree(card: IRenderCard, mark: string): IRenderNode {
-    const { width, height } = RenderSizes[card.format];
-    const sky = width - 2 * Padding;
-    const { streak } = card;
-
-    return h(
-        'div',
-        {
-            style: {
-                // Satori sizes the content box: the padding comes on top.
-                width: width - 2 * Padding,
-                height: height - 2 * Padding,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: Padding,
-                backgroundColor: RenderColors.ink,
-                color: RenderColors.paper,
-                fontFamily: 'Alexandria',
-            },
-        },
-        h(
-            'div',
-            {
-                style: {
-                    display: 'flex',
-                    width: '100%',
-                    flexDirection: 'row-reverse',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                },
-            },
-            h('img', { src: svgUri(mark), width: 120, height: 120 }),
-            h(
-                'div',
-                { style: { fontSize: 40, color: RenderColors.mute } },
-                arabicDate(card.date),
-            ),
-        ),
-        h(
-            'div',
-            {
-                style: {
-                    display: 'flex',
-                    position: 'relative',
-                    width: sky,
-                    height: (sky * SkyHeight) / SkyWidth,
-                    alignItems: 'flex-end',
-                    justifyContent: 'center',
-                },
-            },
-            h('img', {
-                src: svgUri(skySvg(card.sessions, card.prayers, sky)),
-                width: sky,
-                height: (sky * SkyHeight) / SkyWidth,
-                style: { position: 'absolute', top: 0, left: 0 },
-            }),
-            h(
-                'div',
-                {
-                    style: {
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: 12,
-                    },
-                },
-                h(
-                    'div',
-                    { style: { fontFamily: 'Geist Mono', fontSize: 132 } },
-                    hours(card.minutes),
-                ),
-                h(
-                    'div',
-                    { style: { fontSize: 40, color: RenderColors.mute } },
-                    RenderCopy.focusHours,
-                ),
-            ),
-        ),
-        h(
-            'div',
-            {
-                style: {
-                    display: 'flex',
-                    width: '100%',
-                    flexDirection: 'row-reverse',
-                    justifyContent: 'space-around',
-                },
-            },
-            stat(String(card.sessionCount), RenderCopy.sessions),
-            streak
-                ? stat(
-                      `${streak.days} ${RenderCopy.days}`,
-                      `${RenderCopy.streak} · ${streak.habitName}`,
-                  )
-                : null,
-            streak
-                ? stat(
-                      `${Math.round(streak.consistency * 100)}%`,
-                      RenderCopy.consistency,
-                  )
-                : null,
-        ),
-        card.note
-            ? h(
-                  'div',
-                  {
-                      style: {
-                          direction: 'rtl',
-                          display: 'flex',
-                          fontSize: 44,
-                          fontWeight: 700,
-                          textAlign: 'center',
-                          lineHeight: 1.5,
-                      },
-                  },
-                  card.note,
-              )
+    return [
+        hours
+            ? counted(hours, [
+                  rest ? 'ساعة' : 'ساعة واحدة',
+                  'ساعتان',
+                  'ساعات',
+                  'ساعة',
+              ])
             : null,
+        rest
+            ? counted(rest, ['دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة'])
+            : null,
+    ]
+        .filter(Boolean)
+        .join(' و');
+}
+
+const text = (
+    x: number,
+    y: number,
+    size: number,
+    content: string,
+    more = '',
+): string =>
+    `<text x="${x}" y="${y}" font-size="${size}" ${more}>${content}</text>`;
+
+/** FR-01: the day card: how much the user focused, over a desk at a window (`sceneSvg`), and where to find tis3a. */
+export function cardSvg(card: IRenderCard, marks: IRenderMarks): string {
+    const { width, height } = RenderSizes[card.format];
+    const { ink, paper, lapis } = RenderColors;
+    const story = card.format === 'story';
+    const night = card.prayer === 'isha';
+    const top = roomTop(card.format);
+    // The story leaves room for the app's own bar.
+    const title = story ? 294 : 120;
+    const invite = top + (story ? 1415 : 1385);
+    const day = new Date(`${card.date}T00:00:00Z`);
+    const month = new Intl.DateTimeFormat('ar', {
+        month: 'long',
+        timeZone: 'UTC',
+    }).format(day);
+    // A long address gets smaller instead of leaving the wall.
+    const addressSize = Math.min(
+        44,
+        Math.floor(InviteWidth / (card.address.length * LetterWidth)),
     );
+    const mark = Buffer.from(night ? marks.paper : marks.ink);
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Alexandria">${sceneSvg(card)}<image x="122" y="${top + (story ? 1326 : 1330)}" width="136" height="136" href="data:image/svg+xml;base64,${mark.toString('base64')}"/><g text-anchor="end" fill="${night ? paper : ink}">${
+        text(996, title, 40, RenderCopy.title) +
+        text(996, title + 120, 62, RightToLeft + timeSpans(card.minutes)) +
+        (card.minutes ? text(996, title + 208, 40, RenderCopy.line) : '') +
+        text(950, invite, 44, RenderCopy.invite) +
+        text(
+            950,
+            invite + 71,
+            addressSize,
+            card.address,
+            `font-weight="700" fill="${night ? paper : lapis}"`,
+        )
+    }</g><g text-anchor="middle" fill="${ink}">${
+        text(
+            992,
+            top + 760,
+            48,
+            String(day.getUTCDate()),
+            'font-weight="700"',
+        ) + text(992, top + 788, 25, month)
+    }</g></svg>`;
 }

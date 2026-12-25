@@ -13,12 +13,12 @@ interface DayFilmOptions {
   /** Where the button that opened the sky stands: the sky grows out of it. */
   from: { x: number; y: number }
   seconds: number
-  /** Once closed, the sky shrinks into the share card. */
+  /** Once closed, the sky shrinks into the share image. */
   closed: boolean
 }
 
 /**
- * The motion of the closing sky: it opens, the sun crosses the day (`minute`), and once closed it shrinks into the card. With
+ * The motion of the closing sky: it opens, the sun crosses the day (`minute`), and once closed it shrinks into the share image. With
  * less motion asked for, each part starts at its end.
  */
 export function useDayFilm({ day, from, seconds, closed }: DayFilmOptions) {
@@ -71,14 +71,13 @@ export function useDayFilm({ day, from, seconds, closed }: DayFilmOptions) {
         return
       }
       const big = layer.querySelector('[data-sky]')
-      const small = card.querySelector('[data-sky]')
-      if (prefersReducedMotion() || !big || !small) {
+      if (prefersReducedMotion() || !big) {
         gsap.set(layer, { autoAlpha: 0 })
         return
       }
-      const [c, b, s] = [card, big, small].map((node) =>
-        node.getBoundingClientRect(),
-      ) as [DOMRect, DOMRect, DOMRect]
+      const c = card.getBoundingClientRect()
+      const b = big.getBoundingClientRect()
+      const scale = c.width / b.width
       gsap
         .timeline({ defaults: { duration: 0.9, ease: EASE_OUT } })
         .fromTo(
@@ -88,13 +87,13 @@ export function useDayFilm({ day, from, seconds, closed }: DayFilmOptions) {
             clipPath: `inset(${c.top}px ${window.innerWidth - c.right}px ${window.innerHeight - c.bottom}px ${c.left}px round 12px)`,
           },
         )
-        // The arc lands on the card's own.
+        // The arc lands in the middle of the image.
         .to(
           big,
           {
-            x: s.left - b.left,
-            y: s.top - b.top,
-            scale: s.width / b.width,
+            x: c.left - b.left,
+            y: c.top + (c.height - b.height * scale) / 2 - b.top,
+            scale,
             transformOrigin: '0 0',
           },
           0,

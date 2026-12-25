@@ -1,15 +1,17 @@
 import { createHmac } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { SHARE_NOTE_MAX } from '@tis3a/contracts';
+import { PRAYERS } from '@tis3a/contracts';
 import type {
     CloseDto,
     ClosePreviewDto,
     DayPrayerDto,
     HabitDto,
+    Prayer,
     ShareDto,
     TaskDto,
 } from '@tis3a/contracts';
 import { safeEqual } from '@app/utils/app.request.util';
+import type { IPrayerMap } from '@common/prayer/interfaces/prayer.interface';
 import {
     ClosesShareBackoffSeconds,
     ClosesShareStuckSeconds,
@@ -147,9 +149,24 @@ export class ClosesUtil {
         );
     }
 
-    /** Domain rule: the note goes on the card only when shorter than 80 characters. */
-    cardNote(note: string | null): string | null {
-        return note && note.length <= SHARE_NOTE_MAX ? note : null;
+    /** The prayer after which the user focused most (the earlier one of equals); Isha for the night and an empty day. */
+    bestPrayer(
+        sessions: readonly { startMinute: number; minutes: number }[],
+        times: IPrayerMap<number>,
+    ): Prayer {
+        const total = (prayer: Prayer): number =>
+            sessions
+                .filter(
+                    ({ startMinute }) =>
+                        (PRAYERS.findLast(name => times[name] <= startMinute) ??
+                            'isha') === prayer,
+                )
+                .reduce((sum, { minutes }) => sum + minutes, 0);
+
+        return PRAYERS.reduce<Prayer>(
+            (best, prayer) => (total(prayer) > total(best) ? prayer : best),
+            sessions.length ? 'fajr' : 'isha',
+        );
     }
 
     mapShareDto(share: IClosesShare): ShareDto {

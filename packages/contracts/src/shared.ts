@@ -77,7 +77,6 @@ export const MIN_SESSION_SECONDS = 300
 export const MANUAL_LOG_MAX_DAYS_BACK = 7
 export const GOAL_MIN_LENGTH = 10
 export const CLOSE_NOTE_MAX = 280
-export const SHARE_NOTE_MAX = 79
 
 /** The only product-analytics events the clients may send (guides/general/quality-gates.md, NFR-12). */
 export const ANALYTICS_EVENTS = [

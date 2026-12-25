@@ -1204,14 +1204,7 @@ export const ar = {
       format: 'شكل الصورة',
       story: 'قصة · 9:16',
       post: 'منشور · 3:4',
-      preview: 'معاينة البطاقة',
-      // The card's copy, as the server's image prints it.
-      focusHours: 'ساعات التركيز',
-      sessions: 'الجلسات',
-      streak: 'أطول سلسلة',
-      day: 'يوم',
-      consistency: 'الالتزام',
-      prepare: 'تجهيز الصورة',
+      preview: 'حصيلة يومك فوق مكتب أمام نافذة',
       preparing: 'جارٍ تجهيز الصورة…',
       failed: 'تعذّر تجهيز الصورة',
       share: 'مشاركة',
@@ -1220,6 +1213,8 @@ export const ar = {
       copied: 'نُسخ الرابط',
       // "الرابط صالح 15 دقيقة."
       linkNote: 'الرابط صالح {minutes} دقيقة.',
+      // Sent with the image, above the address of tis3a.
+      invite: 'نظّم يومك حول الصلوات',
       done: 'إغلاق',
     },
   },
