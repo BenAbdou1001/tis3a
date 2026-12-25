@@ -13,9 +13,26 @@ export interface FirstWeek {
   values: PlanFormValues | null
   /** What the guide says on Today: start a session, or rest until the week begins. `home`: it only goes back to the logo. */
   today: 'session' | 'rest' | 'home' | null
+  /** The first planned day, `YYYY-MM-DD`: the guide leads the first close from that day on. `null` once a day is closed. */
+  evening: string | null
 }
 
-const START: FirstWeek = { step: null, from: null, values: null, today: null }
+/** What the evening review needs to lead the first close; Today holds it. */
+export interface EveningGuide {
+  /** `FirstWeek.evening` of the signed-in user. */
+  from: string | null
+  /** The end of the page, where the guide's bar stands. */
+  slot: HTMLElement | null
+  update: (patch: Partial<FirstWeek>) => void
+}
+
+const START: FirstWeek = {
+  step: null,
+  from: null,
+  values: null,
+  today: null,
+  evening: null,
+}
 
 interface FirstWeekState {
   /** The user it belongs to: another one on this browser never reads it. */

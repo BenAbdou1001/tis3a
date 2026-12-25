@@ -22,7 +22,7 @@ interface PlanWeekPageProps {
 export function PlanWeekPage({ habits }: PlanWeekPageProps) {
   const navigate = useNavigate()
   const isHydrated = useHydrated()
-  const { owner, first, week, ...me } = usePlanWeek()
+  const { owner, first, day, week, ...me } = usePlanWeek()
   const update = useFirstWeekStore((state) => state.update)
   const areas = useQuery(planAreasOptions())
   const plan = useQuery({
@@ -112,6 +112,7 @@ export function PlanWeekPage({ habits }: PlanWeekPageProps) {
               values: null,
               // Planned in the last evening of a week, the new one starts tomorrow.
               today: first.from === week.start ? 'rest' : 'session',
+              evening: day,
             })
           } else {
             toast(t('plans.page.ready'))

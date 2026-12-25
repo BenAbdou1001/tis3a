@@ -36,9 +36,10 @@ function TodayRoute() {
       finishQuestion={<FinishQuestion />}
       notes={(areas, areaId) => <NotesCard areas={areas} areaId={areaId} />}
       habits={(habits) => <HabitsCard habits={habits} />}
-      evening={(day) => (
+      evening={(day, guide) => (
         <EveningReview
           day={day}
+          guide={guide}
           habitCheck={(habit, date) => <HabitCheck habit={habit} date={date} />}
         />
       )}

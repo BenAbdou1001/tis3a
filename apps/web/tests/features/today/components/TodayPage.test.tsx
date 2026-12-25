@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayPage } from '@/features/today'
 import type { TodayEvening } from '@/features/today'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
+import type { EveningGuide } from '@/shared/stores/first-week-store'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
   restoreBrowserGlobals,
@@ -66,7 +67,7 @@ const slots = () => ({
   notes: vi.fn((_areas: unknown, areaId: string | null) => (
     <p>notes of {areaId ?? 'every area'}</p>
   )),
-  evening: vi.fn((_day: TodayEvening) => null),
+  evening: vi.fn((_day: TodayEvening, _guide: EveningGuide) => null),
 })
 
 /** 18 June 2026 at `time` in Algiers (UTC+1). */
@@ -209,6 +210,7 @@ describe('TodayPage', () => {
           afterMaghrib,
           afterIsha,
         }),
+        expect.objectContaining({ from: null }),
       )
       expect(evening.mock.lastCall?.[0].sessions).toHaveLength(3)
     },
@@ -397,6 +399,22 @@ describe('TodayPage', () => {
       await user.click(screen.getByRole('button', { name: 'حسنًا' }))
       expect(moment()).toBe('home')
       await waitFor(() => expect(moment()).toBeNull(), { timeout: 3000 })
+    })
+
+    it('hands the evening its guide, and keeps what that says', async () => {
+      mockApi()
+      update(USER, { evening: '2026-06-18', today: 'session' })
+      const page = slots()
+      await renderWithRouter(<TodayPage {...page} />)
+      await screen.findByRole('heading', { name: 'يومك' })
+      const guide = () => page.evening.mock.lastCall?.[1]
+      await waitFor(() => expect(guide()?.from).toBe('2026-06-18'))
+      expect(guide()?.slot).toBeInTheDocument()
+      act(() => guide()?.update({ today: null }))
+      expect(useFirstWeekStore.getState().week).toMatchObject({
+        today: null,
+        evening: '2026-06-18',
+      })
     })
 
     it('never guides another user of this browser', async () => {

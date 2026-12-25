@@ -1162,6 +1162,55 @@ export const en: Catalogue = {
       keep: 'Keep it to myself',
       tomorrow: 'Tomorrow starts with',
     },
+    guide: {
+      today: {
+        first: 'Your first day is over',
+        title: 'Your day is over',
+        text: 'Press “Review and close” and watch what you made cross the sky.',
+        empty:
+          "You logged nothing today, and that's fine. Close it and start again tomorrow.",
+      },
+      yesterday: {
+        first: 'Your first day is still here',
+        title: 'Yesterday is still here',
+        text: "You missed closing it. Press to see it; you can until today's Isha.",
+      },
+      film: 'This day, from Fajr to Isha',
+      done: 'Your first day is complete',
+      habits: {
+        today: 'Did you do your habit today?',
+        yesterday: 'Did you do your habit yesterday?',
+        text: "Tick it if you did. If not, that's fine: tomorrow is a new day.",
+      },
+      note: {
+        today: 'How was your day?',
+        yesterday: 'How was yesterday?',
+        text: 'One line to remember it by. Or move on without it.',
+        placeholder: 'Write it here',
+      },
+      ideas: {
+        calm: 'A calm start',
+        tired: 'Tired, but I started',
+        step: 'A first step',
+        busy: 'It was a busy day',
+        again: 'I start again tomorrow',
+      },
+      seal: {
+        today: 'Close your day and rest',
+        yesterday: 'Close yesterday, then start your day',
+        text: 'The day closes and becomes an image you keep.',
+        empty: 'The day closes as it is, and you start again tomorrow.',
+      },
+      card: {
+        title: 'The image says how long you focused, and nothing else',
+        text: 'No areas, no tasks, not your line. Share it with people you love, or keep it to yourself.',
+      },
+      end: {
+        today: 'Your day is over. Tomorrow is ready',
+        yesterday: 'And now, your new day',
+        text: "Every evening after Isha, your day's close is here.",
+      },
+    },
     share: {
       title: "Share today's close",
       description: 'Choose a format, preview it, then share or save it.',

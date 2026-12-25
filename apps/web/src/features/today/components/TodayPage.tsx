@@ -5,7 +5,7 @@ import { Button } from '@/shared/components/ui/button'
 import { useNow } from '@/shared/hooks/use-now'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
-import type { FirstWeek } from '@/shared/stores/first-week-store'
+import type { EveningGuide, FirstWeek } from '@/shared/stores/first-week-store'
 import {
   useFirstWeekGuide,
   usePlannedNext,
@@ -45,7 +45,7 @@ interface TodayPageProps {
   /** The habits card (habits feature). */
   habits: (habits: TodayHabit[]) => ReactNode
   /** The day's end: today's review from Maghrib on, before it yesterday when it was left open (close feature). */
-  evening: (day: TodayEvening) => ReactNode
+  evening: (day: TodayEvening, guide: EveningGuide) => ReactNode
 }
 
 type Opened =
@@ -73,14 +73,19 @@ export function TodayPage({
     today.data?.hasPlan ?? true,
   )
   const update = useFirstWeekStore((state) => state.update)
-  const setMoment = useCallback(
-    (moment: FirstWeek['today']) => {
+  const move = useCallback(
+    (patch: Partial<FirstWeek>) => {
       if (owner) {
-        update(owner, { today: moment })
+        update(owner, patch)
       }
     },
     [owner, update],
   )
+  const setMoment = useCallback(
+    (today: FirstWeek['today']) => move({ today }),
+    [move],
+  )
+  const [guideSlot, setGuideSlot] = useState<HTMLElement | null>(null)
   const now = useNow()
   const [opened, setOpened] = useState<Opened>(null)
   const [length, setLength] = useState<Length>('60')
@@ -155,15 +160,18 @@ export function TodayPage({
             length={length}
             onLength={setLength}
           />
-          {evening({
-            date: view.date,
-            afterMaghrib: minute >= prayerMinute('maghrib'),
-            afterIsha: minute >= prayerMinute('isha'),
-            sessions: view.sessions,
-            habits: view.habits,
-            areas: areaList,
-            openTasks,
-          })}
+          {evening(
+            {
+              date: view.date,
+              afterMaghrib: minute >= prayerMinute('maghrib'),
+              afterIsha: minute >= prayerMinute('isha'),
+              sessions: view.sessions,
+              habits: view.habits,
+              areas: areaList,
+              openTasks,
+            },
+            { from: first.evening, slot: guideSlot, update: move },
+          )}
         </div>
         <div className={`${DAY} *:flex-1`}>
           <DayColumn
@@ -189,6 +197,7 @@ export function TodayPage({
           onMoment={setMoment}
         />
       ) : null}
+      <div ref={setGuideSlot} className="contents" />
       {opened?.kind === 'log' ? logWork(opened.block, close) : null}
       {opened?.kind === 'session' ? session(opened.id, close) : null}
     </div>
