@@ -332,7 +332,7 @@ describe('SettingsPage', () => {
     mockApi(
       algiers({
         weekStartDow: 0,
-        weekStartNext: { dow: 5, from: '2026-12-26' },
+        weekStartNext: { dow: 5, from: '2099-12-26' },
       }),
     )
     await renderPage('areas')
@@ -345,6 +345,21 @@ describe('SettingsPage', () => {
         'تبدأ الأسابيع من السبت 26 ديسمبر؛ الأيام قبله أسبوع قصير',
       ),
     ).toBeVisible()
+  })
+
+  it('stops announcing a week-start change once it applies', async () => {
+    mockApi(
+      algiers({
+        weekStartDow: 0,
+        weekStartNext: { dow: 5, from: '2020-12-26' },
+      }),
+    )
+    await renderPage('areas')
+    const week = await screen.findByRole('radiogroup', {
+      name: 'يبدأ الأسبوع يوم',
+    })
+    expect(within(week).getByRole('radio', { name: 'السبت' })).toBeChecked()
+    expect(screen.queryByText(/أسبوع قصير/)).toBeNull()
   })
 
   it('saves the theme and shows the sign-in methods', async () => {

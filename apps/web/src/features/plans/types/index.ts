@@ -1,4 +1,5 @@
 import type { Block, ScheduleMode, Swatch } from '@tis3a/contracts'
+import type { Week } from '@/shared/lib/week'
 
 export type { DraftArea, PlanFormValues } from '@/shared/types'
 
@@ -52,8 +53,10 @@ export interface PlanRow {
 
 /** Everything the form needs before it can render. */
 export interface PlanFormData {
+  week: Week
   areas: PlanArea[]
   tasks: PlanTask[]
+  /** The target of this week: a share of the user's weekly one in a short week. */
   weeklyTargetMinutes: number
   days: PreviewDay[]
   /** The plan of the week before, in `next` mode. */

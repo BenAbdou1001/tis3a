@@ -272,22 +272,19 @@ describe('PrayerService.times', () => {
             });
         });
 
-        it('step to the adjacent week and skip the short week when planning', () => {
+        it('step to the adjacent week, a short one too', () => {
             const planned = service.weekOf('2026-12-14', changing);
 
             expect(service.adjacentWeek(planned, changing, 1).start).toBe(
                 '2026-12-21',
             );
             expect(
-                service.adjacentPlannableWeek(planned, changing, 1).start,
-            ).toBe('2026-12-26');
-            expect(
-                service.adjacentPlannableWeek(
+                service.adjacentWeek(
                     service.weekOf('2026-12-26', changing),
                     changing,
                     -1,
                 ).start,
-            ).toBe('2026-12-14');
+            ).toBe('2026-12-21');
         });
 
         it('refuse text that is not a real date', () => {

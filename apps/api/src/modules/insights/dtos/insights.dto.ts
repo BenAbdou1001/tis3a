@@ -91,6 +91,7 @@ export const InsightsSchema = z.object({
     goals: z.array(
         z.object({
             weekStart: z.iso.date(),
+            weekEnd: z.iso.date(),
             goalText: z.string(),
             verdict: z.enum(VERDICTS),
             tasks: z.array(z.string()),

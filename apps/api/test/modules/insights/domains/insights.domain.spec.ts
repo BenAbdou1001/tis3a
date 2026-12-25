@@ -119,6 +119,43 @@ describe('InsightsDomain.getInsights', () => {
         );
     });
 
+    it('counts a short week by its own days, and the next plan from its first day', async () => {
+        // Joined on Tuesday 15 December, weeks start on Thursday: 2 days, then a full week.
+        usersDomain.getOneById.mockResolvedValue({
+            settings: {
+                weekStartDow: 1,
+                weekStartDowNext: 3,
+                weekStartNextFrom: '2026-12-17',
+                weeklyTargetMinutes: 1140,
+            },
+        });
+        const nine = (areaId: string) => [{ areaId, points: 9 }];
+        plansDomain.getRange.mockResolvedValue([
+            {
+                plan: { weekStart: '2026-12-15' },
+                points: nine('work'),
+                rebalances: [],
+            },
+            {
+                plan: { weekStart: '2026-12-17' },
+                points: nine('study'),
+                rebalances: [],
+            },
+        ]);
+
+        const source = await domain.getInsights(
+            'u1',
+            '2026-12-14',
+            '2026-12-20',
+        );
+
+        // 2 days of 19 h are 330 minutes; Thursday 17 (today) is a seventh of 1140.
+        expect(source.plannedMinutes).toEqual([
+            { areaId: 'work', minutes: 330 },
+            { areaId: 'study', minutes: 163 },
+        ]);
+    });
+
     it('compares with the previous period when it starts on or after the first plan', async () => {
         plansDomain.firstWeekStart.mockResolvedValue('2026-12-07');
         sessionsDomain.getList.mockResolvedValue([
@@ -203,6 +240,7 @@ describe('InsightsDomain.getInsights', () => {
             expect(await goals()).toEqual([
                 {
                     weekStart: '2026-11-30',
+                    weekEnd: '2026-12-06',
                     goalText: 'Goal p3',
                     verdict: 'achieved',
                     taskIds: ['t1'],

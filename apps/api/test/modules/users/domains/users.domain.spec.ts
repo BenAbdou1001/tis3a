@@ -469,6 +469,36 @@ describe('UsersDomain', () => {
                 });
             });
 
+            // Joined on Sunday 2026-12-13 (today); the first week runs to the day before the first Friday.
+            const firstWeek = {
+                ...algiers,
+                weekStartDow: 6,
+                weekStartDowNext: 4,
+                weekStartNextFrom: '2026-12-18',
+            };
+
+            it.each([
+                ['not planned', null, '2026-12-16'],
+                ['planned to Thursday 17', '2026-12-13', '2026-12-23'],
+            ])(
+                'keeps the first week starting on the day of joining when another day is chosen (%s)',
+                async (_name, latest, from) => {
+                    repo.findOneById.mockResolvedValue(
+                        aggregate({ onboardedAt: now }, firstWeek),
+                    );
+
+                    await withPlans(latest).updateSettings('u1', {
+                        weekStartDow: 2,
+                    });
+
+                    expect(repo.updateSettings).toHaveBeenCalledWith('u1', {
+                        weekStartDow: 6,
+                        weekStartDowNext: 2,
+                        weekStartNextFrom: from,
+                    });
+                },
+            );
+
             it('builds on a waiting change that already applied', async () => {
                 repo.findOneById.mockResolvedValue(
                     aggregate(
@@ -532,13 +562,50 @@ describe('UsersDomain', () => {
 
         it('marks the time of the clock once a location is set', async () => {
             repo.findOneById.mockResolvedValue(
-                aggregate({ onboardedAt: null }, located),
+                aggregate(
+                    { onboardedAt: null },
+                    { ...located, weekStartDow: 0, weekStartDowNext: null },
+                ),
             );
 
             await domain.completeOnboarding('u1');
 
-            expect(repo.markOnboarded).toHaveBeenCalledWith('u1', now);
+            expect(repo.markOnboarded).toHaveBeenCalledWith('u1', now, {});
         });
+
+        // Today is Sunday 2026-12-13 in Algiers.
+        it.each([
+            ['Friday, 5 days on', 4, 6, 4, '2026-12-18'],
+            ['Monday, the next day', 0, 6, 0, '2026-12-14'],
+            ['Sunday, today: a full week', 6, 6, null, null],
+        ])(
+            'starts the first week today when weeks start on %s',
+            async (_name, chosen, weekStartDow, next, from) => {
+                repo.findOneById.mockResolvedValue(
+                    aggregate(
+                        { onboardedAt: null },
+                        {
+                            ...located,
+                            weekStartDow: chosen,
+                            weekStartDowNext: null,
+                            weekStartNextFrom: null,
+                        },
+                    ),
+                );
+
+                await domain.completeOnboarding('u1');
+
+                expect(repo.updateSettings).toHaveBeenCalledWith(
+                    'u1',
+                    {
+                        weekStartDow,
+                        weekStartDowNext: next,
+                        weekStartNextFrom: from,
+                    },
+                    {},
+                );
+            },
+        );
 
         it('keeps the first completion time when repeated', async () => {
             repo.findOneById.mockResolvedValue(

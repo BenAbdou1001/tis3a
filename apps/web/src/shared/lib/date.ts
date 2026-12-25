@@ -88,8 +88,11 @@ export function dayNumber(day: string): number {
   return Number(day.slice(8))
 }
 
-/** "21 – 27 ديسمبر", or "28 ديسمبر – 3 يناير" over two months. */
+/** "21 – 27 ديسمبر", "28 ديسمبر – 3 يناير" over two months, or the one day. */
 export function dayRange(from: string, to: string): string {
+  if (from === to) {
+    return dayMonth(from)
+  }
   const sameMonth = from.slice(0, 7) === to.slice(0, 7)
   return `${sameMonth ? dayNumber(from) : dayMonth(from)} – ${dayMonth(to)}`
 }

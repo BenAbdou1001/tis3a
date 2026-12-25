@@ -8,7 +8,12 @@ import type {
     IDatabaseTransactionClient,
 } from '@common/database/interfaces/database.interface';
 import { DatabaseService } from '@common/database/services/database.service';
-import { shiftDate, weekStartOf } from '@common/prayer/utils/prayer.week.util';
+import {
+    shiftDate,
+    weekdayOf,
+    weekStarting,
+    weekStartOf,
+} from '@common/prayer/utils/prayer.week.util';
 import { UsersEmailTakenException } from '@modules/users/exceptions/users.email-taken.exception';
 import { UsersEmailUnverifiedException } from '@modules/users/exceptions/users.email-unverified.exception';
 import { UsersGoogleEmailUnverifiedException } from '@modules/users/exceptions/users.google-email-unverified.exception';
@@ -63,7 +68,8 @@ export class UsersDomain {
      * A1.8 FR-04: the week-start columns after choosing `weekStartDow`. A change that already applied is folded in
      * first. With a week from today on planned on another day, the change waits: it applies from the first
      * `weekStartDow` day after the latest planned week, and the days before it form one short week. Otherwise it
-     * applies at once.
+     * applies at once, except that no week starts before `joined` (the day onboarding ended): the first week runs from
+     * that day to the day before the first `weekStartDow` day, so a new user plans only the days that are left.
      * shortcut: only the latest change is kept, so weeks before an earlier change are read on the newer alignment;
      * keep a history of changes if past weeks must stay browsable across two changes.
      */
@@ -71,6 +77,7 @@ export class UsersDomain {
         userId: string,
         settings: IUsersSettings,
         weekStartDow: number,
+        onboardedAt: Date | null,
     ): Promise<IUsersSettingsUpdate> {
         const today =
             settings.timezone &&
@@ -83,7 +90,7 @@ export class UsersDomain {
             ((today && today >= pending) || (latest && latest >= pending))
                 ? (settings.weekStartDowNext ?? settings.weekStartDow)
                 : settings.weekStartDow;
-        const plannedThrough = latest && shiftDate(latest, 6);
+        const plannedThrough = latest && weekStarting(latest, settings).end;
         // At once when no week from today on is planned, or when the planned weeks already start on the chosen day
         // (choosing it again re-aligns weeks with a plan that an earlier change hid).
         if (
@@ -94,6 +101,28 @@ export class UsersDomain {
             plannedThrough < today ||
             weekStartOf(latest, weekStartDow as Weekday) === latest
         ) {
+            const joined =
+                onboardedAt &&
+                settings.timezone &&
+                localDate(onboardedAt, settings.timezone);
+            const chosenStart =
+                today && weekStartOf(today, weekStartDow as Weekday);
+            if (
+                joined &&
+                chosenStart &&
+                chosenStart < joined &&
+                (!latest || latest >= joined)
+            ) {
+                const after = shiftDate(joined, 7);
+
+                return {
+                    weekStartDow: weekdayOf(joined) ?? weekStartDow,
+                    weekStartDowNext: weekStartDow,
+                    weekStartNextFrom:
+                        after && weekStartOf(after, weekStartDow as Weekday),
+                };
+            }
+
             return {
                 weekStartDow,
                 weekStartDowNext: null,
@@ -244,10 +273,15 @@ export class UsersDomain {
         const { location, weekStartDow, ...rest } = changes;
         const values: IUsersSettingsUpdate = { ...rest, ...location };
         if (weekStartDow !== undefined) {
-            const { settings } = await this.getOneById(userId);
+            const { user, settings } = await this.getOneById(userId);
             Object.assign(
                 values,
-                await this.weekStartColumns(userId, settings, weekStartDow),
+                await this.weekStartColumns(
+                    userId,
+                    settings,
+                    weekStartDow,
+                    user.onboardedAt,
+                ),
             );
         }
         if (Object.keys(values).length > 0) {
@@ -262,17 +296,28 @@ export class UsersDomain {
         return { ...(await this.getOneById(userId)), refetch: [...refetch] };
     }
 
-    /** Needs a location only: the first plan is made later, from Week. Repeating it keeps the first completion time. */
+    /**
+     * Needs a location only: the first plan is made later, from Week. The first week starts today (`weekStartColumns`).
+     * Repeating it keeps the first completion time.
+     */
     async completeOnboarding(userId: string): Promise<IUsersWithSettings> {
         const found = await this.getOneById(userId);
         if (found.user.onboardedAt !== null) {
             return found;
         }
         await this.requireLocation(userId);
-        await this.usersRepository.markOnboarded(
+        const at = this.clockService.now();
+        const { settings } = found;
+        const columns = await this.weekStartColumns(
             userId,
-            this.clockService.now(),
+            settings,
+            settings.weekStartDowNext ?? settings.weekStartDow,
+            at,
         );
+        await this.databaseService.withTransaction(async tx => {
+            await this.usersRepository.updateSettings(userId, columns, tx);
+            await this.usersRepository.markOnboarded(userId, at, tx);
+        });
 
         return this.getOneById(userId);
     }

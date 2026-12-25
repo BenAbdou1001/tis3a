@@ -2,7 +2,6 @@ import type { Weekday } from '@tis3a/contracts'
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
-  adjacentPlannableWeek,
   adjacentWeek,
   currentWeekStart,
   minuteIn,
@@ -98,15 +97,9 @@ describe('weekOf', () => {
     })
   })
 
-  it('steps to the short week, and over it when planning', () => {
+  it('steps to the short week, both ways', () => {
     expect(adjacentWeek('2026-12-14', CHANGING, 1).start).toBe('2026-12-21')
-    expect(adjacentPlannableWeek('2026-12-14', CHANGING, 1).start).toBe(
-      '2026-12-26',
-    )
     expect(adjacentWeek('2026-12-26', CHANGING, -1).start).toBe('2026-12-21')
-    expect(adjacentPlannableWeek('2026-12-26', CHANGING, -1).start).toBe(
-      '2026-12-14',
-    )
   })
 })
 
@@ -119,7 +112,7 @@ describe('wrapUpWeekStart', () => {
     expect(wrapUpWeekStart('2026-12-22', cal(0), true)).toBe('2026-12-14')
   })
 
-  it('closes the planned week before the short week while it is open', () => {
-    expect(wrapUpWeekStart('2026-12-27', CHANGING, true)).toBe('2026-12-14')
+  it('closes the short week while it is open', () => {
+    expect(wrapUpWeekStart('2026-12-27', CHANGING, true)).toBe('2026-12-21')
   })
 })

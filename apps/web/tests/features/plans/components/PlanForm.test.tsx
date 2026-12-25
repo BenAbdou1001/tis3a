@@ -178,6 +178,30 @@ describe('PlanForm', () => {
     expect(screen.getByText('~6.5 س')).toBeVisible()
   })
 
+  it('says a short week is short and plans its days only', async () => {
+    mockApi()
+    const { settings } = meFixture()
+    server.use(
+      http.get(url('/me'), () =>
+        HttpResponse.json({
+          data: meFixture({
+            settings: {
+              ...settings,
+              weekStartDow: 0,
+              weekStartNext: { dow: 2, from: '2026-12-23' },
+            },
+          }),
+        }),
+      ),
+    )
+    await renderForm()
+    expect(
+      screen.getByText(
+        'هذا الأسبوع قصير (21 – 22 ديسمبر)، فهدفه 5 س 30 د فقط.',
+      ),
+    ).toBeVisible()
+  })
+
   it('sends through `send` instead of creating, with Back on the button line', async () => {
     const creates = mockApi()
     const send = vi.fn((body: PlanCreateRequest) =>

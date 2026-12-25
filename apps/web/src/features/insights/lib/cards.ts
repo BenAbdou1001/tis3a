@@ -161,7 +161,7 @@ export function insightsCards(
       sentence: t(
         goal.tasks.length > 0 ? 'insights.goal.with' : 'insights.goal.week',
         {
-          week: dayRange(goal.weekStart, addDays(goal.weekStart, 6)),
+          week: dayRange(goal.weekStart, goal.weekEnd),
           count: goal.tasks.length,
         },
       ),

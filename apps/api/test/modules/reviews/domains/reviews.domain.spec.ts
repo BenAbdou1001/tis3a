@@ -17,7 +17,7 @@ describe('ReviewsDomain.complete', () => {
         createWithin: vi.fn(),
         getGoalTaskIds: vi.fn(),
         getOne: vi.fn(),
-        nextPlannableWeekStart: vi.fn(async () => '2026-12-21'),
+        nextWeekStart: vi.fn(async () => '2026-12-21'),
     };
     const tasksDomain = { getList: vi.fn(), update: vi.fn() };
     const databaseService = {

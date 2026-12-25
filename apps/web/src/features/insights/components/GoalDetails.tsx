@@ -1,7 +1,6 @@
 import type { InsightsGoalDto } from '@tis3a/contracts'
 import { t } from '@/shared/i18n/t'
 import { dayRange } from '@/shared/lib/date'
-import { addDays } from '@/shared/lib/week'
 import { DetailRows } from './DetailRows'
 import { TaskTicks } from './TaskTicks'
 
@@ -36,7 +35,7 @@ export function GoalDetails({ goals }: GoalDetailsProps) {
                   {goal.goalText}
                 </span>,
                 t(`insights.goal.verdicts.${goal.verdict}`),
-                dayRange(goal.weekStart, addDays(goal.weekStart, 6)),
+                dayRange(goal.weekStart, goal.weekEnd),
               ],
             }))}
           />

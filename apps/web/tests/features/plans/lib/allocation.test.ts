@@ -4,6 +4,7 @@ import {
   nextSwatch,
   plannedMinutes,
   totalPoints,
+  weekTargetMinutes,
 } from '@/features/plans/lib/allocation'
 import type { PreviewBlock } from '@/features/plans/types'
 
@@ -19,6 +20,15 @@ describe('plannedMinutes', () => {
     expect(plannedMinutes(3, 1140)).toBe(390) // 380 → 390
     expect(plannedMinutes(1, 1140)).toBe(120) // 126.7 → 120
     expect(plannedMinutes(0, 1140)).toBe(0)
+  })
+})
+
+describe('weekTargetMinutes', () => {
+  it('gives a short week the share of its days, in 30-minute steps', () => {
+    const week = (start: string) => ({ start, end: '2026-12-26' })
+    expect(weekTargetMinutes(1140, week('2026-12-20'))).toBe(1140)
+    expect(weekTargetMinutes(1140, week('2026-12-25'))).toBe(330) // 325.7 → 330
+    expect(weekTargetMinutes(60, week('2026-12-26'))).toBe(30) // 8.6 → at least 30
   })
 })
 

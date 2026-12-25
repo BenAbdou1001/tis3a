@@ -786,6 +786,7 @@ export const ar = {
       loadFailed: 'تعذّر تحميل بيانات الخطة.',
       startFirst: 'بدء الأسبوع',
       startNext: 'بدء الأسبوع {n}',
+      shortWeek: 'هذا الأسبوع قصير ({days})، فهدفه {target} فقط.',
     },
     goal: {
       title: 'الهدف',

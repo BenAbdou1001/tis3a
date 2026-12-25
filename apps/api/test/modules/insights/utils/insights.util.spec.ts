@@ -516,6 +516,7 @@ describe('InsightsUtil.mapDto', () => {
             goals: [
                 {
                     weekStart: '2026-12-07',
+                    weekEnd: '2026-12-13',
                     goalText: 'Ship it',
                     verdict: 'achieved',
                     taskIds: ['t1', 't2'],
@@ -560,6 +561,7 @@ describe('InsightsUtil.mapDto', () => {
         expect(dto.goals).toEqual([
             {
                 weekStart: '2026-12-07',
+                weekEnd: '2026-12-13',
                 goalText: 'Ship it',
                 verdict: 'achieved',
                 tasks: ['Ship'],

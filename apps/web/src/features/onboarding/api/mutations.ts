@@ -8,7 +8,7 @@ import { onboardingService } from './service'
 interface SaveLocationInput {
   place: Place
   method: CalcMethod
-  /** No plan exists yet, so it applies at once. */
+  /** Finishing onboarding then starts the first week today; it ends the day before this one. */
   weekStartDow: Weekday
 }
 
