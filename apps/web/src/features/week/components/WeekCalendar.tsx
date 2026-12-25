@@ -14,9 +14,10 @@ import {
   weekdayLetter,
   weekdayName,
 } from '@/shared/lib/date'
+import { PERIODS } from '@/shared/lib/periods'
 import { SWATCH_BG, SWATCH_LINE } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
-import { aheadFrom, dayCells, PERIODS } from '../lib/calendar'
+import { aheadFrom, dayCells } from '../lib/calendar'
 import type { Cell } from '../lib/calendar'
 import type { WeekClock, WeekDay, WeekPeriodInput, WeekView } from '../types'
 import { CalendarCell } from './CalendarCell'

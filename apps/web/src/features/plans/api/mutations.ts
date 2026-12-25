@@ -1,13 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { PlanCreateRequest, PlanDto } from '@tis3a/contracts'
+import type {
+  BlockSettingDto,
+  PlanCreateRequest,
+  PlanDto,
+} from '@tis3a/contracts'
+import { t } from '@/shared/i18n/t'
+import { toast } from '@/shared/stores/toast-store'
 import type { PlanArea, PlanFormValues } from '../types'
-import { staleAfterPlanCreate, staleAfterRebalance } from './keys'
+import {
+  plansKeys,
+  staleAfterBlocks,
+  staleAfterPlanCreate,
+  staleAfterRebalance,
+} from './keys'
 import { toCreateRequest, toPlan } from './mappers'
 import { plansService } from './service'
 
 /**
  * One request creates the plan with its new areas and goal tasks. `send` replaces that request (the wrap-up sends the
- * body inside its review); it answers with the created plan.
+ * body inside its review); it answers with the created plan. The tasks of `leftOut` then leave the week: one that
+ * fails stays in it, and the plan is saved either way.
  */
 export const useCreatePlan = (
   weekStart: string,
@@ -16,14 +28,56 @@ export const useCreatePlan = (
 ) => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (values: PlanFormValues) =>
-      toPlan(await send(toCreateRequest(weekStart, areas, values))),
+    mutationFn: async ({
+      values,
+      leftOut,
+    }: {
+      values: PlanFormValues
+      leftOut: readonly string[]
+    }) => {
+      const plan = toPlan(await send(toCreateRequest(weekStart, areas, values)))
+      const left = await Promise.allSettled(
+        leftOut.map((id) =>
+          plansService.updateTask(id, { thisWeek: false, isGoal: false }),
+        ),
+      )
+      return {
+        plan,
+        allLeft: left.every(({ status }) => status === 'fulfilled'),
+      }
+    },
     onSuccess: () =>
       Promise.all(
         staleAfterPlanCreate.map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),
         ),
       ),
+  })
+}
+
+/** Focus or rest for all ten blocks. The calendar moves first; a failure puts it back. */
+export const useSaveBlocks = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (blocks: BlockSettingDto[]) =>
+      plansService.saveBlocks({ blocks }),
+    onMutate: async (blocks) => {
+      await queryClient.cancelQueries({ queryKey: plansKeys.blocks })
+      const previous = queryClient.getQueryData<BlockSettingDto[]>(
+        plansKeys.blocks,
+      )
+      queryClient.setQueryData(plansKeys.blocks, blocks)
+      return { previous }
+    },
+    onError: (_error, _blocks, context) => {
+      queryClient.setQueryData(plansKeys.blocks, context?.previous)
+      toast(t('common.failed'))
+    },
+    onSuccess: () => {
+      for (const queryKey of staleAfterBlocks) {
+        void queryClient.invalidateQueries({ queryKey })
+      }
+    },
   })
 }
 

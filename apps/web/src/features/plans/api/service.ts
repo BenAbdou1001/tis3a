@@ -1,6 +1,8 @@
 import type {
   ApiResponse,
   AreaDto,
+  BlockSettingDto,
+  BlockSettingsUpdateRequest,
   DayDto,
   MeDto,
   PlanCreateRequest,
@@ -8,6 +10,7 @@ import type {
   PlanRebalanceRequest,
   TaskDto,
   TaskListQuery,
+  TaskUpdateRequest,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
 
@@ -33,6 +36,16 @@ export const plansService = {
       .get<ApiResponse<TaskDto[]>>('/v1/tasks/list', {
         params: { open: true } satisfies TaskListQuery,
       })
+      .then((res) => res.data.data),
+  updateTask: (id: string, body: TaskUpdateRequest) =>
+    apiClient.put(`/v1/tasks/update/${id}`, body).then(() => undefined),
+  blocks: () =>
+    apiClient
+      .get<ApiResponse<BlockSettingDto[]>>('/v1/blocks/settings')
+      .then((res) => res.data.data),
+  saveBlocks: (body: BlockSettingsUpdateRequest) =>
+    apiClient
+      .put<ApiResponse<BlockSettingDto[]>>('/v1/blocks/settings', body)
       .then((res) => res.data.data),
   days: (from: string, to: string) =>
     apiClient

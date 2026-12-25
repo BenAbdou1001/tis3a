@@ -1,14 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { hmIn, localDateIn } from '@/shared/lib/date'
 import { loadPage } from '@/shared/lib/load-page'
-import {
-  adjacentWeek,
-  currentWeekStart,
-  weekOf,
-  type Week,
-} from '@/shared/lib/week'
+import { adjacentWeek, weekOf, type Week } from '@/shared/lib/week'
 import { weekTargetMinutes } from '../lib/allocation'
-import type { PlanFormData, PlanFormMode } from '../types'
+import type { PlanFormData } from '../types'
 import { plansKeys } from './keys'
 import { toPlan, toPlanArea, toPlanTask, toPreviewDay } from './mappers'
 import { plansService } from './service'
@@ -43,6 +39,12 @@ export const weekDaysOptions = ({ start, end }: Week) =>
     select: (dtos) => dtos.map(toPreviewDay),
   })
 
+const blockSettingsOptions = () =>
+  queryOptions({
+    queryKey: plansKeys.blocks,
+    queryFn: () => plansService.blocks(),
+  })
+
 const meOptions = () =>
   queryOptions({
     queryKey: plansKeys.me,
@@ -60,6 +62,10 @@ export async function prefetchPlanForm(
     queryClient.ensureQueryData(planAreasOptions()),
     queryClient.ensureQueryData(openTasksOptions()),
     queryClient.ensureQueryData(weekDaysOptions(weekOf(weekStart, settings))),
+    queryClient.ensureQueryData(blockSettingsOptions()),
+    queryClient.ensureQueryData(
+      planQueryOptions(adjacentWeek(weekStart, settings, -1).start),
+    ),
   )
 }
 
@@ -67,7 +73,7 @@ export async function prefetchPlanForm(
 export async function prefetchPlanWeek(queryClient: QueryClient) {
   const { settings } = await queryClient.ensureQueryData(meOptions())
   if (settings.timezone) {
-    const weekStart = currentWeekStart(settings.timezone, settings)
+    const weekStart = weekOf(localDateIn(settings.timezone), settings).start
     await loadPage(
       queryClient.ensureQueryData(planQueryOptions(weekStart)),
       prefetchPlanForm(queryClient, weekStart),
@@ -75,19 +81,21 @@ export async function prefetchPlanWeek(queryClient: QueryClient) {
   }
 }
 
-/** The week a first plan is for: this week at the saved place. `null` while no place is saved. */
-export const useCurrentWeekStart = () =>
+/** This week at the saved place. `null` while no place is saved. */
+export const useCurrentWeek = () =>
   useQuery({
     ...meOptions(),
     select: ({ settings }) =>
-      settings.timezone ? currentWeekStart(settings.timezone, settings) : null,
+      settings.timezone
+        ? weekOf(localDateIn(settings.timezone), settings)
+        : null,
   })
 
 /**
- * Everything the plan form reads, in one state: `data` once all have loaded, else the first error or pending.
- * `next` also reads the plan of the week before `weekStart`, for its points and goal.
+ * Everything the plan form reads, in one state: `data` once all have loaded, else the first error or pending. The plan
+ * of the week before `weekStart` gives the points to start from and its goal.
  */
-export function usePlanFormData(weekStart: string, mode: PlanFormMode) {
+export function usePlanFormData(weekStart: string) {
   const me = useQuery(meOptions())
   const settings = me.data?.settings
   const week = settings && weekOf(weekStart, settings)
@@ -102,11 +110,12 @@ export function usePlanFormData(weekStart: string, mode: PlanFormMode) {
       },
       {
         ...planQueryOptions(previousWeek ?? ''),
-        enabled: mode === 'next' && previousWeek !== undefined,
+        enabled: previousWeek !== undefined,
       },
+      blockSettingsOptions(),
     ],
-    combine: ([areas, tasks, days, previous]) => {
-      const all = [me, areas, tasks, days, previous]
+    combine: ([areas, tasks, days, previous, blocks]) => {
+      const all = [me, areas, tasks, days, previous, blocks]
       const error = all.find((query) => query.error)?.error ?? null
       const retry = () => {
         for (const query of all) {
@@ -121,7 +130,8 @@ export function usePlanFormData(weekStart: string, mode: PlanFormMode) {
         settings &&
         week &&
         days.data &&
-        (mode === 'first' || previous.data !== undefined)
+        blocks.data &&
+        previous.data !== undefined
       const data: PlanFormData | undefined = ready
         ? {
             week,
@@ -132,7 +142,15 @@ export function usePlanFormData(weekStart: string, mode: PlanFormMode) {
               week,
             ),
             days: days.data,
-            previous: mode === 'next' ? (previous.data ?? null) : null,
+            blocks: blocks.data,
+            // No place yet: nothing of the week is behind.
+            now: settings.timezone
+              ? {
+                  date: localDateIn(settings.timezone),
+                  time: hmIn(settings.timezone, new Date()),
+                }
+              : { date: week.start, time: '00:00' },
+            previous: previous.data,
           }
         : undefined
       return { data, error, retry }

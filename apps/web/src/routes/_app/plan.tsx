@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { HabitsSettingsList, habitsListOptions } from '@/features/habits'
 import {
   PlanWeekPage,
   PlanWeekSkeleton,
@@ -10,7 +11,15 @@ import { loadPage } from '@/shared/lib/load-page'
 export const Route = createFileRoute('/_app/plan')({
   // Every query of the page: its skeleton stays until all of it can show.
   loader: ({ context: { queryClient } }) =>
-    loadPage(prefetchPlanWeek(queryClient), prefetchTimer(queryClient)),
+    loadPage(
+      prefetchPlanWeek(queryClient),
+      prefetchTimer(queryClient),
+      queryClient.ensureQueryData(habitsListOptions()),
+    ),
   pendingComponent: PlanWeekSkeleton,
-  component: PlanWeekPage,
+  component: PlanRoute,
 })
+
+function PlanRoute() {
+  return <PlanWeekPage habits={<HabitsSettingsList />} />
+}

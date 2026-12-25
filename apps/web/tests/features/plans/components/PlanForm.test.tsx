@@ -1,11 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
+import { BLOCKS } from '@tis3a/contracts'
 import type {
   AreaDto,
+  BlockSettingDto,
+  BlockSettingsUpdateRequest,
   PlanCreateRequest,
   PlanDto,
   TaskDto,
+  TaskUpdateRequest,
 } from '@tis3a/contracts'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -28,6 +32,7 @@ import { server } from '../../../mocks/server'
 
 const url = (path: string) => `${apiUrl}/v1${path}`
 const WEEK = '2026-12-21'
+const GOAL = 'ما الذي يجعل هذا الأسبوع ناجحًا؟'
 const TASK_ID = 'be607f80-9203-4eb4-9fc5-e708192a3b4c'
 
 interface Api {
@@ -37,6 +42,9 @@ interface Api {
   createError?: { status: number; key: string }
 }
 
+// The focus and rest of `dayFixture`.
+const REST: readonly string[] = ['before_fajr', 'after_asr', 'after_isha']
+
 function mockApi({
   areas = areasFixture(),
   tasks = [taskFixture()],
@@ -44,6 +52,10 @@ function mockApi({
   createError,
 }: Api = {}) {
   const creates: PlanCreateRequest[] = []
+  let blocks: BlockSettingDto[] = BLOCKS.map((block) => ({
+    block,
+    type: REST.includes(block) ? 'rest' : 'focus',
+  }))
   server.use(
     http.get(url('/areas/list'), () => HttpResponse.json({ data: areas })),
     http.get(url('/tasks/list'), () => HttpResponse.json({ data: tasks })),
@@ -53,6 +65,13 @@ function mockApi({
         data: weekFixture(new URL(request.url).searchParams.get('from') ?? ''),
       }),
     ),
+    http.get(url('/blocks/settings'), () =>
+      HttpResponse.json({ data: blocks }),
+    ),
+    http.put(url('/blocks/settings'), async ({ request }) => {
+      blocks = ((await request.json()) as BlockSettingsUpdateRequest).blocks
+      return HttpResponse.json({ data: blocks })
+    }),
     http.get(url('/plans/get/:weekStart'), () =>
       HttpResponse.json({ data: previous }),
     ),
@@ -78,11 +97,15 @@ async function renderForm(mode: PlanFormMode = 'first') {
   await renderWithRouter(
     <PlanForm mode={mode} weekStart={WEEK} onSaved={onSaved} />,
   )
-  await screen.findByLabelText('هدف الأسبوع')
+  await screen.findByLabelText(GOAL)
   return onSaved
 }
 
 const save = () => screen.getByRole('button', { name: 'بدء الأسبوع' })
+const given = (points: number) =>
+  screen.getByRole('img', { name: `وُزّعت ${points} من 9 نقاط` })
+const openTasks = (user: UserEvent) =>
+  user.click(screen.getByRole('button', { name: 'أضف مهمة' }))
 const stepper = (area: string) =>
   screen.getByRole('group', { name: `نقاط ${area}` })
 async function addPoints(user: UserEvent, area: string, count: number) {
@@ -93,9 +116,29 @@ async function addPoints(user: UserEvent, area: string, count: number) {
   }
 }
 
+/** The width where the calendar is a table. */
+const onDesktop = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 64rem)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+
 describe('PlanForm', () => {
   useFetchAdapter()
-  beforeEach(stubBrowserGlobals)
+  beforeEach(() => {
+    stubBrowserGlobals()
+    // Radix measures its checkbox; jsdom has no ResizeObserver.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
   afterEach(restoreBrowserGlobals)
 
   it('shows the pending state while its data loads', async () => {
@@ -110,7 +153,7 @@ describe('PlanForm', () => {
       <PlanForm mode="first" weekStart={WEEK} onSaved={vi.fn()} />,
     )
     expect(await screen.findByLabelText('جارٍ التنفيذ…')).toBeInTheDocument()
-    expect(screen.queryByLabelText('هدف الأسبوع')).toBeNull()
+    expect(screen.queryByLabelText(GOAL)).toBeNull()
   })
 
   it('shows the catalogue message with a retry when loading fails', async () => {
@@ -134,18 +177,19 @@ describe('PlanForm', () => {
     ).toBeVisible()
     fail = false
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
-    expect(await screen.findByLabelText('هدف الأسبوع')).toBeVisible()
+    expect(await screen.findByLabelText(GOAL)).toBeVisible()
   })
 
   it('disables Save with 9 points and a 9-character goal', async () => {
     mockApi()
     const user = userEvent.setup()
     await renderForm()
-    await user.type(screen.getByLabelText('هدف الأسبوع'), '123456789')
+    await user.type(screen.getByLabelText(GOAL), '123456789')
     await addPoints(user, 'العمل', 9)
-    expect(screen.getByLabelText('مجموع النقاط')).toHaveTextContent('9 / 9')
+    expect(given(9)).toBeVisible()
     expect(save()).toBeDisabled()
-    await user.type(screen.getByLabelText('هدف الأسبوع'), '0')
+    expect(screen.getByText('اكتب ما يجعل أسبوعك ناجحًا')).toBeVisible()
+    await user.type(screen.getByLabelText(GOAL), '0')
     expect(save()).toBeEnabled()
   })
 
@@ -153,12 +197,12 @@ describe('PlanForm', () => {
     mockApi()
     const user = userEvent.setup()
     await renderForm()
-    await user.type(screen.getByLabelText('هدف الأسبوع'), 'إنهاء الفصل الأول')
+    await user.type(screen.getByLabelText(GOAL), 'إنهاء الفصل الأول')
     await addPoints(user, 'العمل', 5)
     await addPoints(user, 'الدراسة', 3)
-    expect(screen.getByLabelText('مجموع النقاط')).toHaveTextContent('8 / 9')
+    expect(given(8)).toBeVisible()
     expect(save()).toBeDisabled()
-    expect(screen.getByText('وزّع 9 نقاط بالضبط للحفظ.')).toBeVisible()
+    expect(screen.getByText('بقيت نقطة واحدة لتوزّعها')).toBeVisible()
 
     await addPoints(user, 'الدراسة', 1)
     expect(save()).toBeEnabled()
@@ -166,7 +210,7 @@ describe('PlanForm', () => {
     expect(plus).toHaveAttribute('aria-disabled', 'true')
     // A 10th point is refused: the total stays 9.
     await user.click(plus)
-    expect(screen.getByLabelText('مجموع النقاط')).toHaveTextContent('9 / 9')
+    expect(given(9)).toBeVisible()
   })
 
   it('shows hours per area next to its points', async () => {
@@ -175,7 +219,9 @@ describe('PlanForm', () => {
     await renderForm()
     await addPoints(user, 'العمل', 3)
     // 3 of 9 points of the 19 h target: 390 minutes.
-    expect(screen.getByText('~6.5 س')).toBeVisible()
+    expect(
+      within(screen.getAllByRole('listitem')[0]!).getByText('6 س 30 د'),
+    ).toBeVisible()
   })
 
   it('says a short week is short and plans its days only', async () => {
@@ -220,10 +266,7 @@ describe('PlanForm', () => {
         back={<button type="button">رجوع</button>}
       />,
     )
-    await user.type(
-      await screen.findByLabelText('هدف الأسبوع'),
-      'إنهاء الفصل الأول',
-    )
+    await user.type(await screen.findByLabelText(GOAL), 'إنهاء الفصل الأول')
     await addPoints(user, 'العمل', 9)
     expect(screen.getByRole('button', { name: 'رجوع' })).toBeVisible()
     await user.click(save())
@@ -249,10 +292,7 @@ describe('PlanForm', () => {
         onSaved={vi.fn()}
       />,
     )
-    await user.type(
-      await screen.findByLabelText('هدف الأسبوع'),
-      'إنهاء الفصل الأول',
-    )
+    await user.type(await screen.findByLabelText(GOAL), 'إنهاء الفصل الأول')
     await addPoints(user, 'العمل', 9)
     await user.click(save())
     await waitFor(() => expect(save()).toBeEnabled())
@@ -280,14 +320,12 @@ describe('PlanForm', () => {
         onDraftChange={onDraftChange}
       />,
     )
-    expect(await screen.findByLabelText('هدف الأسبوع')).toHaveValue(
-      'إنهاء الفصل الأول',
-    )
-    expect(screen.getByLabelText('مجموع النقاط')).toHaveTextContent('9 / 9')
+    expect(await screen.findByLabelText(GOAL)).toHaveValue('إنهاء الفصل الأول')
+    expect(given(9)).toBeVisible()
     expect(onDraftChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ goalTaskIds: [TASK_ID] }),
     )
-    await user.type(screen.getByLabelText('هدف الأسبوع'), '!')
+    await user.type(screen.getByLabelText(GOAL), '!')
     expect(onDraftChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ goalText: 'إنهاء الفصل الأول!' }),
     )
@@ -312,11 +350,11 @@ describe('PlanForm', () => {
     }
     const user = userEvent.setup()
     await renderWithRouter(<Page />)
-    await user.type(await screen.findByLabelText('هدف الأسبوع'), 'أ')
+    await user.type(await screen.findByLabelText(GOAL), 'أ')
     const settled = renders.count
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(renders.count).toBe(settled)
-    expect(screen.getByLabelText('هدف الأسبوع')).toHaveValue('أ')
+    expect(screen.getByLabelText(GOAL)).toHaveValue('أ')
   })
 
   it('creates new goal tasks and draft areas with the plan in one request', async () => {
@@ -324,15 +362,16 @@ describe('PlanForm', () => {
     const user = userEvent.setup()
     const onSaved = await renderForm()
 
-    await user.type(screen.getByLabelText('هدف الأسبوع'), 'إنهاء الفصل الأول')
+    await user.type(screen.getByLabelText(GOAL), 'إنهاء الفصل الأول')
+    await openTasks(user)
     await user.click(
       screen.getByRole('button', { name: 'اختر كتابة صفحة الهبوط' }),
     )
     await user.type(
-      screen.getByLabelText('مهمة هدف جديدة'),
+      screen.getByLabelText('مهمة للهدف'),
       'مراجعة المسودة{Enter}',
     )
-    await user.click(screen.getByRole('button', { name: 'إضافة مجال' }))
+    await user.click(screen.getByRole('button', { name: 'مجال جديد' }))
     const draftName = screen.getByLabelText('اسم المجال الجديد')
     expect(draftName).toHaveFocus()
     await addPoints(user, 'العمل', 6)
@@ -360,7 +399,7 @@ describe('PlanForm', () => {
     ])
   })
 
-  it('filters the open tasks by the search text', async () => {
+  it('finds an open task by its words, and picks it when they are the same', async () => {
     mockApi({
       tasks: [
         taskFixture(),
@@ -369,52 +408,110 @@ describe('PlanForm', () => {
     })
     const user = userEvent.setup()
     await renderForm()
-    expect(screen.getByRole('list', { name: 'الدراسة' })).toBeVisible()
-    await user.type(screen.getByLabelText('ابحث في مهامك المفتوحة'), 'التمارين')
+    await openTasks(user)
+    const field = screen.getByLabelText('مهمة للهدف')
+    await user.type(field, 'حل')
     expect(
       screen.queryByRole('button', { name: 'اختر كتابة صفحة الهبوط' }),
     ).toBeNull()
+    await user.type(field, ' التمارين{Enter}')
     expect(
-      screen.getByRole('button', { name: 'اختر حل التمارين' }),
+      screen.getByRole('button', { name: 'إزالة حل التمارين من الهدف' }),
     ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'اختر حل التمارين' }),
+    ).toBeNull()
   })
 
-  it('previews the arrange grid with a legend naming each area', async () => {
+  it('fills the calendar as the points are given', async () => {
+    onDesktop()
     mockApi()
     const user = userEvent.setup()
     await renderForm()
-    expect(screen.getByText('امنح مجالاتك نقاطًا لترى الخطة.')).toBeVisible()
-    await addPoints(user, 'العمل', 6)
-    await addPoints(user, 'الدراسة', 3)
-
     const grid = screen.getByRole('table', {
       name: 'توزيع فترات التركيز على أيام الأسبوع',
     })
-    // 7 days + the header row; 3 focus blocks per day.
+    // 7 days + the header row.
     expect(within(grid).getAllByRole('row')).toHaveLength(8)
-    expect(within(grid).getAllByRole('cell')).toHaveLength(21)
-    const legend = screen.getByRole('list', { name: 'دليل الألوان' })
-    expect(within(legend).getByText('العمل')).toBeVisible()
-    expect(within(legend).getByText('الدراسة')).toBeVisible()
+    expect(within(grid).queryByText('العمل')).toBeNull()
+    await addPoints(user, 'العمل', 6)
+    await addPoints(user, 'الدراسة', 3)
+    // Each day: the two morning blocks to work and study, the evening one to work.
+    expect(within(grid).getAllByText('الدراسة')).toHaveLength(7)
+    expect(within(grid).getAllByText('العمل')).toHaveLength(14)
+    await user.click(screen.getByRole('radio', { name: 'ساعاتي فقط' }))
+    expect(within(grid).queryByText('العمل')).toBeNull()
   })
 
-  it('shows hours per area in own mode', async () => {
+  it('switches the time after a prayer to rest and back', async () => {
+    onDesktop()
     mockApi()
     const user = userEvent.setup()
     await renderForm()
-    await addPoints(user, 'العمل', 6)
-    await addPoints(user, 'الدراسة', 3)
-    await user.click(screen.getByRole('radio', { name: 'ساعاتي فقط' }))
-    expect(screen.queryByRole('table')).toBeNull()
-    expect(screen.getByText('العمل · ~12.5 س هذا الأسبوع')).toBeVisible()
-    expect(screen.getByText('الدراسة · ~6.5 س هذا الأسبوع')).toBeVisible()
+    await addPoints(user, 'العمل', 9)
+    const evening = screen.getByRole('button', { name: /المغرب/ })
+    expect(evening).toHaveTextContent('تركيز')
+    await user.click(evening)
+    await waitFor(() => expect(evening).toHaveTextContent('راحة'))
+    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(7)
+    await user.click(evening)
+    await waitFor(() => expect(evening).toHaveTextContent('تركيز'))
+    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(14)
   })
 
-  it('shows the empty states without open tasks or areas', async () => {
-    mockApi({ areas: [], tasks: [] })
+  it('takes the unticked open tasks of last week out of this one', async () => {
+    mockApi({
+      previous: planFixture(),
+      tasks: [
+        taskFixture({ id: 'kept', title: 'إرسال الفاتورة', thisWeek: true }),
+        taskFixture({ id: 'left', title: 'ربط الدومين', thisWeek: true }),
+        taskFixture({ id: 'later', title: 'فكرة لاحقة', thisWeek: false }),
+      ],
+    })
+    const updates: [string, TaskUpdateRequest][] = []
+    server.use(
+      http.put(url('/tasks/update/:id'), async ({ params, request }) => {
+        updates.push([
+          String(params.id),
+          (await request.json()) as TaskUpdateRequest,
+        ])
+        return HttpResponse.json({ data: taskFixture() })
+      }),
+    )
+    const user = userEvent.setup()
+    const onSaved = await renderForm()
+    expect(
+      screen.getByText('هدف الأسبوع الماضي: إطلاق النسخة الأولى من الموقع'),
+    ).toBeVisible()
+    // Only this week's tasks: «فكرة لاحقة» is not one.
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(
+      screen.getByRole('checkbox', {
+        name: 'إبقاء «إرسال الفاتورة» في هذا الأسبوع',
+      }),
+    ).toBeChecked()
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: 'إبقاء «ربط الدومين» في هذا الأسبوع',
+      }),
+    )
+    await user.type(screen.getByLabelText(GOAL), 'إنهاء الفصل الأول')
+    await user.click(save())
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    expect(updates).toEqual([['left', { thisWeek: false, isGoal: false }]])
+  })
+
+  it('offers common areas to a user who has none', async () => {
+    const creates = mockApi({ areas: [], tasks: [] })
+    const user = userEvent.setup()
     await renderForm()
-    expect(screen.getByText('لا مهام مفتوحة')).toBeVisible()
-    expect(screen.getByText('لا مجالات بعد')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'الأسرة' }))
+    expect(screen.queryByRole('button', { name: 'الأسرة' })).toBeNull()
+    await addPoints(user, 'الأسرة', 9)
+    await user.type(screen.getByLabelText(GOAL), 'وقت أطول مع الأسرة')
+    await user.click(save())
+    await waitFor(() => expect(creates).toHaveLength(1))
+    expect(creates[0]?.newAreas).toEqual([{ name: 'الأسرة', points: 9 }])
   })
 
   it("prefills this week's points and shows its goal faded in next mode", async () => {
@@ -425,8 +522,11 @@ describe('PlanForm', () => {
     expect(
       await screen.findByText('هدف هذا الأسبوع: إطلاق النسخة الأولى من الموقع'),
     ).toBeVisible()
-    expect(screen.getByLabelText('مجموع النقاط')).toHaveTextContent('9 / 9')
-    expect(screen.getByText('هذا الأسبوع: 6')).toBeVisible()
+    expect(given(9)).toBeVisible()
+    await userEvent.click(
+      within(stepper('العمل')).getByRole('button', { name: 'إنقاص' }),
+    )
+    expect(screen.getByText(/كانت 6/)).toBeVisible()
     expect(screen.getByRole('radio', { name: 'ساعاتي فقط' })).toBeChecked()
     expect(
       screen.getByRole('button', { name: 'بدء الأسبوع 52' }),
@@ -437,10 +537,10 @@ describe('PlanForm', () => {
     mockApi({ createError: { status: 422, key: 'goalTooShort' } })
     const user = userEvent.setup()
     await renderForm()
-    await user.type(screen.getByLabelText('هدف الأسبوع'), 'إنهاء الفصل الأول')
+    await user.type(screen.getByLabelText(GOAL), 'إنهاء الفصل الأول')
     await addPoints(user, 'العمل', 9)
     await user.click(save())
-    const goal = screen.getByLabelText('هدف الأسبوع')
+    const goal = screen.getByLabelText(GOAL)
     await waitFor(() => expect(goal).toHaveAttribute('aria-invalid', 'true'))
     expect(goal).toHaveAccessibleDescription('اكتب هدفًا من 10 أحرف على الأقل.')
   })
@@ -449,7 +549,7 @@ describe('PlanForm', () => {
     mockApi({ createError: { status: 409, key: 'pointsNotNine' } })
     const user = userEvent.setup()
     await renderForm()
-    await user.type(screen.getByLabelText('هدف الأسبوع'), 'إنهاء الفصل الأول')
+    await user.type(screen.getByLabelText(GOAL), 'إنهاء الفصل الأول')
     await addPoints(user, 'العمل', 9)
     await user.click(save())
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -457,25 +557,26 @@ describe('PlanForm', () => {
     )
   })
 
-  it('keeps focus on a field when a chip is removed', async () => {
+  it('keeps focus in place when a task is picked and its chip removed', async () => {
     mockApi()
     const user = userEvent.setup()
     await renderForm()
+    await openTasks(user)
     await user.click(
       screen.getByRole('button', { name: 'اختر كتابة صفحة الهبوط' }),
     )
-    expect(screen.getByLabelText('ابحث في مهامك المفتوحة')).toHaveFocus()
+    expect(screen.getByLabelText('مهمة للهدف')).toHaveFocus()
     await user.click(
       screen.getByRole('button', { name: 'إزالة كتابة صفحة الهبوط من الهدف' }),
     )
-    expect(screen.getByLabelText('مهمة هدف جديدة')).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'إغلاق' })).toHaveFocus()
   })
 
   it('shows any other save error above Save', async () => {
     mockApi({ createError: { status: 409, key: 'alreadyExists' } })
     const user = userEvent.setup()
     await renderForm()
-    await user.type(screen.getByLabelText('هدف الأسبوع'), 'إنهاء الفصل الأول')
+    await user.type(screen.getByLabelText(GOAL), 'إنهاء الفصل الأول')
     await addPoints(user, 'العمل', 9)
     await user.click(save())
     expect(await screen.findByText('لهذا الأسبوع خطة بالفعل.')).toBeVisible()

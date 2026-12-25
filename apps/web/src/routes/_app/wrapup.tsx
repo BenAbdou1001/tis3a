@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { HabitsSettingsList, habitsListOptions } from '@/features/habits'
 import { PlanForm, prefetchPlanForm } from '@/features/plans'
 import { prefetchTimer } from '@/features/sessions'
 import { WrapUpPage, WrapUpSkeleton, prefetchWrapUp } from '@/features/wrapup'
@@ -12,6 +13,7 @@ export const Route = createFileRoute('/_app/wrapup')({
         prefetchPlanForm(queryClient, nextWeek),
       ),
       prefetchTimer(queryClient),
+      queryClient.ensureQueryData(habitsListOptions()),
     ),
   pendingComponent: WrapUpSkeleton,
   component: WrapUpRoute,
@@ -21,7 +23,12 @@ function WrapUpRoute() {
   return (
     <WrapUpPage
       nextWeek={({ weekStart, ...rest }) => (
-        <PlanForm mode="next" weekStart={weekStart} {...rest} />
+        <PlanForm
+          mode="next"
+          weekStart={weekStart}
+          habits={<HabitsSettingsList />}
+          {...rest}
+        />
       )}
     />
   )

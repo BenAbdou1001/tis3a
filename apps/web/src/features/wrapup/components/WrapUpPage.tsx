@@ -8,6 +8,7 @@ import { EmptyState } from '@/shared/components/common/EmptyState'
 import { PageHeader } from '@/shared/components/common/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { errorMessage, t } from '@/shared/i18n/t'
+import { cn } from '@/shared/lib/utils'
 import { weekNumber } from '@/shared/lib/week'
 import { toast } from '@/shared/stores/toast-store'
 import { ApiError } from '@/shared/types'
@@ -214,7 +215,13 @@ function WrapUpFlow({
   })
 
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+    <div
+      className={cn(
+        'mx-auto flex w-full flex-col gap-6',
+        // The plan needs the width of its own page.
+        choices.step !== 'next' && 'max-w-[720px]',
+      )}
+    >
       <PageHeader
         eyebrow={t('wrapup.eyebrow', { n: weekNumber(nextWeekStart) })}
         title={t('wrapup.title', { n: weekNumber(weekStart) })}

@@ -23,18 +23,21 @@ export const toPlanTask = (dto: TaskDto): PlanTask => ({
   id: dto.id,
   title: dto.title,
   areaId: dto.areaId,
+  thisWeek: dto.thisWeek,
 })
 
-/** Only the focus blocks that exist that day: the arrange preview places areas into them. */
+/** The blocks that exist that day: the calendar places areas into the focus ones. */
 export const toPreviewDay = (dto: DayDto): PreviewDay => ({
   date: dto.date,
-  focusBlocks: dto.blocks
-    .filter((block) => block.exists && block.type === 'focus')
-    .map(({ name, start, end, durationMinutes }) => ({
+  prayers: dto.prayers.map(({ name, time }) => ({ name, time })),
+  blocks: dto.blocks
+    .filter((block) => block.exists)
+    .map(({ name, start, end, durationMinutes, type }) => ({
       name,
       start,
       end,
       durationMinutes,
+      type,
     })),
 })
 
@@ -45,7 +48,7 @@ export const toPlan = (dto: PlanDto): Plan => ({
   mode: dto.scheduleMode,
 })
 
-/** `next` starts from this week's points (0 for an area added since); `first` from none. */
+/** Starts from the points of the week before (0 for an area added since), or from none. */
 export const toFormValues = (
   areas: readonly PlanArea[],
   previous: Plan | null,
