@@ -13,22 +13,37 @@ interface DayFilmOptions {
   /** Where the button that opened the sky stands: the sky grows out of it. */
   from: { x: number; y: number }
   seconds: number
+  /** The first close: the sun rises once the guide's dot has reached it, and slows down over each session. */
+  guided: boolean
   /** Once closed, the sky shrinks into the share image. */
   closed: boolean
 }
+
+/** The first close: a breath before the sun rises, then its pace. The sessions share `SESSIONS_S` when there are many. */
+const INTRO_S = 1.2
+const TRAVEL_S = 0.7
+const SESSION_S = 1.3
+const SESSIONS_S = 8
 
 /**
  * The motion of the closing sky: it opens, the sun crosses the day (`minute`), and once closed it shrinks into the share image. With
  * less motion asked for, each part starts at its end.
  */
-export function useDayFilm({ day, from, seconds, closed }: DayFilmOptions) {
+export function useDayFilm({
+  day,
+  from,
+  seconds,
+  guided,
+  closed,
+}: DayFilmOptions) {
   // The dialog mounts its content after this hook has run: the motion waits for the element itself.
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const sky = useRef<HTMLDivElement>(null)
   const film = useRef<gsap.core.Timeline | null>(null)
   const [hours] = useState(() => skyHours(day))
   const [minute, setMinute] = useState(() =>
-    prefersReducedMotion() ? hours.to : hours.from,
+    // Guided, the dot is the sun: none is drawn before the day.
+    prefersReducedMotion() ? hours.to : hours.from - (guided ? 1 : 0),
   )
 
   useGSAP(
@@ -37,28 +52,55 @@ export function useDayFilm({ day, from, seconds, closed }: DayFilmOptions) {
         return
       }
       const clock = { minute: hours.from }
-      film.current = gsap
-        .timeline()
-        .fromTo(
-          sky.current,
-          { clipPath: `circle(0% at ${from.x}px ${from.y}px)` },
-          {
-            clipPath: `circle(150% at ${from.x}px ${from.y}px)`,
-            duration: 0.8,
-            ease: 'power2.inOut',
-            clearProps: 'clipPath',
-          },
-        )
-        .to(
+      const onUpdate = () => setMinute(clock.minute)
+      const timeline = gsap.timeline().fromTo(
+        sky.current,
+        { clipPath: `circle(0% at ${from.x}px ${from.y}px)` },
+        {
+          clipPath: `circle(150% at ${from.x}px ${from.y}px)`,
+          duration: 0.8,
+          ease: 'power2.inOut',
+          clearProps: 'clipPath',
+        },
+      )
+      film.current = timeline
+      if (!guided) {
+        timeline.to(
           clock,
           {
             minute: hours.to,
             duration: seconds,
             ease: 'sine.inOut',
-            onUpdate: () => setMinute(clock.minute),
+            onUpdate,
           },
           '-=0.2',
         )
+        return
+      }
+      timeline.to(clock, { minute: hours.from, duration: INTRO_S })
+      const duration = Math.min(SESSION_S, SESSIONS_S / day.sessions.length)
+      for (const { start, minutes } of day.sessions) {
+        timeline
+          .to(clock, {
+            minute: start,
+            duration: TRAVEL_S,
+            ease: 'sine.inOut',
+            onUpdate,
+          })
+          .to(clock, {
+            minute: start + minutes,
+            duration,
+            ease: 'sine.inOut',
+            onUpdate,
+          })
+      }
+      timeline.to(clock, {
+        minute: hours.to,
+        // An empty sky is crossed in one go.
+        duration: day.sessions.length ? 2 * TRAVEL_S : seconds,
+        ease: 'sine.inOut',
+        onUpdate,
+      })
     },
     { dependencies: [root] },
   )

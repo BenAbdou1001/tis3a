@@ -77,13 +77,19 @@ export async function prefetchPlanForm(
   )
 }
 
-/** The week to plan: this one, or the next when the user joined after Isha on its last day. `null`: no place yet. */
-const weekToPlan = ({ settings }: MeDto, { from }: FirstWeek) => {
+/** The first day to plan: today, or the next one when the user joined after Isha. `null`: no place yet. */
+const dayToPlan = ({ settings }: MeDto, { from }: FirstWeek) => {
   if (!settings.timezone) {
     return null
   }
   const today = localDateIn(settings.timezone)
-  return weekOf(from && from > today ? from : today, settings)
+  return from && from > today ? from : today
+}
+
+/** The week of that day. */
+const weekToPlan = (me: MeDto, first: FirstWeek) => {
+  const day = dayToPlan(me, first)
+  return day === null ? null : weekOf(day, me.settings)
 }
 
 /** The route loader's prefetch: the plan of the week and the form that makes it. */
@@ -109,6 +115,7 @@ export function usePlanWeek() {
   return {
     owner: me.data?.id,
     first,
+    day: me.data && dayToPlan(me.data, first),
     week: me.data && weekToPlan(me.data, first),
     error: me.error,
     refetch: me.refetch,

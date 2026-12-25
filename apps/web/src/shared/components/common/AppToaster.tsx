@@ -43,6 +43,8 @@ export function AppToaster() {
   return (
     <Toaster
       visibleToasts={1}
+      // Clear of the guide's bar at the bottom of the page.
+      className="toaster group [body:has([data-guide-bar])_&]:bottom-44! sm:[body:has([data-guide-bar])_&]:bottom-28!"
       toastOptions={{
         style: { pointerEvents: 'auto' },
         // The prototype's toast: ink on paper (inverted in dark), 12 px corners, a neutral shadow, and a flat underlined

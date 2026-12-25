@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { FOCUS_POINTS } from '@tis3a/contracts'
 import { GuideBar } from '@/shared/components/common/GuideBar'
 import { GuideDot } from '@/shared/components/common/GuideDot'
+import { GuideLater } from '@/shared/components/common/GuideLater'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { prefersReducedMotion } from '@/shared/lib/motion'
@@ -79,14 +80,7 @@ export function PlanGuide({
       >
         {current ? (
           <>
-            <Button
-              type="button"
-              variant="ghost"
-              className="hover:bg-background/15 hover:text-background"
-              onClick={onLater}
-            >
-              {t('guide.later')}
-            </Button>
+            <GuideLater onClick={onLater} />
             {/* Not `disabled`: the focus stays on it from one step to the next. */}
             <Button
               type="button"

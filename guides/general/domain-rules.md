@@ -108,8 +108,10 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 
 - The Daily Close is offered from Isha until **the next day's Isha**: a day the user worked and left open is offered the morning
   after, and can be left as it is. The day replays on a sky from Fajr to Isha, then its focused hours, its undone habits to tick
-  and an optional line (≤ 280 chars). It ends on the share image and tomorrow's
-  first focus block.
+  and an optional line (≤ 280 chars). It ends on the share image (none on a day without sessions) and tomorrow's
+  first focus block; the closed day keeps its line and that block on Today.
+- The **first close** after the first plan is led by the guide, one step at a time (habits, line, close), on the evening of the
+  first planned day or whenever a day is first closed after it. Later closes show the whole form at once.
 - A close can be undone until it locks at the next day's Isha.
 - Share image: Story 1080×1920 or Post 1080×1440, signed URL valid **15 minutes**. It says only how long the user focused and on
   which date, never on what: no areas, tasks, habits, streak or note. A desk at a window: the light is the one of the prayer after

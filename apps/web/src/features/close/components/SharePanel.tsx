@@ -14,13 +14,15 @@ import type { Close } from '../types'
 
 interface SharePanelProps {
   close: Close
-  /** The words of the button that leaves without sharing. */
-  leave: string
-  onLeave: () => void
+  /** The button that leaves without sharing; none while the guide's bar holds it. */
+  leave?: string
+  onLeave?: () => void
+  /** The image went out: shared, saved, or its link copied. */
+  onUsed?: () => void
 }
 
 /** The share image of a closed day (FR-04, FR-05): its format, the image itself, then share, save or link. */
-export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
+export function SharePanel({ close, leave, onLeave, onUsed }: SharePanelProps) {
   const [format, setFormat] = useState<ShareFormat>('story')
   const { data: image, isError, refetch } = useShareImage(close, format)
 
@@ -32,6 +34,7 @@ export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
         // The address on the image cannot be tapped: this one can.
         text: `${t('close.share.invite')}\n${window.location.origin}`,
       })
+      onUsed?.()
     } catch {
       // Cancelling the share sheet is not an error worth a message.
     }
@@ -40,6 +43,7 @@ export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
     try {
       await navigator.clipboard.writeText(url)
       toast(t('close.share.copied'))
+      onUsed?.()
     } catch {
       toast(t('common.failed'))
     }
@@ -59,7 +63,9 @@ export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
       <figure
         className={cn(
           'max-w-full overflow-hidden rounded-xl border',
-          format === 'story' ? 'aspect-[9/16] w-64' : 'aspect-[3/4] w-80',
+          format === 'story'
+            ? 'aspect-[9/16] w-[min(16rem,27dvh)]'
+            : 'aspect-[3/4] w-[min(20rem,36dvh)]',
         )}
       >
         {image ? (
@@ -76,7 +82,7 @@ export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
       </figure>
       {image ? (
         <div className="flex w-full flex-col gap-2">
-          <div className="flex w-full flex-wrap gap-2">
+          <div data-guide="share" className="flex w-full flex-wrap gap-2">
             {canShareFile(image.file) ? (
               <Button
                 className="min-h-11 flex-1"
@@ -89,7 +95,10 @@ export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
             <Button
               variant="outline"
               className="min-h-11 flex-1"
-              onClick={() => saveFile(image.file)}
+              onClick={() => {
+                saveFile(image.file)
+                onUsed?.()
+              }}
             >
               <Download aria-hidden="true" />
               {t('close.share.save')}
@@ -122,9 +131,11 @@ export function SharePanel({ close, leave, onLeave }: SharePanelProps) {
         // As tall as the buttons and the line they become.
         <Skeleton className="h-17 w-full" />
       )}
-      <Button variant="ghost" className="min-h-11" onClick={onLeave}>
-        {leave}
-      </Button>
+      {leave ? (
+        <Button variant="ghost" className="min-h-11" onClick={onLeave}>
+          {leave}
+        </Button>
+      ) : null}
     </div>
   )
 }

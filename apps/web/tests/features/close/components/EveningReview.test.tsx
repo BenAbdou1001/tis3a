@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { CloseCreateRequest } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EveningReview } from '@/features/close'
 import { AppToaster } from '@/shared/components/common/AppToaster'
+import type { EveningGuide } from '@/shared/stores/first-week-store'
 import { useToastStore } from '@/shared/stores/toast-store'
 import type { CloseDay } from '@/features/close'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
@@ -71,11 +72,15 @@ const stubStillBrowser = () => {
   stubMotion(true)
 }
 
-async function renderReview(overrides: Partial<CloseDay> = {}) {
+async function renderReview(
+  overrides: Partial<CloseDay> = {},
+  guide: EveningGuide = { from: null, slot: null, update: () => {} },
+) {
   return renderWithRouter(
     <>
       <EveningReview
         day={day(overrides)}
+        guide={guide}
         habitCheck={(habit, date) => (
           <button type="button">
             {`تحقق ${habit.name} ${date ?? 'اليوم'}`}
@@ -305,6 +310,19 @@ describe('EveningReview', () => {
     expect(await within(sky).findByRole('alert')).toHaveTextContent('قُفل')
   })
 
+  it('keeps the line and tomorrow on the closed day', async () => {
+    server.use(
+      preview(closePreviewFixture({ close: closeFixture({ note: 'هادئ' }) })),
+    )
+    await renderReview()
+    expect(
+      await screen.findByRole('heading', { name: 'خُتم اليوم' }),
+    ).toBeVisible()
+    expect(screen.getByText('«هادئ»')).toBeVisible()
+    expect(screen.getByText('غدًا تبدأ بـ العمل')).toBeVisible()
+    expect(screen.queryByText('عادة واحدة لم تُنجز بعد')).toBeNull()
+  })
+
   it('shares the card of a day already closed', async () => {
     server.use(preview(closePreviewFixture({ close: closeFixture() })))
     await renderReview()
@@ -377,6 +395,133 @@ describe('EveningReview, yesterday left open', () => {
     await waitFor(() => expect(asked).toHaveBeenCalled())
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByText('أمس لم يُختم بعد')).toBeNull()
+  })
+})
+
+describe('EveningReview, the first close', () => {
+  useFetchAdapter()
+  let slot: HTMLElement
+  const update = vi.fn()
+  const guide = (from = '2026-06-18') => ({ from, slot, update })
+  const says = (name: string) => screen.findByRole('heading', { name })
+  const press = async (name: string) =>
+    userEvent.click(await screen.findByRole('button', { name }))
+  beforeEach(() => {
+    stubStillBrowser()
+    sessionStorage.clear()
+    update.mockClear()
+    Element.prototype.scrollIntoView = () => {}
+    slot = document.body.appendChild(document.createElement('div'))
+  })
+  afterEach(() => {
+    cleanup()
+    slot.remove()
+    useToastStore.setState({ current: null })
+    restoreBrowserGlobals()
+  })
+
+  it('is led one step at a time, then shows tomorrow', async () => {
+    const bodies = mockCreate()
+    await renderReview({}, guide())
+    expect(await says('انتهى يومك الأول')).toBeVisible()
+    // The guide of the first session gives way.
+    expect(update).toHaveBeenCalledWith({ today: null })
+
+    await press('ختام اليوم')
+    expect(await says('أتممت يومك الأول')).toBeVisible()
+    expect(await says('هل أنجزت عادتك اليوم؟')).toBeVisible()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'اختم اليوم' })).toBeNull()
+    await press('التالي')
+    expect(await says('كيف كان يومك؟')).toBeVisible()
+    expect(screen.queryByText('تحقق رياضة اليوم')).toBeNull()
+    await press('بداية هادئة')
+    // Enter moves on; it does not close the day.
+    await userEvent.type(screen.getByRole('textbox'), '{Enter}')
+    expect(await says('اختم يومك وارتح')).toBeVisible()
+    expect(bodies).toEqual([])
+    expect(screen.getByText('«بداية هادئة»')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'اختم اليوم' })).toHaveFocus()
+
+    await press('اختم اليوم')
+    expect(await says('الصورة تقول كم ركّزت، ولا شيء غيره')).toBeVisible()
+    expect(bodies).toEqual([
+      { date: '2026-06-18', mode: 'share', note: 'بداية هادئة' },
+    ])
+    expect(update).toHaveBeenLastCalledWith({ evening: null })
+    await press('أبقها لنفسك')
+    expect(await says('انتهى يومك. غدك جاهز')).toBeVisible()
+    await press('حسنًا')
+    expect(
+      screen.queryByRole('heading', { name: 'انتهى يومك. غدك جاهز' }),
+    ).toBeNull()
+  })
+
+  it('skips the habits when none is left, and the image without sessions', async () => {
+    let closed = false
+    server.use(
+      http.get(url('/closes/preview/:date'), () =>
+        HttpResponse.json({
+          data: closePreviewFixture({
+            sessions: [],
+            sessionCount: 0,
+            minutes: 0,
+            tomorrow: null,
+            close: closed ? closeFixture() : null,
+          }),
+        }),
+      ),
+      http.post(url('/closes/create'), () => {
+        closed = true
+        return HttpResponse.json({ data: closeFixture() }, { status: 201 })
+      }),
+    )
+    await renderReview({ sessions: [] }, guide())
+    expect(await screen.findByText(/لم تسجّل شيئًا اليوم، ولا بأس/)).toBeVisible()
+    await press('ختام اليوم')
+    expect(await says('كيف كان يومك؟')).toBeVisible()
+    await press('التالي')
+    await press('اختم اليوم')
+    // No plan for tomorrow: nothing is promised.
+    expect(await says('انتهى يومك')).toBeVisible()
+    expect(screen.queryByRole('dialog', { hidden: false })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'مشاركة' })).toBeNull()
+  })
+
+  it('puts the guide off for the evening, and the day can still be closed', async () => {
+    server.use(preview())
+    await renderReview({}, guide())
+    await press('أكمل لاحقًا')
+    expect(screen.queryByText('انتهى يومك الأول')).toBeNull()
+    await press('ختام اليوم')
+    expect(
+      await screen.findByRole('button', { name: 'اختم اليوم' }),
+    ).toBeVisible()
+    expect(update).not.toHaveBeenCalledWith({ evening: null })
+  })
+
+  it('waits for the button after "later" in the sky', async () => {
+    server.use(preview())
+    await renderReview({}, guide())
+    await press('ختام اليوم')
+    await press('لاحقًا')
+    expect(await says('انتهى يومك الأول')).toBeVisible()
+  })
+
+  it.each([
+    ['the first day', '2026-06-17', 'يومك الأول ما زال هنا'],
+    ['a later day', '2026-06-15', 'أمس ما زال هنا'],
+  ])('leads yesterday too: %s', async (_name, from, title) => {
+    server.use(preview())
+    await renderReview({ afterMaghrib: false, afterIsha: false }, guide(from))
+    expect(await says(title)).toBeVisible()
+  })
+
+  it('says nothing before the first planned day', async () => {
+    server.use(preview())
+    await renderReview({}, guide('2026-06-19'))
+    await screen.findByRole('button', { name: 'ختام اليوم' })
+    expect(slot).toBeEmptyDOMElement()
   })
 })
 

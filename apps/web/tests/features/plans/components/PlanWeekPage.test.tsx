@@ -201,6 +201,8 @@ describe('PlanWeekPage', () => {
     await renderWithRouter(<PlanWeekPage habits={habits} />)
     await user.click(await screen.findByRole('button', { name: 'بدء الأسبوع' }))
     await waitFor(() => expect(week().today).toBe('rest'))
+    // Tonight is no day of the plan: the first close to lead is tomorrow's.
+    expect(week().evening).toBe('2026-12-28')
     expect(creates[0]?.weekStart).toBe('2026-12-28')
   })
 
