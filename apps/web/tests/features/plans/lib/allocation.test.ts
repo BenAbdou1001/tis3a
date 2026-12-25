@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  allocateBlocks,
   nextSwatch,
+  placeSessions,
   plannedMinutes,
   totalPoints,
   weekTargetMinutes,
 } from '@/features/plans/lib/allocation'
-import type { PreviewBlock } from '@/features/plans/types'
-
-const block = (
-  name: PreviewBlock['name'],
-  start: string,
-  durationMinutes: number,
-): PreviewBlock => ({ name, start, end: start, durationMinutes })
 
 describe('plannedMinutes', () => {
   it('rounds points ÷ 9 × target to the nearest 30 minutes', () => {
@@ -39,47 +32,68 @@ describe('totalPoints', () => {
   })
 })
 
-describe('allocateBlocks', () => {
-  const blocks = [
-    block('after_fajr', '06:30', 90),
-    block('before_dhuhr', '08:00', 120),
-    block('after_maghrib', '18:00', 60),
+describe('placeSessions', () => {
+  // Algiers in winter: the default focus blocks. The API's spec checks the same week.
+  const day = [
+    { block: 'after_fajr', minutes: 293 },
+    { block: 'before_dhuhr', minutes: 60 },
+    { block: 'after_dhuhr', minutes: 73 },
+    { block: 'after_asr', minutes: 64 },
+    { block: 'after_maghrib', minutes: 58 },
+  ] as const
+  const week = Array.from({ length: 7 }, () => day)
+  const areas = [
+    { key: 'a', minutes: 510 },
+    { key: 'b', minutes: 390 },
+    { key: 'c', minutes: 240 },
   ]
+  const minutesOf = (days: ReturnType<typeof placeSessions>, key: string) =>
+    days
+      .flatMap((slots) => [...slots.values()])
+      .filter((slot) => slot.key === key)
+      .reduce((sum, slot) => sum + slot.minutes, 0)
 
-  it('gives the longest block to the area with the most points first', () => {
-    const owners = allocateBlocks(blocks, [
-      { key: 'a', points: 3 },
-      { key: 'b', points: 6 },
+  it('adds up to the hours of each area, spread over the week', () => {
+    const placed = placeSessions(week, areas)
+    expect(areas.map(({ key }) => minutesOf(placed, key))).toEqual([
+      510, 390, 240,
     ])
-    expect(owners.get('before_dhuhr')).toBe('b')
-    expect(owners.get('after_fajr')).toBe('a')
-    expect(owners.get('after_maghrib')).toBe('b')
-  })
-
-  it('gives nothing to 0-point areas and keeps the list order on a tie', () => {
-    const owners = allocateBlocks(blocks, [
-      { key: 'zero', points: 0 },
-      { key: 'a', points: 4 },
-      { key: 'b', points: 4 },
+    expect(placed.map((slots) => slots.get('after_fajr')?.key)).toEqual([
+      'a',
+      'a',
+      'b',
+      'a',
+      'b',
+      'a',
+      'c',
     ])
-    expect([...owners.values()]).not.toContain('zero')
-    expect(owners.get('before_dhuhr')).toBe('a')
-  })
-
-  it('breaks a length tie by the earlier start', () => {
-    const owners = allocateBlocks(
-      [block('after_isha', '20:00', 60), block('after_fajr', '06:00', 60)],
-      [
-        { key: 'a', points: 5 },
-        { key: 'b', points: 4 },
-      ],
+    const loads = placed.map((slots) =>
+      [...slots.values()].reduce((sum, { minutes }) => sum + minutes, 0),
     )
-    expect(owners.get('after_fajr')).toBe('a')
-    expect(owners.get('after_isha')).toBe('b')
+    expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(60)
+    expect(
+      placed.flatMap((slots) => [...slots.values()]).map((s) => s.minutes),
+    ).toSatisfy((all: number[]) => all.every((m) => m <= 90))
   })
 
-  it('places nothing without points', () => {
-    expect(allocateBlocks(blocks, [{ key: 'a', points: 0 }]).size).toBe(0)
+  it('makes sessions longer only when the week would not hold the hours', () => {
+    const mornings = week.slice(0, 2).map((blocks) => blocks.slice(0, 1))
+    const longest = (minutes: number) =>
+      placeSessions(mornings, [{ key: 'a', minutes }]).map(
+        (slots) => slots.get('after_fajr')?.minutes,
+      )
+    expect(longest(180)).toEqual([90, 90])
+    expect(longest(300)).toEqual([150, 150])
+    // Full: what does not fit is left out.
+    expect(longest(1200)).toEqual([270, 270])
+  })
+
+  it('places nothing without hours, without days, or in less than 30 minutes', () => {
+    const empty = placeSessions(week, [{ key: 'a', minutes: 0 }])
+    expect(empty.every((slots) => slots.size === 0)).toBe(true)
+    expect(placeSessions([], areas)).toEqual([])
+    const short = [[{ block: 'after_asr' as const, minutes: 29 }]]
+    expect(placeSessions(short, areas)[0]?.size).toBe(0)
   })
 })
 

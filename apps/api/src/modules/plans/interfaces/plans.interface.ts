@@ -12,7 +12,7 @@ export type IPlansRebalance = InferSelectModel<typeof planRebalancesTable>;
 /** The columns a create sets (the owner is passed apart). */
 export type IPlansCreate = Pick<
     InferInsertModel<typeof weeklyPlansTable>,
-    'weekStart' | 'goalText' | 'scheduleMode'
+    'weekStart' | 'goalText' | 'scheduleMode' | 'createdAt'
 >;
 
 /** The columns a rebalance sets (the owner is passed apart). */
@@ -46,11 +46,23 @@ export interface IPlansDetail {
 /** A plan without its goal tasks: what the day reads of it. */
 export type IPlansWeek = Pick<IPlansDetail, 'plan' | 'points' | 'rebalances'>;
 
+/** A user's local date (`YYYY-MM-DD`) and minute of the day. */
+export interface IPlansMoment {
+    date: string;
+    minute: number;
+}
+
+/** A session the plan places in a focus block: so many minutes of an area, at any time of the block. */
+export interface IPlansSlot {
+    areaId: string;
+    minutes: number;
+}
+
 /** A week's schedule as GET /v1/plans/schedule/:weekStart shows it. */
 export interface IPlansSchedule {
     plan: IPlans;
-    /** Seven days from the week start; `owners` maps each focus block to its area (empty in own mode). */
-    days: { day: IDay; owners: ReadonlyMap<Block, string> }[];
+    /** Seven days from the week start; `owners` maps a focus block to its session (empty in own mode). */
+    days: { day: IDay; owners: ReadonlyMap<Block, IPlansSlot> }[];
     /** Own mode only. */
     minutesLeft: { areaId: string; minutes: number }[] | null;
 }

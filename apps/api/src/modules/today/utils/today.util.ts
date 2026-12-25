@@ -69,7 +69,7 @@ export class TodayUtil {
         }
         if (schedule.mode === 'arrange') {
             return this.recommendArea(
-                schedule.owners.get(nowBlock.name),
+                schedule.owners.get(nowBlock.name)?.areaId,
                 nextTask,
                 points,
             );

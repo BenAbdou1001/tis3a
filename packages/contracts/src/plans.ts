@@ -62,12 +62,16 @@ export interface PlanRebalanceRequest {
   points: { areaId: string; points: number }[]
 }
 
-/** One block of a scheduled day in local `HH:MM`; `areaId` is the area that owns a focus block (arrange), else `null`. */
+/**
+ * One block of a scheduled day in local `HH:MM`. Arrange: the area a focus block has a session of and its length, which
+ * can be shorter than the block; both `null` where nothing is placed.
+ */
 export interface ScheduleBlockDto {
   name: Block
   start: string
   end: string
   areaId: string | null
+  plannedMinutes: number | null
 }
 
 /** An area's planned minutes still to do this week. */
@@ -78,7 +82,7 @@ export interface ScheduleMinutesLeftDto {
 
 /**
  * Response of GET /v1/plans/schedule/:weekStart (404 `plans.notFound` without a plan). Seven days from `weekStart`,
- * each with its existing blocks. Arrange: each focus block goes to an area from that day's points. Own: every `areaId`
+ * each with its existing blocks. Arrange: sessions that add up to each area's planned minutes. Own: every `areaId`
  * is `null` and `minutesLeft` lists each area of the plan (`null` in arrange).
  */
 export interface ScheduleDto {

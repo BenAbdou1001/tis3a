@@ -91,7 +91,9 @@ describe('TodayDomain', () => {
             days: [
                 {
                     day: day('2026-12-16'),
-                    owners: new Map([['after_dhuhr', 'a1']]),
+                    owners: new Map([
+                        ['after_dhuhr', { areaId: 'a1', minutes: 90 }],
+                    ]),
                 },
             ],
             minutesLeft: null,

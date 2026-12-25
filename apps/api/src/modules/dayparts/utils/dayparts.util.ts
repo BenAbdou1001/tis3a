@@ -8,6 +8,7 @@ import type {
 import { clock } from '@common/clock/utils/clock.util';
 import type { DaypartsDto } from '@modules/dayparts/dtos/dayparts.dto';
 import type { IDayparts } from '@modules/dayparts/interfaces/dayparts.interface';
+import type { IPlansSlot } from '@modules/plans/interfaces/plans.interface';
 
 @Injectable()
 export class DaypartsUtil {
@@ -39,18 +40,20 @@ export class DaypartsUtil {
         return { block, start: clock(startMinute), parts };
     }
 
-    /** A day's blocks (mapped by the days util) with the area the plan gives each and how the user divided it. */
+    /** A day's blocks (mapped by the days util) with the session the plan places in each and how the user divided it. */
     mapBlocks(
         blocks: DayBlockDto[],
-        owners: ReadonlyMap<Block, string> | undefined,
+        owners: ReadonlyMap<Block, IPlansSlot> | undefined,
         divisions: Pick<IDayparts, 'block' | 'startMinute' | 'parts'>[],
     ): TodayBlockDto[] {
         return blocks.map(block => {
             const division = divisions.find(row => row.block === block.name);
+            const slot = owners?.get(block.name);
 
             return {
                 ...block,
-                areaId: owners?.get(block.name) ?? null,
+                areaId: slot?.areaId ?? null,
+                plannedMinutes: slot?.minutes ?? null,
                 division: division
                     ? {
                           start: clock(division.startMinute),

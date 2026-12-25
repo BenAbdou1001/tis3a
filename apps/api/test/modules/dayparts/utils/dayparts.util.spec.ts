@@ -37,7 +37,7 @@ describe('DaypartsUtil', () => {
         ).toEqual({ block: 'after_fajr', start: '07:11', parts: [work] });
     });
 
-    it('gives each block of a day its planned area and its division', () => {
+    it('gives each block of a day its session and its division', () => {
         const blocks = ['after_fajr', 'after_dhuhr'].map(
             name => ({ name }) as DayBlockDto,
         );
@@ -46,12 +46,22 @@ describe('DaypartsUtil', () => {
         ];
 
         expect(
-            util.mapBlocks(blocks, new Map([['after_fajr', 'a1']]), divided),
+            util.mapBlocks(
+                blocks,
+                new Map([['after_fajr', { areaId: 'a1', minutes: 90 }]]),
+                divided,
+            ),
         ).toEqual([
-            { name: 'after_fajr', areaId: 'a1', division: null },
+            {
+                name: 'after_fajr',
+                areaId: 'a1',
+                plannedMinutes: 90,
+                division: null,
+            },
             {
                 name: 'after_dhuhr',
                 areaId: null,
+                plannedMinutes: null,
                 division: { start: '13:00', parts: [rest] },
             },
         ]);

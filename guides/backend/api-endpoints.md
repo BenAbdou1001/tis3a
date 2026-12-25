@@ -54,7 +54,7 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | POST   | `/notes/to-task/:id`                             | U     | turn a note into a task of this week → `TaskDto`                   | —          |
 | GET    | `/plans/get/:weekStart`                          | U     | the plan of a week (or `null`)                                     | A2.3       |
 | POST   | `/plans/create`                                  | U     | create a week plan (goal, goal tasks, points, mode)                | A2.3       |
-| GET    | `/plans/schedule/:weekStart`                     | U     | per day, per block: assigned area (arrange)                        | A2.4       |
+| GET    | `/plans/schedule/:weekStart`                     | U     | per day, per block: assigned area and session length (arrange)     | A2.4       |
 | POST   | `/plans/rebalance/:weekStart`                    | U     | rebalance from today                                               | A3.2       |
 | GET    | `/sessions/list?from=&to=`                       | U     | sessions in a range (≤ 42 days)                                    | A2.5       |
 | POST   | `/sessions/create`                               | U     | manual log                                                         | A2.5       |

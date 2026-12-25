@@ -29,6 +29,7 @@ const block = (
     type,
     exists: durationMinutes > 0,
     areaId,
+    plannedMinutes: areaId ? durationMinutes : null,
     division: null,
   }
 }

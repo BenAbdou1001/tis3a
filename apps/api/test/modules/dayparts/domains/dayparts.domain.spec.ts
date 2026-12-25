@@ -67,7 +67,14 @@ describe('DaypartsDomain', () => {
         days.dayFor.mockResolvedValue(day);
         plans.getWeek.mockResolvedValue({});
         plans.getSchedule.mockResolvedValue({
-            days: [{ day, owners: new Map([['after_dhuhr', 'a2']]) }],
+            days: [
+                {
+                    day,
+                    owners: new Map([
+                        ['after_dhuhr', { areaId: 'a2', minutes: 90 }],
+                    ]),
+                },
+            ],
         });
     });
 
@@ -135,7 +142,14 @@ describe('DaypartsDomain', () => {
         const friday = { ...day, date: '2026-12-18' };
         days.dayFor.mockResolvedValue(friday);
         plans.getSchedule.mockResolvedValue({
-            days: [{ day: friday, owners: new Map([['before_fajr', 'a1']]) }],
+            days: [
+                {
+                    day: friday,
+                    owners: new Map([
+                        ['before_fajr', { areaId: 'a1', minutes: 90 }],
+                    ]),
+                },
+            ],
         });
 
         await domain.update('u1', 'before_fajr', [hour], '2026-12-18');

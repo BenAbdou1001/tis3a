@@ -43,6 +43,7 @@ describe('DayPeriodPanel', () => {
           end: 900,
           type: 'focus',
           areaId: WORK_ID,
+          plannedMinutes: 120,
           division: null,
         }}
         minute={0}

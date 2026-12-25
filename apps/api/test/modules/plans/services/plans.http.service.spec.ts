@@ -127,7 +127,9 @@ describe('PlansHttpService', () => {
                             },
                         ],
                     },
-                    owners: new Map([['after_fajr', 'a']]),
+                    owners: new Map([
+                        ['after_fajr', { areaId: 'a', minutes: 90 }],
+                    ]),
                 },
             ],
             minutesLeft: null,
@@ -143,6 +145,7 @@ describe('PlansHttpService', () => {
                         start: '04:29',
                         end: '11:50',
                         areaId: 'a',
+                        plannedMinutes: 90,
                     },
                 ],
             },

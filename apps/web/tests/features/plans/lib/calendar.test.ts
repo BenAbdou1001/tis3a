@@ -26,7 +26,7 @@ describe('planDays', () => {
   const days = [day('2026-12-21'), day('2026-12-22'), day('2026-12-23')]
 
   it('leaves out the days behind and marks what is over today', () => {
-    const plan = planDays(days, focus, [{ key: 'a', points: 9 }], {
+    const plan = planDays(days, focus, [{ key: 'a', minutes: 210 }], {
       date: '2026-12-22',
       time: '10:00',
     })
@@ -35,14 +35,21 @@ describe('planDays', () => {
       ['over', 'focus'],
       ['focus', 'focus'],
     ])
-    expect(plan[1]?.cells[0]?.key).toBe('a')
+    // Nothing is placed in the morning that is over: all of it is still ahead.
+    expect(plan.map(({ cells }) => cells.map(({ slot }) => slot))).toEqual([
+      [null, { key: 'a', minutes: 90 }],
+      [
+        { key: 'a', minutes: 90 },
+        { key: 'a', minutes: 30 },
+      ],
+    ])
   })
 
-  it('places nothing for points not given, nor in own hours', () => {
+  it('places nothing without hours, nor in own hours', () => {
     const now = { date: '2026-12-21', time: '00:00' }
-    for (const points of [[{ key: 'a', points: 0 }], null]) {
-      const cells = planDays(days, focus, points, now).flatMap((d) => d.cells)
-      expect(cells.filter(({ key }) => key !== null)).toEqual([])
+    for (const hours of [[{ key: 'a', minutes: 0 }], null]) {
+      const cells = planDays(days, focus, hours, now).flatMap((d) => d.cells)
+      expect(cells.filter(({ slot }) => slot !== null)).toEqual([])
     }
   })
 

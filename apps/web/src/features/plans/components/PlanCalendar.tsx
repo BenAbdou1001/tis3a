@@ -9,10 +9,12 @@ import { Segmented } from '@/shared/components/common/Segmented'
 import { useIsDesktop } from '@/shared/hooks/use-is-desktop'
 import { t } from '@/shared/i18n/t'
 import { prayerBefore } from '@/shared/lib/blocks'
-import { dayMonth, weekdayName } from '@/shared/lib/date'
+import { dayMonth, duration, weekdayName } from '@/shared/lib/date'
 import { SWATCH_FILL } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
 import { useSaveBlocks } from '../api/mutations'
+import { plannedMinutes } from '../lib/allocation'
+import type { PlanSlot } from '../lib/allocation'
 import { planDays } from '../lib/calendar'
 import type { PlanCell, PlanDay } from '../lib/calendar'
 import type { PlanNow, PlanRow, PreviewDay } from '../types'
@@ -23,6 +25,7 @@ interface PlanCalendarProps {
   onModeChange: (mode: ScheduleMode) => void
   rows: readonly PlanRow[]
   points: Readonly<Record<string, number>>
+  weeklyTargetMinutes: number
   days: readonly PreviewDay[]
   blocks: readonly BlockSettingDto[]
   now: PlanNow
@@ -36,6 +39,7 @@ export function PlanCalendar({
   onModeChange,
   rows,
   points,
+  weeklyTargetMinutes,
   days,
   blocks,
   now,
@@ -43,14 +47,18 @@ export function PlanCalendar({
 }: PlanCalendarProps) {
   const isDesktop = useIsDesktop()
   const save = useSaveBlocks()
-  const ahead = planDays(
-    days,
-    blocks,
+  const hours =
     mode === 'arrange'
-      ? rows.map(({ key }) => ({ key, points: points[key] ?? 0 }))
-      : null,
-    now,
-  )
+      ? rows.map(({ key }) => ({
+          key,
+          minutes: plannedMinutes(points[key] ?? 0, weeklyTargetMinutes),
+        }))
+      : []
+  const ahead = planDays(days, blocks, hours, now)
+  const placed = ahead.flatMap(({ cells }) => cells.map(({ slot }) => slot))
+  const sum = (slots: readonly (PlanSlot | null)[]) =>
+    slots.reduce((total, slot) => total + (slot?.minutes ?? 0), 0)
+  const unplaced = sum(hours) - sum(placed)
   const times = days.find(({ date }) => date === ahead[0]?.date)?.prayers ?? []
   const timeOf = (block: Block) =>
     times.find(({ name }) => name === prayerBefore(block))?.time ?? ''
@@ -117,6 +125,11 @@ export function PlanCalendar({
           inWaves={Boolean(weekStart)}
         />
       )}
+      {unplaced > 0 ? (
+        <output className="block text-warning">
+          {t('plans.calendar.unplaced', { length: duration(unplaced) })}
+        </output>
+      ) : null}
     </PlanSection>
   )
 }
@@ -143,7 +156,7 @@ function Cell({
   /** Its turn in the wave. */
   order: number
 }) {
-  const row = rows.find(({ key }) => key === cell.key)
+  const row = rows.find(({ key }) => key === cell.slot?.key)
   if (cell.kind === 'none') {
     return null
   }
@@ -151,7 +164,7 @@ function Cell({
     <span
       style={{ transitionDelay: `${order * 25}ms` }}
       className={cn(
-        'flex min-h-13 items-center rounded-[14px] px-3 transition-colors',
+        'flex min-h-13 flex-col justify-center rounded-[14px] px-3 transition-colors',
         row
           ? ['font-medium', SWATCH_FILL[row.swatch]]
           : 'text-sm text-muted-foreground',
@@ -161,6 +174,11 @@ function Cell({
       <span className="truncate">
         {row ? nameOf(row) : t(`plans.calendar.${cell.kind}`)}
       </span>
+      {cell.slot ? (
+        <span className="text-[13px] font-normal whitespace-nowrap text-foreground/75">
+          {duration(cell.slot.minutes)}
+        </span>
+      ) : null}
     </span>
   )
 }

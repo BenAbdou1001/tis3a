@@ -408,6 +408,7 @@ function PlanFormBody({
               onModeChange={(next) => form.setFieldValue('scheduleMode', next)}
               rows={rows}
               points={filled ? values.points : {}}
+              weeklyTargetMinutes={data.weeklyTargetMinutes}
               days={data.days}
               blocks={data.blocks}
               now={data.now}

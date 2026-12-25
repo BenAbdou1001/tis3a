@@ -11,6 +11,7 @@ import type { IDayparts } from '@modules/dayparts/interfaces/dayparts.interface'
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type {
     IPlansPoints,
+    IPlansSlot,
     IPlansWeek,
 } from '@modules/plans/interfaces/plans.interface';
 import type {
@@ -26,7 +27,7 @@ export type ITodayMinutes = ReadonlyMap<string, number>;
 export interface ITodaySchedule {
     mode: ScheduleMode;
     /** The area of each focus block (arrange; empty in own). */
-    owners: ReadonlyMap<Block, string>;
+    owners: ReadonlyMap<Block, IPlansSlot>;
     /** Own mode: each area's planned minutes this week. */
     plannedMinutes: { areaId: string; minutes: number }[];
 }

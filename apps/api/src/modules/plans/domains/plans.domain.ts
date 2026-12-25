@@ -3,7 +3,7 @@ import type { OnApplicationBootstrap } from '@nestjs/common';
 import { FOCUS_POINTS, GOAL_MIN_LENGTH } from '@tis3a/contracts';
 import { CacheService } from '@common/cache/services/cache.service';
 import { ClockService } from '@common/clock/services/clock.service';
-import { localDate } from '@common/clock/utils/clock.util';
+import { localDate, localMinute } from '@common/clock/utils/clock.util';
 import type {
     IDatabaseTableRows,
     IDatabaseTransactionClient,
@@ -240,7 +240,13 @@ export class PlansDomain implements OnApplicationBootstrap {
         }
         const plan = await this.plansRepository.create(
             userId,
-            { weekStart, goalText, scheduleMode },
+            {
+                weekStart,
+                goalText,
+                scheduleMode,
+                // The sessions are placed from this moment on.
+                createdAt: this.clockService.now(),
+            },
             tx,
         );
         if (!plan) {
@@ -417,7 +423,7 @@ export class PlansDomain implements OnApplicationBootstrap {
         return (await this.getOne(userId, weekStart)) as IPlansDetail;
     }
 
-    /** A2.4 FR-02: the days of a week with each focus block's area (arrange) or each area's minutes left (own). */
+    /** A2.4 FR-02: the days of a week with the sessions placed on each (arrange) or each area's minutes left (own). */
     async getSchedule(
         userId: string,
         weekStart: string,
@@ -444,21 +450,36 @@ export class PlansDomain implements OnApplicationBootstrap {
             (a, b) => order(a.areaId) - order(b.areaId),
         );
         const arrange = plan.scheduleMode === 'arrange';
+        const targetMinutes = this.plansUtil.weekTargetMinutes(
+            settings.weeklyTargetMinutes,
+            week,
+        );
+        const { timezone } = days[0];
+        const owners = arrange
+            ? this.plansUtil.arrangeWeek(
+                  days,
+                  points,
+                  rebalances.map(
+                      ({ effectiveDate, appliedAt, before, after }) => ({
+                          date: effectiveDate,
+                          minute: localMinute(appliedAt, timezone),
+                          before,
+                          after,
+                      }),
+                  ),
+                  {
+                      date: localDate(plan.createdAt, timezone),
+                      minute: localMinute(plan.createdAt, timezone),
+                  },
+                  targetMinutes,
+              )
+            : [];
 
         return {
             plan,
-            days: days.map(day => ({
+            days: days.map((day, index) => ({
                 day,
-                owners: arrange
-                    ? this.plansUtil.allocateBlocks(
-                          day.blocks,
-                          this.plansUtil.pointsOnDay(
-                              points,
-                              rebalances,
-                              day.date,
-                          ),
-                      )
-                    : new Map(),
+                owners: owners[index] ?? new Map(),
             })),
             minutesLeft: arrange
                 ? null
@@ -466,10 +487,7 @@ export class PlansDomain implements OnApplicationBootstrap {
                       points,
                       rebalances,
                       days.map(day => day.date),
-                      this.plansUtil.weekTargetMinutes(
-                          settings.weeklyTargetMinutes,
-                          week,
-                      ),
+                      targetMinutes,
                   ),
         };
     }

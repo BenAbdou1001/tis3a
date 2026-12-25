@@ -409,7 +409,11 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
     describe('GET /v1/plans/schedule/:weekStart', () => {
         type Day = {
             date: string;
-            blocks: { name: string; areaId: string | null }[];
+            blocks: {
+                name: string;
+                areaId: string | null;
+                plannedMinutes: number | null;
+            }[];
         };
         const rest = [
             'before_fajr',
@@ -431,27 +435,29 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
             });
         });
 
-        it('gives every focus block of the seven days an area with points, and rest blocks none', async () => {
+        it('places sessions that add up to the hours of each area, none in rest blocks', async () => {
             const auth = await signUp();
             const work = await makeArea(auth, 'Work');
             const study = await makeArea(auth, 'Study');
             const home = await makeArea(auth, 'Home');
             const idle = await makeArea(auth, 'Idle');
+            // Next week: all of it is ahead, whatever the day the test runs.
+            const weekStart = shift(thisWeek(), 7);
             expect(
                 (
-                    await create(
-                        auth,
-                        plan([
+                    await create(auth, {
+                        ...plan([
                             { areaId: work, points: 4 },
                             { areaId: study, points: 3 },
                             { areaId: home, points: 2 },
                             { areaId: idle, points: 0 },
                         ]),
-                    )
+                        weekStart,
+                    })
                 ).status,
             ).toBe(201);
 
-            const response = await schedule(auth, thisWeek());
+            const response = await schedule(auth, weekStart);
 
             expect(response.status).toBe(200);
             const { days, minutesLeft, scheduleMode } = response.body.data as {
@@ -462,22 +468,24 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
             expect(scheduleMode).toBe('arrange');
             expect(minutesLeft).toBeNull();
             expect(days.map(day => day.date)).toEqual(
-                Array.from({ length: 7 }, (_, i) => shift(thisWeek(), i)),
+                Array.from({ length: 7 }, (_, i) => shift(weekStart, i)),
             );
-            for (const day of days) {
-                for (const block of day.blocks) {
-                    if (rest.includes(block.name)) {
-                        expect(block.areaId).toBeNull();
-                    } else {
-                        expect([work, study, home]).toContain(block.areaId);
-                    }
-                }
-                // after_fajr is the day's longest focus block: it goes to the most points.
-                expect(
-                    day.blocks.find(block => block.name === 'after_fajr')
-                        ?.areaId,
-                ).toBe(work);
-            }
+            const blocks = days.flatMap(day => day.blocks);
+            expect(
+                [work, study, home, idle].map(areaId =>
+                    blocks
+                        .filter(block => block.areaId === areaId)
+                        .reduce(
+                            (sum, block) => sum + (block.plannedMinutes ?? 0),
+                            0,
+                        ),
+                ),
+            ).toEqual([510, 390, 240, 0]);
+            expect(
+                blocks.some(
+                    ({ name, areaId }) => areaId && rest.includes(name),
+                ),
+            ).toBe(false);
         });
 
         it('leaves every block unassigned in own mode and lists the minutes left per area', async () => {
@@ -577,19 +585,19 @@ describe('/v1/plans (HTTP + PostgreSQL)', () => {
                 },
             ]);
 
-            // after_fajr, the longest focus block, goes to the most points of each day.
+            // Made and changed today: nothing is placed on the days before.
             const { days } = (await schedule(auth, thisWeek())).body.data as {
                 days: {
                     date: string;
                     blocks: { name: string; areaId: string | null }[];
                 }[];
             };
-            for (const day of days) {
-                expect(
-                    day.blocks.find(block => block.name === 'after_fajr')
-                        ?.areaId,
-                ).toBe(day.date < today() ? work : study);
-            }
+            expect(
+                days
+                    .filter(day => day.date < today())
+                    .flatMap(day => day.blocks)
+                    .every(block => block.areaId === null),
+            ).toBe(true);
         });
 
         it('runs overlapping rebalances one after the other, each from the points the other left', async () => {

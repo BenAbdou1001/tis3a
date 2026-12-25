@@ -1,16 +1,20 @@
-import { FOCUS_POINTS } from '@tis3a/contracts'
 import type { Block, BlockSettingDto } from '@tis3a/contracts'
 import { columnsOf } from '@/shared/lib/blocks'
 import type { PlanNow, PreviewDay } from '../types'
-import { allocateBlocks } from './allocation'
+import { placeSessions } from './allocation'
+import type { PlanSlot } from './allocation'
+
+/** Local `HH:MM` (`24:00` for the end of the day) as minutes since midnight. */
+const toMinute = (time: string): number =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 
 /** One block of one day, as the plan would leave it. */
 export interface PlanCell {
   block: Block
   /** `over`: gone already. `none`: that day does not have it. */
   kind: 'over' | 'rest' | 'focus' | 'none'
-  /** The area (or draft) placed in it; `null` while its points are not given, or in the user's own hours. */
-  key: string | null
+  /** The session placed in it; `null` in free time, and in the user's own hours. */
+  slot: PlanSlot | null
 }
 
 export interface PlanDay {
@@ -18,23 +22,16 @@ export interface PlanDay {
   cells: PlanCell[]
 }
 
-const FREE = ''
-
 /**
- * The days still ahead of the week being planned, one cell per block, before and after each prayer. `points` places the areas by the "Arrange" rule,
- * with the points not given yet as open time; `null` places nothing.
+ * The days still ahead of the week being planned, one cell per block, before and after each prayer. `hours` places the
+ * sessions by the "Arrange" rule in the time left; `null` places nothing.
  */
 export function planDays(
   days: readonly PreviewDay[],
   settings: readonly BlockSettingDto[],
-  points: readonly { key: string; points: number }[] | null,
+  hours: readonly PlanSlot[] | null,
   now: PlanNow,
 ): PlanDay[] {
-  const given = (points ?? []).reduce((sum, area) => sum + area.points, 0)
-  const shares = [
-    ...(points ?? []),
-    { key: FREE, points: Math.max(0, FOCUS_POINTS - given) },
-  ]
   // The settings win over the day's own types: they move first when a period is switched.
   const isFocus = ({ name, type }: PreviewDay['blocks'][number]) =>
     (settings.find(({ block }) => block === name)?.type ?? type) === 'focus'
@@ -43,23 +40,31 @@ export function planDays(
   const columns = columnsOf(
     ahead.map(({ blocks }) => blocks.map(({ name }) => name)),
   ).filter((block) => block !== 'before_fajr')
-  return ahead.map((day) => {
-    const owners = allocateBlocks(day.blocks.filter(isFocus), shares)
-    return {
-      date: day.date,
-      cells: columns.map((name): PlanCell => {
-        const block = day.blocks.find((b) => b.name === name)
-        if (!block) {
-          return { block: name, kind: 'none', key: null }
-        }
-        // `HH:MM` strings sort as times.
-        if (day.date === now.date && block.end <= now.time) {
-          return { block: name, kind: 'over', key: null }
-        }
-        return isFocus(block)
-          ? { block: name, kind: 'focus', key: owners.get(name) || null }
-          : { block: name, kind: 'rest', key: null }
-      }),
-    }
-  })
+  const slots = placeSessions(
+    ahead.map(({ date, blocks }) =>
+      blocks.filter(isFocus).map(({ name, start, end }) => ({
+        block: name,
+        minutes:
+          toMinute(end) -
+          Math.max(toMinute(start), date === now.date ? toMinute(now.time) : 0),
+      })),
+    ),
+    hours ?? [],
+  )
+  return ahead.map((day, index) => ({
+    date: day.date,
+    cells: columns.map((name): PlanCell => {
+      const block = day.blocks.find((b) => b.name === name)
+      if (!block) {
+        return { block: name, kind: 'none', slot: null }
+      }
+      // `HH:MM` strings sort as times.
+      if (day.date === now.date && block.end <= now.time) {
+        return { block: name, kind: 'over', slot: null }
+      }
+      return isFocus(block)
+        ? { block: name, kind: 'focus', slot: slots[index]?.get(name) ?? null }
+        : { block: name, kind: 'rest', slot: null }
+    }),
+  }))
 }

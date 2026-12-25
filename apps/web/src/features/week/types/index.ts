@@ -94,8 +94,9 @@ export interface WeekBlock {
   start: number
   end: number
   type: BlockType
-  /** The area the plan gives it, else `null`. */
+  /** The area the plan places a session of in it, and its length; else `null`. */
   areaId: string | null
+  plannedMinutes: number | null
   /** How the user divided it that day, else `null`: it goes before `type` and `areaId`. */
   division: {
     start: number

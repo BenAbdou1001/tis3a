@@ -23,7 +23,11 @@ import type { UsersDomain } from '@modules/users/domains/users.domain';
 describe('PlansDomain', () => {
     // Wednesday 16 December 2026 in Algiers: this week starts Monday the 14th, next week the 21st.
     const now = new Date('2026-12-16T10:00:00.000Z');
-    const plan = { id: 'p', weekStart: '2026-12-14' };
+    const plan = {
+        id: 'p',
+        weekStart: '2026-12-14',
+        createdAt: new Date('2026-12-13T20:00:00.000Z'),
+    };
     const plansRepository = {
         findOneByWeek: vi.fn(),
         findPoints: vi.fn(),
@@ -157,6 +161,7 @@ describe('PlansDomain', () => {
                 weekStart: '2026-12-12',
                 goalText: 'Finish the draft',
                 scheduleMode: 'arrange',
+                createdAt: now,
             },
             'tx',
         );
@@ -328,6 +333,7 @@ describe('PlansDomain', () => {
         );
         const week = Array.from({ length: 7 }, (_, i) => ({
             date: new PlansUtil().addDays('2026-12-14', i),
+            timezone: 'Africa/Algiers',
             blocks,
         }));
 
@@ -348,7 +354,7 @@ describe('PlansDomain', () => {
             ).rejects.toBeInstanceOf(PlansNotFoundException);
         });
 
-        it('reads the seven days of the week and allocates each day from its points', async () => {
+        it('reads the seven days of the week and places the sessions of its points, before and after a rebalance', async () => {
             plansRepository.findOneByWeek.mockResolvedValue({
                 ...plan,
                 scheduleMode: 'arrange',
@@ -361,6 +367,8 @@ describe('PlansDomain', () => {
             plansRepository.findRebalances.mockResolvedValue([
                 {
                     effectiveDate: '2026-12-17',
+                    // 01:00 in Algiers: the whole day is ahead.
+                    appliedAt: new Date('2026-12-17T00:00:00.000Z'),
                     before: { a: 9, b: 0 },
                     after: { a: 0, b: 9 },
                 },
@@ -375,7 +383,9 @@ describe('PlansDomain', () => {
             );
             expect(schedule.minutesLeft).toBeNull();
             expect(
-                schedule.days.map(({ owners }) => owners.get('after_fajr')),
+                schedule.days.map(
+                    ({ owners }) => owners.get('after_fajr')?.areaId,
+                ),
             ).toEqual(['a', 'a', 'a', 'b', 'b', 'b', 'b']);
         });
 

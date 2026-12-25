@@ -17,7 +17,7 @@ Full rules: [domain-rules](../../../guides/general/domain-rules.md). The API com
 - **Now** is a block, a prayer gap ("{Prayer} · prayer time") or night. Prayer notice 15 min before; "ends after {Prayer}" when a
   timer would cross it. Nothing stops automatically.
 - **Points**: exactly **9** integers ≥ 0 per week. Planned hours = `round(points/9 × target × 2)/2`, target 19 h default.
-- **Arrange**: per day, focus blocks longest first → area with the most remaining share; 0-point areas get none. **Own**: no allocation,
+- **Arrange**: sessions (90 min at most) that add up to each area's hours, spread over the week; 0-point areas get none. **Own**: no allocation,
   areas offered by hours left.
 - **Rebalance**: a different 9-point set from today to the week's end; earlier days keep their points (`pointsOnDay`).
 - **Task state**: done → parked (area 0 points) → in progress (has a session) → pending.

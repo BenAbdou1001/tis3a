@@ -88,6 +88,7 @@ export const toWeekView = (
           end: toMinute(block.end),
           type: block.type,
           areaId: block.areaId,
+          plannedMinutes: block.plannedMinutes,
           division: block.division && {
             start: toMinute(block.division.start),
             parts: block.division.parts,

@@ -134,6 +134,7 @@ describe('toWeekView days', () => {
         end: 900,
         type: 'focus',
         areaId: WORK_ID,
+        plannedMinutes: null,
         division: { start: 810, parts: [{ areaId: null, minutes: 45 }] },
       },
     ])
