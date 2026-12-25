@@ -66,7 +66,11 @@ export class ClosesHttpService {
     ): Promise<IResponseReturn<ClosesShareResponseDto>> {
         return {
             data: this.closesUtil.mapShareDto(
-                await this.closesShareDomain.share(userId, id, format),
+                await this.closesShareDomain.share(
+                    userId,
+                    { closeId: id },
+                    format,
+                ),
             ),
         };
     }

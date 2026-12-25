@@ -116,8 +116,15 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
 - Share image: Story 1080×1920 or Post 1080×1440, signed URL valid **15 minutes**. It says only how long the user focused and on
   which date, never on what: no areas, tasks, habits, streak or note. A desk at a window: the light is the one of the prayer after
   which most of the focus was, each started hour puts one more thing on the desk (up to 8), and tis3a's address is under it.
-- Wrap-up = Recap (per-area logged vs planned, priority gap) → Carry over (every open this-week task ticked by
-  default; unticked ones leave the week) → Next week (plan form prefilled with this week's points).
+- Wrap-up = the week replayed (each day brings its line, and its work fills the nine points; short, can be skipped) → Recap
+  (per-area logged vs planned, the days, the best day and time after a prayer, a kept habit) → the goal's verdict → Carry over
+  (only when tasks are open: every open this-week task ticked by default; unticked ones leave the week) → Next week (plan form
+  prefilled with this week's points, next to what each area got) → the share image of the week.
+- The **first wrap-up** after the first plan is led by the guide, one step at a time. Later ones show the recap, the verdict and
+  the open tasks on one page.
+- After a week under **half** its hours, next week's plan offers fewer weekly hours. Taking them changes the setting itself.
+- Share image of a week: as a day's, with the hours and the dates only. Seven plants on the desk, one per day, grow with the hours.
+  None for a week without sessions.
 - Goal verdict: achieved / partly / not. Hint when "achieved" has open goal tasks, or "not" has all goal tasks done.
 
 ## Insights

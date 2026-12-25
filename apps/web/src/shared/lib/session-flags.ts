@@ -19,5 +19,9 @@ export function setSessionFlag(key: string): void {
   }
 }
 
+/** Set once the week was wrapped up in this tab: Today then offers its image, even when it was last week. */
+export const weekReviewedFlag = (weekStart: string) =>
+  `week-reviewed:${weekStart}`
+
 /** For a store that must still be there the next day. What it keeps names its user, and signing out empties it. */
 export const deviceStorage = createJSONStorage(() => window.localStorage)

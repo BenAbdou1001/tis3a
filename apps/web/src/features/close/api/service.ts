@@ -28,7 +28,7 @@ export const closeService = {
     apiClient
       .post<ApiResponse<ShareDto>>(`/v1/closes/share/${id}`, body)
       .then((res) => res.data.data),
-  /** The PNG behind a signed link (an absolute URL on the API origin). */
+  /** The PNG behind a signed link: an absolute URL on the API origin. */
   image: (url: string) =>
     apiClient.get<Blob>(url, { responseType: 'blob' }).then((res) => res.data),
 }

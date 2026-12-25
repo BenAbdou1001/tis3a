@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { weekRing } from '@/features/week/lib/ring'
-import { STUDY_ID } from '../../../mocks/fixtures/areas'
-import { weekViewFixture } from '../../../mocks/week-view'
+import { weekRing } from '@/shared/lib/ring'
+import { STUDY_ID } from '../../mocks/fixtures/areas'
+import { weekViewFixture } from '../../mocks/week-view'
 
 describe('weekRing', () => {
   it('fills the points of an area one after the other', () => {

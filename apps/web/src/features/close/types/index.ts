@@ -56,9 +56,3 @@ export interface ClosePreview {
   } | null
   close: Close | null
 }
-
-/** A rendered image: the signed link and the PNG itself (for the share sheet and the download). */
-export interface ShareImage {
-  url: string
-  file: File
-}

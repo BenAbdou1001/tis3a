@@ -81,7 +81,7 @@ describe('ClosesHttpService', () => {
         });
         expect(closesShareDomain.share).toHaveBeenCalledWith(
             'u1',
-            'c1',
+            { closeId: 'c1' },
             'story',
         );
 

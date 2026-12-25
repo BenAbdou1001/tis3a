@@ -110,4 +110,6 @@ export const RenderCopy = {
     /** Instead of the time, on a day without sessions. */
     rest: 'يوم راحة',
     invite: 'نظّم يومك حول الصلوات',
+    weekTitle: 'حصيلة أسبوعي',
+    weekInvite: 'نظّم أسبوعك حول الصلوات',
 } as const;

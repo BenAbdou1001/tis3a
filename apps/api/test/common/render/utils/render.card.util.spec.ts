@@ -6,6 +6,7 @@ describe('render card util', () => {
     const card: IRenderCard = {
         format: 'story',
         date: '2026-12-19',
+        weekEnd: null,
         minutes: 210,
         prayer: 'fajr',
         address: 'tis3a.app',
@@ -39,6 +40,27 @@ describe('render card util', () => {
         ]) {
             expect(shown).toContain(part);
         }
+    });
+
+    it('names the days of a week, and both months when it spans two', () => {
+        const week = { ...card, date: '2026-12-14', weekEnd: '2026-12-20' };
+        const shown = words(cardSvg(week, marks));
+
+        for (const part of [
+            'حصيلة أسبوعي',
+            '14–20ديسمبر',
+            'نظّم أسبوعك حول الصلوات',
+        ]) {
+            expect(shown).toContain(part);
+        }
+        const two = words(
+            cardSvg(
+                { ...week, date: '2026-12-28', weekEnd: '2027-01-03' },
+                marks,
+            ),
+        );
+        expect(two).toContain('28 ديسمبر');
+        expect(two).toContain('3 يناير');
     });
 
     it('leaves the focus line out of a day of rest', () => {

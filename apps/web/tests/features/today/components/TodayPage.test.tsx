@@ -17,6 +17,7 @@ import { errorFixture, meFixture } from '../../../mocks/fixtures/auth'
 import { planFixture } from '../../../mocks/fixtures/plans'
 import { taskFixture } from '../../../mocks/fixtures/tasks'
 import { timerFixture, todayFixture } from '../../../mocks/fixtures/today'
+import { recapFixture } from '../../../mocks/fixtures/weeks'
 import { apiUrl } from '../../../mocks/handlers'
 import { renderWithRouter } from '../../../mocks/render-with-router'
 import { server } from '../../../mocks/server'
@@ -68,6 +69,7 @@ const slots = () => ({
     <p>notes of {areaId ?? 'every area'}</p>
   )),
   evening: vi.fn((_day: TodayEvening, _guide: EveningGuide) => null),
+  weekShare: (weekStart: string) => <p>share week {weekStart}</p>,
 })
 
 /** 18 June 2026 at `time` in Algiers (UTC+1). */
@@ -291,7 +293,7 @@ describe('TodayPage', () => {
     mockApi({ date: '2026-06-21' }, { '2026-06-15': 'active' })
     await renderWithRouter(<TodayPage {...slots()} />)
     expect(
-      await screen.findByText('ينتهي أسبوعك الليلة. دقيقتان لمراجعته.'),
+      await screen.findByRole('heading', { name: 'ينتهي أسبوعك الليلة' }),
     ).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'مراجعة الأسبوع' }),
@@ -322,10 +324,45 @@ describe('TodayPage', () => {
     mockApi({}, { '2026-06-08': 'active', '2026-06-15': 'active' })
     await renderWithRouter(<TodayPage {...slots()} />)
     expect(
-      await screen.findByText(
-        'لم تراجع الأسبوع الماضي بعد. دقيقتان لمراجعته وبدء هذا الأسبوع.',
-      ),
+      await screen.findByRole('heading', {
+        name: 'أسبوعك الماضي ما زال مفتوحًا',
+      }),
     ).toBeVisible()
+  })
+
+  it('leads the first review from the button of the card', async () => {
+    Element.prototype.scrollIntoView = () => {}
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    mockApi({ date: '2026-06-21' }, { '2026-06-15': 'active' })
+    useFirstWeekStore
+      .getState()
+      .update(meFixture().id, { review: '2026-06-17', today: 'session' })
+    const user = userEvent.setup()
+    await renderWithRouter(<TodayPage {...slots()} />)
+    expect(await screen.findByText('انتهى أسبوعك الأول')).toBeVisible()
+    // The guide of the first session gives way.
+    expect(useFirstWeekStore.getState().week.today).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'أكمل لاحقًا' }))
+    await waitFor(() =>
+      expect(screen.queryByText('انتهى أسبوعك الأول')).toBeNull(),
+    )
+    window.sessionStorage.clear()
+    useFirstWeekStore.getState().reset()
+  })
+
+  it('offers the image of the week once it is wrapped up', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at('14:20') })
+    mockApi({ date: '2026-06-21' }, { '2026-06-15': 'wrapped' })
+    server.use(
+      http.get(url('/weeks/recap/2026-06-15'), () =>
+        HttpResponse.json({ data: recapFixture({ weekStart: '2026-06-15' }) }),
+      ),
+    )
+    const user = userEvent.setup()
+    await renderWithRouter(<TodayPage {...slots()} />)
+    expect(await screen.findByText('10 س من التركيز')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'مشاركة الأسبوع' }))
+    expect(screen.getByText('share week 2026-06-15')).toBeVisible()
   })
 
   describe('the first week', () => {

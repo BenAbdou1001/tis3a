@@ -11,18 +11,20 @@ import type {
     TaskDto,
 } from '@tis3a/contracts';
 import { safeEqual } from '@app/utils/app.request.util';
-import type { IPrayerMap } from '@common/prayer/interfaces/prayer.interface';
 import {
     ClosesShareBackoffSeconds,
     ClosesShareStuckSeconds,
 } from '@modules/closes/constants/closes.constant';
+import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
 import type {
     ICloses,
+    IClosesBest,
     IClosesPreview,
     IClosesShare,
     IClosesShareImageRow,
 } from '@modules/closes/interfaces/closes.interface';
+import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
 
 const Uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -149,24 +151,32 @@ export class ClosesUtil {
         );
     }
 
-    /** The prayer after which the user focused most (the earlier one of equals); Isha for the night and an empty day. */
+    /**
+     * The prayer after which the user focused most over these days (the earlier one of equals), with that time; Isha for
+     * the night and without sessions.
+     */
     bestPrayer(
-        sessions: readonly { startMinute: number; minutes: number }[],
-        times: IPrayerMap<number>,
-    ): Prayer {
-        const total = (prayer: Prayer): number =>
-            sessions
-                .filter(
-                    ({ startMinute }) =>
-                        (PRAYERS.findLast(name => times[name] <= startMinute) ??
-                            'isha') === prayer,
-                )
-                .reduce((sum, { minutes }) => sum + minutes, 0);
-
-        return PRAYERS.reduce<Prayer>(
-            (best, prayer) => (total(prayer) > total(best) ? prayer : best),
+        sessions: readonly Pick<
+            ISessionsDetail,
+            'localDate' | 'startMinute' | 'minutes'
+        >[],
+        days: readonly Pick<IDay, 'date' | 'times'>[],
+    ): IClosesBest {
+        const totals = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+        for (const { localDate, startMinute, minutes } of sessions) {
+            const times = days.find(day => day.date === localDate)?.times;
+            totals[
+                PRAYERS.findLast(
+                    name => times && times.minutes[name] <= startMinute,
+                ) ?? 'isha'
+            ] += minutes;
+        }
+        const prayer = PRAYERS.reduce<Prayer>(
+            (best, name) => (totals[name] > totals[best] ? name : best),
             sessions.length ? 'fajr' : 'isha',
         );
+
+        return { prayer, minutes: totals[prayer] };
     }
 
     mapShareDto(share: IClosesShare): ShareDto {

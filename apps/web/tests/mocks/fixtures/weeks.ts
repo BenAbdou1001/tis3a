@@ -154,8 +154,8 @@ export const CARRY_TASK_ID = 'c1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f610'
 export const DROP_TASK_ID = 'c1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f611'
 
 /**
- * The recap of the week of 14 December 2026: Work planned 67 % got 80 %, Study planned 33 % got 20 %; the goal has
- * 1 of 2 tasks done; two open tasks to carry over, one per area.
+ * The recap of the week of 14 December 2026: Work got 8 h of 12 h 30, Study 2 h of 6 h 30, over Monday and Tuesday; the
+ * goal has 1 of 2 tasks done; two open tasks to carry over, one per area.
  */
 export const recapFixture = (
   overrides: Partial<WeekRecapDto> = {},
@@ -172,20 +172,29 @@ export const recapFixture = (
       points: 6,
       plannedMinutes: 750,
       loggedMinutes: 480,
-      plannedPct: 67,
-      actualPct: 80,
-      gap: 13,
     },
     {
       areaId: STUDY_ID,
       points: 3,
       plannedMinutes: 390,
       loggedMinutes: 120,
-      plannedPct: 33,
-      actualPct: 20,
-      gap: -13,
     },
   ],
+  days: [14, 15, 16, 17, 18, 19, 20].map((day) => ({
+    date: `2026-12-${day}`,
+    note: day === 15 ? 'يوم طويل ومفيد' : null,
+    areas:
+      day === 14
+        ? [{ areaId: WORK_ID, minutes: 180 }]
+        : day === 15
+          ? [
+              { areaId: WORK_ID, minutes: 300 },
+              { areaId: STUDY_ID, minutes: 120 },
+            ]
+          : [],
+  })),
+  best: { prayer: 'fajr', minutes: 240 },
+  habit: { name: 'أذكار الصباح', done: 6, total: 7 },
   carryOver: [
     {
       areaId: WORK_ID,

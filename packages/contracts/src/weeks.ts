@@ -1,6 +1,7 @@
 import type { DayPrayerDto } from './days.js'
 import type { PlanDto } from './plans.js'
 import type { SessionDto } from './sessions.js'
+import type { Prayer } from './shared.js'
 import type { TaskDto } from './tasks.js'
 import type { TodayBlockDto } from './today.js'
 
@@ -53,19 +54,20 @@ export interface WeekDto {
   days: WeekDayDto[]
 }
 
-/**
- * One area of the wrap-up recap. `plannedMinutes` averages the planned minutes of the points in force on each day;
- * `plannedPct` is the plan's points ÷ 9 and `actualPct` the area's share of the week's logged minutes (0 when nothing
- * is logged), both whole percentages; `gap` = `actualPct − plannedPct`.
- */
+/** One area of the wrap-up recap. `plannedMinutes` averages the planned minutes of the points in force on each day. */
 export interface WeekRecapAreaDto {
   areaId: string
   points: number
   plannedMinutes: number
   loggedMinutes: number
-  plannedPct: number
-  actualPct: number
-  gap: number
+}
+
+/** One day of the recap: the line written when it was closed, and the work done in the order its areas were first worked on. */
+export interface WeekRecapDayDto {
+  /** `YYYY-MM-DD`. */
+  date: string
+  note: string | null
+  areas: { areaId: string; minutes: number }[]
 }
 
 /** An area's open this-week tasks, oldest first: what the wrap-up offers to carry over. */
@@ -75,15 +77,24 @@ export interface WeekRecapCarryOverDto {
 }
 
 /**
- * Response of GET /v1/weeks/recap/:weekStart: the wrap-up's recap and carry-over steps. `areas` are the plan areas,
- * then areas outside the plan with logged time, sorted by |gap| (largest first; ties keep that order). `carryOver`
- * groups the open this-week tasks by area, plan areas first. Same week rules as `WeekDto`; without a plan: 404
- * `plans.notFound`.
+ * Response of GET /v1/weeks/recap/:weekStart: the wrap-up's recap and carry-over steps. `areas` are the plan areas in
+ * plan order, then areas outside the plan with logged time. `days` are the week's days, fewer than 7 in a short week.
+ * `best` is the prayer after which most of the focus was; `habit` the habit kept on the largest part of its days this
+ * week (today counts once it is done). `carryOver` groups the open this-week tasks by area, plan areas first. Same week
+ * rules as `WeekDto`; without a plan: 404 `plans.notFound`.
+ *
+ * POST /v1/weeks/share/:weekStart answers the week's share image as POST /v1/closes/share/:id does (`ShareRequest`,
+ * `ShareDto`); 404 `closes.notFound` for a week without sessions.
  */
 export interface WeekRecapDto {
   /** `YYYY-MM-DD`. */
   weekStart: string
   goal: { goalText: string; doneCount: number; totalCount: number }
   areas: WeekRecapAreaDto[]
+  days: WeekRecapDayDto[]
+  /** `null` without sessions. */
+  best: { prayer: Prayer; minutes: number } | null
+  /** `null` while no habit was kept this week. */
+  habit: { name: string; done: number; total: number } | null
   carryOver: WeekRecapCarryOverDto[]
 }

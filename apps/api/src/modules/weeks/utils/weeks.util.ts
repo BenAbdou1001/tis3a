@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
     DayPrayerDto,
+    HabitWeekState,
     PlanDto,
     SessionDto,
     TaskDto,
@@ -9,14 +10,27 @@ import type {
     WeekRecapAreaDto,
     WeekRecapDto,
 } from '@tis3a/contracts';
-import { FOCUS_POINTS } from '@tis3a/contracts';
+import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
 import type { ISessionsDetail } from '@modules/sessions/interfaces/sessions.interface';
-import type { IWeeks } from '@modules/weeks/interfaces/weeks.interface';
-
-const Percent = 100;
+import type {
+    IWeeks,
+    IWeeksRecap,
+} from '@modules/weeks/interfaces/weeks.interface';
 
 @Injectable()
 export class WeeksUtil {
+    /** The minutes of each area, in the order the areas first appear. */
+    private byArea(
+        sessions: Pick<ISessionsDetail, 'areaId' | 'minutes'>[],
+    ): { areaId: string; minutes: number }[] {
+        const totals = new Map<string, number>();
+        for (const { areaId, minutes } of sessions) {
+            totals.set(areaId, (totals.get(areaId) ?? 0) + minutes);
+        }
+
+        return [...totals].map(([areaId, minutes]) => ({ areaId, minutes }));
+    }
+
     /** Domain rule: an active day is an elapsed day (up to today) with at least one session. */
     activeDays(
         sessions: Pick<ISessionsDetail, 'localDate'>[],
@@ -104,58 +118,60 @@ export class WeeksUtil {
         };
     }
 
-    /**
-     * A3.3 FR-01: plan areas, then areas outside the plan with logged time; whole percentages, `gap` = actual − planned,
-     * largest |gap| first (ties keep that order). Without logged time every actual percentage is 0.
-     */
+    /** A3.3 FR-01: plan areas in plan order, then areas outside the plan with logged time. */
     recapAreas(
         points: { areaId: string; points: number }[],
         plannedMinutes: { areaId: string; minutes: number }[],
         sessions: Pick<ISessionsDetail, 'areaId' | 'minutes'>[],
     ): WeekRecapAreaDto[] {
-        const total = sessions.reduce((sum, s) => sum + s.minutes, 0);
-        const logged = (areaId: string): number =>
-            sessions
-                .filter(session => session.areaId === areaId)
-                .reduce((sum, session) => sum + session.minutes, 0);
-        const outside = [...new Set(sessions.map(s => s.areaId))].filter(
-            areaId => !points.some(point => point.areaId === areaId),
+        const logged = this.byArea(sessions);
+        const outside = logged.filter(
+            ({ areaId }) => !points.some(point => point.areaId === areaId),
         );
 
-        return [...points, ...outside.map(areaId => ({ areaId, points: 0 }))]
-            .map(({ areaId, points: areaPoints }) => {
-                const loggedMinutes = logged(areaId);
-                const plannedPct = Math.round(
-                    (areaPoints / FOCUS_POINTS) * Percent,
-                );
-                const actualPct =
-                    total > 0
-                        ? Math.round((loggedMinutes / total) * Percent)
-                        : 0;
-
-                return {
-                    areaId,
-                    points: areaPoints,
-                    plannedMinutes:
-                        plannedMinutes.find(entry => entry.areaId === areaId)
-                            ?.minutes ?? 0,
-                    loggedMinutes,
-                    plannedPct,
-                    actualPct,
-                    gap: actualPct - plannedPct,
-                };
-            })
-            .toSorted((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
+        return [
+            ...points,
+            ...outside.map(({ areaId }) => ({ areaId, points: 0 })),
+        ].map(area => ({
+            areaId: area.areaId,
+            points: area.points,
+            plannedMinutes:
+                plannedMinutes.find(({ areaId }) => areaId === area.areaId)
+                    ?.minutes ?? 0,
+            loggedMinutes:
+                logged.find(({ areaId }) => areaId === area.areaId)?.minutes ??
+                0,
+        }));
     }
 
-    /** `tasks` come mapped by the tasks util (a util never imports another module's util). Needs a plan. */
-    mapRecapDto(week: IWeeks, tasks: TaskDto[]): WeekRecapDto {
-        const plan = week.plan as NonNullable<IWeeks['plan']>;
-        const areas = this.recapAreas(
-            plan.points,
-            week.plannedMinutes,
-            week.sessions,
-        );
+    /** The habit done on the largest part of its days this week, then on the most days; a day still open is not counted. */
+    keptHabit(
+        habits: Pick<IHabitsItem, 'name' | 'week'>[],
+    ): WeekRecapDto['habit'] {
+        return habits
+            .map(({ name, week }) => {
+                const count = (...states: HabitWeekState[]): number =>
+                    week.filter(({ state }) => states.includes(state)).length;
+                const done = count('done', 'late');
+
+                return { name, done, total: done + count('missed', 'rest') };
+            })
+            .filter(({ done }) => done > 0)
+            .reduce<WeekRecapDto['habit']>(
+                (best, habit) =>
+                    !best ||
+                    habit.done * best.total > best.done * habit.total ||
+                    (habit.done * best.total === best.done * habit.total &&
+                        habit.done > best.done)
+                        ? habit
+                        : best,
+                null,
+            );
+    }
+
+    /** `tasks` come mapped by the tasks util (a util never imports another module's util). */
+    mapRecapDto(week: IWeeksRecap, tasks: TaskDto[]): WeekRecapDto {
+        const { plan, sessions, notes } = week;
         const open = tasks.filter(
             task => task.thisWeek && task.doneAt === null,
         );
@@ -174,7 +190,16 @@ export class WeeksUtil {
                     .length,
                 totalCount: plan.goalTasks.length,
             },
-            areas,
+            areas: this.recapAreas(plan.points, week.plannedMinutes, sessions),
+            days: week.days.map(({ date }) => ({
+                date,
+                note: notes.get(date) ?? null,
+                areas: this.byArea(
+                    sessions.filter(({ localDate }) => localDate === date),
+                ),
+            })),
+            best: week.best,
+            habit: week.habit,
             carryOver: areaIds
                 .map(areaId => ({
                     areaId,

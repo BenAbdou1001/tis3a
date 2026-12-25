@@ -696,12 +696,37 @@ export const en: Catalogue = {
         title: 'Rest tonight',
         text: 'Your week starts tomorrow after Fajr, and everything is in its place.',
       },
+      reviewed: {
+        title: 'Your first week is done, and the next is ready',
+        text: 'On the last day of every week, its review waits for you here.',
+      },
+      reviewedLate: {
+        title: 'Your first week is closed, and the new one has begun',
+        text: 'On the last day of every week, its review waits for you here.',
+      },
     },
     wrapUp: {
-      text: 'Your week ends tonight. Take 2 minutes to wrap it up.',
-      overdue:
-        "Last week isn't wrapped up yet. Take 2 minutes to wrap it up and start this week.",
+      tonight: {
+        title: 'Your week ends tonight',
+        text: 'See what you made of it, then plan the next one.',
+      },
+      late: {
+        title: 'Your last week is still open',
+        text: 'Look back on it, then plan what is left of this one.',
+      },
       action: 'Wrap up the week',
+      guide: {
+        tonight: 'Your first week is over',
+        late: 'Your first week is still here',
+        title: 'Your week is over',
+        text: 'Press Wrap up the week, and watch its days fill your points.',
+      },
+      done: {
+        now: 'Your week',
+        last: 'Your last week',
+        total: '{length} of focus',
+        share: 'Share the week',
+      },
     },
   },
   notes: {
@@ -760,6 +785,17 @@ export const en: Catalogue = {
         title: 'Your week is ready, and you arranged it',
         text: 'This same page waits for you every week.',
       },
+      again: {
+        title: 'Your nine points again',
+        text: 'We started from your last week. Give one area more and another less if you like.',
+      },
+      newGoal: {
+        title: 'One goal for the week',
+        text: 'We will ask about it in the next review.',
+      },
+      readyNext: 'It starts tomorrow with {area}, {block}.',
+      readyOwn: 'It starts tomorrow, and everything is in place.',
+      readyLate: 'It is laid out over the days that are left.',
     },
     page: {
       title: 'Plan your week',
@@ -767,8 +803,7 @@ export const en: Catalogue = {
     },
     form: {
       loadFailed: "We couldn't load your plan.",
-      startFirst: 'Start my week',
-      startNext: 'Start week {n}',
+      start: 'Start my week',
       shortWeek:
         'This is a short week ({days}), so its target is only {target}.',
     },
@@ -782,6 +817,7 @@ export const en: Catalogue = {
     },
     goal: {
       label: 'What would make this week a success?',
+      labelNext: 'What would make next week a success?',
       placeholder: 'Write it in one sentence',
       tooShort: 'Write at least 10 characters.',
       ending: "This week's goal: {goal}",
@@ -810,6 +846,8 @@ export const en: Catalogue = {
       area: '{area} points',
       none: 'Not this week',
       was: '(was {points})',
+      worked: 'You worked {length} last week',
+      notWorked: 'No work on it last week',
       draftName: 'New area name',
       draftPlaceholder: 'Area name',
       newArea: 'New area',
@@ -824,6 +862,8 @@ export const en: Catalogue = {
         project: 'My project',
       },
     },
+    along: 'Coming with you',
+    target: { question: 'How many hours suit you next week?' },
     leftovers: {
       title: 'Tasks not finished yet',
       hint: 'They come with you into this week. Untick what you do not want; it stays in its area.',
@@ -973,43 +1013,96 @@ export const en: Catalogue = {
     },
   },
   wrapup: {
-    title: 'Wrap up week {n}',
-    eyebrow: 'Then week {n}',
-    steps: {
-      label: 'Wrap-up steps',
-      recap: 'Recap',
-      carry: 'Carry over',
-      next: 'Next week',
+    title: {
+      first: 'Your first week',
+      now: 'Your week',
+      last: 'Your last week',
     },
-    recap: {
-      hours: 'Hours against the plan',
-      hoursOf: '{done} of {planned}',
-      noAreas: 'No areas this week.',
-      gap: 'Priority gap',
-      gapHint:
-        'Your share of points planned against your share of hours logged.',
-      gapRow: 'Planned {planned}% · logged {actual}%',
-      goal: 'Goal',
-      goalTasks: 'Goal tasks: {done} of {total}',
-      verdict: 'Did you reach the goal?',
-      verdictRequired: 'Choose an answer to continue.',
-      achieved: 'Yes',
-      partly: 'Partly',
+    days: { one: '{count} day', other: '{count} days' },
+    inDays: { one: 'in {count} day', other: 'in {count} days' },
+    of: 'of {total}',
+    outside: 'Outside the plan',
+    ring: 'Points of your week: {done} of {total}',
+    film: {
+      description:
+        'The days of your week pass one by one, and your work fills your nine points.',
+      first: 'This is your first week',
+      now: 'This is your week',
+      last: 'Your last week',
+      hint: '{days}, and nine points to fill',
+      total: '{length} of focus',
+      skip: 'Skip',
+    },
+    day: {
+      label: '{day}, {length}',
+      none: 'No sessions',
+      noNote: 'You wrote no line on this day',
+    },
+    summary: {
+      shift: '{over} took more than you planned, and {under} less.',
+      small:
+        'A smaller start than the plan, and that is normal. The next one is yours to set.',
+      short: '{length} {days}. A good start.',
+      close: 'Your week went close to what you planned.',
+    },
+    facts: {
+      day: 'Your most focused day',
+      time: 'Your best time',
+    },
+    goal: {
+      title: 'Your goal was',
+      tasks: 'Goal tasks: {done} of {total}',
+      question: 'Did you reach your goal?',
+      achieved: 'Yes, reached',
+      partly: 'Part of it',
       not: 'Not this time',
+      replies: {
+        achieved: 'Well done. Insights keeps it with the goals you reached.',
+        partly: 'What is left of it can come with you.',
+        not: 'No harm. The next week is a new page.',
+      },
       mismatchOpen:
-        'You said the goal is reached, and some of its tasks are still open.',
+        'The goal is reached, and some of its tasks are still open.',
       mismatchDone:
-        "You said the goal isn't reached, and all its tasks are done.",
+        'You finished all the tasks of this goal. The answer is yours.',
     },
     carry: {
-      title: 'Carry over',
-      hint: 'Unfinished tasks move to next week unless you clear them.',
-      empty: 'You finished everything you planned this week.',
-      task: 'Carry over “{title}”',
+      title: 'Some tasks are still open. Which ones come with you?',
+      task: 'Comes with you: {title}',
+      leaves: 'Leaves the week',
+    },
+    plan: {
+      title: 'Plan your next week',
+      late: 'Plan this week',
+      next: 'Next: the coming week',
+    },
+    share: {
+      title: 'Share your week',
+      card: 'Your week is now a card',
+      hint: 'Every hour of focus grows a plant on your desk.',
+      preview: 'The focus of your week above a desk with seven plants',
+      invite: 'Plan your week around the prayers',
+    },
+    guide: {
+      sum: {
+        title: 'This is how your points filled',
+        text: 'The colour is the time you gave, the pale part is what was left of the plan.',
+      },
+      goal: {
+        title: 'Did you reach your goal?',
+        text: 'The answer is for you alone, and changes nothing you did.',
+      },
+      tasks: {
+        title: 'Take only what you need',
+        text: 'What is ticked comes with you, the rest leaves the week.',
+      },
+      card: {
+        title: 'Share your week with people you love',
+        text: 'Every hour of focus grows a plant on your desk.',
+      },
     },
     back: 'Back',
-    next: 'Next',
-    ready: 'Week {n} is ready',
+    ready: 'Next week is ready',
     done: {
       title: 'Week {n} wrapped up',
       description: 'Week {next} is planned. Pick it up from Today.',
@@ -1202,8 +1295,8 @@ export const en: Catalogue = {
         empty: 'The day closes as it is, and you start again tomorrow.',
       },
       card: {
-        title: 'The image says how long you focused, and nothing else',
-        text: 'No areas, no tasks, not your line. Share it with people you love, or keep it to yourself.',
+        title: 'Share your day with people you love',
+        text: 'A new image waits for you each time you close your day.',
       },
       end: {
         today: 'Your day is over. Tomorrow is ready',

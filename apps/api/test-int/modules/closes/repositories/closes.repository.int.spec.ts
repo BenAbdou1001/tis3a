@@ -96,7 +96,7 @@ describe('ClosesRepository (PostgreSQL)', () => {
 
             const image = await repository.createImage(
                 owner,
-                closeId,
+                { closeId },
                 'story',
                 new Date(),
             );
@@ -104,10 +104,20 @@ describe('ClosesRepository (PostgreSQL)', () => {
             expect(image).not.toHaveProperty('png');
             expect(await repository.findImage(other, image.id)).toBeNull();
             expect(
-                await repository.findLatestImage(other, closeId, 'story', past),
+                await repository.findLatestImage(
+                    other,
+                    { closeId },
+                    'story',
+                    past,
+                ),
             ).toBeNull();
             expect(
-                await repository.findLatestImage(owner, closeId, 'post', past),
+                await repository.findLatestImage(
+                    owner,
+                    { closeId },
+                    'post',
+                    past,
+                ),
             ).toBeNull();
             expect(
                 (await repository.findDueImages(10)).map(({ id }) => id),
@@ -129,12 +139,17 @@ describe('ClosesRepository (PostgreSQL)', () => {
                 'png',
             );
             expect(
-                await repository.findLatestImage(owner, closeId, 'story', past),
+                await repository.findLatestImage(
+                    owner,
+                    { closeId },
+                    'story',
+                    past,
+                ),
             ).toMatchObject({ id: image.id });
             expect(
                 await repository.findLatestImage(
                     owner,
-                    closeId,
+                    { closeId },
                     'story',
                     future,
                 ),
@@ -142,7 +157,7 @@ describe('ClosesRepository (PostgreSQL)', () => {
 
             const failed = await repository.createImage(
                 owner,
-                closeId,
+                { closeId },
                 'post',
                 new Date(),
             );
@@ -153,7 +168,12 @@ describe('ClosesRepository (PostgreSQL)', () => {
                 error: 'boom',
             });
             expect(
-                await repository.findLatestImage(owner, closeId, 'post', past),
+                await repository.findLatestImage(
+                    owner,
+                    { closeId },
+                    'post',
+                    past,
+                ),
             ).toBeNull();
 
             expect(await repository.purgeExpiredImages(past)).toBe(0);
@@ -163,6 +183,43 @@ describe('ClosesRepository (PostgreSQL)', () => {
             ).toBeGreaterThanOrEqual(2);
             expect(await repository.findImage(owner, image.id)).toBeNull();
             expect(await repository.findImage(owner, failed.id)).toBeNull();
+        });
+    });
+
+    it('keeps the image of a week apart from the closes, and deletes it with them when starting fresh', async () => {
+        await withIsolatedDatabase(async database => {
+            const repository = new ClosesRepository(as(database));
+            const owner = await makeUser(database, 'a@example.com');
+            const past = new Date('2000-01-01T00:00:00.000Z');
+            const week = { weekStart: '2026-12-14', weekEnd: '2026-12-20' };
+
+            const image = await repository.createImage(
+                owner,
+                week,
+                'story',
+                new Date(),
+            );
+            expect(image).toMatchObject({ closeId: null, ...week });
+            await repository.claimImage(image.id, 0);
+            await repository.completeImage(image.id, 1, Buffer.from('png'));
+
+            expect(
+                await repository.findLatestImage(owner, week, 'story', past),
+            ).toMatchObject({ id: image.id });
+            expect(
+                await repository.findLatestImage(
+                    owner,
+                    { ...week, weekStart: '2026-12-07' },
+                    'story',
+                    past,
+                ),
+            ).toBeNull();
+            expect((await repository.findImagePng(image.id))?.toString()).toBe(
+                'png',
+            );
+
+            await repository.deleteAll(owner);
+            expect(await repository.findImagePng(image.id)).toBeNull();
         });
     });
 });

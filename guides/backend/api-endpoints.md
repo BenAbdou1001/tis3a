@@ -72,6 +72,7 @@ is `{ data }` (lists: `{ data, total, page, pageSize }` or `{ data }` for bounde
 | GET    | `/today`                                         | U     | Today aggregate                                                    | A2.7       |
 | GET    | `/weeks/get/:weekStart`                          | U     | Week page data, with the blocks of each day                        | A3.1       |
 | GET    | `/weeks/recap/:weekStart`                        | U     | wrap-up recap                                                      | A3.3       |
+| POST   | `/weeks/share/:weekStart`                        | U     | request the share image of a week (format) → signed URL            | A5.2       |
 | POST   | `/reviews/complete/:weekStart`                   | U     | verdict + carry-over + next plan                                   | A3.3       |
 | GET    | `/habits/list`                                   | U     | habits with today's state and streaks                              | A4.1, A4.3 |
 | POST   | `/habits/create`                                 | U     | create habit                                                       | A4.1       |

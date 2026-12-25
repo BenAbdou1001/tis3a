@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import type { ShareFormat } from '@tis3a/contracts'
 import { loadPage } from '@/shared/lib/load-page'
+import { SHARE_STALE_MS, loadShareImage } from '@/shared/lib/share-image'
 import { wrapupKeys } from './keys'
 import { toRecap, toWrapUpWeek, weeksOf } from './mappers'
 import { wrapupService } from './service'
@@ -114,3 +116,18 @@ export function useRecap(weekStart: string | undefined) {
     }),
   })
 }
+
+/** The share image of a week in `format`. */
+export const useWeekImage = (weekStart: string, format: ShareFormat) =>
+  useQuery({
+    queryKey: wrapupKeys.share(weekStart, format),
+    queryFn: () =>
+      loadShareImage(
+        () => wrapupService.share(weekStart, { format }),
+        wrapupService.image,
+        `week-${weekStart}-${format}`,
+      ),
+    // The server has tried three times already.
+    retry: false,
+    staleTime: SHARE_STALE_MS,
+  })

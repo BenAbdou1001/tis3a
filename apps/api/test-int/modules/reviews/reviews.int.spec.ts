@@ -52,6 +52,11 @@ describe('Wrap-up: /v1/weeks/recap and /v1/reviews/complete (HTTP + PostgreSQL)'
         request(server())
             .get(`/v1/weeks/recap/${weekStart}`)
             .set('Authorization', auth);
+    const share = (auth: string) =>
+        request(server())
+            .post('/v1/weeks/share/2026-12-14')
+            .set('Authorization', auth)
+            .send({ format: 'post' });
     const complete = (auth: string, body: object, weekStart = '2026-12-14') =>
         request(server())
             .post(`/v1/reviews/complete/${weekStart}`)
@@ -165,7 +170,7 @@ describe('Wrap-up: /v1/weeks/recap and /v1/reviews/complete (HTTP + PostgreSQL)'
         ).toBe(401);
     });
 
-    it('recaps a week without logged time: planned percentages from the points, actual 0', async () => {
+    it('recaps a week without logged time: the plan, seven quiet days, no best time and no habit', async () => {
         const { auth, work, study, keep, drop, goal } = await planned();
 
         const response = await recap(auth);
@@ -173,16 +178,22 @@ describe('Wrap-up: /v1/weeks/recap and /v1/reviews/complete (HTTP + PostgreSQL)'
         expect(response.status).toBe(200);
         const data = WeeksRecapSchema.parse(response.body.data);
         expect(
-            data.areas.map(({ areaId, plannedPct, actualPct, gap }) => ({
+            data.areas.map(({ areaId, points, loggedMinutes }) => [
                 areaId,
-                plannedPct,
-                actualPct,
-                gap,
-            })),
+                points,
+                loggedMinutes,
+            ]),
         ).toEqual([
-            { areaId: work, plannedPct: 67, actualPct: 0, gap: -67 },
-            { areaId: study, plannedPct: 33, actualPct: 0, gap: -33 },
+            [work, 6, 0],
+            [study, 3, 0],
         ]);
+        expect(data.days).toHaveLength(7);
+        expect(data.days[0]).toEqual({
+            date: '2026-12-14',
+            note: null,
+            areas: [],
+        });
+        expect(data).toMatchObject({ best: null, habit: null });
         expect(data.goal).toEqual({
             goalText: 'Ship the first version',
             doneCount: 0,
@@ -199,8 +210,11 @@ describe('Wrap-up: /v1/weeks/recap and /v1/reviews/complete (HTTP + PostgreSQL)'
         ]);
     });
 
-    it('recaps logged time as each area share, sorted by the absolute gap', async () => {
+    it('recaps the work of each day and the time it was mostly done at, and shares the week', async () => {
         const { auth, work, study } = await planned();
+        const none = await share(auth);
+        expect(none.status).toBe(404);
+        expect(none.body.module).toBe('closes');
         await post(auth, '/v1/sessions/create', {
             areaId: study,
             date: '2026-12-15',
@@ -208,19 +222,27 @@ describe('Wrap-up: /v1/weeks/recap and /v1/reviews/complete (HTTP + PostgreSQL)'
             minutes: 120,
         });
 
-        const { areas } = (await recap(auth)).body.data;
+        const data = (await recap(auth)).body.data;
 
-        // Study: 100 % logged vs 33 % planned (+67); Work: 0 % vs 67 % (−67): a tie keeps plan order.
-        expect(
-            areas.map((area: { areaId: string; gap: number }) => [
-                area.areaId,
-                area.gap,
-            ]),
-        ).toEqual([
-            [work, -67],
-            [study, 67],
+        expect(data.areas).toMatchObject([
+            { areaId: work, loggedMinutes: 0 },
+            { areaId: study, loggedMinutes: 120 },
         ]);
-        expect(areas[1]).toMatchObject({ loggedMinutes: 120, actualPct: 100 });
+        expect(data.days[1]).toEqual({
+            date: '2026-12-15',
+            note: null,
+            areas: [{ areaId: study, minutes: 120 }],
+        });
+        expect(data.best).toEqual({ prayer: 'fajr', minutes: 120 });
+
+        const shared = await share(auth);
+        expect(shared.status).toBe(200);
+        expect(shared.body.data.status).toBe('ready');
+        const image = await request(server()).get(
+            new URL(shared.body.data.url).pathname,
+        );
+        expect(image.status).toBe(200);
+        expect(image.headers['content-type']).toBe('image/png');
     });
 
     it('answers 404 plans.notFound for the recap of a week without a plan', async () => {

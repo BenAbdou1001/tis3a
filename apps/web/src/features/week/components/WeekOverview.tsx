@@ -6,9 +6,9 @@ import { PointsRing } from '@/shared/components/common/PointsRing'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { duration, weekdayName } from '@/shared/lib/date'
+import { weekRing } from '@/shared/lib/ring'
 import { cn } from '@/shared/lib/utils'
 import { weekOutlook } from '../lib/outlook'
-import { weekRing } from '../lib/ring'
 import type { WeekArea, WeekClock, WeekView } from '../types'
 
 interface WeekOverviewProps {

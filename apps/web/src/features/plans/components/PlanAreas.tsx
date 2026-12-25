@@ -6,6 +6,7 @@ import { PointsRing } from '@/shared/components/common/PointsRing'
 import { Stepper } from '@/shared/components/common/Stepper'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { useProgress } from '@/shared/hooks/use-progress'
 import { t } from '@/shared/i18n/t'
 import { duration } from '@/shared/lib/date'
 import { SWATCH_SOFT } from '@/shared/lib/swatch'
@@ -31,6 +32,8 @@ interface PlanAreasProps {
   weeklyTargetMinutes: number
   /** The points of the week before; a changed area says what it had. */
   previous: Readonly<Record<string, number>> | null
+  /** The review: minutes each area got in the week before, and its ring filling again. */
+  worked?: Readonly<Record<string, number>>
   /** The user has no area yet: common ones are offered. */
   suggest: boolean
   /** The step of the guide, which says the hints itself: the points come at the second one. */
@@ -48,6 +51,7 @@ export function PlanAreas({
   total,
   weeklyTargetMinutes,
   previous,
+  worked,
   suggest,
   guideStep,
   onPointsChange,
@@ -67,6 +71,7 @@ export function PlanAreas({
     }
     known.current = blanks
   }, [blanks])
+  const dealt = useProgress(worked !== undefined, 1.1)
   const minutesOf = (key: string) =>
     plannedMinutes(points[key] ?? 0, weeklyTargetMinutes)
   const offered = suggest
@@ -80,6 +85,8 @@ export function PlanAreas({
       <PointsRing
         points={givenRing(
           rows.map(({ key, swatch }) => ({ swatch, points: points[key] ?? 0 })),
+        ).map((point) =>
+          worked ? { ...point, fill: point.fill * dealt } : point,
         )}
         label={t('plans.rebalance.ring', { given: total })}
         className={cn(
@@ -163,8 +170,17 @@ export function PlanAreas({
                         </Button>
                       </div>
                     ) : (
-                      <span className="min-w-0 flex-1 font-medium break-words sm:text-lg">
+                      <span className="flex min-w-0 flex-1 flex-col font-medium break-words sm:text-lg">
                         {row.name}
+                        {worked ? (
+                          <span className="text-sm font-normal text-muted-foreground">
+                            {worked[row.key]
+                              ? t('plans.points.worked', {
+                                  length: duration(worked[row.key] ?? 0),
+                                })
+                              : t('plans.points.notWorked')}
+                          </span>
+                        ) : null}
                       </span>
                     )}
                     <span className="text-sm text-muted-foreground sm:min-w-30 sm:text-end sm:text-base">
@@ -173,7 +189,7 @@ export function PlanAreas({
                         : total === FOCUS_POINTS
                           ? t('plans.points.none')
                           : null}
-                      {before !== undefined && before !== value
+                      {!worked && before !== undefined && before !== value
                         ? ` ${t('plans.points.was', { points: before })}`
                         : null}
                     </span>

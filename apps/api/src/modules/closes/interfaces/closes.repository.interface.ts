@@ -7,6 +7,7 @@ import type {
     ICloses,
     IClosesCreate,
     IClosesShareImageRow,
+    IClosesShareSubject,
 } from '@modules/closes/interfaces/closes.interface';
 
 /** Reads see only closes that are not undone. */
@@ -22,10 +23,10 @@ export interface IClosesRepository {
     /** `null` when the day already has a close. */
     create(userId: string, values: IClosesCreate): Promise<ICloses | null>;
     undo(userId: string, id: string, at: Date): Promise<void>;
-    /** The newest image of the close in that format that is not failed, created after `since`. */
+    /** The newest image of the close or week in that format that is not failed, created after `since`. */
     findLatestImage(
         userId: string,
-        closeId: string,
+        subject: IClosesShareSubject,
         format: ShareFormat,
         since: Date,
     ): Promise<IClosesShareImageRow | null>;
@@ -33,7 +34,7 @@ export interface IClosesRepository {
     /** `createdAt` comes from the app clock, which the backoff and the purge read too. */
     createImage(
         userId: string,
-        closeId: string,
+        subject: IClosesShareSubject,
         format: ShareFormat,
         createdAt: Date,
     ): Promise<IClosesShareImageRow>;
@@ -56,7 +57,7 @@ export interface IClosesRepository {
     findImagePng(id: string): Promise<Buffer | null>;
     /** Deletes images created before `before`; returns how many. */
     purgeExpiredImages(before: Date): Promise<number>;
-    /** Deletes all of the user's daily closes; their share images go with them. */
+    /** Deletes all of the user's daily closes and share images. */
     deleteAll(userId: string, tx?: IDatabaseTransactionClient): Promise<void>;
     /** Every row this module stores for the user, keyed by table name (account export; unbounded by design, one user). */
     findAllForExport(userId: string): Promise<IDatabaseTableRows>;

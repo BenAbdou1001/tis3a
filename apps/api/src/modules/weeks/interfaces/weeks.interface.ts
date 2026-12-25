@@ -1,4 +1,4 @@
-import type { Block } from '@tis3a/contracts';
+import type { Block, WeekRecapDto } from '@tis3a/contracts';
 import type { IDayparts } from '@modules/dayparts/interfaces/dayparts.interface';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type {
@@ -30,3 +30,10 @@ export interface IWeeks {
     /** Open tasks and tasks done during the week, oldest first. */
     tasks: ITasksWithState[];
 }
+
+/** A planned week as the wrap-up reads it: with the lines of its closed days, its best time and its most kept habit. */
+export type IWeeksRecap = IWeeks &
+    Pick<WeekRecapDto, 'best' | 'habit'> & {
+        plan: IPlansDetail;
+        notes: ReadonlyMap<string, string | null>;
+    };

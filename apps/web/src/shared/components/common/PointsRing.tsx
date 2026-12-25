@@ -39,7 +39,7 @@ export function PointsRing({
   className,
 }: PointsRingProps) {
   return (
-    <div className={cn('relative aspect-square', className)}>
+    <div data-ring className={cn('relative aspect-square', className)}>
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="img"

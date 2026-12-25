@@ -10,7 +10,7 @@ import { cardSvg } from '@common/render/utils/render.card.util';
 const assets = new URL('../../../../assets/', import.meta.url);
 const asset = (file: string): string => fileURLToPath(new URL(file, assets));
 
-/** Renders the day card: an SVG whose text resvg shapes with the bundled fonts and rasterises to PNG. */
+/** Renders the card of a day or a week: an SVG whose text resvg shapes with the bundled fonts and rasterises to PNG. */
 @Injectable()
 export class RenderService {
     private readonly marks = {

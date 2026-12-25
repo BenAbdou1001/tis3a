@@ -2,22 +2,24 @@ import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useForm, useStore } from '@tanstack/react-form'
 import { FOCUS_POINTS, GOAL_MIN_LENGTH } from '@tis3a/contracts'
-import type { PlanCreateRequest, PlanDto } from '@tis3a/contracts'
+import type { PlanCreateRequest, PlanDto, Swatch } from '@tis3a/contracts'
+import { Dot } from '@/shared/components/common/Dot'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { Textarea } from '@/shared/components/ui/textarea'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { dayRange, duration } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
-import { weekLength, weekNumber } from '@/shared/lib/week'
+import { weekLength } from '@/shared/lib/week'
 import { toast } from '@/shared/stores/toast-store'
 import { ApiError } from '@/shared/types'
 import type { PlanFormValues } from '@/shared/types'
 import { toFormValues } from '../api/mappers'
 import { useCreatePlan } from '../api/mutations'
 import { usePlanFormData } from '../api/queries'
-import { nextSwatch, totalPoints } from '../lib/allocation'
-import { GUIDE_STEPS } from '../lib/guide'
+import { nextSwatch, plannedMinutes, totalPoints } from '../lib/allocation'
+import { planDays } from '../lib/calendar'
+import { GUIDE_STEPS, REVIEW_STEPS } from '../lib/guide'
 import { GOAL_MAX_LENGTH, planFormSchema } from '../lib/schema'
 import type { Plan, PlanFormData, PlanFormMode, PlanRow } from '../types'
 import { GoalTasksPicker } from './GoalTasksPicker'
@@ -27,13 +29,14 @@ import { PlanFormSkeleton } from './PlanFormSkeleton'
 import { PlanGuide } from './PlanGuide'
 import { PlanLeftovers } from './PlanLeftovers'
 import { PlanSection } from './PlanSection'
+import { TargetChoice } from './TargetChoice'
 import { WeekStartSelect } from './WeekStartSelect'
 
 interface PlanFormProps {
   mode: PlanFormMode
   /** `YYYY-MM-DD`: the week being planned. */
   weekStart: string
-  onSaved: (plan: Plan) => void
+  onSaved?: (plan: Plan) => void
   /** Sends the plan instead of `POST /v1/plans/create` (the wrap-up's review); errors show as the form's own. */
   send?: (body: PlanCreateRequest) => Promise<PlanDto>
   /** Beside the submit button, on its line (the wrap-up's Back). */
@@ -46,9 +49,18 @@ interface PlanFormProps {
   draft?: PlanFormValues | null
   /** Each change of the values, so the page can keep them as a draft. */
   onDraftChange?: (values: PlanFormValues) => void
-  /** The guide of a first plan: the page opens step by step, and the bar says what each one is for. */
+  /** The review: minutes each area got in the week it closes, and the open tasks that come along. */
+  worked?: Readonly<Record<string, number>>
+  /** That week had less than half its hours: fewer are offered for the next ones. */
+  light?: boolean
+  along?: readonly { id: string; title: string; swatch: Swatch }[]
+  /**
+   * The guide of a first plan: the page opens step by step, and the bar says what each one is for. In a first review the
+   * whole page is there, after the `before` steps of the review.
+   */
   guide?: {
     step: number
+    before?: number
     onStep: (step: number) => void
     onLater: () => void
   }
@@ -68,6 +80,9 @@ export function PlanForm({
   isShownElsewhere,
   draft,
   onDraftChange,
+  worked,
+  light = false,
+  along = [],
   guide,
 }: PlanFormProps) {
   const { data, error, retry } = usePlanFormData(weekStart)
@@ -105,6 +120,9 @@ export function PlanForm({
       isShownElsewhere={isShownElsewhere}
       draft={draft}
       onDraftChange={onDraftChange}
+      worked={worked}
+      light={light}
+      along={along}
       guide={guide}
     />
   )
@@ -128,6 +146,9 @@ function PlanFormBody({
   isShownElsewhere,
   draft,
   onDraftChange,
+  worked,
+  light = false,
+  along = [],
   guide,
 }: PlanFormProps & { data: PlanFormData }) {
   const goalId = useId()
@@ -157,7 +178,7 @@ function PlanFormBody({
           // A task picked for the goal stays in the week.
           leftOut: leftOut.filter((id) => !value.goalTaskIds.includes(id)),
         })
-        onSaved(plan)
+        onSaved?.(plan)
         if (!allLeft) {
           toast(t('plans.leftovers.failed'))
         }
@@ -171,8 +192,14 @@ function PlanFormBody({
   useEffect(() => {
     onDraftChange?.(values)
   }, [values, onDraftChange])
-  const step = guide?.step
-  const isGuided = step !== undefined && step <= GUIDE_STEPS.length
+  const guideSteps = mode === 'next' ? REVIEW_STEPS : GUIDE_STEPS
+  const isGuided = guide !== undefined && guide.step <= guideSteps.length
+  // Only the first plan opens part by part.
+  const step = mode === 'first' ? guide?.step : undefined
+  // Closed after it ended, the week before leaves this one already under way.
+  const isLate = data.now.date >= weekStart
+  // Once: taking fewer hours must not take the offer away.
+  const [wasLight] = useState(light && weekLength(data.week) === 7)
   const hasCalendar = !step || step >= 4
   const [filled, setFilled] = useState(!step)
   useEffect(() => {
@@ -188,7 +215,8 @@ function PlanFormBody({
       step &&
         !steps.includes(1) &&
         'animate-in fade-in-0 slide-in-from-bottom-6',
-      isGuided &&
+      step &&
+        isGuided &&
         !steps.includes(step) &&
         'opacity-35 focus-within:opacity-100 hover:opacity-100',
     )
@@ -215,6 +243,26 @@ function PlanFormBody({
     })),
     ...values.drafts.map((draft) => ({ ...draft, draft: true })),
   ]
+  /** What the first day opens with: said at the end of a first review. */
+  const opening = (() => {
+    if (!guide || mode === 'first' || values.scheduleMode === 'own') {
+      return null
+    }
+    const cell = planDays(
+      data.days,
+      data.blocks,
+      rows.map(({ key }) => ({
+        key,
+        minutes: plannedMinutes(
+          values.points[key] ?? 0,
+          data.weeklyTargetMinutes,
+        ),
+      })),
+      data.now,
+    )[0]?.cells.find(({ slot }) => slot)
+    const area = rows.find(({ key }) => key === cell?.slot?.key)?.name
+    return cell && area ? { area, block: t(`blocks.${cell.block}`) } : null
+  })()
   const unnamed = values.drafts.some((draft) => !draft.name.trim())
   const failure =
     create.error && !isShownElsewhere?.(create.error) ? create.error : null
@@ -280,6 +328,7 @@ function PlanFormBody({
               total={total}
               weeklyTargetMinutes={data.weeklyTargetMinutes}
               previous={data.previous?.points ?? null}
+              worked={worked}
               suggest={data.areas.length === 0}
               guideStep={step}
               onPointsChange={setPoints}
@@ -293,6 +342,11 @@ function PlanFormBody({
               onDraftRemove={removeDraft}
               onDraftAdd={addDraft}
             />
+            {wasLight ? (
+              <div className="mt-8">
+                <TargetChoice value={data.weeklyTargetMinutes} />
+              </div>
+            ) : null}
           </div>
           {failureField === 'points' ? (
             <p role="alert" className="text-destructive">
@@ -311,7 +365,11 @@ function PlanFormBody({
                 {(field) => (
                   <div className="flex flex-col gap-2">
                     <label htmlFor={goalId} className="text-xl font-medium">
-                      {t('plans.goal.label')}
+                      {t(
+                        mode === 'next' && !isLate
+                          ? 'plans.goal.labelNext'
+                          : 'plans.goal.label',
+                      )}
                     </label>
                     <Textarea
                       id={goalId}
@@ -351,7 +409,7 @@ function PlanFormBody({
                               )
                             : t('plans.goal.example')}
                     </p>
-                    {step && !field.state.value ? (
+                    {(step || worked) && !field.state.value ? (
                       <div className="flex flex-wrap gap-2">
                         {rows
                           .filter(({ key }) => values.points[key])
@@ -390,6 +448,22 @@ function PlanFormBody({
                   form.setFieldValue('newGoalTasks', titles)
                 }
               />
+              {along.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+                  <h3 className="text-muted-foreground">{t('plans.along')}</h3>
+                  <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                    {along.map(({ id, title, swatch }) => (
+                      <li
+                        key={id}
+                        className="flex min-h-11 items-center gap-2 rounded-full border px-4 break-words"
+                      >
+                        <Dot swatch={swatch} />
+                        {title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -439,7 +513,22 @@ function PlanFormBody({
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <PlanGuide
+              steps={guideSteps}
               step={guide.step}
+              before={guide.before}
+              ready={
+                mode === 'next'
+                  ? {
+                      title: t('plans.page.ready'),
+                      text: isLate
+                        ? t('plans.guide.readyLate')
+                        : opening
+                          ? t('plans.guide.readyNext', opening)
+                          : t('plans.guide.readyOwn'),
+                      part: 4,
+                    }
+                  : undefined
+              }
               facts={{ areas: rows.length, unnamed, total, goalShort }}
               onNext={() => guide.onStep(guide.step + 1)}
               onLater={guide.onLater}
@@ -469,11 +558,7 @@ function PlanFormBody({
                   className="px-6 text-base disabled:opacity-60"
                   disabled={!ready || isSubmitting}
                 >
-                  {isSubmitting
-                    ? t('common.pending')
-                    : mode === 'next'
-                      ? t('plans.form.startNext', { n: weekNumber(weekStart) })
-                      : t('plans.form.startFirst')}
+                  {isSubmitting ? t('common.pending') : t('plans.form.start')}
                 </Button>
               )}
             </form.Subscribe>

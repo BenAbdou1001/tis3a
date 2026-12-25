@@ -1,75 +1,76 @@
-import { Dot } from '@/shared/components/common/Dot'
 import { Checkbox } from '@/shared/components/ui/checkbox'
 import { t } from '@/shared/i18n/t'
+import { SWATCH_SOFT } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
-import type { CarryGroup } from '../types'
-import { StepCard } from './StepCard'
+import type { CarryTask } from '../types'
 
 interface CarryStepProps {
-  groups: CarryGroup[]
+  tasks: readonly CarryTask[]
   dropped: readonly string[]
-  onCarryChange: (taskId: string, carried: boolean) => void
+  onDropped: (dropped: string[]) => void
   /** The last send failed here: the list has been refreshed. */
   failed: boolean
 }
 
-/** This week's open tasks by area, all ticked: unticked ones leave the week and stay in their area. */
+/** The tasks still open, all ticked: an unticked one leaves the week and stays in its area. */
 export function CarryStep({
-  groups,
+  tasks,
   dropped,
-  onCarryChange,
+  onDropped,
   failed,
 }: CarryStepProps) {
   return (
-    <StepCard title={t('wrapup.carry.title')} hint={t('wrapup.carry.hint')}>
+    <div className="flex flex-col gap-3">
+      <h2 className="mb-2 text-xl leading-relaxed font-medium">
+        {t('wrapup.carry.title')}
+      </h2>
       {failed ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-destructive">
           {t('errors.reviews.carryInvalid')}
         </p>
       ) : null}
-      {groups.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t('wrapup.carry.empty')}
-        </p>
-      ) : (
-        groups.map((group) => (
-          <div key={group.areaId} className="flex flex-col gap-1">
-            <h3 className="flex items-center gap-2 text-sm font-medium">
-              <Dot swatch={group.swatch} />
-              {group.name}
-            </h3>
-            <ul className="flex flex-col">
-              {group.tasks.map((task) => {
-                const carried = !dropped.includes(task.id)
-                return (
-                  <li key={task.id} className="flex min-h-11 items-center">
-                    <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
-                      <Checkbox
-                        className="size-5"
-                        checked={carried}
-                        onCheckedChange={(checked) =>
-                          onCarryChange(task.id, checked === true)
-                        }
-                        aria-label={t('wrapup.carry.task', {
-                          title: task.title,
-                        })}
-                      />
-                      <span
-                        className={cn(
-                          'text-sm',
-                          !carried && 'text-muted-foreground line-through',
-                        )}
-                      >
-                        {task.title}
-                      </span>
-                    </label>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))
-      )}
-    </StepCard>
+      <ul
+        data-guide="tasks"
+        className="m-0 flex list-none flex-col gap-2.5 p-0"
+      >
+        {tasks.map(({ id, title, area }) => {
+          const kept = !dropped.includes(id)
+          return (
+            <li key={id}>
+              <label
+                className={cn(
+                  'flex min-h-16 cursor-pointer items-center gap-3.5 rounded-[18px] px-4 py-2.5 transition-colors sm:px-5',
+                  kept ? SWATCH_SOFT[area.swatch] : 'bg-background',
+                )}
+              >
+                <Checkbox
+                  className="size-6 rounded-lg bg-card"
+                  checked={kept}
+                  onCheckedChange={(checked) =>
+                    onDropped(
+                      checked === true
+                        ? dropped.filter((other) => other !== id)
+                        : [...dropped, id],
+                    )
+                  }
+                  aria-label={t('wrapup.carry.task', { title })}
+                />
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 break-words',
+                    !kept && 'text-muted-foreground',
+                  )}
+                >
+                  {title}
+                </span>
+                <span className="shrink-0 text-sm text-muted-foreground max-sm:hidden">
+                  {kept ? area.name : t('wrapup.carry.leaves')}
+                </span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }

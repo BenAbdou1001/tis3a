@@ -136,7 +136,7 @@ hides the timer; restorable for 5 s), `pause_token_hash text null` + `stop_token
 **daily_closes**: `id`, `user_id` FK, `local_date date`, `note text null` (≤ 280), `mode close_mode_enum`,
 `closed_at`, `locks_at timestamptz` (the next day's Isha), `undone_at null`. Unique `(user_id, local_date) where undone_at is null`.
 
-**share_images**: `id`, `close_id` FK cascade, `user_id` FK, `format share_format_enum`, `status share_status_enum`,
+**share_images**: `id`, `close_id` null FK cascade, `week_start date null`, `week_end date null` (a close or a week), `user_id` FK, `format share_format_enum`, `status share_status_enum`,
 `attempts smallint default 0`, `png bytea null`, `error text null`, `created_at`. Purged 24 h after creation.
 
 ### reviews

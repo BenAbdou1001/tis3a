@@ -1,3 +1,4 @@
+import { ClosesUtil } from '@modules/closes/utils/closes.util';
 import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
@@ -8,7 +9,7 @@ import { WeeksHttpService } from '@modules/weeks/services/weeks.http.service';
 import { WeeksUtil } from '@modules/weeks/utils/weeks.util';
 
 describe('WeeksHttpService', () => {
-    const domain = { getWeek: vi.fn(), getRecap: vi.fn() };
+    const domain = { getWeek: vi.fn(), getRecap: vi.fn(), share: vi.fn() };
     const service = new WeeksHttpService(
         domain as unknown as WeeksDomain,
         new WeeksUtil(),
@@ -17,6 +18,7 @@ describe('WeeksHttpService', () => {
         new PlansUtil(),
         new SessionsUtil(),
         new TasksUtil(),
+        new ClosesUtil(),
     );
     const instant = new Date('2026-12-16T11:00:00.000Z');
     const areaId = '00000000-0000-4000-8000-0000000000a1';
@@ -165,7 +167,11 @@ describe('WeeksHttpService', () => {
                 goalTasks: [task],
             },
             plannedMinutes: [{ areaId, minutes: 1140 }],
-            sessions: [{ areaId, minutes: 60 }],
+            days: [{ date: '2026-12-14' }],
+            sessions: [{ areaId, localDate: '2026-12-14', minutes: 60 }],
+            notes: new Map(),
+            best: { prayer: 'fajr', minutes: 60 },
+            habit: null,
             tasks: [task],
         });
 
@@ -185,11 +191,17 @@ describe('WeeksHttpService', () => {
                     points: 9,
                     plannedMinutes: 1140,
                     loggedMinutes: 60,
-                    plannedPct: 100,
-                    actualPct: 100,
-                    gap: 0,
                 },
             ],
+            days: [
+                {
+                    date: '2026-12-14',
+                    note: null,
+                    areas: [{ areaId, minutes: 60 }],
+                },
+            ],
+            best: { prayer: 'fajr', minutes: 60 },
+            habit: null,
             carryOver: [
                 {
                     areaId,
@@ -202,5 +214,24 @@ describe('WeeksHttpService', () => {
                 },
             ],
         });
+    });
+
+    it('maps the share image of the week', async () => {
+        domain.share.mockResolvedValue({
+            status: 'ready',
+            url: 'http://api.test/v1/share/x.png',
+            expiresAt: instant,
+        });
+
+        expect(
+            await service.share('u1', '2026-12-14', { format: 'story' }),
+        ).toEqual({
+            data: {
+                status: 'ready',
+                url: 'http://api.test/v1/share/x.png',
+                expiresAt: instant.toISOString(),
+            },
+        });
+        expect(domain.share).toHaveBeenCalledWith('u1', '2026-12-14', 'story');
     });
 });

@@ -13,14 +13,14 @@ const { ink, paper, lapis, white } = RenderColors;
 const { violet, green, leaf, ochre, rose, cat, glow } = RenderObjects;
 const Outline = `stroke="${ink}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
 
-const shape = (d: string, fill: string = white): string =>
+export const shape = (d: string, fill: string = white): string =>
     `<path d="${d}" fill="${fill}" ${Outline}/>`;
-const line = (d: string, color: string = ink, width = 6): string =>
+export const line = (d: string, color: string = ink, width = 6): string =>
     `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`;
 /** A thin coloured stick with an ink edge: a pen, an arm of the lamp, the band of the headphones. */
 const stick = (d: string, color: string, edge: number, width: number): string =>
     line(d, ink, edge) + line(d, color, width);
-const box = (
+export const box = (
     x: number,
     y: number,
     width: number,
@@ -29,7 +29,7 @@ const box = (
     fill: string = white,
 ): string =>
     `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" ${Outline}/>`;
-const dot = (
+export const dot = (
     x: number,
     y: number,
     radius: number,
@@ -42,7 +42,7 @@ const dot = (
 export const roomTop = (format: IRenderCard['format']): number =>
     format === 'story' ? 20 : -178;
 
-const cloud = (x: number, y: number, scale: number): string =>
+export const cloud = (x: number, y: number, scale: number): string =>
     `<path transform="translate(${x} ${y}) scale(${scale})" d="M0 0 a20 20 0 0 1 8 -38 a34 34 0 0 1 64 -8 a26 26 0 0 1 34 46 Z" fill="${white}" opacity=".85"/>`;
 
 /** The view: the sun of the prayer (or the moon and its stars) over two hills. */
@@ -103,7 +103,7 @@ function frame(light: IRenderLight, inside: string): string {
 }
 
 /** The wall calendar's sheet; its day and month are text, laid out with the rest of the card's words. */
-const calendar =
+export const calendar =
     box(934, 676, 116, 128, 10) +
     `<path d="M937 710 V686 a7 7 0 0 1 7 -7 H1040 a7 7 0 0 1 7 7 V710 Z" fill="${lapis}"/>` +
     line('M964 664 V688 M1020 664 V688');
@@ -215,7 +215,7 @@ const glasses =
         )
         .join('') + line('M230 1242 q8 -8 16 0');
 
-const sleepingCat =
+export const sleepingCat =
     shape(
         'M668 1062 C650 1010 676 968 716 962 L712 930 L734 946 H756 L778 930 L776 968 C800 990 806 1030 796 1062 Z',
         cat,
@@ -238,30 +238,49 @@ const things: readonly { hours: number; svg: string }[] = [
 const CatHours = 8;
 
 /**
- * The card's picture: a desk at a window. The light is the one of the prayer after which most of the focus was, and each
- * started hour puts one more thing on the desk. Under it a drawer for the mark and the open wall for the words.
+ * The room around the desk: the wall, what is at the window, the calendar, the floor, a drawer for the mark, the light on
+ * the desk (`shine`, by day) and what stands on it. The open wall is for the words.
  */
-export function sceneSvg({ format, minutes, prayer }: IRenderCard): string {
+export function roomSvg(
+    { format, prayer }: IRenderCard,
+    { glass, shine, desk }: { glass: string; shine: string; desk: string },
+): string {
     const { width, height } = RenderSizes[format];
     const light = RenderLights[prayer];
-    const night = prayer === 'isha';
     const story = format === 'story';
     const top = roomTop(format);
-    const hours = Math.ceil(minutes / 60);
     const floor = height - top - (story ? 150 : 60);
 
     return `<rect width="${width}" height="${height}" fill="${light.wall}"/><g transform="translate(0 ${top})">${
-        view(light, night) +
-        frame(light, hours >= CatHours ? sleepingCat : '') +
-        calendar
+        glass + calendar
     }<rect x="-10" y="${floor}" width="1100" height="400" fill="${light.farHill}"/>${line(`M-10 ${floor} H1090`)}${box(40, 1278, 300, floor - 1266, 0, light.deskFront)}${
         story ? line('M40 1514 H340') + box(148, 1568, 84, 24, 12) : ''
     }${shape(`M1000 1274 H1040 L1030 ${floor + 14} H1010 Z`, light.deskTop)}<path d="M-10 1168 H1090 V1278 H-10 Z" fill="${light.deskTop}"/>${
-        night
+        prayer === 'isha'
             ? ''
-            : `<path d="M430 1168 H790 L880 1278 H470 Z" fill="${white}" opacity=".28"/>`
-    }${line('M-10 1168 H1090 M-10 1278 H1090')}${lamp(night)}${things
-        .filter(thing => hours >= thing.hours)
-        .map(({ svg }) => svg)
-        .join('')}</g>`;
+            : `<path d="${shine}" fill="${white}" opacity=".28"/>`
+    }${line('M-10 1168 H1090 M-10 1278 H1090')}${desk}</g>`;
+}
+
+/**
+ * The picture of a day: a desk at a window. The light is the one of the prayer after which most of the focus was, and each
+ * started hour puts one more thing on the desk.
+ */
+export function sceneSvg(card: IRenderCard): string {
+    const light = RenderLights[card.prayer];
+    const night = card.prayer === 'isha';
+    const hours = Math.ceil(card.minutes / 60);
+
+    return roomSvg(card, {
+        glass:
+            view(light, night) +
+            frame(light, hours >= CatHours ? sleepingCat : ''),
+        shine: 'M430 1168 H790 L880 1278 H470 Z',
+        desk:
+            lamp(night) +
+            things
+                .filter(thing => hours >= thing.hours)
+                .map(({ svg }) => svg)
+                .join(''),
+    });
 }

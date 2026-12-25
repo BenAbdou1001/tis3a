@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {
   PlanCreateRequest,
@@ -8,12 +8,13 @@ import type {
 } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { useState } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WrapUpPage } from '@/features/wrapup'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import type { NextWeekInput } from '@/features/wrapup'
 import { useWrapUpStore } from '@/features/wrapup/stores/wrapup-store'
 import { errorMessage } from '@/shared/i18n/t'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import type { PlanFormValues } from '@/shared/types'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
@@ -125,16 +126,21 @@ function mockApi({
 function FakePlanForm({
   weekStart,
   send,
-  onSaved,
   back,
   isShownElsewhere,
   draft,
   onDraftChange,
+  worked,
+  along,
+  guide,
 }: NextWeekInput) {
   const [failed, setFailed] = useState<string | null>(null)
   return (
     <div>
-      <p>plan form {weekStart}</p>
+      <p>
+        plan form {weekStart}, worked {worked[WORK_ID]}, along {along.length}
+        {guide ? `, guided after ${guide.before}` : ''}
+      </p>
       <input
         aria-label="هدف الأسبوع"
         defaultValue={draft?.goalText ?? ''}
@@ -147,12 +153,12 @@ function FakePlanForm({
       <button
         type="button"
         onClick={() =>
-          void send(NEXT_PLAN).then(onSaved, (error: unknown) =>
+          void send(NEXT_PLAN).catch((error: unknown) =>
             setFailed(isShownElsewhere(error) ? null : errorMessage(error)),
           )
         }
       >
-        بدء الأسبوع 52
+        بدء الأسبوع
       </button>
     </div>
   )
@@ -166,24 +172,38 @@ const renderPage = () =>
     </>,
   )
 
-const next = () => screen.getByRole('button', { name: 'التالي' })
-const back = () => screen.getByRole('button', { name: 'رجوع' })
-const currentStep = () =>
-  within(screen.getByRole('list', { name: 'خطوات المراجعة' }))
-    .getAllByRole('listitem')
-    .find((item) => item.getAttribute('aria-current') === 'step')
+/** Less motion: the film leaves the page to its end at once. */
+const calm = (matches = true) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: matches && query.includes('reduced-motion'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
 
-async function toNextWeek(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('radio', { name: 'جزئيًا' }))
-  await user.click(next())
-  await user.click(next())
-}
+const toPlan = () =>
+  screen.getByRole('button', { name: 'التالي: الأسبوع القادم' })
+const start = () => screen.getByRole('button', { name: 'بدء الأسبوع' })
+const task = (title: string) =>
+  screen.getByRole('checkbox', { name: `تأتي معك: ${title}` })
 
 describe('WrapUpPage', () => {
   useFetchAdapter()
   beforeEach(() => {
     stubBrowserGlobals()
+    calm()
+    // Radix measures its checkbox; jsdom has no ResizeObserver, no scroll.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    vi.stubGlobal('scrollTo', () => {})
     useWrapUpStore.getState().reset()
+    useFirstWeekStore.getState().reset()
   })
   afterEach(restoreBrowserGlobals)
 
@@ -209,7 +229,7 @@ describe('WrapUpPage', () => {
     fail = false
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }))
     expect(
-      await screen.findByRole('heading', { name: 'مراجعة الأسبوع 51' }),
+      await screen.findByRole('heading', { name: 'ملخّص أسبوعك' }),
     ).toBeVisible()
   })
 
@@ -225,125 +245,162 @@ describe('WrapUpPage', () => {
     ).toHaveAttribute('href', '/today')
   })
 
-  it('shows hours against the plan, the priority gap and the goal', async () => {
+  it('replays the days first, and lands on the recap once skipped', async () => {
+    calm(false)
     mockApi()
+    const user = userEvent.setup()
     await renderPage()
     expect(
-      await screen.findByRole('heading', { name: 'مراجعة الأسبوع 51' }),
+      await screen.findByRole('dialog', { name: 'هذا أسبوعك' }),
+    ).toBeInTheDocument()
+    // The total in the ring counts while a day fills its points.
+    const ring = screen.getByRole('dialog').querySelector('[data-ring]')
+    await waitFor(() => expect(ring).toHaveTextContent(/^[1-9]/), {
+      timeout: 4000,
+    })
+    await user.click(screen.getByRole('button', { name: 'تخطَّ العرض' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), {
+      timeout: 6000,
+    })
+    expect(screen.getByRole('heading', { name: 'ملخّص أسبوعك' })).toBeVisible()
+  }, 10_000)
+
+  it('shows each area against its plan, the days with their lines, and the facts', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    await renderPage()
+    expect(
+      await screen.findByRole('img', { name: 'نقاط أسبوعك: 10 س من 19 س' }),
     ).toBeVisible()
-    expect(screen.getByText('ثم الأسبوع 52')).toBeVisible()
-    expect(currentStep()).toHaveTextContent('ملخّص')
-    expect(screen.getByText('8 س من 12 س 30 د')).toBeVisible()
-    expect(screen.getByText('خطّطت 67% · سجّلت 80%')).toBeVisible()
-    expect(screen.getByText('إطلاق النسخة الأولى من الموقع')).toBeVisible()
-    expect(screen.getByText('مهام الهدف: 1 من 2')).toBeVisible()
+    expect(screen.getByText('مضى أسبوعك قريبًا مما خطّطت.')).toBeVisible()
+    expect(screen.getByText('من 12 س 30 د')).toBeVisible()
+    expect(screen.getByText('بعد الفجر')).toBeVisible()
+    expect(screen.getByText('أذكار الصباح')).toBeVisible()
+    // The last day with something in it is open.
+    expect(screen.getByText('«يوم طويل ومفيد»')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /^الأربعاء/ }))
+    expect(screen.getByText('لم تكتب سطرًا هذا اليوم')).toBeVisible()
+    expect(screen.getByText('بلا جلسات')).toBeVisible()
   })
 
-  it('says so when the week has no areas', async () => {
-    mockApi({ recap: recapFixture({ areas: [] }) })
-    await renderPage()
-    expect(await screen.findByText('لا مجالات في هذا الأسبوع.')).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'فجوة الأولويات' })).toBeNull()
-  })
-
-  it('asks for a verdict before Next and hints at a mismatch', async () => {
-    mockApi()
-    const user = userEvent.setup()
-    await renderPage()
-    await user.click(await screen.findByRole('button', { name: 'التالي' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('اختر إجابة لتتابع.')
-    expect(currentStep()).toHaveTextContent('ملخّص')
-    await user.click(screen.getByRole('radio', { name: 'تحقّق' }))
-    expect(
-      screen.getByText('قلتَ إن الهدف تحقّق، وبعض مهامه ما زالت مفتوحة.'),
-    ).toBeVisible()
-    await user.click(screen.getByRole('radio', { name: 'جزئيًا' }))
-    expect(screen.queryByText(/قلتَ إن الهدف/)).toBeNull()
-  })
-
-  it('lists open tasks by area, all ticked', async () => {
-    mockApi()
-    const user = userEvent.setup()
-    await renderPage()
-    await user.click(await screen.findByRole('radio', { name: 'جزئيًا' }))
-    await user.click(next())
-    expect(currentStep()).toHaveTextContent('ترحيل')
-    expect(screen.getByRole('heading', { name: 'العمل' })).toBeVisible()
-    expect(
-      screen.getByRole('checkbox', { name: 'ترحيل «تصميم الشعار»' }),
-    ).toBeChecked()
-    expect(
-      screen.getByRole('checkbox', { name: 'ترحيل «قراءة الفصل الثالث»' }),
-    ).toBeChecked()
-  })
-
-  it('says so when nothing is left to carry over', async () => {
-    mockApi({ recap: recapFixture({ carryOver: [] }) })
-    const user = userEvent.setup()
-    await renderPage()
-    await user.click(await screen.findByRole('radio', { name: 'جزئيًا' }))
-    await user.click(next())
-    expect(screen.getByText('أنجزتَ كل ما خطّطته هذا الأسبوع.')).toBeVisible()
-  })
-
-  it('keeps the choices when leaving mid-flow and coming back', async () => {
-    mockApi()
-    const user = userEvent.setup()
-    const { unmount } = await renderPage()
-    await user.click(await screen.findByRole('radio', { name: 'لم يتحقّق' }))
-    await user.click(next())
-    await user.click(
-      screen.getByRole('checkbox', { name: 'ترحيل «قراءة الفصل الثالث»' }),
-    )
-    unmount()
-
-    await renderPage()
-    expect(
-      await screen.findByRole('checkbox', {
-        name: 'ترحيل «قراءة الفصل الثالث»',
+  it('has no image to share for a week without sessions', async () => {
+    mockApi({
+      recap: recapFixture({
+        areas: recapFixture().areas.map((a) => ({ ...a, loggedMinutes: 0 })),
+        days: recapFixture().days.map((d) => ({ ...d, areas: [] })),
+        best: null,
+        habit: null,
       }),
-    ).not.toBeChecked()
-    expect(currentStep()).toHaveTextContent('ترحيل')
-    await user.click(back())
-    expect(screen.getByRole('radio', { name: 'لم يتحقّق' })).toBeChecked()
+    })
+    await renderPage()
+    expect(await screen.findByText(/^البداية أصغر من الخطة/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'مشاركة' })).toBeNull()
+    expect(screen.queryByText('أكثر أيامك تركيزًا')).toBeNull()
   })
 
-  it('plans next week, sends the verdict and carry-over, then goes to Today with a toast', async () => {
+  it('opens the next week once the goal has an answer, and hints at a mismatch', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    await renderPage()
+    expect(
+      await screen.findByRole('button', { name: 'التالي: الأسبوع القادم' }),
+    ).toBeDisabled()
+    await user.click(screen.getByRole('radio', { name: 'نعم، تحقّق' }))
+    expect(
+      screen.getByText('تحقّق الهدف، وبعض مهامه ما زالت مفتوحة.'),
+    ).toBeVisible()
+    await user.click(screen.getByRole('radio', { name: 'جزء منه' }))
+    expect(screen.getByText('ما بقي منه يمكن أن يأتي معك.')).toBeVisible()
+    expect(toPlan()).toBeEnabled()
+  })
+
+  it('says nothing of tasks when none is open', async () => {
+    mockApi({ recap: recapFixture({ carryOver: [] }) })
+    await renderPage()
+    await screen.findByRole('heading', { name: 'ملخّص أسبوعك' })
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('sends the verdict and carry-over, shows the image, then goes to Today with a toast', async () => {
     const { completes } = mockApi()
     const user = userEvent.setup()
     const { router } = await renderPage()
-    await user.click(await screen.findByRole('radio', { name: 'جزئيًا' }))
-    await user.click(next())
-    await user.click(
-      screen.getByRole('checkbox', { name: 'ترحيل «قراءة الفصل الثالث»' }),
-    )
-    await user.click(next())
-    expect(currentStep()).toHaveTextContent('الأسبوع القادم')
-    expect(screen.getByText(`plan form ${NEXT}`)).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'التالي' })).toBeNull()
+    await user.click(await screen.findByRole('radio', { name: 'جزء منه' }))
+    expect(task('تصميم الشعار')).toBeChecked()
+    await user.click(task('قراءة الفصل الثالث'))
+    await user.click(toPlan())
+    expect(
+      await screen.findByText(`plan form ${NEXT}, worked 480, along 1`),
+    ).toBeVisible()
 
-    await user.click(screen.getByRole('button', { name: 'بدء الأسبوع 52' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
+    await user.click(start())
+    expect(
+      await screen.findByRole('dialog', { name: 'أسبوعك صار بطاقة' }),
+    ).toBeVisible()
     expect(completes).toEqual([
       { verdict: 'partly', carryTaskIds: [CARRY_TASK_ID], nextPlan: NEXT_PLAN },
     ])
-    expect((await screen.findAllByText('الأسبوع 52 جاهز'))[0]).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'أبقها لنفسك' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
+    expect((await screen.findAllByText('الأسبوع القادم جاهز'))[0]).toBeVisible()
     await waitFor(() => expect(useWrapUpStore.getState().key).toBeNull())
   })
 
-  it("keeps next week's plan draft when leaving and coming back", async () => {
+  it('keeps the choices and the plan draft when leaving and coming back', async () => {
     mockApi()
     const user = userEvent.setup()
     const { unmount } = await renderPage()
-    await toNextWeek(user)
-    await user.type(screen.getByLabelText('هدف الأسبوع'), 'إنهاء الفصل الأول')
+    await user.click(
+      await screen.findByRole('radio', { name: 'ليس هذه المرة' }),
+    )
+    await user.click(toPlan())
+    await user.type(
+      await screen.findByLabelText('هدف الأسبوع'),
+      'إنهاء الفصل الأول',
+    )
     unmount()
 
     await renderPage()
     expect(await screen.findByLabelText('هدف الأسبوع')).toHaveValue(
       'إنهاء الفصل الأول',
     )
-    expect(currentStep()).toHaveTextContent('الأسبوع القادم')
+    await user.click(screen.getByRole('button', { name: 'رجوع' }))
+    expect(screen.getByRole('radio', { name: 'ليس هذه المرة' })).toBeChecked()
+  })
+
+  it('leads the first review one step at a time', async () => {
+    mockApi()
+    useFirstWeekStore
+      .getState()
+      .update(meFixture().id, { review: '2026-12-15' })
+    const user = userEvent.setup()
+    const { router } = await renderPage()
+    expect(
+      await screen.findByRole('heading', { name: 'ملخّص أسبوعك الأول' }),
+    ).toBeVisible()
+    expect(screen.getByText('هكذا امتلأت نقاطك')).toBeVisible()
+    expect(screen.queryByRole('radio', { name: 'جزء منه' })).toBeNull()
+    const next = () => screen.getByRole('button', { name: 'التالي' })
+    await user.click(next())
+    // It waits for the answer.
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: 'جزء منه' }))
+    await user.click(next())
+    expect(task('تصميم الشعار')).toBeChecked()
+    await user.click(next())
+    expect(
+      await screen.findByText(
+        `plan form ${NEXT}, worked 480, along 2, guided after 3`,
+      ),
+    ).toBeVisible()
+    await user.click(start())
+    expect(await screen.findByText('شارك أسبوعك مع من تحب')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'أبقها لنفسك' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
+    expect(useFirstWeekStore.getState().week).toMatchObject({
+      review: null,
+      today: 'reviewed',
+    })
   })
 
   it('wraps up last week first while it is still open', async () => {
@@ -353,24 +410,23 @@ describe('WrapUpPage', () => {
     })
     await renderPage()
     expect(
-      await screen.findByRole('heading', { name: 'مراجعة الأسبوع 51' }),
+      await screen.findByRole('heading', { name: 'ملخّص أسبوعك الماضي' }),
     ).toBeVisible()
-    expect(screen.getByText(`plan form ${NEXT}`)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'خطّط هذا الأسبوع' }),
+    ).toBeVisible()
   })
 
   it('says the week is done once it is wrapped up', async () => {
     mockApi({ plans: { [WEEK]: 'wrapped' } })
     await renderPage()
-    expect(await screen.findByText('اكتملت مراجعة الأسبوع 51')).toBeVisible()
-    expect(
-      screen.getByText('خطة الأسبوع 52 جاهزة. تابع من «اليوم».'),
-    ).toBeVisible()
+    expect(await screen.findByText('اكتملت مراجعة أسبوعك')).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'الانتقال إلى اليوم' }),
     ).toHaveAttribute('href', '/today')
   })
 
-  it('shows a carry-over error on its step, refreshes the list and keeps every choice', async () => {
+  it('goes back to the tasks on a carry-over error, refreshes them and keeps every choice', async () => {
     const { recapCalls } = mockApi({
       complete: () =>
         HttpResponse.json(errorFixture('reviews', 'carryInvalid'), {
@@ -379,20 +435,20 @@ describe('WrapUpPage', () => {
     })
     const user = userEvent.setup()
     await renderPage()
-    await toNextWeek(user)
+    await user.click(await screen.findByRole('radio', { name: 'جزء منه' }))
+    await user.click(toPlan())
+    await screen.findByText(/^plan form/)
     const before = recapCalls.count
-    await user.click(screen.getByRole('button', { name: 'بدء الأسبوع 52' }))
-    await waitFor(() => expect(currentStep()).toHaveTextContent('ترحيل'))
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    await user.click(start())
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'تغيّرت مهام هذا الأسبوع. راجع الترحيل وحاول مرة أخرى.',
     )
     expect(recapCalls.count).toBeGreaterThan(before)
     expect(screen.queryByText(/plan error/)).toBeNull()
-    await user.click(back())
-    expect(screen.getByRole('radio', { name: 'جزئيًا' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'جزء منه' })).toBeChecked()
   })
 
-  it('leaves a plan error on the next-week step', async () => {
+  it('leaves a plan error on the plan', async () => {
     mockApi({
       complete: () =>
         HttpResponse.json(errorFixture('plans', 'pointsNotNine'), {
@@ -401,11 +457,12 @@ describe('WrapUpPage', () => {
     })
     const user = userEvent.setup()
     await renderPage()
-    await toNextWeek(user)
-    await user.click(screen.getByRole('button', { name: 'بدء الأسبوع 52' }))
+    await user.click(await screen.findByRole('radio', { name: 'جزء منه' }))
+    await user.click(toPlan())
+    await screen.findByText(/^plan form/)
+    await user.click(start())
     expect(
       await screen.findByText('plan error وزّع 9 نقاط بالضبط.'),
     ).toBeVisible()
-    expect(currentStep()).toHaveTextContent('الأسبوع القادم')
   })
 })

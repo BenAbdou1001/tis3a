@@ -1,3 +1,4 @@
+import type { IDay } from '@modules/days/interfaces/days.interface';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
 import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
 
@@ -94,6 +95,8 @@ describe('ClosesUtil', () => {
         ) => ({
             id: 'i1',
             closeId: 'c1',
+            weekStart: null,
+            weekEnd: null,
             userId: 'u1',
             format: 'story' as const,
             status,
@@ -118,6 +121,8 @@ describe('ClosesUtil', () => {
         const row = (attempts: number) => ({
             id: 'i1',
             closeId: 'c1',
+            weekStart: null,
+            weekEnd: null,
             userId: 'u1',
             format: 'story' as const,
             status: 'pending' as const,
@@ -134,26 +139,46 @@ describe('ClosesUtil', () => {
     });
 
     it('names the prayer after which most of the focus was', () => {
-        const times = {
-            fajr: 380,
-            dhuhr: 760,
-            asr: 930,
-            maghrib: 1080,
-            isha: 1160,
-        };
-        const at = (startMinute: number, minutes: number) => ({
-            startMinute,
-            minutes,
-        });
+        const day = (date: string, asr: number) =>
+            ({
+                date,
+                times: {
+                    minutes: {
+                        fajr: 380,
+                        dhuhr: 760,
+                        asr,
+                        maghrib: 1080,
+                        isha: 1160,
+                    },
+                },
+            }) as IDay;
+        const days = [day('2026-12-19', 930), day('2026-12-20', 900)];
+        const at = (
+            startMinute: number,
+            minutes: number,
+            localDate = '2026-12-19',
+        ) => ({ localDate, startMinute, minutes });
 
         expect(
-            util.bestPrayer([at(400, 60), at(940, 50), at(1000, 40)], times),
-        ).toBe('asr');
-        expect(util.bestPrayer([at(760, 30), at(1080, 30)], times)).toBe(
+            util.bestPrayer([at(400, 60), at(940, 50), at(1000, 40)], days),
+        ).toEqual({ prayer: 'asr', minutes: 90 });
+        expect(util.bestPrayer([at(760, 30), at(1080, 30)], days).prayer).toBe(
             'dhuhr',
         );
+        // Each session by the times of its own day: 15:05 is after Asr on the second day only.
+        expect(
+            util.bestPrayer(
+                [at(905, 60), at(905, 45, '2026-12-20'), at(940, 30)],
+                days,
+            ),
+        ).toEqual({ prayer: 'asr', minutes: 75 });
         // Before Fajr is still the night.
-        expect(util.bestPrayer([at(200, 60), at(400, 30)], times)).toBe('isha');
-        expect(util.bestPrayer([], times)).toBe('isha');
+        expect(util.bestPrayer([at(200, 60), at(400, 30)], days).prayer).toBe(
+            'isha',
+        );
+        expect(util.bestPrayer([], days)).toEqual({
+            prayer: 'isha',
+            minutes: 0,
+        });
     });
 });
