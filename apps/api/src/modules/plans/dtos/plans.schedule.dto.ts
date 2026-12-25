@@ -17,6 +17,7 @@ export const PlansScheduleSchema = z.object({
                     start: z.string(),
                     end: z.string(),
                     areaId: z.uuid().nullable(),
+                    plannedMinutes: z.number().int().nullable(),
                 }),
             ),
         }),

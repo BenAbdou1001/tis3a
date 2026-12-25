@@ -77,7 +77,8 @@ export class DaypartsDomain {
         const { days } = await this.plansDomain.getSchedule(userId, start);
 
         return (
-            days.find(({ day }) => day.date === date)?.owners.get(block) ?? null
+            days.find(({ day }) => day.date === date)?.owners.get(block)
+                ?.areaId ?? null
         );
     }
 

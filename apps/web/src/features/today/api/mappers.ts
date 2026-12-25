@@ -33,6 +33,7 @@ export const toToday = (dto: TodayDto): TodayView => {
         end: toMinute(b.end),
         type: b.type,
         areaId: b.areaId,
+        plannedMinutes: b.plannedMinutes,
         division: b.division && {
           start: toMinute(b.division.start),
           parts: b.division.parts,

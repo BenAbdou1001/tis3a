@@ -14,8 +14,9 @@ export interface TodayBlock {
   start: number
   end: number
   type: BlockType
-  /** The area the plan gives it (arrange mode), else `null`. */
+  /** The area the plan places a session of in it (arrange mode), and its length; else `null`. */
   areaId: string | null
+  plannedMinutes: number | null
   /** How the user divided it today, else `null`: it goes before `type` and `areaId`. */
   division: DayDivision | null
 }

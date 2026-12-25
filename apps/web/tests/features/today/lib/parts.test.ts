@@ -15,6 +15,7 @@ const block = (overrides: Partial<TodayBlock> = {}): TodayBlock => ({
   end: 600,
   type: 'focus',
   areaId: 'a',
+  plannedMinutes: 200,
   division: null,
   ...overrides,
 })
@@ -29,6 +30,10 @@ describe('divisionOf', () => {
       start: 500,
       parts: [part('a', 100)],
     })
+    // A session shorter than its block leaves the rest of it open.
+    const short = block({ plannedMinutes: 90 })
+    expect(divisionOf(short, 500).parts).toEqual([part('a', 90)])
+    expect(divisionOf(short, 540).parts).toEqual([part('a', 60)])
     expect(divisionOf(block({ type: 'rest' }), 0).parts).toEqual([
       part(null, 200),
     ])

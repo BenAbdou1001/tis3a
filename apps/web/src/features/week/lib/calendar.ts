@@ -36,17 +36,28 @@ export const aheadFrom = (
   { today, minute }: WeekClock,
 ): number => (date === today ? minute : date > today ? 0 : DAY_END)
 
-/** What is left of a block from `from` on, in day order. `areaId: null` is rest, `undefined` open time. */
+/**
+ * What is left of a block from `from` on, in day order. `areaId: null` is rest, `undefined` open time. A session of the
+ * plan can be done at any time of its block: what `sessions` hold of it is no longer ahead.
+ */
 function partsAhead(
   block: WeekBlock,
   from: number,
+  sessions: WeekSession[],
 ): { areaId: string | null | undefined; minutes: number }[] {
-  const { division } = block
+  const { division, areaId, plannedMinutes } = block
   if (!division) {
+    const minutes = block.end - Math.max(block.start, from)
+    if (block.type === 'rest' || !areaId) {
+      return [{ areaId: block.type === 'rest' ? null : undefined, minutes }]
+    }
+    const worked = sessions
+      .filter((s) => s.block === block.name && s.areaId === areaId)
+      .reduce((sum, session) => sum + session.minutes, 0)
     return [
       {
-        areaId: block.type === 'rest' ? null : (block.areaId ?? undefined),
-        minutes: block.end - Math.max(block.start, from),
+        areaId,
+        minutes: Math.min(minutes, (plannedMinutes ?? minutes) - worked),
       },
     ]
   }
@@ -77,11 +88,15 @@ function doneLines(sessions: WeekSession[]): CellLine[] {
   return [...lines.values()]
 }
 
-function aheadLines(block: WeekBlock, from: number): CellLine[] {
+function aheadLines(
+  block: WeekBlock,
+  from: number,
+  sessions: WeekSession[],
+): CellLine[] {
   const planned = new Map<string, number>()
   let free = 0
   let rest = 0
-  for (const { areaId, minutes } of partsAhead(block, from)) {
+  for (const { areaId, minutes } of partsAhead(block, from, sessions)) {
     if (minutes < LEAST) {
       continue
     }
@@ -130,7 +145,9 @@ export function dayCells(
     const sessions = day.sessions.filter((session) => session.block === name)
     const lines = [
       ...doneLines(sessions),
-      ...(ahead && !isQuietNight(ahead) ? aheadLines(ahead, from) : []),
+      ...(ahead && !isQuietNight(ahead)
+        ? aheadLines(ahead, from, sessions)
+        : []),
     ]
     const work = lines.filter((line) => line.kind !== 'rest')
     return {
@@ -156,7 +173,7 @@ export const slotsAhead = (days: WeekDay[], clock: WeekClock): Slot[] =>
   days.flatMap((day) => {
     const from = aheadFrom(day.date, clock)
     return day.blocks.flatMap((block) =>
-      partsAhead(block, from).flatMap(({ areaId, minutes }) =>
+      partsAhead(block, from, day.sessions).flatMap(({ areaId, minutes }) =>
         areaId && minutes >= LEAST
           ? [{ date: day.date, block: block.name, areaId, minutes }]
           : [],

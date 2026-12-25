@@ -436,9 +436,9 @@ describe('PlanForm', () => {
     expect(within(grid).queryByText('العمل')).toBeNull()
     await addPoints(user, 'العمل', 6)
     await addPoints(user, 'الدراسة', 3)
-    // Each day: the two morning blocks to work and study, the evening one to work.
-    expect(within(grid).getAllByText('الدراسة')).toHaveLength(7)
-    expect(within(grid).getAllByText('العمل')).toHaveLength(14)
+    // 6 points are 12 h 30 and 3 are 6 h 30: sessions of 90 minutes, and one of 30 each.
+    expect(within(grid).getAllByText('الدراسة')).toHaveLength(5)
+    expect(within(grid).getAllByText('العمل')).toHaveLength(9)
     await user.click(screen.getByRole('radio', { name: 'ساعاتي فقط' }))
     expect(within(grid).queryByText('العمل')).toBeNull()
   })
@@ -453,10 +453,24 @@ describe('PlanForm', () => {
     expect(evening).toHaveTextContent('تركيز')
     await user.click(evening)
     await waitFor(() => expect(evening).toHaveTextContent('راحة'))
-    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(14)
+    const rests = () => screen.getAllByRole('cell', { name: 'راحة' })
+    expect(rests()).toHaveLength(14)
     await user.click(evening)
     await waitFor(() => expect(evening).toHaveTextContent('تركيز'))
-    expect(screen.getAllByRole('cell', { name: 'العمل' })).toHaveLength(21)
+    expect(rests()).toHaveLength(7)
+  })
+
+  it('names the hours that find no room', async () => {
+    onDesktop()
+    mockApi()
+    const user = userEvent.setup()
+    await renderForm()
+    await addPoints(user, 'العمل', 9)
+    expect(screen.queryByText(/لا مكان/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^بعد الفجر/ }))
+    await user.click(screen.getByRole('button', { name: /^قبل الظهر/ }))
+    // 7 evenings of an hour, for 19 hours.
+    expect(await screen.findByText(/لا مكان لـ12 س من/)).toBeVisible()
   })
 
   it('takes the unticked open tasks of last week out of this one', async () => {

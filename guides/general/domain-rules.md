@@ -58,8 +58,12 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
   never reviewed, its open this-week tasks are listed, all ticked; an unticked one leaves the week and stays in its area. The apps
   can switch a block between Focus and Rest there: it is the block setting, so it applies from today to every day.
 - Planned hours per area = `round(points ÷ 9 × weeklyTarget × 2) ÷ 2` (target default **19 h**; a short week uses its own).
-- **Arrange**: for each day, focus blocks sorted longest first (ties: earlier start) are each given to the area with the
-  most remaining share of the day's focus minutes (share = points ÷ 9). 0-point areas get nothing; ties keep area order.
+- **Arrange**: the week gets sessions that add up to each area's planned hours, one per focus block, in 30-minute steps. The next
+  session goes to the day with the least so far (ties: earlier day), in its longest free block (ties: earlier start), for the
+  area with the most hours left, one not on that day yet if possible (ties: area order). Sessions are **90** minutes at most,
+  30 more at a time only when the week would not hold the hours. 0-point areas get nothing. Only the time still ahead when the
+  plan was made is used, and a rebalance places again only what is ahead of it. A session is an amount, at any time of its
+  block; the rest of the block is free. Hours that find no room are named on the planning page.
 - **Own**: blocks stay unassigned; Today offers areas with points, sorted by hours left this week.
 - **Rebalance**: a new 9-point set, different from the current one, applies from today to the week's end. Earlier days
   keep the points they were planned with. Each rebalance is stored with its day, minute, before and after.

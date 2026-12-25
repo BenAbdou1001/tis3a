@@ -42,6 +42,7 @@ export type DaypartsDivisionDto = z.infer<typeof DaypartsDivisionSchema>;
 export const DaypartsBlockSchema =
     DaysResponseSchema.shape.blocks.element.extend({
         areaId: z.uuid().nullable(),
+        plannedMinutes: z.number().int().nullable(),
         division: DaypartsDivisionSchema.nullable(),
     });
 

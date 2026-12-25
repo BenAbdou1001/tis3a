@@ -71,7 +71,9 @@ describe('TodayHttpService', () => {
             plan: null,
             schedule: {
                 mode: 'arrange',
-                owners: new Map([['after_dhuhr', task.areaId]]),
+                owners: new Map([
+                    ['after_dhuhr', { areaId: task.areaId, minutes: 90 }],
+                ]),
                 plannedMinutes: [],
             },
             divisions: [],

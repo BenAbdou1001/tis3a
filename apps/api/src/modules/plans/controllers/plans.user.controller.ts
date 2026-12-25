@@ -36,7 +36,7 @@ export class PlansUserController {
 
     @Get('/schedule/:weekStart')
     @ApiSuccessResponse(
-        "The week's seven days with each focus block's area (arrange) or each area's minutes left (own)",
+        "The week's seven days with each focus block's session (arrange) or each area's minutes left (own)",
         PlansScheduleSchema,
         200,
     )

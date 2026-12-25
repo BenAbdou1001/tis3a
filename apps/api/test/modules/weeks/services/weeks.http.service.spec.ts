@@ -101,7 +101,10 @@ describe('WeeksHttpService', () => {
             ],
             days: ['2026-12-14', '2026-12-15'].map(day),
             owners: new Map([
-                ['2026-12-14', new Map([['after_dhuhr', areaId]])],
+                [
+                    '2026-12-14',
+                    new Map([['after_dhuhr', { areaId, minutes: 90 }]]),
+                ],
             ]),
             divisions: [
                 {
@@ -123,7 +126,9 @@ describe('WeeksHttpService', () => {
             points: [{ areaId, points: 9, plannedMinutes: 1140 }],
         });
         expect(data.days[0].prayers).toHaveLength(5);
-        expect(data.days[0].blocks).toMatchObject([{ areaId, division: null }]);
+        expect(data.days[0].blocks).toMatchObject([
+            { areaId, plannedMinutes: 90, division: null },
+        ]);
         expect(data.days[1].blocks).toMatchObject([
             {
                 areaId: null,

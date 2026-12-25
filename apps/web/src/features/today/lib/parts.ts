@@ -17,7 +17,14 @@ export function divisionOf(block: TodayBlock, minute: number): DayDivision {
   }
   return {
     start,
-    parts: block.areaId ? [{ areaId: block.areaId, minutes }] : [],
+    parts: block.areaId
+      ? [
+          {
+            areaId: block.areaId,
+            minutes: Math.min(minutes, block.plannedMinutes ?? minutes),
+          },
+        ]
+      : [],
   }
 }
 

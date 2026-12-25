@@ -34,6 +34,7 @@ export const weekBlockFixture = (
   type: 'focus',
   exists: true,
   areaId: null,
+  plannedMinutes: null,
   division: null,
   ...overrides,
 })

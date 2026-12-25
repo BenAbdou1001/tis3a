@@ -70,27 +70,30 @@ export class ClosesDomain {
         return { day, next, now };
     }
 
-    /** The first focus block of `next`, its area (arrange mode) and that area's next task. */
+    /** The first session the plan places on `next` (arrange) with its area's next task, else its first focus block. */
     private async tomorrow(
         userId: string,
         next: IDay,
         calendar: IPrayerWeekCalendar,
         openTasks: ITasksWithState[],
     ): Promise<IClosesPreview['tomorrow']> {
-        const block = next.blocks.find(
+        const focus = next.blocks.filter(
             candidate => candidate.type === 'focus' && candidate.exists,
         );
+        const weekStart = this.prayerService.weekOf(next.date, calendar).start;
+        const plan = await this.plansDomain.getOne(userId, weekStart);
+        const owners =
+            plan?.plan.scheduleMode === 'arrange'
+                ? (
+                      await this.plansDomain.getSchedule(userId, weekStart)
+                  ).days.find(({ day }) => day.date === next.date)?.owners
+                : undefined;
+        // Free time can come before the first session.
+        const block = focus.find(({ name }) => owners?.has(name)) ?? focus[0];
         if (!block) {
             return null;
         }
-        const weekStart = this.prayerService.weekOf(next.date, calendar).start;
-        const plan = await this.plansDomain.getOne(userId, weekStart);
-        const areaId =
-            plan?.plan.scheduleMode === 'arrange'
-                ? ((await this.plansDomain.getSchedule(userId, weekStart)).days
-                      .find(({ day }) => day.date === next.date)
-                      ?.owners.get(block.name) ?? null)
-                : null;
+        const areaId = owners?.get(block.name)?.areaId ?? null;
 
         return {
             block: block.name,

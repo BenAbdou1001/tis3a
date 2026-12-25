@@ -47,7 +47,7 @@ describe('TodayUtil', () => {
     ): ISessionsDetail => ({ areaId, minutes, localDate }) as ISessionsDetail;
     const arrange: ITodaySchedule = {
         mode: 'arrange',
-        owners: new Map([['after_dhuhr', 'a1']]),
+        owners: new Map([['after_dhuhr', { areaId: 'a1', minutes: 90 }]]),
         plannedMinutes: [],
     };
     const points = [
@@ -222,6 +222,7 @@ describe('TodayUtil', () => {
         const blocks = day.blocks.map(entry => ({
             ...entry,
             areaId: null,
+            plannedMinutes: null,
             division: null,
         }));
         const today = {

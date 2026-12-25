@@ -836,7 +836,10 @@ export const en: Catalogue = {
       hint: 'It changes with every point. Each prayer has a time before it and a time after it: press one to make it rest or focus every day, from today.',
       weekStart: 'Your week starts on',
       mode: 'Who arranges the week?',
-      focus: 'Focus time',
+      focus: 'Free',
+      // Focus time is too short for the target: `{length}` found no block.
+      unplaced:
+        '{length} of your hours have no room. Turn a rest period into focus.',
       rest: 'Rest',
       over: 'Over',
     },

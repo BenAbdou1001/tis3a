@@ -12,12 +12,6 @@ const REST: Block[] = [
 const types = Object.fromEntries(
     BLOCKS.map(b => [b, REST.includes(b) ? 'rest' : 'focus']),
 ) as Record<Block, BlockType>;
-// Algiers, ISNA, 2026-06-21 (the A0.4 fixture): Fajr 03:59, Dhuhr 12:50, Asr 16:41, Maghrib 20:10, Isha 21:40.
-const ALGIERS_SUMMER = blocksForDay(
-    { fajr: 239, dhuhr: 770, asr: 1001, maghrib: 1210, isha: 1300 },
-    types,
-);
-
 describe('PlansUtil', () => {
     const util = new PlansUtil();
 
@@ -95,76 +89,120 @@ describe('PlansUtil', () => {
         });
     });
 
-    describe('allocateBlocks over the Algiers summer day', () => {
-        // Focus blocks, longest first: after_fajr 441, after_dhuhr 141, after_asr 119, before_dhuhr 60 (710),
-        // after_maghrib 60 (1240); before_isha is dropped that day. 821 focus minutes in all.
-        it('gives 4/3/2 points the hand-computed owners', () => {
-            // Remaining minutes (share × 821) before each pick:
-            // after_fajr    a 364.9  b 273.7  c 182.4  → a
-            // after_dhuhr   a -76.1  b 273.7  c 182.4  → b
-            // after_asr     a -76.1  b 132.7  c 182.4  → c
-            // before_dhuhr  a -76.1  b 132.7  c  63.4  → b
-            // after_maghrib a -76.1  b  72.7  c  63.4  → b
-            const owners = util.allocateBlocks(ALGIERS_SUMMER, [
-                { areaId: 'a', points: 4 },
-                { areaId: 'b', points: 3 },
-                { areaId: 'c', points: 2 },
+    describe('arrangeWeek', () => {
+        // Algiers in winter, default focus blocks: 293, 60, 73, 64 and 58 minutes. The web's test checks the same week.
+        const blocks = blocksForDay(
+            { fajr: 385, dhuhr: 768, asr: 920, maghrib: 1057, isha: 1145 },
+            types,
+        );
+        const days = Array.from({ length: 7 }, (_, i) => ({
+            date: util.addDays('2026-12-26', i),
+            blocks,
+        }));
+        const before = { date: '2026-12-25', minute: 1260 };
+        const points = [
+            { areaId: 'a', points: 4 },
+            { areaId: 'b', points: 3 },
+            { areaId: 'c', points: 2 },
+        ];
+        const slots = (week: ReturnType<typeof util.arrangeWeek>) =>
+            week.flatMap(day => [...day.values()]);
+        const minutesOf = (
+            week: ReturnType<typeof util.arrangeWeek>,
+        ): number[] =>
+            points.map(({ areaId }) =>
+                slots(week)
+                    .filter(slot => slot.areaId === areaId)
+                    .reduce((sum, { minutes }) => sum + minutes, 0),
+            );
+
+        it('adds up to the planned hours in sessions of 90 minutes at most', () => {
+            const week = util.arrangeWeek(days, points, [], before, 1140);
+
+            expect(minutesOf(week)).toEqual([510, 390, 240]);
+            expect(slots(week).every(({ minutes }) => minutes <= 90)).toBe(
+                true,
+            );
+            expect(week.map(day => day.get('after_fajr')?.areaId)).toEqual([
+                'a',
+                'a',
+                'b',
+                'a',
+                'b',
+                'a',
+                'c',
             ]);
-
-            expect(Object.fromEntries(owners)).toEqual({
-                after_fajr: 'a',
-                after_dhuhr: 'b',
-                after_asr: 'c',
-                before_dhuhr: 'b',
-                after_maghrib: 'b',
-            });
-        });
-
-        it('gives every focus block to the only area with points', () => {
-            const owners = util.allocateBlocks(ALGIERS_SUMMER, [
-                { areaId: 'z', points: 0 },
-                { areaId: 'a', points: 9 },
-                { areaId: 'y', points: 0 },
-            ]);
-
-            expect([...owners.values()]).toEqual(Array(5).fill('a'));
-        });
-
-        it('gives no area to rest blocks or dropped blocks', () => {
-            const owners = util.allocateBlocks(ALGIERS_SUMMER, [
-                { areaId: 'a', points: 4 },
-                { areaId: 'b', points: 5 },
-            ]);
-
-            for (const block of [...REST, 'before_isha' as const]) {
-                expect(owners.has(block)).toBe(false);
+            for (const block of REST) {
+                expect(week.some(day => day.has(block))).toBe(false);
             }
         });
 
-        it('keeps area order on an exact tie', () => {
-            const blocks = blocksForDay(
-                { fajr: 239, dhuhr: 770, asr: 1001, maghrib: 1210, isha: 1300 },
-                Object.fromEntries(
-                    BLOCKS.map(b => [
-                        b,
-                        b === 'before_dhuhr' || b === 'after_maghrib'
-                            ? 'focus'
-                            : 'rest',
-                    ]),
-                ) as Record<Block, BlockType>,
+        it('places a plan made in the middle of the week in the time left', () => {
+            // Tuesday 13:00: that morning is over.
+            const week = util.arrangeWeek(
+                days,
+                points,
+                [],
+                { date: '2026-12-29', minute: 780 },
+                1140,
             );
 
-            // Two 60-minute blocks, 3/3/3: first to b (listed first), the earlier start first.
-            const owners = util.allocateBlocks(blocks, [
-                { areaId: 'b', points: 3 },
-                { areaId: 'a', points: 3 },
-                { areaId: 'c', points: 3 },
-            ]);
+            expect(week.slice(0, 3).every(day => day.size === 0)).toBe(true);
+            expect(week[3].has('after_fajr')).toBe(false);
+            expect(minutesOf(week)).toEqual([510, 390, 240]);
+        });
 
-            expect(Object.fromEntries(owners)).toEqual({
-                before_dhuhr: 'b',
-                after_maghrib: 'a',
-            });
+        it('moves only what is ahead of a rebalance, to the hours it leaves', () => {
+            const made = util.arrangeWeek(days, points, [], before, 1140);
+            // From Wednesday 13:00: a 4 → 0, b 3 → 7.
+            const week = util.arrangeWeek(
+                days,
+                [
+                    { areaId: 'a', points: 0 },
+                    { areaId: 'b', points: 7 },
+                    { areaId: 'c', points: 2 },
+                ],
+                [
+                    {
+                        date: '2026-12-30',
+                        minute: 780,
+                        before: { a: 4, b: 3, c: 2 },
+                        after: { a: 0, b: 7, c: 2 },
+                    },
+                ],
+                before,
+                1140,
+            );
+
+            expect(week.slice(0, 4)).toEqual(made.slice(0, 4));
+            // Both blocks before Dhuhr are over.
+            const over = ['after_fajr', 'before_dhuhr'] as const;
+            for (const block of over) {
+                expect(week[4].get(block)).toEqual(made[4].get(block));
+            }
+            const ahead = [
+                ...[...week[4]].filter(([name]) => !over.some(b => b === name)),
+                ...week.slice(5).flatMap(day => [...day]),
+            ];
+            expect(ahead.some(([, slot]) => slot.areaId === 'a')).toBe(false);
+            // Four days of 3 points and three of 7: 390 and 900 a week.
+            expect(minutesOf(week)[1]).toBe(600);
+            expect(minutesOf(week)[2]).toBe(240);
+        });
+
+        it('fills whole blocks when the hours need them, and no more', () => {
+            const week = util.arrangeWeek(
+                days,
+                [{ areaId: 'a', points: 9 }],
+                [],
+                before,
+                4200,
+            );
+
+            // 270 + 60 + 60 + 60 + 30 a day.
+            expect(slots(week).reduce((sum, s) => sum + s.minutes, 0)).toBe(
+                480 * 7,
+            );
         });
     });
 
@@ -260,7 +298,9 @@ describe('PlansUtil', () => {
                 days: [
                     {
                         day: { date: '2026-12-14' },
-                        owners: new Map([['after_fajr', 'a']]),
+                        owners: new Map([
+                            ['after_fajr', { areaId: 'a', minutes: 90 }],
+                        ]),
                     },
                 ],
                 minutesLeft: null,
@@ -307,12 +347,14 @@ describe('PlansUtil', () => {
                             start: '04:29',
                             end: '11:50',
                             areaId: 'a',
+                            plannedMinutes: 90,
                         },
                         {
                             name: 'after_isha',
                             start: '22:10',
                             end: '24:00',
                             areaId: null,
+                            plannedMinutes: null,
                         },
                     ],
                 },

@@ -109,7 +109,7 @@ function linesOf(view: TodayView, block: TodayBlock, past: boolean): DayLine[] {
           name: null,
           worked: 0,
           state: 'suggested',
-          minutes,
+          minutes: Math.min(minutes, block.plannedMinutes ?? minutes),
         },
       ]
     : [{ kind: 'open', minutes }]

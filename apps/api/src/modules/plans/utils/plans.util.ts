@@ -1,23 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import { FOCUS_POINTS } from '@tis3a/contracts';
 import type { Block, DayBlockDto } from '@tis3a/contracts';
-import type {
-    IPrayerBlock,
-    IPrayerWeek,
-} from '@common/prayer/interfaces/prayer.interface';
+import type { IPrayerWeek } from '@common/prayer/interfaces/prayer.interface';
 import { weekDays } from '@common/prayer/utils/prayer.week.util';
+import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { PlansDto } from '@modules/plans/dtos/plans.dto';
 import type { PlansScheduleDto } from '@modules/plans/dtos/plans.schedule.dto';
 import type {
     IPlansDetail,
+    IPlansMoment,
     IPlansPoints,
     IPlansRebalance,
     IPlansSchedule,
+    IPlansSlot,
 } from '@modules/plans/interfaces/plans.interface';
 import type { TasksDto } from '@modules/tasks/dtos/tasks.dto';
 
 const DayMs = 86_400_000;
+const DayMinutes = 1440;
 const PlannedStepMinutes = 30;
+const SessionMinutes = 90;
 
 @Injectable()
 export class PlansUtil {
@@ -84,44 +86,165 @@ export class PlansUtil {
     }
 
     /**
-     * Domain rule "Arrange": the day's focus blocks, longest first (ties: earlier start), each go to the area with the
-     * most remaining share of the day's focus minutes; 0-point areas get none, ties keep the order of `points`.
+     * Domain rule "Arrange", one placing: sessions until each area has its `hours` (multiples of 30 minutes), one per
+     * block, in the free `minutes` of the blocks of each day (in day order). The next session goes to the day with the
+     * least so far, in its longest free block, for the area with the most left, one not on that day yet if possible.
+     * Sessions are 90 minutes at most, longer only when the week would not hold the hours.
      */
-    allocateBlocks(
-        blocks: IPrayerBlock[],
-        points: IPlansPoints[],
-    ): Map<Block, string> {
-        const focus = blocks
-            .filter(block => block.exists && block.type === 'focus')
-            .sort(
-                (a, b) =>
-                    b.durationMinutes - a.durationMinutes ||
-                    a.startMinute - b.startMinute,
-            );
-        const total = focus.reduce((sum, b) => sum + b.durationMinutes, 0);
-        // Remaining share × 9 × total minutes: whole numbers, so ties compare exactly.
-        const remaining = points
-            .filter(point => point.points > 0)
-            .map(point => ({
-                areaId: point.areaId,
-                left: point.points * total,
-            }));
-        const owners = new Map<Block, string>();
-        for (const block of focus) {
-            const best = remaining.reduce<
-                (typeof remaining)[number] | undefined
-            >(
-                (top, area) => (!top || area.left > top.left ? area : top),
-                undefined,
-            );
-            if (!best) {
-                break;
+    placeSessions(
+        days: { block: Block; minutes: number }[][],
+        hours: IPlansSlot[],
+    ): Map<Block, IPlansSlot>[] {
+        const free = days.map(blocks =>
+            blocks
+                .map(({ block, minutes }) => ({
+                    block,
+                    minutes:
+                        Math.floor(minutes / PlannedStepMinutes) *
+                        PlannedStepMinutes,
+                }))
+                .filter(({ minutes }) => minutes > 0)
+                // Stable: equal lengths keep the day's order.
+                .toSorted((a, b) => b.minutes - a.minutes),
+        );
+        const longest = Math.max(
+            0,
+            ...free.flat().map(({ minutes }) => minutes),
+        );
+        for (let limit = SessionMinutes; ; limit += PlannedStepMinutes) {
+            const left = hours.map(area => ({ ...area }));
+            const placed = free.map(() => new Map<Block, IPlansSlot>());
+            const load = (day: number): number =>
+                [...placed[day].values()].reduce(
+                    (sum, s) => sum + s.minutes,
+                    0,
+                );
+            for (;;) {
+                const waiting = left.filter(({ minutes }) => minutes > 0);
+                const [day] = [...free.keys()]
+                    .filter(index => placed[index].size < free[index].length)
+                    .toSorted((a, b) => load(a) - load(b));
+                if (waiting.length === 0 || day === undefined) {
+                    break;
+                }
+                const isThere = (areaId: string): number =>
+                    Number(
+                        [...placed[day].values()].some(
+                            slot => slot.areaId === areaId,
+                        ),
+                    );
+                const [area] = waiting.toSorted(
+                    (a, b) =>
+                        isThere(a.areaId) - isThere(b.areaId) ||
+                        b.minutes - a.minutes,
+                );
+                const slot = free[day][placed[day].size];
+                const minutes = Math.min(limit, area.minutes, slot.minutes);
+                placed[day].set(slot.block, { areaId: area.areaId, minutes });
+                area.minutes -= minutes;
             }
-            best.left -= block.durationMinutes * FOCUS_POINTS;
-            owners.set(block.name, best.areaId);
+            if (limit >= longest || left.every(({ minutes }) => minutes <= 0)) {
+                return placed;
+            }
         }
+    }
 
-        return owners;
+    /**
+     * Domain rule "Arrange" over a week: the first placing starts when the plan was made (`madeAt`), and each rebalance
+     * places again what was still ahead of it, so the week adds up to the hours shown for each area.
+     */
+    arrangeWeek(
+        days: Pick<IDay, 'date' | 'blocks'>[],
+        points: IPlansPoints[],
+        rebalances: (Pick<IPlansRebalance, 'before' | 'after'> &
+            IPlansMoment)[],
+        madeAt: IPlansMoment,
+        targetMinutes: number,
+    ): Map<Block, IPlansSlot>[] {
+        const dates = days.map(({ date }) => date);
+        const byArea = (record: Record<string, number>): IPlansPoints[] =>
+            points.map(({ areaId }) => ({
+                areaId,
+                points: record[areaId] ?? 0,
+            }));
+        const first = rebalances[0] ? byArea(rebalances[0].before) : points;
+        const placings = [
+            { from: madeAt, points: first },
+            ...rebalances.map(rebalance => ({
+                from: rebalance,
+                points: byArea(rebalance.after),
+            })),
+        ];
+
+        return placings.reduce(
+            (placed, { from, points: inForce }, index) => {
+                const begun = (date: string): number => {
+                    if (date === from.date) {
+                        return from.minute;
+                    }
+
+                    return date < from.date ? DayMinutes : 0;
+                };
+                const kept = days.map(
+                    ({ date, blocks }, day) =>
+                        new Map(
+                            blocks.flatMap(({ name, endMinute }) => {
+                                const slot = placed[day].get(name);
+
+                                return slot && endMinute <= begun(date)
+                                    ? [[name, slot] as const]
+                                    : [];
+                            }),
+                        ),
+                );
+                const done = (areaId: string): number =>
+                    kept
+                        .flatMap(slots => [...slots.values()])
+                        .filter(slot => slot.areaId === areaId)
+                        .reduce((sum, { minutes }) => sum + minutes, 0);
+                const hours = this.minutesLeft(
+                    first,
+                    rebalances
+                        .slice(0, index)
+                        .map(({ date, before, after }) => ({
+                            effectiveDate: date,
+                            before,
+                            after,
+                        })),
+                    dates,
+                    targetMinutes,
+                ).map(({ areaId, minutes }) => ({
+                    areaId,
+                    minutes: inForce.some(
+                        area => area.areaId === areaId && area.points > 0,
+                    )
+                        ? Math.round(
+                              (minutes - done(areaId)) / PlannedStepMinutes,
+                          ) * PlannedStepMinutes
+                        : 0,
+                }));
+                const added = this.placeSessions(
+                    days.map(({ date, blocks }) =>
+                        blocks
+                            .filter(
+                                block => block.exists && block.type === 'focus',
+                            )
+                            .map(({ name, startMinute, endMinute }) => ({
+                                block: name,
+                                minutes:
+                                    endMinute -
+                                    Math.max(startMinute, begun(date)),
+                            })),
+                    ),
+                    hours,
+                );
+
+                return kept.map(
+                    (slots, day) => new Map([...slots, ...added[day]]),
+                );
+            },
+            days.map(() => new Map<Block, IPlansSlot>()),
+        );
     }
 
     /**
@@ -167,7 +290,8 @@ export class PlansUtil {
                         name,
                         start,
                         end,
-                        areaId: owners.get(name) ?? null,
+                        areaId: owners.get(name)?.areaId ?? null,
+                        plannedMinutes: owners.get(name)?.minutes ?? null,
                     })),
             })),
             minutesLeft,

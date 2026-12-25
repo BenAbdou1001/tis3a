@@ -8,6 +8,7 @@ const block = (overrides: Partial<WeekBlock> = {}): WeekBlock => ({
   end: 900,
   type: 'focus',
   areaId: null,
+  plannedMinutes: null,
   division: null,
   ...overrides,
 })
@@ -85,6 +86,23 @@ describe('dayCells', () => {
       { kind: 'planned', areaId: 'work', minutes: 60 },
     ])
     expect(dhuhr(today, at(896))).toMatchObject({ lines: [], ahead: null })
+  })
+
+  it('keeps a session ahead until it is done, at any time of its block', () => {
+    const placed = block({ areaId: 'work', plannedMinutes: 60 })
+    const lines = (minute: number, sessions: WeekSession[] = []) =>
+      dhuhr(day({ blocks: [placed], sessions }), at(minute)).lines.filter(
+        ({ kind }) => kind !== 'done',
+      )
+    const left = (minutes: number) => [
+      { kind: 'planned', areaId: 'work', minutes },
+    ]
+    expect(lines(0)).toEqual(left(60))
+    expect(lines(830)).toEqual(left(60))
+    expect(lines(860)).toEqual(left(40))
+    expect(lines(830, [session()])).toEqual(left(30))
+    expect(lines(830, [session({ minutes: 60 })])).toEqual([])
+    expect(lines(830, [session({ areaId: 'study' })])).toEqual(left(60))
   })
 
   it('shows only the work done on a past day, one line per area', () => {

@@ -884,7 +884,9 @@ export const ar = {
       hint: 'يتغيّر مع كل نقطة. لكل صلاة ما قبلها وما بعدها: اضغط على أيّهما ليصير راحة أو تركيزًا كل يوم، من اليوم.',
       weekStart: 'يبدأ أسبوعك يوم',
       mode: 'من يرتّب الأسبوع؟',
-      focus: 'وقت تركيز',
+      focus: 'متاح',
+      // Focus time is too short for the target: `{length}` found no block.
+      unplaced: 'لا مكان لـ{length} من ساعاتك. حوّل فترة راحة إلى تركيز.',
       rest: 'راحة',
       over: 'مضى',
     },
