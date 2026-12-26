@@ -16,7 +16,7 @@ Every piece of state has exactly one owner. Pick it with this table; the first r
 - **Never copy server data into a store or `useState`.** Derive from the query (`select`) instead.
 - **The timer is server state.** `GET /v1/sessions/timer` holds `startedAt`, `pausedSeconds`, `targetMinutes`; the display is computed
   from them and a shared ticking clock (`useNow`). A reload or a second tab shows the same timer.
-- **"Now" comes from the server once.** `today.serverNow` gives the clock offset; components use `useNow()` corrected by that offset, so
+- **"Now" comes from the server once.** `today.serverNow` gives the clock offset; components use `useNow(dataUpdatedAt)` corrected by that offset, so
   a wrong device clock cannot put the user in the wrong block.
 - Zustand stores are small, typed and read with selectors (`useToastStore((s) => s.current)`), one store per concern, file `*-store.ts`.
 - Browser storage only through `src/shared/lib/storage.ts` (theme, dismissed hints). Never tokens, never server data (**checked**).

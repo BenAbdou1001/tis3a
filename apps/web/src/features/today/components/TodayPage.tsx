@@ -118,7 +118,7 @@ export function TodayPage({
   )
   const endWalk = useCallback(() => move({ today: null }), [move])
   const [guideSlot, setGuideSlot] = useState<HTMLElement | null>(null)
-  const now = useNow()
+  const now = useNow(today.dataUpdatedAt)
   const minute = today.data
     ? localMinute(today.data, today.dataUpdatedAt, now)
     : 0

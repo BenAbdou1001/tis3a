@@ -477,7 +477,7 @@ function Running({
   const pause = usePauseTimer()
   const resume = useResumeTimer()
   const stop = useStopTimer()
-  const elapsed = elapsedSeconds(timer, receivedAt, useNow(1000))
+  const elapsed = elapsedSeconds(timer, receivedAt, useNow(receivedAt, 1000))
   const shown = readout(timer, elapsed)
   const paused = timer.pausedAt !== null
   const task = tasks.data?.find((entry) => entry.id === timer.taskId)

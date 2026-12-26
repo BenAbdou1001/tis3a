@@ -70,7 +70,7 @@ function TimerChip({
   stopping,
   onStop,
 }: TimerChipProps) {
-  const nowMs = useNow(1000)
+  const nowMs = useNow(receivedAt, 1000)
   const time = readout(timer, elapsedSeconds(timer, receivedAt, nowMs)).text
   const title = t('sessions.timer.title', { time })
 
