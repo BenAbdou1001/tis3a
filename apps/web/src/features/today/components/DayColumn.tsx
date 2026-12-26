@@ -63,7 +63,10 @@ export function DayColumn({
         </p>
       </div>
       {/* Beside taller cards the rows spread out, so the column never ends in a gap. */}
-      <ol className="m-0 flex flex-1 list-none flex-col justify-between gap-1 p-0">
+      <ol
+        data-day
+        className="m-0 flex scroll-mt-28 flex-1 list-none flex-col justify-between gap-1 p-0"
+      >
         {rows.map((row) =>
           row.kind === 'prayer' ? (
             <PrayerRow key={row.prayer.name} row={row} />
@@ -105,7 +108,11 @@ export function DayColumn({
 
 function PrayerRow({ row }: { row: Extract<DayRow, { kind: 'prayer' }> }) {
   return (
-    <li className="flex min-h-7 items-center gap-2.5 px-3 text-sm">
+    <li
+      data-prayer={row.prayer.name}
+      data-now={row.isNow || undefined}
+      className="flex min-h-7 items-center gap-2.5 px-3 text-sm"
+    >
       <span
         aria-hidden="true"
         className={cn(
@@ -194,6 +201,8 @@ function BlockItem({
   return (
     // Blocks share the height left beside the other cards, up to a comfortable size.
     <li
+      data-block={row.block.name}
+      data-now={row.isNow || undefined}
       className={cn('flex', single ? 'max-h-24 flex-1' : 'max-h-44 flex-auto')}
     >
       <DetailsPanel

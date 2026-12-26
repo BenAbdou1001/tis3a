@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { useNow } from '@/shared/hooks/use-now'
 import { errorMessage, t } from '@/shared/i18n/t'
+import { weekLength } from '@/shared/lib/week'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import type { EveningGuide, FirstWeek } from '@/shared/stores/first-week-store'
 import {
@@ -14,7 +15,9 @@ import {
   useTodayTasks,
   useWrapUp,
 } from '../api/queries'
+import { useMorning } from '../hooks/use-morning'
 import { offeredAreas } from '../lib/areas'
+import { dayPlan } from '../lib/day'
 import { DAY, GRID, REST, TOP } from '../lib/layout'
 import type { Length } from '../lib/length'
 import { localMinute } from '../lib/now'
@@ -25,10 +28,14 @@ import type {
   TodayEvening,
   TodayHabit,
   TodayLogBlock,
+  TodayMorning,
 } from '../types'
 import { DayColumn } from './DayColumn'
+import { DayWalk } from './DayWalk'
 import { FirstSessionGuide } from './FirstSessionGuide'
 import { FirstWeekCard } from './FirstWeekCard'
+import { MorningGuide } from './MorningGuide'
+import type { MorningMoment } from './MorningGuide'
 import { PeriodPanel } from './PeriodPanel'
 import { TimerCard } from './TimerCard'
 import { TodaySkeleton } from './TodaySkeleton'
@@ -48,6 +55,8 @@ interface TodayPageProps {
   habits: (habits: TodayHabit[]) => ReactNode
   /** The day's end: today's review from Maghrib on, before it yesterday when it was left open (close feature). */
   evening: (day: TodayEvening, guide: EveningGuide) => ReactNode
+  /** The first morning after joining, or after days away: the sky that opens the day (close feature). */
+  morning: (day: TodayMorning, onEnd: (isEmpty: boolean) => void) => ReactNode
   /** The share image of the week just wrapped up (wrapup feature). */
   weekShare: (weekStart: string, onClose: () => void) => ReactNode
 }
@@ -60,6 +69,13 @@ type Opened =
   | { kind: 'week'; weekStart: string }
   | null
 
+const isMorning = (moment: FirstWeek['today']): moment is MorningMoment =>
+  moment === 'morning' ||
+  moment === 'small' ||
+  moment === 'back' ||
+  moment === 'change' ||
+  moment === 'tonight'
+
 /** Today, the work desk: the timer with the areas, the day around the prayers, notes and habits. */
 export function TodayPage({
   logWork,
@@ -68,12 +84,13 @@ export function TodayPage({
   notes,
   habits,
   evening,
+  morning,
   weekShare,
 }: TodayPageProps) {
   const today = useToday()
   const areas = useTodayAreas()
   const tasks = useTodayTasks()
-  const { owner, first, isDue } = useFirstWeekGuide(today.data?.date)
+  const { owner, name, first, isDue } = useFirstWeekGuide(today.data?.date)
   const plannedNext = usePlannedNext(
     today.data?.date,
     today.data?.hasPlan ?? true,
@@ -87,7 +104,7 @@ export function TodayPage({
     },
     [owner, update],
   )
-  const { due, done, weekStart } = useWrapUp(today.data?.date)
+  const { due, done, weekStart, weekEnd } = useWrapUp(today.data?.date)
   // One guide at a time: the first close goes before the first review, and the first session gives way.
   const leadsReview = due !== null && Boolean(first.review) && !first.evening
   useEffect(() => {
@@ -99,8 +116,20 @@ export function TodayPage({
     (today: FirstWeek['today']) => move({ today }),
     [move],
   )
+  const endWalk = useCallback(() => move({ today: null }), [move])
   const [guideSlot, setGuideSlot] = useState<HTMLElement | null>(null)
   const now = useNow()
+  const minute = today.data
+    ? localMinute(today.data, today.dataUpdatedAt, now)
+    : 0
+  const film = useMorning({
+    view: today.data,
+    minute,
+    owner,
+    first,
+    busy: Boolean(first.today || first.evening) || leadsReview || isDue,
+    move,
+  })
   const [opened, setOpened] = useState<Opened>(null)
   const [length, setLength] = useState<Length>('60')
   const close = () => setOpened(null)
@@ -127,7 +156,6 @@ export function TodayPage({
   }
 
   const view = today.data
-  const minute = localMinute(view, today.dataUpdatedAt, now)
   const areaList = areas.data ?? []
   const prayerMinute = (name: 'maghrib' | 'isha') =>
     view.prayers.find((p) => p.name === name)?.minute ?? Infinity
@@ -164,7 +192,7 @@ export function TodayPage({
         <WrapUpCard
           due={due}
           guide={
-            leadsReview && guideSlot
+            leadsReview && guideSlot && !film
               ? { isFirst: (first.review ?? '') >= weekStart, slot: guideSlot }
               : null
           }
@@ -200,7 +228,12 @@ export function TodayPage({
               areas: areaList,
               openTasks,
             },
-            { from: first.evening, slot: guideSlot, update: move },
+            {
+              from: first.evening,
+              // The first morning comes before any guide.
+              slot: film ? null : guideSlot,
+              update: move,
+            },
           )}
         </div>
         <div className={`${DAY} *:flex-1`}>
@@ -220,14 +253,57 @@ export function TodayPage({
           {habits(view.habits)}
         </div>
       </div>
-      {first.today ? (
+      {film || !first.today ? null : first.today === 'walk' ? (
+        <DayWalk onEnd={endWalk} />
+      ) : isMorning(first.today) ? (
+        <MorningGuide
+          key={first.today}
+          moment={first.today}
+          view={view}
+          minute={minute}
+          areas={areaList}
+          weekBegins={first.evening === view.date}
+          opened={opened?.kind === 'block' ? opened.name : null}
+          onMoment={setMoment}
+        />
+      ) : (
         <FirstSessionGuide
           moment={first.today}
           running={view.timer !== null}
           late={done?.late ?? false}
           onMoment={setMoment}
         />
-      ) : null}
+      )}
+      {film && !areas.isPending
+        ? morning(
+            {
+              date: view.date,
+              name,
+              minute,
+              prayers: view.prayers,
+              plan: dayPlan(view),
+              areas: areaList,
+              kind: film.isBack
+                ? 'back'
+                : first.evening === view.date
+                  ? 'week'
+                  : 'day',
+              daysLeft: weekLength({ start: view.date, end: weekEnd }),
+            },
+            (isEmpty) =>
+              move({
+                seen: view.date,
+                morning: null,
+                today: leadsReview
+                  ? null
+                  : !film.isFirst
+                    ? 'back'
+                    : isEmpty
+                      ? 'small'
+                      : 'morning',
+              }),
+          )
+        : null}
       <div ref={setGuideSlot} className="contents" />
       {opened?.kind === 'log' ? logWork(opened.block, close) : null}
       {opened?.kind === 'session' ? session(opened.id, close) : null}

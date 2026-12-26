@@ -4,9 +4,10 @@ import { GuideStop } from '@/shared/components/common/GuideStop'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import type { FirstWeek } from '@/shared/stores/first-week-store'
+import type { MorningMoment } from './MorningGuide'
 
 interface FirstSessionGuideProps {
-  moment: NonNullable<FirstWeek['today']>
+  moment: Exclude<FirstWeek['today'], MorningMoment | 'walk' | null>
   /** A timer is on: the first session has begun. */
   running: boolean
   /** The first week was wrapped up once the next had begun. */

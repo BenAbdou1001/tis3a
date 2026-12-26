@@ -340,6 +340,12 @@ describe('WeekPage', () => {
     expect(screen.getByRole('heading', { name: 'بقي 8 س' })).toHaveFocus()
   })
 
+  it('opens on the rebalance when a link asks for it', async () => {
+    mockApi(weekDtoFixture())
+    await renderWithRouter(<WeekPage {...slots()} opensRebalance />)
+    expect(await screen.findByText('rebalance 3')).toBeVisible()
+  })
+
   it('takes a new area to the rebalance for its first point', async () => {
     const user = userEvent.setup()
     await renderPage()

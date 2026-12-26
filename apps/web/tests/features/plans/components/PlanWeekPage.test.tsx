@@ -10,6 +10,7 @@ import type {
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlanWeekPage } from '@/features/plans'
+import { addDays } from '@/shared/lib/week'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import type { PlanFormValues } from '@/shared/types'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
@@ -191,6 +192,8 @@ describe('PlanWeekPage', () => {
     expect(creates).toEqual([
       expect.objectContaining({ weekStart: '2026-12-21', goalText: GOAL }),
     ])
+    // The first morning is the day after the first one planned.
+    expect(week().morning).toBe(addDays(week().evening ?? '', 1))
   })
 
   it('plans the next week for someone who joined after Isha on the last day', async () => {
@@ -201,8 +204,11 @@ describe('PlanWeekPage', () => {
     await renderWithRouter(<PlanWeekPage habits={habits} />)
     await user.click(await screen.findByRole('button', { name: 'بدء الأسبوع' }))
     await waitFor(() => expect(week().today).toBe('rest'))
-    // Tonight is no day of the plan: the first close to lead is tomorrow's.
-    expect(week().evening).toBe('2026-12-28')
+    // Tonight is no day of the plan: the first close to lead is tomorrow's, and so is the first morning.
+    expect(week()).toMatchObject({
+      evening: '2026-12-28',
+      morning: '2026-12-28',
+    })
     expect(creates[0]?.weekStart).toBe('2026-12-28')
   })
 

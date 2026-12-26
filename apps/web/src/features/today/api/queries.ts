@@ -88,6 +88,8 @@ const never = () => () => {}
 export function useWrapUp(date: string | undefined): {
   /** The week that is due. */
   weekStart: string
+  /** The last day of this week. */
+  weekEnd: string
   due: 'lastWeek' | 'thisWeek' | null
   done: { weekStart: string; minutes: number; late: boolean } | null
 } {
@@ -123,6 +125,7 @@ export function useWrapUp(date: string | undefined): {
     recap.data?.areas.reduce((sum, area) => sum + area.loggedMinutes, 0) ?? 0
   return {
     weekStart: lastPlan.data?.status === 'active' ? lastWeek : thisWeek,
+    weekEnd: week?.end ?? '',
     due:
       lastPlan.data?.status === 'active'
         ? 'lastWeek'
@@ -171,7 +174,12 @@ export function useFirstWeekGuide(date: string | undefined) {
     ),
     enabled: me.data !== undefined && from !== '' && open,
   })
-  return { owner: me.data?.id, first, isDue: open && plan.data === null }
+  return {
+    owner: me.data?.id,
+    name: me.data?.displayName ?? '',
+    first,
+    isDue: open && plan.data === null,
+  }
 }
 
 export const useTodayAreas = () => useQuery(areasOptions())

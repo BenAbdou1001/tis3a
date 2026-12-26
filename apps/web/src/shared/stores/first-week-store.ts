@@ -13,11 +13,27 @@ export interface FirstWeek {
   values: PlanFormValues | null
   /**
    * What the guide says on Today: start a session, rest until the week begins, or the first review is over. `home`: it
-   * only goes back to the logo.
+   * only goes back to the logo. After the first morning: begin the day (`small`: nothing was done the day before), change
+   * a part of it, then `tonight`; `back`: the user was away for days. `walk`: a new day, the dot walks down to now.
    */
-  today: 'session' | 'rest' | 'reviewed' | 'home' | null
+  today:
+    | 'session'
+    | 'rest'
+    | 'reviewed'
+    | 'home'
+    | 'morning'
+    | 'small'
+    | 'back'
+    | 'change'
+    | 'tonight'
+    | 'walk'
+    | null
   /** The first planned day, `YYYY-MM-DD`: the guide leads the first close from that day on. `null` once a day is closed. */
   evening: string | null
+  /** The day the first morning may play from, `YYYY-MM-DD`: the one after joining. `null` once it did. */
+  morning: string | null
+  /** The last day Today was opened after Fajr on this device, `YYYY-MM-DD`. */
+  seen: string | null
   /** The first planned day, `YYYY-MM-DD`: the guide leads the first review of a week. `null` once one is done. */
   review: string | null
 }
@@ -37,6 +53,8 @@ const START: FirstWeek = {
   values: null,
   today: null,
   evening: null,
+  morning: null,
+  seen: null,
   review: null,
 }
 
@@ -60,7 +78,12 @@ export const useFirstWeekStore = create<FirstWeekState>()(
       update: (owner, patch) =>
         set((state) => ({
           owner,
-          week: { ...(state.owner === owner ? state.week : START), ...patch },
+          // Kept by an older version, a week may lack a newer field.
+          week: {
+            ...START,
+            ...(state.owner === owner ? state.week : null),
+            ...patch,
+          },
         })),
       setSun: (sun) => set({ sun }),
       reset: () => set({ owner: null, week: START, sun: null }),

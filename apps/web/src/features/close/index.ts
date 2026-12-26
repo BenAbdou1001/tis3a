@@ -2,4 +2,4 @@
 export * from './components'
 export { closeKeys } from './api/keys'
 export { prefetchClosePreview } from './api/queries'
-export type { CloseDay, CloseHabit } from './types'
+export type { CloseDay, CloseHabit, MorningDay } from './types'

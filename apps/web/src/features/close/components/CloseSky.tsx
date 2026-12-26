@@ -26,7 +26,9 @@ import { SKY_TONES, doneAt, skyTone } from '@/shared/lib/sky'
 import { cn } from '@/shared/lib/utils'
 import { useCloseDay } from '../api/mutations'
 import { useDayFilm } from '../hooks/use-day-film'
+import { isOpenHabit } from '../lib/habits'
 import type { CloseArea, CloseHabit, ClosePreview } from '../types'
+import { OpenHabits } from './OpenHabits'
 import { SharePanel } from './SharePanel'
 
 interface CloseSkyProps {
@@ -41,9 +43,6 @@ interface CloseSkyProps {
   habitCheck: (habit: CloseHabit) => ReactNode
   onClose: () => void
 }
-
-const isOpen = (habit: CloseHabit) =>
-  habit.status !== 'done' && habit.status !== 'late'
 
 type Step = 'habits' | 'note' | 'seal'
 
@@ -70,7 +69,7 @@ export function CloseSky({
   const create = useCloseDay(preview.date)
   // Ticking one keeps its row: the list is the one the day ended with.
   const [openHabits] = useState(() =>
-    preview.habits.filter(isOpen).map((habit) => habit.id),
+    preview.habits.filter(isOpenHabit).map((habit) => habit.id),
   )
   const titleRef = useRef<HTMLHeadingElement>(null)
   const film = useDayFilm({
@@ -343,21 +342,12 @@ export function CloseSky({
                                 ? t('close.sky.habitsYesterday')
                                 : t('close.sky.habits')}
                             </h3>
-                            <ul className="flex flex-wrap justify-center gap-2">
-                              {preview.habits
-                                .filter((habit) =>
-                                  openHabits.includes(habit.id),
-                                )
-                                .map((habit) => (
-                                  <li
-                                    key={habit.id}
-                                    className="flex min-h-12 items-center rounded-full bg-card pe-5 text-sm"
-                                  >
-                                    {habitCheck(habit)}
-                                    {habit.name}
-                                  </li>
-                                ))}
-                            </ul>
+                            <OpenHabits
+                              habits={preview.habits.filter((habit) =>
+                                openHabits.includes(habit.id),
+                              )}
+                              habitCheck={habitCheck}
+                            />
                           </section>
                         ) : null}
                         <form.Field name="note">

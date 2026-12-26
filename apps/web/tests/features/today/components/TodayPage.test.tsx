@@ -1,10 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PlanStatus } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayPage } from '@/features/today'
-import type { TodayEvening } from '@/features/today'
+import type { TodayEvening, TodayMorning } from '@/features/today'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import type { EveningGuide } from '@/shared/stores/first-week-store'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
@@ -69,6 +69,9 @@ const slots = () => ({
     <p>notes of {areaId ?? 'every area'}</p>
   )),
   evening: vi.fn((_day: TodayEvening, _guide: EveningGuide) => null),
+  morning: vi.fn((_day: TodayMorning, _onEnd: (isEmpty: boolean) => void) => (
+    <p>the morning sky</p>
+  )),
   weekShare: (weekStart: string) => <p>share week {weekStart}</p>,
 })
 
@@ -79,6 +82,9 @@ describe('TodayPage', () => {
   useFetchAdapter()
   beforeEach(stubBrowserGlobals)
   afterEach(() => {
+    // Still on screen, the page would write the day it saw into the store of the next test.
+    cleanup()
+    useFirstWeekStore.getState().reset()
     vi.useRealTimers()
     restoreBrowserGlobals()
   })
@@ -347,7 +353,6 @@ describe('TodayPage', () => {
       expect(screen.queryByText('انتهى أسبوعك الأول')).toBeNull(),
     )
     window.sessionStorage.clear()
-    useFirstWeekStore.getState().reset()
   })
 
   it('offers the image of the week once it is wrapped up', async () => {
@@ -366,7 +371,7 @@ describe('TodayPage', () => {
   })
 
   describe('the first week', () => {
-    const { update, reset } = useFirstWeekStore.getState()
+    const { update } = useFirstWeekStore.getState()
     const USER = meFixture().id
     const moment = () => useFirstWeekStore.getState().week.today
     const noAreas = () =>
@@ -376,7 +381,6 @@ describe('TodayPage', () => {
     beforeEach(() => {
       Element.prototype.scrollIntoView = () => {}
     })
-    afterEach(reset)
 
     it('offers the first plan to someone who has none', async () => {
       mockApi()
@@ -451,6 +455,167 @@ describe('TodayPage', () => {
       expect(useFirstWeekStore.getState().week).toMatchObject({
         today: null,
         evening: '2026-06-18',
+      })
+    })
+
+    describe('the next mornings', () => {
+      const week = () => useFirstWeekStore.getState().week
+      const open = async (
+        first: Parameters<typeof update>[1],
+        time = '09:00',
+        overrides: Parameters<typeof todayFixture>[0] = { sessionsToday: [] },
+      ) => {
+        update(USER, first)
+        const page = await renderAt(time, overrides)
+        await waitFor(() => expect(page.evening).toHaveBeenCalled())
+        return page
+      }
+      const says = (name: string) => screen.findByRole('heading', { name })
+      const end = (page: ReturnType<typeof slots>, isEmpty: boolean) =>
+        act(() => page.morning.mock.lastCall?.[1](isEmpty))
+
+      it('opens the first morning with the sky, before any guide', async () => {
+        const page = await open({
+          morning: '2026-06-18',
+          evening: '2026-06-17',
+          seen: '2026-06-17',
+        })
+        expect(await screen.findByText('the morning sky')).toBeVisible()
+        expect(page.morning.mock.lastCall?.[0]).toMatchObject({
+          date: '2026-06-18',
+          name: meFixture().displayName,
+          minute: 9 * 60,
+          kind: 'day',
+          // Thursday of a week that ends on Sunday.
+          daysLeft: 4,
+        })
+        expect(page.morning.mock.lastCall?.[0].plan[0]).toMatchObject({
+          block: 'after_fajr',
+          areaId: WORK_ID,
+        })
+        expect(page.evening.mock.lastCall?.[1].slot).toBeNull()
+
+        end(page, false)
+        expect(screen.queryByText('the morning sky')).toBeNull()
+        expect(week()).toMatchObject({
+          seen: '2026-06-18',
+          morning: null,
+          today: 'morning',
+        })
+        expect(await says('يومك يبدأ بـ العمل')).toBeVisible()
+      })
+
+      it('starts small after a day without work, then shows how a day changes', async () => {
+        const user = userEvent.setup()
+        const page = await open({ morning: '2026-06-18' })
+        await screen.findByText('the morning sky')
+        end(page, true)
+        expect(await says('ابدأ بخمس دقائق')).toBeVisible()
+
+        act(() => update(USER, { today: 'change' }))
+        expect(await says('إن تغيّر يومك، غيّر خطته')).toBeVisible()
+        await user.click(
+          within(day()).getByRole('button', { name: /^قبل الظهر، الدراسة/ }),
+        )
+        expect(
+          await screen.findByRole('heading', {
+            name: 'لهذا اليوم فقط',
+            hidden: true,
+          }),
+        ).toBeInTheDocument()
+        // Closing the panel moves on.
+        await user.keyboard('{Escape}')
+        expect(await says('الباقي تعرفه')).toBeVisible()
+        await user.click(screen.getByRole('button', { name: 'حسنًا' }))
+        expect(moment()).toBe('home')
+      })
+
+      it('says the day has begun once the timer runs', async () => {
+        const user = userEvent.setup()
+        update(USER, { today: 'morning', seen: '2026-06-18' })
+        await renderAt('09:00', { timer: timerFixture() })
+        expect(await says('بدأ يومك')).toBeVisible()
+        await user.click(screen.getByRole('button', { name: 'التالي' }))
+        expect(moment()).toBe('change')
+      })
+
+      it('names what comes next in a time of rest', async () => {
+        const rest = todayFixture().blocks.map((block) =>
+          block.name === 'after_dhuhr'
+            ? { ...block, type: 'rest' as const, areaId: null }
+            : block,
+        )
+        update(USER, { today: 'morning', seen: '2026-06-18' })
+        await renderAt('14:20', { blocks: rest, sessionsToday: [] })
+        expect(await says('الآن وقت راحتك')).toBeVisible()
+        expect(
+          screen.getByText(/^التالي: العمل، بعد العصر 17:20/),
+        ).toBeVisible()
+      })
+
+      it('welcomes back after three days away, without the two steps', async () => {
+        const user = userEvent.setup()
+        const page = await open({ seen: '2026-06-15' })
+        await screen.findByText('the morning sky')
+        expect(page.morning.mock.lastCall?.[0].kind).toBe('back')
+        end(page, true)
+        expect(await says('ابدأ من اليوم')).toBeVisible()
+        expect(
+          screen.getByRole('link', { name: 'أعد التوزيع' }),
+        ).toHaveAttribute('href', '/week?rebalance=true')
+        await user.click(screen.getByRole('button', { name: 'أكمل لاحقًا' }))
+        expect(moment()).toBe('home')
+      })
+
+      it('only walks the dot down the day on every other morning', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query.includes('min-width'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }))
+        const page = await open({ seen: '2026-06-17' })
+        await waitFor(() => expect(moment()).toBe('walk'))
+        expect(week().seen).toBe('2026-06-18')
+        expect(page.morning).not.toHaveBeenCalled()
+        await waitFor(() => expect(moment()).toBeNull(), { timeout: 5000 })
+      })
+
+      it.each<
+        [
+          string,
+          Parameters<typeof update>[1],
+          string,
+          Parameters<typeof todayFixture>[0],
+        ]
+      >([
+        ['the first visit on this device', {}, '09:00', {}],
+        [
+          'a day without a plan',
+          { morning: '2026-06-18' },
+          '09:00',
+          { plan: null },
+        ],
+        ['the evening', { morning: '2026-06-18' }, '20:30', {}],
+        [
+          'a running timer',
+          { morning: '2026-06-18' },
+          '09:00',
+          { timer: timerFixture() },
+        ],
+      ])('plays nothing on %s', async (_when, first, time, overrides) => {
+        const page = await open(first, time, overrides)
+        await waitFor(() => expect(week().seen).toBe('2026-06-18'))
+        expect(page.morning).not.toHaveBeenCalled()
+        expect(moment()).toBeNull()
+        // The first morning still waits for a day that can show it.
+        expect(week().morning).toBe(first.morning ?? null)
+      })
+
+      it('waits for Fajr', async () => {
+        const page = await open({ morning: '2026-06-18' }, '03:00')
+        expect(page.morning).not.toHaveBeenCalled()
+        expect(week().seen).toBeNull()
       })
     })
 

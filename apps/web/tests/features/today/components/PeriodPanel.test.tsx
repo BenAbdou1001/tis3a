@@ -90,6 +90,7 @@ describe('PeriodPanel', () => {
         notes={() => null}
         habits={() => null}
         evening={() => null}
+        morning={() => null}
         weekShare={() => null}
       />,
     )

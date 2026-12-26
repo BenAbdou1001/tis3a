@@ -22,10 +22,19 @@ interface DaySkyProps {
   sign: number
   /** The names of the prayers around the arc. */
   labels: boolean
+  /** The sessions are only planned: all of them show, faint, and so do the prayers to come. */
+  ahead?: boolean
 }
 
 /** The day as a sky: the arc from Fajr to Isha, each session a line in its area's colour. The words beside it say the same. */
-export function DaySky({ day, areas, minute, sign, labels }: DaySkyProps) {
+export function DaySky({
+  day,
+  areas,
+  minute,
+  sign,
+  labels,
+  ahead = false,
+}: DaySkyProps) {
   const hours = skyHours(day)
   const over = minute >= hours.to
   const sun = skyPoint(skyAt(Math.min(minute, hours.to), hours), sign)
@@ -43,11 +52,12 @@ export function DaySky({ day, areas, minute, sign, labels }: DaySkyProps) {
         className="stroke-current opacity-20"
       />
       {day.sessions.map((session) => {
-        const done = doneAt(session, minute)
+        const done = ahead ? 1 : doneAt(session, minute)
         const area = areas.find((entry) => entry.id === session.areaId)
         return done > 0 ? (
           <path
             key={`${session.start}-${session.areaId}`}
+            data-sky-session={session.start}
             d={skyArc(
               skyAt(session.start, hours),
               skyAt(session.start + session.minutes * done, hours),
@@ -58,6 +68,7 @@ export function DaySky({ day, areas, minute, sign, labels }: DaySkyProps) {
             strokeLinecap="round"
             className={cn(
               'stroke-current',
+              ahead && 'opacity-45',
               // An archived area keeps its line, in neutral.
               area ? SWATCH_INK[area.swatch] : 'text-muted-foreground',
             )}
@@ -72,11 +83,15 @@ export function DaySky({ day, areas, minute, sign, labels }: DaySkyProps) {
             key={prayer.name}
             className={cn(
               'transition-opacity duration-500',
-              reached ? 'opacity-100' : 'opacity-0',
+              reached ? 'opacity-100' : ahead ? 'opacity-45' : 'opacity-0',
             )}
           >
             <g transform={`translate(${skyPoint(at, sign)})`}>
-              <circle r={8} className="fill-current" />
+              <circle
+                r={8}
+                data-sky-prayer={prayer.name}
+                className="fill-current"
+              />
             </g>
             {labels ? (
               <g
