@@ -12,6 +12,7 @@ import {
     AuthOauthCookiePath,
 } from '@modules/auth/constants/auth.constant';
 import { AuthDomain } from '@modules/auth/domains/auth.domain';
+import type { AuthChangePasswordRequestDto } from '@modules/auth/dtos/request/auth.change-password.request.dto';
 import type { AuthForgotPasswordRequestDto } from '@modules/auth/dtos/request/auth.forgot-password.request.dto';
 import type { AuthGoogleCallbackRequestDto } from '@modules/auth/dtos/request/auth.google-callback.request.dto';
 import type { AuthGoogleTokenRequestDto } from '@modules/auth/dtos/request/auth.google-token.request.dto';
@@ -219,6 +220,22 @@ export class AuthHttpService {
     ): Promise<IResponseReturn<AuthSessionResponseDto>> {
         const { client } = body;
         const session = await this.authDomain.resetPassword(
+            body,
+            userAgent ?? null,
+        );
+
+        return this.answer(session, client, response);
+    }
+
+    async changePassword(
+        userId: string,
+        body: AuthChangePasswordRequestDto,
+        userAgent: string | undefined,
+        response: IAuthCookieWriter,
+    ): Promise<IResponseReturn<AuthSessionResponseDto>> {
+        const { client } = body;
+        const session = await this.authDomain.changePassword(
+            userId,
             body,
             userAgent ?? null,
         );

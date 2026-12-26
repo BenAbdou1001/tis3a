@@ -21,6 +21,7 @@ import {
 import { shiftDate, weekOf } from '@common/prayer/utils/prayer.week.util';
 
 const FALLBACK_RULE: HighLatRule = 'seventh_of_the_night';
+const NO_OFFSETS = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
 
 /** Offline, deterministic prayer times (decision D-04). The only place that calls `adhan`. */
 @Injectable()
@@ -50,6 +51,7 @@ export class PrayerService {
     /**
      * The five prayers of a local date, as UTC instants and local minutes of the day.
      * Applies the user's high-latitude rule; when it gives no usable day, falls back to `seventh_of_the_night`.
+     * The user's own minutes are left out of a day they would break (two prayers crossing, Isha past midnight).
      */
     times(input: IPrayerTimesInput): IPrayerTimes {
         const { lat, lng, date, timezone } = input;
@@ -66,16 +68,19 @@ export class PrayerService {
             throw new PrayerCalculationFailedException();
         }
 
-        const attempt = (rule: HighLatRule) => {
+        const compute = (rule: HighLatRule, offsets = input.offsets) => {
             const params = calculationParameters(
                 input.method,
                 input.madhab,
                 rule,
+                offsets,
             );
             const instants = calculateInstants(lat, lng, day, params);
             const minutes = usableMinutes(instants, timezone);
             return minutes && { instants, minutes };
         };
+        const attempt = (rule: HighLatRule) =>
+            compute(rule) ?? (input.offsets ? compute(rule, NO_OFFSETS) : null);
 
         const primary = attempt(input.highLatRule);
         if (primary) {

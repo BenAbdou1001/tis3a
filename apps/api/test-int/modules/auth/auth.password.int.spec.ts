@@ -129,6 +129,44 @@ describe('Password reset and email verification (HTTP + PostgreSQL)', () => {
         expect(fresh.status).toBe(200);
     });
 
+    it('changes the password of a signed-in user: the other sessions end, this one goes on', async () => {
+        const address = email();
+        const registered = await register(address);
+        const { accessToken, refreshToken } = registered.body.data.tokens;
+        const change = (currentPassword: string) =>
+            request(server())
+                .put('/v1/me/password')
+                .set('Authorization', `Bearer ${accessToken as string}`)
+                .send({ currentPassword, newPassword, client: 'mobile' });
+
+        const wrong = await change('not-my-password');
+        expect(wrong.status).toBe(422);
+        expect((await login(address, password)).status).toBe(200);
+
+        const done = await change(password);
+
+        expect(done.status).toBe(200);
+        const refresh = (token: string) =>
+            request(server())
+                .post('/v1/auth/refresh')
+                .send({ client: 'mobile', refreshToken: token });
+        expect((await refresh(refreshToken as string)).status).toBe(401);
+        expect((await login(address, password)).status).toBe(401);
+        expect((await login(address, newPassword)).status).toBe(200);
+        expect(
+            (await refresh(done.body.data.tokens.refreshToken as string))
+                .status,
+        ).toBe(200);
+    });
+
+    it('refuses a password change without a session', async () => {
+        const response = await request(server())
+            .put('/v1/me/password')
+            .send({ currentPassword: password, newPassword, client: 'mobile' });
+
+        expect(response.status).toBe(401);
+    });
+
     it('refuses a reset token used twice', async () => {
         const address = email();
         await register(address);

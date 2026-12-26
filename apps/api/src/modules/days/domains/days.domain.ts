@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Block, BlockType } from '@tis3a/contracts';
 import { PrayerService } from '@common/prayer/services/prayer.service';
 import { blocksForDay } from '@common/prayer/utils/prayer.blocks.util';
+import { weekdayOf } from '@common/prayer/utils/prayer.week.util';
 import { BlocksDomain } from '@modules/blocks/domains/blocks.domain';
 import { DaysRangeMaxDays } from '@modules/days/constants/days.constant';
 import { DaysRangeTooLongException } from '@modules/days/exceptions/days.range-too-long.exception';
@@ -37,13 +38,18 @@ export class DaysDomain {
                 method: settings.calcMethod,
                 madhab: settings.madhab,
                 highLatRule: settings.highLatRule,
+                offsets: settings.prayerOffsets,
             });
+            const weekday = weekdayOf(date);
+            const off = weekday !== null && settings.daysOff.includes(weekday);
 
             return {
                 date,
                 timezone,
                 times,
-                blocks: blocksForDay(times.minutes, types),
+                blocks: blocksForDay(times.minutes, types).map(block =>
+                    off ? { ...block, type: 'rest' } : block,
+                ),
             };
         };
     }

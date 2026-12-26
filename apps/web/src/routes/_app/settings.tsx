@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AreasSettingsList, areasListOptions } from '@/features/areas'
-import { VerifyEmailBanner, useAccount } from '@/features/auth'
+import { ChangePassword, VerifyEmailBanner, useAccount } from '@/features/auth'
 import { HabitsSettingsList, habitsListOptions } from '@/features/habits'
 import {
   PrayerReminder,
@@ -49,6 +49,7 @@ function SettingsRoute() {
         reminders={<RemindersSettings />}
         areas={<AreasSettingsList />}
         habits={<HabitsSettingsList />}
+        password={<ChangePassword />}
         onSignOut={account?.onSignOut}
         signingOut={account?.signingOut}
       />

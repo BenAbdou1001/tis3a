@@ -45,3 +45,7 @@ export const resetSchema = z
     path: ['confirm'],
     message: 'auth.validation.passwordMismatch',
   })
+
+export const changeSchema = resetSchema.and(
+  z.object({ current: z.string().min(1, 'auth.validation.passwordRequired') }),
+)

@@ -34,7 +34,13 @@ import type {
 import { UsersRepository } from '@modules/users/repositories/users.repository';
 
 /** The settings that move the prayer times: a change to any of them reaches the prayer-times listeners. */
-const PrayerTimesKeys = ['location', 'calcMethod', 'madhab', 'highLatRule'];
+const PrayerTimesKeys = [
+    'location',
+    'calcMethod',
+    'madhab',
+    'highLatRule',
+    'prayerOffsets',
+];
 
 @Injectable()
 export class UsersDomain {
@@ -264,7 +270,7 @@ export class UsersDomain {
 
     /**
      * Writes the given settings in one statement and flattens `location` into its columns. `refetch` names what a
-     * client reloads: prayer times and blocks depend on the location, method, madhab and high-latitude rule only.
+     * client reloads: what moves the prayer times moves the blocks, and the days off change what the blocks are for.
      */
     async updateSettings(
         userId: string,
@@ -291,7 +297,10 @@ export class UsersDomain {
         if (timesChanged) {
             await this.notifyPrayerTimesChanged(userId);
         }
-        const refetch = timesChanged ? (['today', 'days'] as const) : [];
+        const refetch =
+            timesChanged || 'daysOff' in changes
+                ? (['today', 'days'] as const)
+                : [];
 
         return { ...(await this.getOneById(userId)), refetch: [...refetch] };
     }

@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { Search, SlidersHorizontal } from 'lucide-react'
+import { PRAYERS } from '@tis3a/contracts'
 import { LabeledSelect } from '@/shared/components/common/LabeledSelect'
 import { SettingsItem } from '@/shared/components/common/SettingsItem'
 import { CitySearch } from '@/shared/components/common/CitySearch'
@@ -12,16 +13,21 @@ import { useSaveSettings } from '../api/mutations'
 import { MIN_SEARCH_LENGTH, useCitySearch } from '../api/queries'
 import { highLatOptions, madhabOptions, methodOptions } from '../lib/options'
 import type { SettingsView } from '../types'
+import { PrayerOffsetsDialog } from './PrayerOffsetsDialog'
 import { SaveError } from './SaveError'
 import { SettingsRow } from './SettingsRow'
 
 // Nominatim matches whole words only: wait for a pause long enough to mean the name is typed.
 const SEARCH_DELAY_MS = 800
 
-/** City, the calculation method, the Asr method, and (far from the equator) the high-latitude rule. */
+const signed = (minutes: number) => (minutes > 0 ? `+${minutes}` : minutes)
+
+/** City, the calculation method, the minutes of the user's mosque, the Asr method, and (far from the equator) the high-latitude rule. */
 export function LocationRow({ settings }: { settings: SettingsView }) {
   const [changing, setChanging] = useState(false)
   const [text, setText] = useState('')
+  const [matching, setMatching] = useState(false)
+  const moved = PRAYERS.filter((prayer) => settings.prayerOffsets[prayer] !== 0)
   const city = useSmoothHeight<HTMLDivElement>()
   const term = useDebouncedValue(text.trim(), SEARCH_DELAY_MS)
   const search = useCitySearch(term)
@@ -104,6 +110,41 @@ export function LocationRow({ settings }: { settings: SettingsView }) {
         disabled={save.isPending}
         onChange={(madhab) => save.mutate({ madhab })}
       />
+      <SettingsItem
+        label={t('settings.location.mosque')}
+        description={t('settings.location.mosqueNote')}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full justify-between bg-transparent px-3 font-normal shadow-xs sm:w-72"
+          onClick={() => setMatching(true)}
+        >
+          <span className="min-w-0 truncate">
+            <span className="sr-only">
+              {t('settings.location.mosqueChange')}
+            </span>{' '}
+            {moved.length === 0
+              ? t('settings.location.mosqueNone')
+              : moved.map((prayer, index) => (
+                  <Fragment key={prayer}>
+                    {index > 0 ? t('common.listSeparator') : null}
+                    {t(`prayers.${prayer}`)}{' '}
+                    <bdi dir="ltr" className="font-num">
+                      {signed(settings.prayerOffsets[prayer])}
+                    </bdi>
+                  </Fragment>
+                ))}
+          </span>
+          <SlidersHorizontal aria-hidden="true" className="opacity-50" />
+        </Button>
+      </SettingsItem>
+      {matching ? (
+        <PrayerOffsetsDialog
+          settings={settings}
+          onClose={() => setMatching(false)}
+        />
+      ) : null}
       {needsHighLatitudeRule(settings.lat) ? (
         <LabeledSelect
           label={t('settings.location.highLat')}

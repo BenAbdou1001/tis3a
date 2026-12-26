@@ -1,4 +1,7 @@
-import type { CalcMethod, HighLatRule, Madhab, Weekday } from './shared.js'
+import type { CalcMethod, HighLatRule, Madhab, Prayer, Weekday } from './shared.js'
+
+/** How many minutes a prayer can be moved, earlier or later, to match the user's mosque. */
+export const PRAYER_OFFSET_MAX = 30
 
 export const THEMES = ['light', 'dark', 'system'] as const
 export type Theme = (typeof THEMES)[number]
@@ -13,6 +16,10 @@ export interface MeSettingsDto {
   calcMethod: CalcMethod
   madhab: Madhab
   highLatRule: HighLatRule
+  /** Minutes added to each computed time to match the user's mosque; negative is earlier. */
+  prayerOffsets: Record<Prayer, number>
+  /** Weekdays without focus: every block of them is rest, whatever the block settings say. */
+  daysOff: Weekday[]
   /** The week-start day weeks are aligned on now. */
   weekStartDow: Weekday
   /**
@@ -80,6 +87,10 @@ export interface MeSettingsUpdateRequest {
   calcMethod?: CalcMethod
   madhab?: Madhab
   highLatRule?: HighLatRule
+  /** All five prayers together, whole minutes from −`PRAYER_OFFSET_MAX` to `PRAYER_OFFSET_MAX`. */
+  prayerOffsets?: Record<Prayer, number>
+  /** The whole list, each day once, at most six. It applies to every day, like a block change. */
+  daysOff?: Weekday[]
   /** Applies at once while no week from today on is planned; else it waits (see `MeSettingsDto.weekStartNext`). */
   weekStartDow?: Weekday
   /** 60–4200 minutes, in steps of 30. */

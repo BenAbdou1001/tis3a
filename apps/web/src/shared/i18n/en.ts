@@ -98,6 +98,7 @@ export const en: Catalogue = {
       useGoogle: 'This account uses Google. Continue with Google.',
       tokenInvalid:
         'This link has expired or no longer works. Request a new one.',
+      passwordIncorrect: 'The current password is incorrect.',
       tooManyAttempts: {
         zero: 'Too many attempts. Try again in a moment.',
         one: 'Too many attempts. Try again in 1 minute.',
@@ -183,6 +184,7 @@ export const en: Catalogue = {
       name: 'Name',
       email: 'Email',
       password: 'Password',
+      currentPassword: 'Current password',
       newPassword: 'New password',
       confirmPassword: 'Confirm password',
       showPassword: 'Show password',
@@ -212,6 +214,11 @@ export const en: Catalogue = {
       submit: 'Save password',
       invalidTitle: 'This link no longer works',
       requestNew: 'Request a new link',
+    },
+    change: {
+      open: 'Change password',
+      note: 'You stay signed in here. Your other devices are signed out.',
+      done: 'New password saved',
     },
     verify: {
       pendingTitle: 'Verifying your email…',
@@ -344,6 +351,12 @@ export const en: Catalogue = {
       method: 'Calculation method',
       madhab: 'Asr calculation',
       madhabs: { shafi: "Shafi'i", hanafi: 'Hanafi' },
+      mosque: 'Match your mosque',
+      mosqueNote: 'Move each prayer a few minutes earlier or later.',
+      mosqueNone: 'No change',
+      mosqueChange: 'Adjust the times',
+      mosqueMinutes: '{prayer} minutes',
+      mosqueSave: 'Save the times',
       highLat: 'High-latitude rule',
       highLatRules: {
         middle_of_the_night: 'Middle of the night',
@@ -368,6 +381,9 @@ export const en: Catalogue = {
       startNote: 'If your week is planned, this applies after it ends',
       startFrom:
         'Weeks start on {day} {date}; the days before it make a short week',
+      daysOff: 'Days without focus',
+      daysOffNote:
+        'All their periods are rest. Your target goes to the other days.',
       target: 'Weekly target (hours)',
       perPoint: '~{hours} h per point',
       save: 'Save target',

@@ -4,6 +4,7 @@ import {
     check,
     date,
     integer,
+    jsonb,
     numeric,
     pgEnum,
     pgTable,
@@ -12,6 +13,7 @@ import {
     timestamp,
     uuid,
 } from 'drizzle-orm/pg-core';
+import type { Prayer } from '@tis3a/contracts';
 import { usersTable } from '@modules/users/tables/users.table';
 
 export const calcMethodEnum = pgEnum('calc_method_enum', [
@@ -52,6 +54,13 @@ export const userSettingsTable = pgTable(
         highLatRule: highLatRuleEnum('high_lat_rule')
             .notNull()
             .default('middle_of_the_night'),
+        /** Minutes added to each computed time to match the user's mosque. */
+        prayerOffsets: jsonb('prayer_offsets')
+            .$type<Record<Prayer, number>>()
+            .notNull()
+            .default({ fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }),
+        /** Weekdays without focus (0 = Monday … 6 = Sunday). */
+        daysOff: smallint('days_off').array().notNull().default([]),
         weekStartDow: smallint('week_start_dow').notNull().default(0),
         /** A1.8 FR-04: a week-start change waiting for the planned weeks to end; it applies from `weekStartNextFrom`. */
         weekStartDowNext: smallint('week_start_dow_next'),

@@ -36,6 +36,7 @@ describe('DaysDomain', () => {
                 calcMethod: 'isna',
                 madhab: 'shafi',
                 highLatRule: 'seventh_of_the_night',
+                daysOff: [],
             },
         });
         blocks.getSettings.mockResolvedValue(new BlocksUtil().defaults());
@@ -50,6 +51,52 @@ describe('DaysDomain', () => {
         });
         expect(day.blocks.map(block => block.name)).toEqual([...BLOCKS]);
         expect(day.times.minutes.fajr).toBeLessThan(day.times.minutes.dhuhr);
+    });
+
+    it('moves a prayer and the blocks around it by the minutes of the mosque', async () => {
+        const plain = await domain.dayFor('u1', '2026-06-21');
+        const { settings } = await users.getOneById();
+        users.getOneById.mockResolvedValue({
+            settings: {
+                ...settings,
+                prayerOffsets: {
+                    fajr: 0,
+                    dhuhr: 5,
+                    asr: 0,
+                    maghrib: 0,
+                    isha: 0,
+                },
+            },
+        });
+
+        const day = await domain.dayFor('u1', '2026-06-21');
+
+        expect(day.times.minutes).toEqual({
+            ...plain.times.minutes,
+            dhuhr: plain.times.minutes.dhuhr + 5,
+        });
+        expect(day.blocks[3]?.startMinute).toBe(
+            (plain.blocks[3]?.startMinute ?? 0) + 5,
+        );
+    });
+
+    it('makes every block of a day off rest, and leaves the other days', async () => {
+        const { settings } = await users.getOneById();
+        // 4 = Friday.
+        users.getOneById.mockResolvedValue({
+            settings: { ...settings, daysOff: [4] },
+        });
+
+        const [thursday, friday] = await domain.rangeFor(
+            'u1',
+            '2026-06-18',
+            '2026-06-19',
+        );
+
+        expect(friday?.blocks.every(({ type }) => type === 'rest')).toBe(true);
+        expect(thursday?.blocks.some(({ type }) => type === 'focus')).toBe(
+            true,
+        );
     });
 
     it('refuses a user without a location', async () => {

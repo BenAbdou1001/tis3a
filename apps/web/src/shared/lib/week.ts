@@ -5,7 +5,7 @@ import { hmIn, localDateIn } from '@/shared/lib/date'
 /** Saturday first, then the week in order (0 = Monday … 6 = Sunday): how a week-start picker reads right to left. */
 const WEEK_ORDER: readonly Weekday[] = [5, 6, 0, 1, 2, 3, 4]
 
-/** The seven days as week-start choices (settings and onboarding). */
+/** The seven days as choices (settings and onboarding). */
 export const weekStartOptions = () =>
   WEEK_ORDER.map((day) => ({
     value: String(day),
@@ -21,11 +21,13 @@ export interface Week {
   end: string
 }
 
+/** The weekday of `date` as the API counts it: 0 = Monday … 6 = Sunday (`getUTCDay` counts from Sunday). */
+export const weekdayOf = (date: string): Weekday =>
+  ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) as Weekday
+
 /** The first day of the week holding `date` when weeks start on `dow`. */
 function alignedStart(date: string, dow: Weekday): string {
-  // getUTCDay counts from Sunday, the API from Monday.
-  const weekday = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7
-  return addDays(date, -((weekday - dow + 7) % 7))
+  return addDays(date, -((weekdayOf(date) - dow + 7) % 7))
 }
 
 /**

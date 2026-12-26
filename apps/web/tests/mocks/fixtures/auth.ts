@@ -19,6 +19,8 @@ export const meFixture = (overrides: Partial<MeDto> = {}): MeDto => ({
     calcMethod: 'mwl',
     madhab: 'shafi',
     highLatRule: 'middle_of_the_night',
+    prayerOffsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
+    daysOff: [],
     weekStartDow: 0,
     weekStartNext: null,
     weeklyTargetMinutes: 1140,

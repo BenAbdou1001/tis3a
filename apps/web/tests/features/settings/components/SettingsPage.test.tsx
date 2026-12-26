@@ -328,6 +328,65 @@ describe('SettingsPage', () => {
     )
   })
 
+  it('moves a prayer to match the mosque, showing the time it gives', async () => {
+    const user = userEvent.setup()
+    const puts = mockApi(
+      algiers({
+        prayerOffsets: { fajr: 0, dhuhr: 2, asr: 0, maghrib: 0, isha: 0 },
+      }),
+    )
+    await renderPage('day')
+    await user.click(await screen.findByRole('button', { name: /الظهر \+2/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'مطابقة مسجدك' })
+    const save = within(dialog).getByRole('button', { name: 'حفظ المواقيت' })
+    expect(save).toBeDisabled()
+    const fajr = within(dialog).getByRole('group', { name: 'دقائق الفجر' })
+    await user.click(within(fajr).getByRole('button', { name: 'إنقاص' }))
+    expect(await within(dialog).findByText('06:14')).toBeInTheDocument()
+    // Today's answer already carries the saved minutes.
+    expect(within(dialog).getByText('12:09')).toBeInTheDocument()
+    await user.click(save)
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    expect(puts).toEqual([
+      { prayerOffsets: { fajr: -1, dhuhr: 2, asr: 0, maghrib: 0, isha: 0 } },
+    ])
+  })
+
+  it('saves the days without focus at once and leaves one day to plan', async () => {
+    const user = userEvent.setup()
+    const puts = mockApi(algiers({ daysOff: [0, 1, 2, 3] }))
+    await renderPage('areas')
+    const days = await screen.findByRole('toolbar', {
+      name: 'أيام بلا تركيز',
+    })
+    const day = (name: string) => within(days).getByRole('button', { name })
+    expect(day('الاثنين')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(day('الجمعة'))
+    await user.click(day('السبت'))
+    await waitFor(() =>
+      expect(puts).toEqual([
+        { daysOff: [0, 1, 2, 3, 4] },
+        { daysOff: [0, 1, 2, 3, 4, 5] },
+      ]),
+    )
+    expect(day('الأحد')).toBeDisabled()
+  })
+
+  it('offers the password change only to an account with a password', async () => {
+    mockApi({ ...algiers(), hasPassword: false })
+    const { unmount } = await renderWithRouter(
+      <SettingsPage section="account" password={<p>كلمة السر</p>} />,
+    )
+    await screen.findByText('salma@example.com')
+    expect(screen.queryByText('كلمة السر')).not.toBeInTheDocument()
+    unmount()
+    mockApi({ ...algiers(), hasPassword: true })
+    await renderWithRouter(
+      <SettingsPage section="account" password={<p>كلمة السر</p>} />,
+    )
+    expect(await screen.findByText('كلمة السر')).toBeInTheDocument()
+  })
+
   it('shows a waiting week-start change: its day picked and the day it applies from', async () => {
     mockApi(
       algiers({

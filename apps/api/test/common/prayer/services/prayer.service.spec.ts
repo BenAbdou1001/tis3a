@@ -310,4 +310,28 @@ describe('PrayerService.times', () => {
             httpStatus: HttpStatus.UNPROCESSABLE_ENTITY,
         });
     });
+
+    it('leaves out the minutes that would break the day', () => {
+        const service = new PrayerService();
+        const oslo = {
+            ...base,
+            lat: 59.9139,
+            lng: 10.7522,
+            timezone: 'Europe/Oslo',
+            method: 'mwl' as const,
+            highLatRule: 'seventh_of_the_night' as const,
+        };
+        const offsets = { fajr: 2, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+
+        expect(service.times({ ...oslo, offsets }).minutes.fajr).toBe(
+            service.times(oslo).minutes.fajr + 2,
+        );
+        // Isha is at 23:28: 32 minutes later is the next day.
+        expect(
+            service.times({
+                ...oslo,
+                offsets: { ...offsets, isha: 32 },
+            }).minutes,
+        ).toEqual(service.times(oslo).minutes);
+    });
 });

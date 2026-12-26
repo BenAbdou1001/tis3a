@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type {
+  AuthChangePasswordRequest,
   AuthLoginRequest,
   AuthRegisterRequest,
   AuthResetPasswordRequest,
@@ -52,6 +53,11 @@ export const useRegister = () =>
 export const useResetPassword = (token: string) =>
   useSessionMutation((values: Pick<AuthResetPasswordRequest, 'password'>) =>
     authService.resetPassword({ ...values, token, client: 'web' }),
+  )
+
+export const useChangePassword = () =>
+  useSessionMutation((values: Omit<AuthChangePasswordRequest, 'client'>) =>
+    authService.changePassword({ ...values, client: 'web' }),
   )
 
 export const useForgotPassword = () =>

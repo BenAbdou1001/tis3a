@@ -12,6 +12,9 @@ The API is the only token issuer (decision D-03). No auth SaaS, no Passport.
   is unknown so timing does not leak it.
 - Email verification and password reset use single-use tokens (`auth_tokens`, stored sha256-hashed; reset 1 h,
   verification 24 h). "Forgot password" answers the same for unknown emails.
+- **Changing the password** (`PUT /v1/me/password`) asks for the current one, ends every session and open reset link, and
+  signs the calling client in again. Wrong guesses are capped per user like logins and answer 422, not 401: the session is
+  fine. It is under `/me` because clients refresh an expired access token for every path but `/auth`.
 
 ## Tokens
 

@@ -53,6 +53,21 @@ describe('planDays', () => {
     }
   })
 
+  it('keeps a day without focus free, whatever the settings say', () => {
+    const now = { date: '2026-12-21', time: '00:00' }
+    const plan = planDays(
+      [{ ...day('2026-12-21'), off: true }, day('2026-12-22')],
+      focus,
+      [{ key: 'a', minutes: 90 }],
+      now,
+    )
+    expect(kinds(plan)).toEqual([
+      ['rest', 'rest'],
+      ['focus', 'focus'],
+    ])
+    expect(plan[1]?.cells.some(({ slot }) => slot)).toBe(true)
+  })
+
   it('follows the settings before the days are read again', () => {
     const now = { date: '2026-12-21', time: '00:00' }
     const plan = planDays(days, settings('after_dhuhr'), null, now)

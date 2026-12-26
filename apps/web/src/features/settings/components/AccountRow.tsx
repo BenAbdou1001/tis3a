@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import { LogOut } from 'lucide-react'
 import { SettingsItem } from '@/shared/components/common/SettingsItem'
 import { UserAvatar } from '@/shared/components/common/UserAvatar'
@@ -14,13 +15,16 @@ import { SettingsRow } from './SettingsRow'
 
 interface AccountRowProps {
   settings: SettingsView
+  /** Changing the password belongs to auth: the route passes it in. */
+  password?: ReactNode
   onSignOut?: () => void
   signingOut?: boolean
 }
 
-/** Picture and name (editable), email, how the user signs in, and signing out. */
+/** Picture and name (editable), email, how the user signs in, the password when there is one, and signing out. */
 export function AccountRow({
   settings,
+  password,
   onSignOut,
   signingOut,
 }: AccountRowProps) {
@@ -118,6 +122,7 @@ export function AccountRow({
           </div>
         ) : null}
       </SettingsItem>
+      {settings.hasPassword ? password : null}
     </SettingsRow>
   )
 }

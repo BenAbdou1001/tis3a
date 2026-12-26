@@ -3,7 +3,7 @@ import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import type { MeDto } from '@tis3a/contracts'
 import { hmIn, localDateIn } from '@/shared/lib/date'
 import { loadPage } from '@/shared/lib/load-page'
-import { adjacentWeek, weekOf, type Week } from '@/shared/lib/week'
+import { adjacentWeek, weekOf, weekdayOf, type Week } from '@/shared/lib/week'
 import {
   useFirstWeek,
   useFirstWeekStore,
@@ -173,7 +173,10 @@ export function usePlanFormData(weekStart: string) {
               settings.weeklyTargetMinutes,
               week,
             ),
-            days: days.data,
+            days: days.data.map((day) => ({
+              ...day,
+              off: settings.daysOff.includes(weekdayOf(day.date)),
+            })),
             blocks: blocks.data,
             // No place yet: nothing of the week is behind.
             now: settings.timezone

@@ -9,4 +9,5 @@ export enum EnumAuthStatusCodeError {
     tokenInvalid = 51104,
     useGoogle = 51105,
     tooManyAttempts = 51106,
+    passwordIncorrect = 51107,
 }

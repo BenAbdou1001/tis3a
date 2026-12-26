@@ -73,15 +73,17 @@ export function isValidSettings(
     );
 }
 
-/** The adhan parameters of a stored calculation method, Asr method and high-latitude rule. */
+/** The adhan parameters of a stored calculation method, Asr method, high-latitude rule and the user's own minutes. */
 export function calculationParameters(
     method: CalcMethod,
     madhab: ContractMadhab,
     highLatRule: HighLatRule,
+    offsets?: IPrayerMap<number>,
 ): CalculationParameters {
     const params = METHODS[method]();
     params.madhab = MADHABS[madhab];
     params.highLatitudeRule = ADHAN_HIGH_LAT_RULES[highLatRule];
+    Object.assign(params.adjustments, offsets);
     return params;
 }
 

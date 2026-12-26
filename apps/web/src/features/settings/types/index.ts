@@ -4,6 +4,7 @@ import type {
   CalcMethod,
   HighLatRule,
   Madhab,
+  Prayer,
   Theme,
   Weekday,
 } from '@tis3a/contracts'
@@ -25,6 +26,10 @@ export interface SettingsView {
   calcMethod: CalcMethod
   madhab: Madhab
   highLatRule: HighLatRule
+  /** Minutes each prayer is moved by to match the user's mosque. */
+  prayerOffsets: Record<Prayer, number>
+  /** Weekdays without focus. */
+  daysOff: Weekday[]
   /** The chosen first day of the week: a waiting change's day while it waits. */
   weekStartDow: Weekday
   /** `YYYY-MM-DD` the waiting change applies from (A1.8 FR-04), `null` without one. */

@@ -12,6 +12,7 @@ import {
 } from '@modules/auth/constants/auth.constant';
 import { AuthDomain } from '@modules/auth/domains/auth.domain';
 import { AuthInvalidCredentialsException } from '@modules/auth/exceptions/auth.invalid-credentials.exception';
+import { AuthPasswordIncorrectException } from '@modules/auth/exceptions/auth.password-incorrect.exception';
 import { AuthRefreshInvalidException } from '@modules/auth/exceptions/auth.refresh-invalid.exception';
 import { AuthRefreshReusedException } from '@modules/auth/exceptions/auth.refresh-reused.exception';
 import { AuthTokenInvalidException } from '@modules/auth/exceptions/auth.token-invalid.exception';
@@ -468,6 +469,67 @@ describe('AuthDomain', () => {
             expect(users.setPassword).not.toHaveBeenCalled();
             expect(repo.revokeAllRefreshTokens).not.toHaveBeenCalled();
             expect(repo.insertRefreshToken).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('changePassword', () => {
+        const change = (currentPassword: string) =>
+            domain.changePassword(
+                'u1',
+                {
+                    currentPassword,
+                    newPassword: 'brand-new-password',
+                    client: 'web',
+                },
+                'agent',
+            );
+
+        it('sets the password, ends every session and reset link, and signs this client in', async () => {
+            users.getOneById.mockResolvedValue(userRow(hash));
+
+            const session = await change('correct-password');
+
+            expect(users.setPassword).toHaveBeenCalledWith(
+                'u1',
+                'hash:brand-new-password',
+                {},
+            );
+            expect(repo.voidOpenAuthTokens).toHaveBeenCalledWith(
+                'u1',
+                'password_reset',
+                now,
+                {},
+            );
+            expect(repo.revokeAllRefreshTokens).toHaveBeenCalledWith(
+                'u1',
+                now,
+                {},
+            );
+            expect(session).toMatchObject({ refreshToken: 'new' });
+        });
+
+        it('refuses a wrong current password, then stops the guessing', async () => {
+            users.getOneById.mockResolvedValue(userRow(hash));
+
+            for (let i = 0; i < AuthLoginMaxFailures; i += 1) {
+                await expect(change('wrong')).rejects.toThrow(
+                    AuthPasswordIncorrectException,
+                );
+            }
+
+            await expect(change('correct-password')).rejects.toThrow(
+                AuthTooManyAttemptsException,
+            );
+            expect(users.setPassword).not.toHaveBeenCalled();
+            expect(repo.revokeAllRefreshTokens).not.toHaveBeenCalled();
+        });
+
+        it('sends an account without a password to Google', async () => {
+            users.getOneById.mockResolvedValue(userRow(null));
+
+            await expect(change('anything')).rejects.toThrow(
+                AuthUseGoogleException,
+            );
         });
     });
 

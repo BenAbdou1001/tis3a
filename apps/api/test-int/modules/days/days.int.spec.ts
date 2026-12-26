@@ -64,6 +64,41 @@ describe('/v1/days (HTTP + PostgreSQL)', () => {
         await app?.close();
     });
 
+    it('follows the minutes of the mosque and the days off, once saved', async () => {
+        const auth = await signUp();
+        await locate(auth);
+        const before = await get(auth, '2026-06-19');
+        const saved = await request(server())
+            .put('/v1/me/settings')
+            .set('Authorization', auth)
+            .send({
+                prayerOffsets: {
+                    fajr: 0,
+                    dhuhr: 0,
+                    asr: 0,
+                    maghrib: 0,
+                    isha: -3,
+                },
+                daysOff: [4],
+            });
+
+        const friday = await get(auth, '2026-06-19');
+
+        expect(saved.body.data.settings).toMatchObject({
+            prayerOffsets: { isha: -3 },
+            daysOff: [4],
+        });
+        expect(
+            Date.parse(before.body.data.prayers[4].at) -
+                Date.parse(friday.body.data.prayers[4].at),
+        ).toBe(3 * 60_000);
+        expect(
+            friday.body.data.blocks.every(
+                ({ type }: { type: string }) => type === 'rest',
+            ),
+        ).toBe(true);
+    });
+
     it('answers 401 without a token', async () => {
         expect(
             (await request(server()).get('/v1/days/get/2026-06-21')).status,

@@ -18,10 +18,12 @@ import {
     AuthResetTtlSeconds,
     AuthVerifyTtlSeconds,
 } from '@modules/auth/constants/auth.constant';
+import type { AuthChangePasswordRequestDto } from '@modules/auth/dtos/request/auth.change-password.request.dto';
 import type { AuthLoginRequestDto } from '@modules/auth/dtos/request/auth.login.request.dto';
 import type { AuthRegisterRequestDto } from '@modules/auth/dtos/request/auth.register.request.dto';
 import type { AuthResetPasswordRequestDto } from '@modules/auth/dtos/request/auth.reset-password.request.dto';
 import { AuthInvalidCredentialsException } from '@modules/auth/exceptions/auth.invalid-credentials.exception';
+import { AuthPasswordIncorrectException } from '@modules/auth/exceptions/auth.password-incorrect.exception';
 import { AuthRefreshInvalidException } from '@modules/auth/exceptions/auth.refresh-invalid.exception';
 import { AuthRefreshReusedException } from '@modules/auth/exceptions/auth.refresh-reused.exception';
 import { AuthTokenInvalidException } from '@modules/auth/exceptions/auth.token-invalid.exception';
@@ -339,6 +341,56 @@ export class AuthDomain {
             clientKind,
             userAgent,
         );
+    }
+
+    /**
+     * Asks for the current password again, so an open or stolen session is not enough to take the account. Ends every
+     * session and every open reset link, then signs this client in. Wrong guesses are capped per user, like logins.
+     */
+    async changePassword(
+        userId: string,
+        body: AuthChangePasswordRequestDto,
+        userAgent: string | null,
+    ): Promise<IAuthSession> {
+        const { client: clientKind } = body;
+        const now = this.clockService.now();
+        const key = `password|${userId}`;
+        const retryAfter = this.authUtil.retryAfterSeconds(
+            this.failures.get(key),
+            now.getTime(),
+        );
+        if (retryAfter > 0) {
+            throw new AuthTooManyAttemptsException(retryAfter);
+        }
+        // reserved before the async hash, as in `login`
+        this.recordFailure(key);
+        const found = await this.usersDomain.getOneById(userId);
+        if (found.user.passwordHash === null) {
+            throw new AuthUseGoogleException();
+        }
+        const valid = await this.tokenPasswordUtil.verify(
+            body.currentPassword,
+            found.user.passwordHash,
+        );
+        if (!valid) {
+            throw new AuthPasswordIncorrectException();
+        }
+        this.failures.delete(key);
+        const passwordHash = await this.tokenPasswordUtil.hash(
+            body.newPassword,
+        );
+        await this.databaseService.withTransaction(async tx => {
+            await this.usersDomain.setPassword(userId, passwordHash, tx);
+            await this.authRepository.voidOpenAuthTokens(
+                userId,
+                'password_reset',
+                now,
+                tx,
+            );
+            await this.authRepository.revokeAllRefreshTokens(userId, now, tx);
+        });
+
+        return this.startSession(found, clientKind, userAgent);
     }
 
     async verifyEmail(token: string): Promise<void> {

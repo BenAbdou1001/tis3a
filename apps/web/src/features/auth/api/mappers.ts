@@ -14,11 +14,17 @@ export const isTokenInvalid = (error: unknown): boolean =>
   error.module === 'auth' &&
   error.statusCodeKey === 'tokenInvalid'
 
-/** The API error as the message to show: field-level for a taken email, the minutes left when throttled. */
+/** The API error as the message to show: field-level for a taken email or a wrong current password, the minutes left when throttled. */
 export function toFormFailure(error: unknown): FormFailure {
   if (error instanceof ApiError) {
     if (error.module === 'users' && error.statusCodeKey === 'emailTaken') {
       return { field: 'email', message: t('errors.users.emailTaken') }
+    }
+    if (
+      error.module === 'auth' &&
+      error.statusCodeKey === 'passwordIncorrect'
+    ) {
+      return { field: 'current', message: t('errors.auth.passwordIncorrect') }
     }
     if (error.module === 'auth' && error.statusCodeKey === 'tooManyAttempts') {
       const seconds = Number(error.metadata?.retryAfterSeconds)

@@ -353,6 +353,27 @@ describe('UsersDomain', () => {
             },
         );
 
+        it('reloads after a days-off change, but tells no prayer-times listener', async () => {
+            repo.findOneById.mockResolvedValue(aggregate());
+            const listener = vi.fn();
+            domain.onPrayerTimesChanged(listener);
+
+            const off = await domain.updateSettings('u1', { daysOff: [4] });
+            expect(off.refetch).toEqual(['today', 'days']);
+            expect(listener).not.toHaveBeenCalled();
+
+            await domain.updateSettings('u1', {
+                prayerOffsets: {
+                    fajr: 1,
+                    dhuhr: 0,
+                    asr: 0,
+                    maghrib: 0,
+                    isha: 0,
+                },
+            });
+            expect(listener).toHaveBeenCalledWith('u1');
+        });
+
         it('asks for no reload when only week start, target or theme change', async () => {
             repo.findOneById.mockResolvedValue(aggregate());
 

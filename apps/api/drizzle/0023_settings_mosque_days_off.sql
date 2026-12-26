@@ -1,0 +1,2 @@
+ALTER TABLE "user_settings" ADD COLUMN "prayer_offsets" jsonb DEFAULT '{"fajr":0,"dhuhr":0,"asr":0,"maghrib":0,"isha":0}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_settings" ADD COLUMN "days_off" smallint[] DEFAULT '{}' NOT NULL;

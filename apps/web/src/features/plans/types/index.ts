@@ -42,6 +42,8 @@ export interface PreviewDay {
   date: string
   prayers: { name: Prayer; time: string }[]
   blocks: (PreviewBlock & { type: BlockType })[]
+  /** A day without focus: all rest, whatever the block settings say. */
+  off?: boolean
 }
 
 /** The user's local date and time (`HH:MM`): what is before them is not planned any more. */

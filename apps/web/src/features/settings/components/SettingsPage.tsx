@@ -31,7 +31,8 @@ interface SettingsPageProps {
   /** The areas (W2.1) and the habits (W4.1), each with its editor. */
   areas?: ReactNode
   habits?: ReactNode
-  /** Signing out belongs to auth: the route passes it in. */
+  /** Changing the password and signing out belong to auth: the route passes them in. */
+  password?: ReactNode
   onSignOut?: () => void
   signingOut?: boolean
 }
@@ -43,6 +44,7 @@ export function SettingsPage({
   reminders,
   areas,
   habits,
+  password,
   onSignOut,
   signingOut,
 }: SettingsPageProps) {
@@ -105,6 +107,7 @@ export function SettingsPage({
         <div className={PAIR}>
           <AccountRow
             settings={settings}
+            password={password}
             onSignOut={onSignOut}
             signingOut={signingOut}
           />
