@@ -7,18 +7,13 @@ interface GuideLaterProps {
   label?: string
 }
 
-/** The quiet way out, on the dark `GuideBar`. */
+/** The quiet way out, on the `GuideBar`. */
 export function GuideLater({
   onClick,
   label = t('guide.later'),
 }: GuideLaterProps) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      className="hover:bg-background/15 hover:text-background"
-      onClick={onClick}
-    >
+    <Button type="button" variant="ghost" onClick={onClick}>
       {label}
     </Button>
   )

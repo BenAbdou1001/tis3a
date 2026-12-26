@@ -13,7 +13,7 @@ interface GuideBarProps {
   className?: string
 }
 
-/** What the guide says, in the dark bar at the bottom of the page, with the buttons that move it on. */
+/** What the guide says, in the bar at the bottom of the page, with the buttons that move it on. */
 export function GuideBar({
   title,
   text,
@@ -27,7 +27,7 @@ export function GuideBar({
       data-guide-bar
       aria-label={t('guide.label')}
       className={cn(
-        'z-30 flex animate-in flex-wrap items-center gap-x-6 gap-y-3 rounded-[22px] bg-foreground p-3 text-background fade-in-0 slide-in-from-bottom-6 sm:ps-7',
+        'z-30 flex animate-in flex-wrap items-center gap-x-6 gap-y-3 rounded-[22px] border border-foreground/20 bg-card p-3 text-card-foreground shadow-lg fade-in-0 slide-in-from-bottom-6 sm:ps-7',
         className,
       )}
     >
@@ -43,7 +43,7 @@ export function GuideBar({
                 aria-hidden="true"
                 className={cn(
                   'h-1 w-6 rounded-full transition-colors duration-(--motion-large)',
-                  index < step ? 'bg-background' : 'bg-background/25',
+                  index < step ? 'bg-primary' : 'bg-border',
                 )}
               />
             ))}
@@ -52,7 +52,7 @@ export function GuideBar({
         <div aria-live="polite">
           <div key={title} className="animate-in fade-in-0">
             <h2 className="text-lg font-medium">{title}</h2>
-            <p className="text-[15px] text-background/75">{text}</p>
+            <p className="text-[15px] text-muted-foreground">{text}</p>
           </div>
         </div>
       </div>

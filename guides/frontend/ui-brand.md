@@ -39,7 +39,7 @@ and `web-design-guidelines` skills applies only where the prototype and this gui
   last week is still open (never wrapped up), and then it is the one primary button.
 - **Planning the week follows Week** (December 2026), on `/plan` and as the last step of the wrap-up: the nine points as a big ring
   beside one band per area, then the goal as one large line and its tasks as chips; the tasks still open; the calendar (days by
-  blocks), which changes with every point; the habits. One dark bar stays in reach at the bottom: it says the next thing to do and
+  blocks), which changes with every point; the habits. One bar stays in reach at the bottom: it says the next thing to do and
   holds the one primary button. Goal tasks, open tasks and habits are optional, and the page must work with no area yet.
 - **A calendar of the week** (Week and planning) has one column per block, so the time before a prayer is never mixed with the time
   after it. A prayer is a line with its name and hour, between its two blocks. Phones show one day, chosen by its name; no map of
