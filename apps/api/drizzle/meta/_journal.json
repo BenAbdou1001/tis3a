@@ -155,6 +155,13 @@
       "when": 1798229736429,
       "tag": "0021_sparkling_franklin_richards",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798239440122,
+      "tag": "0022_lying_ultragirl",
+      "breakpoints": true
     }
   ]
 }

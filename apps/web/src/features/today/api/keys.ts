@@ -13,6 +13,8 @@ export const todayKeys = {
   me: ['me'] as const,
   // Owned by plans; read here under the same key, so a wrap-up (which invalidates `['plans']`) hides the card.
   plan: (weekStart: string) => ['plans', 'week', weekStart] as const,
+  // Owned by wrapup; read here under the same key, for the week just wrapped up.
+  recap: (weekStart: string) => ['weeks', 'recap', weekStart] as const,
 }
 
 // A new area or task moves what these show (data-layer: "area save" and "task create" rows).

@@ -444,7 +444,7 @@ describe('EveningReview, the first close', () => {
     expect(screen.getByRole('button', { name: 'اختم اليوم' })).toHaveFocus()
 
     await press('اختم اليوم')
-    expect(await says('الصورة تقول كم ركّزت، ولا شيء غيره')).toBeVisible()
+    expect(await says('شارك يومك مع من تحب')).toBeVisible()
     expect(bodies).toEqual([
       { date: '2026-06-18', mode: 'share', note: 'بداية هادئة' },
     ])

@@ -1,11 +1,19 @@
 import { FOCUS_POINTS } from '@tis3a/contracts'
+import type { Swatch } from '@tis3a/contracts'
 import type { RingPoint } from '@/shared/components/common/PointsRing'
-import type { WeekArea } from '../types'
+
+interface FilledArea {
+  id: string
+  swatch: Swatch
+  points: number
+  plannedMinutes: number
+  loggedMinutes: number
+}
 
 /** The nine points in area order, each full by the share of its area's time already logged; `active` stands out. */
 export function weekRing(
-  areas: WeekArea[],
-  active: string | null,
+  areas: readonly FilledArea[],
+  active: string | null = null,
 ): RingPoint[] {
   const points = areas.flatMap((area) => {
     const share = area.loggedMinutes / Math.max(1, area.plannedMinutes)

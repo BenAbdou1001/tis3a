@@ -1,10 +1,12 @@
 import type { Prayer, ShareFormat } from '@tis3a/contracts';
 
-/** What a day card shows: only how much the user focused, never what on. */
+/** What the card of a day or a week shows: only how much the user focused, never what on. */
 export interface IRenderCard {
     format: ShareFormat;
-    /** `YYYY-MM-DD`. */
+    /** `YYYY-MM-DD`: the day, or the first one of the week. */
     date: string;
+    /** The last day of the week; `null` on the card of a day. */
+    weekEnd: string | null;
     minutes: number;
     /** The prayer after which the user focused most: it sets the light of the room. */
     prayer: Prayer;

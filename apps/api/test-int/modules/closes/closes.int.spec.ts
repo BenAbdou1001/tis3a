@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { VersioningType } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '@common/database/services/database.service';
 import { ClosesSchema } from '@modules/closes/dtos/closes.dto';
@@ -58,11 +59,13 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
 
         return response.body.data;
     };
-    /** The habits had begun before the day closed here. */
-    const backdateHabits = () =>
+    /** The user's habits had begun before the day closed here; other test files share the database. */
+    const backdateHabits = (auth: string) =>
         app
             .get(DatabaseService)
-            .client.execute("update habits set starts_on = '2026-12-01'");
+            .client.execute(
+                sql`update habits set starts_on = '2026-12-01' where user_id = (select id from users where email = ${emails.get(auth)})`,
+            );
     const preview = (auth: string, date = '2026-12-19') =>
         request(server())
             .get(`/v1/closes/preview/${date}`)
@@ -149,7 +152,7 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
                 minutes: 30,
             })
         ).id as string;
-        await backdateHabits();
+        await backdateHabits(auth);
         await post(auth, `/v1/habits/check/${habit}`, {});
 
         const response = await preview(auth);
@@ -224,7 +227,7 @@ describe('Daily Close: /v1/closes (HTTP + PostgreSQL)', () => {
         });
         // Added once its time was over: it begins the next day.
         expect((await preview(auth)).body.data.habits).toEqual([]);
-        await backdateHabits();
+        await backdateHabits(auth);
         const created = await post(auth, '/v1/closes/create', {
             date: '2026-12-19',
             mode: 'quiet',

@@ -15,6 +15,7 @@ import type {
   TimerStopResponse,
   TimerTaskRequest,
   TodayDto,
+  WeekRecapDto,
 } from '@tis3a/contracts'
 import { apiClient } from '@/shared/lib/api-client'
 
@@ -32,6 +33,10 @@ export const todayService = {
   plan: (weekStart: string) =>
     apiClient
       .get<ApiResponse<PlanDto | null>>(`/v1/plans/get/${weekStart}`)
+      .then((res) => res.data.data),
+  recap: (weekStart: string) =>
+    apiClient
+      .get<ApiResponse<WeekRecapDto>>(`/v1/weeks/recap/${weekStart}`)
       .then((res) => res.data.data),
   tasks: () =>
     apiClient

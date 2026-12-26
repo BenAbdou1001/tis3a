@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ClosesDomainModule } from '@modules/closes/closes.domain.module';
 import { DaypartsDomainModule } from '@modules/dayparts/dayparts.domain.module';
 import { DaysDomainModule } from '@modules/days/days.domain.module';
+import { HabitsDomainModule } from '@modules/habits/habits.domain.module';
 import { PlansDomainModule } from '@modules/plans/plans.domain.module';
 import { SessionsDomainModule } from '@modules/sessions/sessions.domain.module';
 import { TasksDomainModule } from '@modules/tasks/tasks.domain.module';
@@ -19,6 +21,8 @@ import { WeeksUtil } from '@modules/weeks/utils/weeks.util';
         DaypartsDomainModule,
         SessionsDomainModule,
         TasksDomainModule,
+        HabitsDomainModule,
+        ClosesDomainModule,
     ],
 })
 export class WeeksDomainModule {}

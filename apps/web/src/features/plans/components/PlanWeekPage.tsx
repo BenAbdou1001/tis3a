@@ -113,6 +113,7 @@ export function PlanWeekPage({ habits }: PlanWeekPageProps) {
               // Planned in the last evening of a week, the new one starts tomorrow.
               today: first.from === week.start ? 'rest' : 'session',
               evening: day,
+              review: day,
             })
           } else {
             toast(t('plans.page.ready'))

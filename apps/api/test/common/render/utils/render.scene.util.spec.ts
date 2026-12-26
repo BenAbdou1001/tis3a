@@ -7,6 +7,7 @@ describe('render scene util', () => {
     const card: IRenderCard = {
         format: 'post',
         date: '2026-12-19',
+        weekEnd: null,
         minutes: 0,
         prayer: 'fajr',
         address: 'tis3a.app',

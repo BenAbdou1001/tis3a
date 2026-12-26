@@ -7,7 +7,7 @@ import { todayFixture } from '../../../mocks/fixtures/today'
 import { CARRY_TASK_ID, recapFixture } from '../../../mocks/fixtures/weeks'
 
 describe('toRecap', () => {
-  it('joins areas with their names and dots, keeping the gap order', () => {
+  it('joins areas with their names and dots, keeping their order', () => {
     const recap = toRecap(recapFixture(), areasFixture())
     expect(recap.goal).toEqual({
       text: 'إطلاق النسخة الأولى من الموقع',
@@ -21,14 +21,19 @@ describe('toRecap', () => {
     expect(recap.areas[0]).toMatchObject({
       plannedMinutes: 750,
       loggedMinutes: 480,
-      plannedPct: 67,
-      actualPct: 80,
     })
-    expect(recap.carryOver[0]).toEqual({
-      areaId: WORK_ID,
-      name: 'العمل',
-      swatch: 'violet',
-      tasks: [{ id: CARRY_TASK_ID, title: 'تصميم الشعار' }],
+    expect(recap.tasks[0]).toEqual({
+      id: CARRY_TASK_ID,
+      title: 'تصميم الشعار',
+      area: { id: WORK_ID, name: 'العمل', swatch: 'violet' },
+    })
+    expect([recap.plannedMinutes, recap.loggedMinutes]).toEqual([1140, 600])
+    expect(recap.days[1]).toMatchObject({
+      minutes: 420,
+      areas: [
+        { name: 'العمل', minutes: 300 },
+        { name: 'الدراسة', minutes: 120 },
+      ],
     })
   })
 
@@ -50,15 +55,17 @@ describe('toWrapUpWeek', () => {
     ).toEqual({
       weekStart: '2026-12-14',
       nextWeekStart: '2026-12-21',
+      nextWeekEnd: '2026-12-27',
       userId: me.id,
+      late: false,
       done: false,
     })
   })
 
   it('closes last week first while its plan is still open', () => {
     expect(
-      toWrapUpWeek(me, today, plan('2026-12-14', 'active'), null).weekStart,
-    ).toBe('2026-12-14')
+      toWrapUpWeek(me, today, plan('2026-12-14', 'active'), null),
+    ).toMatchObject({ weekStart: '2026-12-14', late: true })
   })
 
   it('is done once this week is wrapped and last week is closed', () => {
@@ -72,7 +79,9 @@ describe('toWrapUpWeek', () => {
     ).toEqual({
       weekStart: '2026-12-21',
       nextWeekStart: '2026-12-28',
+      nextWeekEnd: '2027-01-03',
       userId: me.id,
+      late: false,
       done: true,
     })
   })

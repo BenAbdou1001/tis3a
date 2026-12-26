@@ -12,11 +12,11 @@ describe('canGoOn', () => {
     [2, { total: 8 }, false],
     [2, { goalShort: true }, true],
     [3, { goalShort: true }, false],
-    // An earlier step undone holds back the later ones.
+    // An earlier part undone holds back the later ones.
     [4, { total: 8 }, false],
     [6, { unnamed: true }, false],
     [6, {}, true],
-  ])('step %i with %o: %s', (step, facts, expected) => {
-    expect(canGoOn(step, { ...ALL, ...facts })).toBe(expected)
+  ])('part %i with %o: %s', (part, facts, expected) => {
+    expect(canGoOn(part, { ...ALL, ...facts })).toBe(expected)
   })
 })

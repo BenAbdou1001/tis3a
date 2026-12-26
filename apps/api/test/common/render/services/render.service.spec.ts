@@ -6,6 +6,7 @@ describe('RenderService', () => {
     const card: IRenderCard = {
         format: 'story',
         date: '2026-12-19',
+        weekEnd: null,
         minutes: 210,
         prayer: 'fajr',
         address: 'tis3a.app',
@@ -47,5 +48,13 @@ describe('RenderService', () => {
                 prayer: 'isha',
             }),
         ).toMatchFileSnapshot('./__golden__/post-long-night.svg');
+        await expect(
+            service.outlined({
+                ...card,
+                date: '2026-12-14',
+                weekEnd: '2026-12-20',
+                minutes: 1020,
+            }),
+        ).toMatchFileSnapshot('./__golden__/week-story.svg');
     });
 });

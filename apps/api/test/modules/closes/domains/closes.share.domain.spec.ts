@@ -31,28 +31,31 @@ describe('ClosesShareDomain', () => {
     const renderService = { card: vi.fn(() => png) };
     const workerService = { registerIntervalJob: vi.fn() };
     const util = new ClosesUtil();
+    const getSessions = vi.fn(async () => [
+        { localDate: '2026-12-19', startMinute: 600, minutes: 90 },
+        { localDate: '2026-12-19', startMinute: 900, minutes: 30 },
+    ]);
     const domain = new ClosesShareDomain(
         closesRepository as unknown as ClosesRepository,
         util,
         {
-            dayFor: async () => ({
-                date: '2026-12-19',
-                times: {
-                    minutes: {
-                        fajr: 380,
-                        dhuhr: 760,
-                        asr: 930,
-                        maghrib: 1080,
-                        isha: 1160,
+            rangeFor: async () => [
+                {
+                    date: '2026-12-19',
+                    times: {
+                        minutes: {
+                            fajr: 380,
+                            dhuhr: 760,
+                            asr: 930,
+                            maghrib: 1080,
+                            isha: 1160,
+                        },
                     },
                 },
-            }),
+            ],
         } as unknown as DaysDomain,
         {
-            getList: async () => [
-                { areaId: 'a1', startMinute: 600, minutes: 90 },
-                { areaId: 'a1', startMinute: 900, minutes: 30 },
-            ],
+            getList: getSessions,
         } as unknown as SessionsDomain,
         renderService as unknown as RenderService,
         workerService as unknown as WorkerService,
@@ -70,6 +73,8 @@ describe('ClosesShareDomain', () => {
     ): IClosesShareImageRow => ({
         id,
         closeId: 'c1',
+        weekStart: null,
+        weekEnd: null,
         userId: 'u1',
         format: 'story',
         status: 'pending',
@@ -106,17 +111,18 @@ describe('ClosesShareDomain', () => {
             image({ status: 'ready' }),
         );
 
-        const share = await domain.share('u1', 'c1', 'story');
+        const share = await domain.share('u1', { closeId: 'c1' }, 'story');
 
         expect(closesRepository.createImage).toHaveBeenCalledWith(
             'u1',
-            'c1',
+            { closeId: 'c1' },
             'story',
             now,
         );
         expect(renderService.card).toHaveBeenCalledWith({
             format: 'story',
             date: '2026-12-19',
+            weekEnd: null,
             minutes: 120,
             prayer: 'fajr',
             address: 'web.test',
@@ -130,13 +136,47 @@ describe('ClosesShareDomain', () => {
         });
     });
 
+    it('renders the card of a week over all its days, and takes an image again for a minute only', async () => {
+        const week = { weekStart: '2026-12-14', weekEnd: '2026-12-20' };
+        const row = image({ closeId: null, ...week });
+        closesRepository.createImage.mockResolvedValue(row);
+        closesRepository.claimImage.mockResolvedValue({ ...row, attempts: 1 });
+        closesRepository.findImage.mockResolvedValue(
+            image({ status: 'ready' }),
+        );
+
+        expect(await domain.share('u1', week, 'story')).toMatchObject({
+            status: 'ready',
+        });
+
+        expect(closesRepository.findLatestImage).toHaveBeenCalledWith(
+            'u1',
+            week,
+            'story',
+            new Date(now.getTime() - 60_000),
+        );
+        expect(getSessions).toHaveBeenCalledWith(
+            'u1',
+            '2026-12-14',
+            '2026-12-20',
+        );
+        expect(renderService.card).toHaveBeenCalledWith(
+            expect.objectContaining({
+                date: '2026-12-14',
+                weekEnd: '2026-12-20',
+                minutes: 120,
+                prayer: 'fajr',
+            }),
+        );
+    });
+
     it('reuses a queued image that is waiting for its retry and answers pending', async () => {
         closesRepository.findLatestImage.mockResolvedValue(
             image({ attempts: 1 }),
         );
         closesRepository.findImage.mockResolvedValue(image({ attempts: 1 }));
 
-        expect(await domain.share('u1', 'c1', 'post')).toEqual({
+        expect(await domain.share('u1', { closeId: 'c1' }, 'post')).toEqual({
             status: 'pending',
         });
         expect(closesRepository.createImage).not.toHaveBeenCalled();
@@ -148,17 +188,17 @@ describe('ClosesShareDomain', () => {
             image({ status: 'failed', attempts: 3 }),
         );
 
-        await expect(domain.share('u1', 'c1', 'story')).rejects.toThrow(
-            RenderFailedException,
-        );
+        await expect(
+            domain.share('u1', { closeId: 'c1' }, 'story'),
+        ).rejects.toThrow(RenderFailedException);
     });
 
     it("refuses a close that is not the user's", async () => {
         closesRepository.findOneById.mockResolvedValue(null);
 
-        await expect(domain.share('u2', 'c1', 'story')).rejects.toThrow(
-            ClosesNotFoundException,
-        );
+        await expect(
+            domain.share('u2', { closeId: 'c1' }, 'story'),
+        ).rejects.toThrow(ClosesNotFoundException);
         expect(closesRepository.createImage).not.toHaveBeenCalled();
     });
 

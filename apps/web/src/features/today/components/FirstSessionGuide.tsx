@@ -9,25 +9,39 @@ interface FirstSessionGuideProps {
   moment: NonNullable<FirstWeek['today']>
   /** A timer is on: the first session has begun. */
   running: boolean
+  /** The first week was wrapped up once the next had begun. */
+  late: boolean
   onMoment: (moment: FirstWeek['today']) => void
 }
 
-/** The guide of the first day, on Today: the first session and its colour in the day, then the dot goes back into the logo. */
+/** The guide on Today between two moments: the first session and its colour in the day, a first review done; then the dot goes back into the logo. */
 export function FirstSessionGuide({
   moment,
   running,
+  late,
   onMoment,
 }: FirstSessionGuideProps) {
   const starting = moment === 'session' && !running
   const words =
-    moment === 'rest'
-      ? 'today.guide.rest'
-      : running
-        ? 'today.guide.running'
-        : 'today.guide.session'
+    moment === 'reviewed'
+      ? late
+        ? 'today.guide.reviewedLate'
+        : 'today.guide.reviewed'
+      : moment === 'rest'
+        ? 'today.guide.rest'
+        : running
+          ? 'today.guide.running'
+          : 'today.guide.session'
   return (
     <GuideStop
-      target={starting ? '[data-guide="start"] button' : '[data-current]'}
+      target={
+        starting
+          ? '[data-guide="start"] button'
+          : moment === 'reviewed'
+            ? // The first of the two on the page: a week without sessions has no card.
+              '[data-guide="week-done"], [data-current]'
+            : '[data-current]'
+      }
       title={t(`${words}.title`)}
       text={t(`${words}.text`)}
       home={moment === 'home'}

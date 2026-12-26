@@ -6,15 +6,20 @@ import { GuideLater } from '@/shared/components/common/GuideLater'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 import { prefersReducedMotion } from '@/shared/lib/motion'
-import { GUIDE_STEPS, canGoOn } from '../lib/guide'
-import type { GuideFacts } from '../lib/guide'
+import { canGoOn } from '../lib/guide'
+import type { GuideFacts, GuideStep } from '../lib/guide'
 
 const SCROLL_DELAY_MS = 200
 const NEXT = '[data-guide="next"]'
 
 interface PlanGuideProps {
+  steps: readonly GuideStep[]
   /** From 1; past the last one the week is ready to start. */
   step: number
+  /** Steps taken before this page (the review). */
+  before?: number
+  /** Said once the week is ready, and the part of the page it is about: none, the top. */
+  ready?: { title: string; text: string; part: number }
   facts: GuideFacts
   onNext: () => void
   onLater: () => void
@@ -23,30 +28,38 @@ interface PlanGuideProps {
   sending: boolean
 }
 
-/** The guide of the first plan: one step of the real page at a time, in the bar that later says what is left to do. */
+/** The guide of a plan: one step of the real page at a time, in the bar that later says what is left to do. */
 export function PlanGuide({
+  steps,
   step,
+  before = 0,
+  ready: end = {
+    title: t('plans.guide.ready.title'),
+    text: t('plans.guide.ready.text'),
+    part: steps.length + 1,
+  },
   facts,
   onNext,
   onLater,
   formId,
   sending,
 }: PlanGuideProps) {
-  const current = GUIDE_STEPS[step - 1]
-  const ready = canGoOn(step, facts)
+  const current = steps[step - 1]
+  const part = current?.part ?? end.part
+  const ready = canGoOn(part, facts)
 
   // The part of the page the step is about, in the middle of what the bar leaves free; at the end, the whole plan.
   useEffect(() => {
     // After the router has put a page just opened back at its top.
     const timer = setTimeout(() => {
-      const part = document.querySelector(`[data-guide-part~="${step}"]`)
+      const place = document.querySelector(`[data-guide-part~="${part}"]`)
       const bar = document.querySelector('[data-guide-bar]')
       const behavior = prefersReducedMotion() ? 'auto' : 'smooth'
-      if (!part || !bar) {
+      if (!place || !bar) {
         window.scrollTo({ top: 0, behavior })
         return
       }
-      const box = part.getBoundingClientRect()
+      const box = place.getBoundingClientRect()
       const room = window.innerHeight - bar.getBoundingClientRect().height
       window.scrollBy({
         top: box.top - Math.max(16, (room - box.height) / 2),
@@ -54,28 +67,33 @@ export function PlanGuide({
       })
     }, SCROLL_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [step])
+  }, [part])
 
   // An earlier step undone since (an area removed, a point taken back) says so, instead of a button that does nothing.
   const undone =
-    step > 1 && facts.unnamed
+    part > 1 && facts.unnamed
       ? t('plans.points.unnamed')
-      : step > 2 && facts.total !== FOCUS_POINTS
+      : (part > 2 || current?.optional) && facts.total !== FOCUS_POINTS
         ? t('plans.bar.points', { count: FOCUS_POINTS - facts.total })
-        : step > 3 && facts.goalShort
+        : part > 3 && facts.goalShort
           ? t('plans.bar.goal')
           : null
-  const words = `plans.guide.${current?.id ?? 'ready'}` as const
+  const words = current
+    ? {
+        title: t(`plans.guide.${current.id}.title`),
+        text: t(`plans.guide.${current.id}.text`),
+      }
+    : end
   return (
     <>
       <GuideDot
         target={current && (current.optional || !ready) ? current.target : NEXT}
       />
       <GuideBar
-        step={step}
-        total={GUIDE_STEPS.length}
-        title={t(`${words}.title`)}
-        text={undone ?? t(`${words}.text`)}
+        step={before + step}
+        total={before + steps.length}
+        title={words.title}
+        text={undone ?? words.text}
         className="sticky bottom-3 mt-auto"
       >
         {current ? (
@@ -99,7 +117,7 @@ export function PlanGuide({
             data-guide="next"
             disabled={!ready || sending}
           >
-            {t(sending ? 'common.pending' : 'plans.form.startFirst')}
+            {t(sending ? 'common.pending' : 'plans.form.start')}
           </Button>
         )}
       </GuideBar>

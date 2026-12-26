@@ -90,6 +90,7 @@ describe('PeriodPanel', () => {
         notes={() => null}
         habits={() => null}
         evening={() => null}
+        weekShare={() => null}
       />,
     )
     await user.click(await row(block))

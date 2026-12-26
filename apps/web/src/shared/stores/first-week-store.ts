@@ -11,10 +11,15 @@ export interface FirstWeek {
   from: string | null
   /** The plan form as last edited. */
   values: PlanFormValues | null
-  /** What the guide says on Today: start a session, or rest until the week begins. `home`: it only goes back to the logo. */
-  today: 'session' | 'rest' | 'home' | null
+  /**
+   * What the guide says on Today: start a session, rest until the week begins, or the first review is over. `home`: it
+   * only goes back to the logo.
+   */
+  today: 'session' | 'rest' | 'reviewed' | 'home' | null
   /** The first planned day, `YYYY-MM-DD`: the guide leads the first close from that day on. `null` once a day is closed. */
   evening: string | null
+  /** The first planned day, `YYYY-MM-DD`: the guide leads the first review of a week. `null` once one is done. */
+  review: string | null
 }
 
 /** What the evening review needs to lead the first close; Today holds it. */
@@ -32,6 +37,7 @@ const START: FirstWeek = {
   values: null,
   today: null,
   evening: null,
+  review: null,
 }
 
 interface FirstWeekState {

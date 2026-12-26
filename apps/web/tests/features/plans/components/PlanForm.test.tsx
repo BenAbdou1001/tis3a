@@ -542,9 +542,41 @@ describe('PlanForm', () => {
     )
     expect(screen.getByText(/كانت 6/)).toBeVisible()
     expect(screen.getByRole('radio', { name: 'ساعاتي فقط' })).toBeChecked()
-    expect(
-      screen.getByRole('button', { name: 'بدء الأسبوع 52' }),
-    ).toBeDisabled()
+    expect(save()).toBeDisabled()
+  })
+
+  it('shows what each area got in the week under review, and offers fewer hours after a light one', async () => {
+    mockApi({ previous: planFixture() })
+    const targets: unknown[] = []
+    server.use(
+      http.put(url('/me/settings'), async ({ request }) => {
+        targets.push(await request.json())
+        return HttpResponse.json({ data: meFixture().settings })
+      }),
+    )
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <PlanForm
+        mode="next"
+        weekStart={WEEK}
+        worked={{ [WORK_ID]: 120 }}
+        light
+        along={[{ id: 'a', title: 'تصميم الشعار', swatch: 'violet' }]}
+      />,
+    )
+    expect(await screen.findByText('عملت 2 س الأسبوع الماضي')).toBeVisible()
+    expect(screen.getByText('لم تعمل عليه الأسبوع الماضي')).toBeVisible()
+    expect(screen.getByText('تصميم الشعار')).toBeVisible()
+    const offers = within(
+      screen.getByRole('radiogroup', {
+        name: 'كم ساعة تناسبك الأسبوع القادم؟',
+      }),
+    ).getAllByRole('radio')
+    expect(offers).toHaveLength(3)
+    await user.click(offers[0]!)
+    await waitFor(() => expect(targets).toHaveLength(1))
+    // The offer stays, on the hours taken.
+    expect(offers[0]).toBeChecked()
   })
 
   it('maps a goal error from the server to the goal field', async () => {

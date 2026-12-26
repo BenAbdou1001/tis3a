@@ -1,6 +1,6 @@
 import type { Block } from '@tis3a/contracts'
 import type { ReactNode } from 'react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { useNow } from '@/shared/hooks/use-now'
 import { errorMessage, t } from '@/shared/i18n/t'
@@ -12,6 +12,7 @@ import {
   useToday,
   useTodayAreas,
   useTodayTasks,
+  useWrapUp,
 } from '../api/queries'
 import { offeredAreas } from '../lib/areas'
 import { DAY, GRID, REST, TOP } from '../lib/layout'
@@ -31,6 +32,7 @@ import { FirstWeekCard } from './FirstWeekCard'
 import { PeriodPanel } from './PeriodPanel'
 import { TimerCard } from './TimerCard'
 import { TodaySkeleton } from './TodaySkeleton'
+import { WeekDoneCard } from './WeekDoneCard'
 import { WrapUpCard } from './WrapUpCard'
 
 interface TodayPageProps {
@@ -46,6 +48,8 @@ interface TodayPageProps {
   habits: (habits: TodayHabit[]) => ReactNode
   /** The day's end: today's review from Maghrib on, before it yesterday when it was left open (close feature). */
   evening: (day: TodayEvening, guide: EveningGuide) => ReactNode
+  /** The share image of the week just wrapped up (wrapup feature). */
+  weekShare: (weekStart: string, onClose: () => void) => ReactNode
 }
 
 type Opened =
@@ -53,6 +57,7 @@ type Opened =
   | { kind: 'block'; name: Block }
   | { kind: 'log'; block?: TodayLogBlock }
   | { kind: 'session'; id: string }
+  | { kind: 'week'; weekStart: string }
   | null
 
 /** Today, the work desk: the timer with the areas, the day around the prayers, notes and habits. */
@@ -63,6 +68,7 @@ export function TodayPage({
   notes,
   habits,
   evening,
+  weekShare,
 }: TodayPageProps) {
   const today = useToday()
   const areas = useTodayAreas()
@@ -81,6 +87,14 @@ export function TodayPage({
     },
     [owner, update],
   )
+  const { due, done, weekStart } = useWrapUp(today.data?.date)
+  // One guide at a time: the first close goes before the first review, and the first session gives way.
+  const leadsReview = due !== null && Boolean(first.review) && !first.evening
+  useEffect(() => {
+    if (leadsReview) {
+      move({ today: null })
+    }
+  }, [leadsReview, move])
   const setMoment = useCallback(
     (today: FirstWeek['today']) => move({ today }),
     [move],
@@ -146,7 +160,23 @@ export function TodayPage({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">{t('today.title')}</h1>
-      <WrapUpCard date={view.date} />
+      {due ? (
+        <WrapUpCard
+          due={due}
+          guide={
+            leadsReview && guideSlot
+              ? { isFirst: (first.review ?? '') >= weekStart, slot: guideSlot }
+              : null
+          }
+        />
+      ) : null}
+      {done ? (
+        <WeekDoneCard
+          minutes={done.minutes}
+          late={done.late}
+          onShare={() => setOpened({ kind: 'week', weekStart: done.weekStart })}
+        />
+      ) : null}
       {isDue ? <FirstWeekCard step={first.step ?? 1} /> : null}
       <div className={GRID}>
         <div className={TOP}>
@@ -194,12 +224,14 @@ export function TodayPage({
         <FirstSessionGuide
           moment={first.today}
           running={view.timer !== null}
+          late={done?.late ?? false}
           onMoment={setMoment}
         />
       ) : null}
       <div ref={setGuideSlot} className="contents" />
       {opened?.kind === 'log' ? logWork(opened.block, close) : null}
       {opened?.kind === 'session' ? session(opened.id, close) : null}
+      {opened?.kind === 'week' ? weekShare(opened.weekStart, close) : null}
     </div>
   )
 }

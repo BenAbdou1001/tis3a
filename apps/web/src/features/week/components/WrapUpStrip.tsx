@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
-import { Button } from '@/shared/components/ui/button'
+import { WrapUpLink } from '@/shared/components/common/WrapUpLink'
 import { t } from '@/shared/i18n/t'
 import { duration } from '@/shared/lib/date'
 import type { WeekView } from '../types'
@@ -41,15 +40,10 @@ export function WrapUpStrip({ view, isOverdue }: WrapUpStripProps) {
           </p>
         )}
       </div>
-      <Button
-        asChild
-        className="min-h-12 rounded-full px-6 text-base max-sm:w-full has-[>svg]:px-6"
-      >
-        <Link to="/wrapup">
-          {t('week.wrapUp.action')}
-          <ArrowLeft aria-hidden="true" className="ltr:rotate-180" />
-        </Link>
-      </Button>
+      <WrapUpLink className="min-h-12 rounded-full px-6 text-base max-sm:w-full has-[>svg]:px-6">
+        {t('week.wrapUp.action')}
+        <ArrowLeft aria-hidden="true" className="ltr:rotate-180" />
+      </WrapUpLink>
     </section>
   )
 }

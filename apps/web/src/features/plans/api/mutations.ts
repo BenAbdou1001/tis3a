@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type {
   BlockSettingDto,
+  MeDto,
   PlanCreateRequest,
   PlanDto,
   Weekday,
@@ -102,6 +103,33 @@ export const useSaveWeekStart = (weekStart: string) => {
       }
     },
     onError: () => toast(t('common.failed')),
+  })
+}
+
+/** The hours of a week, in minutes. The form moves first; a failure puts it back. */
+export const useSaveTarget = () => {
+  const queryClient = useQueryClient()
+  const set = (weeklyTargetMinutes: number) =>
+    queryClient.setQueryData<MeDto>(
+      plansKeys.me,
+      (me) =>
+        me && { ...me, settings: { ...me.settings, weeklyTargetMinutes } },
+    )
+  return useMutation({
+    mutationFn: (weeklyTargetMinutes: number) =>
+      plansService.saveSettings({ weeklyTargetMinutes }),
+    onMutate: (minutes) => {
+      const before = queryClient.getQueryData<MeDto>(plansKeys.me)?.settings
+        .weeklyTargetMinutes
+      set(minutes)
+      return { before }
+    },
+    onError: (_error, _minutes, context) => {
+      if (context?.before) {
+        set(context.before)
+      }
+      toast(t('common.failed'))
+    },
   })
 }
 

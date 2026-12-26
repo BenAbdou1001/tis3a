@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { WeekDto, WeekRecapDto } from '@tis3a/contracts';
+import type { ShareDto, WeekDto, WeekRecapDto } from '@tis3a/contracts';
 import type { IResponseReturn } from '@common/response/interfaces/response.interface';
+import type { ClosesShareRequestDto } from '@modules/closes/dtos/request/closes.share.request.dto';
+import { ClosesUtil } from '@modules/closes/utils/closes.util';
 import { DaypartsUtil } from '@modules/dayparts/utils/dayparts.util';
 import { DaysUtil } from '@modules/days/utils/days.util';
 import { PlansUtil } from '@modules/plans/utils/plans.util';
@@ -19,6 +21,7 @@ export class WeeksHttpService {
         private readonly plansUtil: PlansUtil,
         private readonly sessionsUtil: SessionsUtil,
         private readonly tasksUtil: TasksUtil,
+        private readonly closesUtil: ClosesUtil,
     ) {}
 
     async get(
@@ -71,6 +74,18 @@ export class WeeksHttpService {
             data: this.weeksUtil.mapRecapDto(
                 week,
                 week.tasks.map(task => this.tasksUtil.mapDto(task)),
+            ),
+        };
+    }
+
+    async share(
+        userId: string,
+        weekStart: string,
+        { format }: ClosesShareRequestDto,
+    ): Promise<IResponseReturn<ShareDto>> {
+        return {
+            data: this.closesUtil.mapShareDto(
+                await this.weeksDomain.share(userId, weekStart, format),
             ),
         };
     }

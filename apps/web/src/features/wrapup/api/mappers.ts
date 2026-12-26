@@ -29,13 +29,15 @@ export const toWrapUpWeek = (
     me.settings,
     lastPlan?.status === 'active',
   )
+  const next = adjacentWeek(weekStart, me.settings, 1)
+  const late = weekStart !== weeksOf(me, today).thisWeek
   return {
     weekStart,
-    nextWeekStart: adjacentWeek(weekStart, me.settings, 1).start,
+    nextWeekStart: next.start,
+    nextWeekEnd: next.end,
     userId: me.id,
-    done:
-      weekStart === weeksOf(me, today).thisWeek &&
-      thisPlan?.status === 'wrapped',
+    late,
+    done: !late && thisPlan?.status === 'wrapped',
   }
 }
 
@@ -46,8 +48,9 @@ export const toRecap = (
 ): Recap => {
   const area = (id: string) => {
     const found = areas.find((a) => a.id === id)
-    return { name: found?.name ?? id, swatch: found?.swatch ?? 'slate' }
+    return { id, name: found?.name ?? id, swatch: found?.swatch ?? 'slate' }
   }
+  const sum = (minutes: number[]) => minutes.reduce((a, b) => a + b, 0)
   return {
     weekStart: dto.weekStart,
     goal: {
@@ -55,18 +58,34 @@ export const toRecap = (
       done: dto.goal.doneCount,
       total: dto.goal.totalCount,
     },
-    areas: dto.areas.map((a) => ({
-      id: a.areaId,
-      ...area(a.areaId),
-      plannedMinutes: a.plannedMinutes,
-      loggedMinutes: a.loggedMinutes,
-      plannedPct: a.plannedPct,
-      actualPct: a.actualPct,
+    // An area of the plan with no point and no work has nothing to say.
+    areas: dto.areas
+      .filter((a) => a.points > 0 || a.loggedMinutes > 0)
+      .map(({ areaId, points, plannedMinutes, loggedMinutes }) => ({
+        ...area(areaId),
+        points,
+        plannedMinutes,
+        loggedMinutes,
+      })),
+    days: dto.days.map((day) => ({
+      date: day.date,
+      note: day.note,
+      areas: day.areas.map(({ areaId, minutes }) => ({
+        ...area(areaId),
+        minutes,
+      })),
+      minutes: sum(day.areas.map(({ minutes }) => minutes)),
     })),
-    carryOver: dto.carryOver.map((group) => ({
-      areaId: group.areaId,
-      ...area(group.areaId),
-      tasks: group.tasks.map((task) => ({ id: task.id, title: task.title })),
-    })),
+    plannedMinutes: sum(dto.areas.map((a) => a.plannedMinutes)),
+    loggedMinutes: sum(dto.areas.map((a) => a.loggedMinutes)),
+    best: dto.best,
+    habit: dto.habit,
+    tasks: dto.carryOver.flatMap((group) =>
+      group.tasks.map(({ id, title }) => ({
+        id,
+        title,
+        area: area(group.areaId),
+      })),
+    ),
   }
 }

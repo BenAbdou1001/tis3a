@@ -1,4 +1,4 @@
-import type { Block } from '@tis3a/contracts';
+import type { Block, Prayer } from '@tis3a/contracts';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import type { IDay } from '@modules/days/interfaces/days.interface';
 import type { IHabitsItem } from '@modules/habits/interfaces/habits.interface';
@@ -34,8 +34,17 @@ export interface IClosesPreview {
 }
 
 export type IClosesShareImage = InferSelectModel<typeof shareImagesTable>;
+/** What an image is of: a closed day, or a week from its first to its last day. */
+export type IClosesShareSubject =
+    { closeId: string } | { weekStart: string; weekEnd: string };
 /** A queued image without its PNG bytes. */
 export type IClosesShareImageRow = Omit<IClosesShareImage, 'png'>;
+
+/** The prayer after which most of the focus was, and how much. */
+export interface IClosesBest {
+    prayer: Prayer;
+    minutes: number;
+}
 
 /** What POST /v1/closes/share/:id answers. */
 export type IClosesShare =

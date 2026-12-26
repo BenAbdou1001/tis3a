@@ -187,7 +187,7 @@ export class ClosesDomain {
         return this.closesRepository.findNotes(userId, from, to);
     }
 
-    /** Starting fresh: all of the user's daily closes; their share images go with them. */
+    /** Starting fresh: all of the user's daily closes and share images. */
     async deleteAll(
         userId: string,
         tx?: IDatabaseTransactionClient,

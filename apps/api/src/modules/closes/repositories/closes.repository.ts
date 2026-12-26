@@ -23,6 +23,7 @@ import type {
     ICloses,
     IClosesCreate,
     IClosesShareImageRow,
+    IClosesShareSubject,
 } from '@modules/closes/interfaces/closes.interface';
 import type { IClosesRepository } from '@modules/closes/interfaces/closes.repository.interface';
 import { dailyClosesTable } from '@modules/closes/tables/closes.daily-closes.table';
@@ -125,7 +126,7 @@ export class ClosesRepository implements IClosesRepository {
 
     async findLatestImage(
         userId: string,
-        closeId: string,
+        subject: IClosesShareSubject,
         format: ShareFormat,
         since: Date,
     ): Promise<IClosesShareImageRow | null> {
@@ -135,7 +136,9 @@ export class ClosesRepository implements IClosesRepository {
             .where(
                 and(
                     eq(shareImagesTable.userId, userId),
-                    eq(shareImagesTable.closeId, closeId),
+                    'closeId' in subject
+                        ? eq(shareImagesTable.closeId, subject.closeId)
+                        : eq(shareImagesTable.weekStart, subject.weekStart),
                     eq(shareImagesTable.format, format),
                     ne(shareImagesTable.status, 'failed'),
                     gt(shareImagesTable.createdAt, since),
@@ -167,13 +170,13 @@ export class ClosesRepository implements IClosesRepository {
 
     async createImage(
         userId: string,
-        closeId: string,
+        subject: IClosesShareSubject,
         format: ShareFormat,
         createdAt: Date,
     ): Promise<IClosesShareImageRow> {
         const rows = await this.databaseService.client
             .insert(shareImagesTable)
-            .values({ userId, closeId, format, createdAt })
+            .values({ ...subject, userId, format, createdAt })
             .returning(imageRow);
 
         return rows[0] as IClosesShareImageRow;
@@ -234,7 +237,8 @@ export class ClosesRepository implements IClosesRepository {
         const rows = await this.databaseService.client
             .select({ png: shareImagesTable.png })
             .from(shareImagesTable)
-            .innerJoin(
+            // An image of a week has no close.
+            .leftJoin(
                 dailyClosesTable,
                 eq(dailyClosesTable.id, shareImagesTable.closeId),
             )
@@ -263,7 +267,11 @@ export class ClosesRepository implements IClosesRepository {
         userId: string,
         tx?: IDatabaseTransactionClient,
     ): Promise<void> {
-        await (tx ?? this.databaseService.client)
+        const db = tx ?? this.databaseService.client;
+        await db
+            .delete(shareImagesTable)
+            .where(eq(shareImagesTable.userId, userId));
+        await db
             .delete(dailyClosesTable)
             .where(eq(dailyClosesTable.userId, userId));
     }

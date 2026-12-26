@@ -17,11 +17,13 @@ import {
     ClosesSharePurgeIntervalSeconds,
     ClosesShareRenderIntervalSeconds,
     ClosesShareWaitMs,
+    ClosesShareWeekReuseSeconds,
 } from '@modules/closes/constants/closes.constant';
 import { ClosesNotFoundException } from '@modules/closes/exceptions/closes.not-found.exception';
 import type {
     IClosesShare,
     IClosesShareImageRow,
+    IClosesShareSubject,
 } from '@modules/closes/interfaces/closes.interface';
 import { ClosesRepository } from '@modules/closes/repositories/closes.repository';
 import { ClosesUtil } from '@modules/closes/utils/closes.util';
@@ -31,7 +33,7 @@ import { SessionsDomain } from '@modules/sessions/domains/sessions.domain';
 const HourMs = 3_600_000;
 const MinuteMs = 60_000;
 
-/** A5.2: the day card of a close, rendered through the `share_images` queue and served by signed links. */
+/** A5.2: the card of a closed day or of a week, rendered through the `share_images` queue and served by signed links. */
 @Injectable()
 export class ClosesShareDomain implements OnApplicationBootstrap {
     private readonly config: IShareConfig;
@@ -49,30 +51,37 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
         this.config = configService.getOrThrow<IShareConfig>('share');
     }
 
-    /** FR-01: what the card of the user's close shows. */
-    private async card(
-        userId: string,
-        closeId: string,
-        format: ShareFormat,
-    ): Promise<IRenderCard> {
-        const close = await this.closesRepository.findOneById(userId, closeId);
-        if (!close) {
+    /** FR-01: what the card of the user's close or week shows. */
+    private async card({
+        userId,
+        closeId,
+        weekStart,
+        weekEnd,
+        format,
+    }: IClosesShareImageRow): Promise<IRenderCard> {
+        const date =
+            weekStart ??
+            (closeId &&
+                (await this.closesRepository.findOneById(userId, closeId))
+                    ?.localDate);
+        if (!date) {
             throw new ClosesNotFoundException();
         }
-        const date = close.localDate;
-        const [day, sessions] = await Promise.all([
-            this.daysDomain.dayFor(userId, date),
-            this.sessionsDomain.getList(userId, date, date),
+        const to = weekEnd ?? date;
+        const [days, sessions] = await Promise.all([
+            this.daysDomain.rangeFor(userId, date, to),
+            this.sessionsDomain.getList(userId, date, to),
         ]);
 
         return {
             format,
             date,
+            weekEnd,
             minutes: sessions.reduce(
                 (sum, session) => sum + session.minutes,
                 0,
             ),
-            prayer: this.closesUtil.bestPrayer(sessions, day.times.minutes),
+            prayer: this.closesUtil.bestPrayer(sessions, days).prayer,
             address: this.config.address,
         };
     }
@@ -108,13 +117,7 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
             return;
         }
         try {
-            const png = this.renderService.card(
-                await this.card(
-                    claimed.userId,
-                    claimed.closeId,
-                    claimed.format,
-                ),
-            );
+            const png = this.renderService.card(await this.card(claimed));
             await this.closesRepository.completeImage(
                 claimed.id,
                 claimed.attempts,
@@ -160,29 +163,36 @@ export class ClosesShareDomain implements OnApplicationBootstrap {
 
     /**
      * FR-02: queues the card (or reuses the one already queued or rendered), waits up to 2 s for it, then signs a
-     * 15-minute link; still rendering → pending, out of retries → `render.failed`.
+     * 15-minute link; still rendering → pending, out of retries → `render.failed`. The caller checks a week.
      */
     async share(
         userId: string,
-        closeId: string,
+        subject: IClosesShareSubject,
         format: ShareFormat,
     ): Promise<IClosesShare> {
-        if (!(await this.closesRepository.findOneById(userId, closeId))) {
+        if (
+            'closeId' in subject &&
+            !(await this.closesRepository.findOneById(userId, subject.closeId))
+        ) {
             throw new ClosesNotFoundException();
         }
         const now = this.clockService.now().getTime();
         const linkMs = SHARE_LINK_MINUTES * MinuteMs;
         // A reused image must outlive the link: the purge takes it 24 h after its creation.
+        const reuseMs =
+            'closeId' in subject
+                ? ClosesShareKeepHours * HourMs - linkMs
+                : ClosesShareWeekReuseSeconds * 1000;
         let image =
             (await this.closesRepository.findLatestImage(
                 userId,
-                closeId,
+                subject,
                 format,
-                new Date(now - ClosesShareKeepHours * HourMs + linkMs),
+                new Date(now - reuseMs),
             )) ??
             (await this.closesRepository.createImage(
                 userId,
-                closeId,
+                subject,
                 format,
                 new Date(now),
             ));

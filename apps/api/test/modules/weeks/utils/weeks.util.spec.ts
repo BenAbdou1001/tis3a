@@ -1,5 +1,9 @@
+import type { HabitWeekState } from '@tis3a/contracts';
 import type { IDay } from '@modules/days/interfaces/days.interface';
-import type { IWeeks } from '@modules/weeks/interfaces/weeks.interface';
+import type {
+    IWeeks,
+    IWeeksRecap,
+} from '@modules/weeks/interfaces/weeks.interface';
 import { WeeksUtil } from '@modules/weeks/utils/weeks.util';
 
 describe('WeeksUtil', () => {
@@ -222,105 +226,66 @@ describe('WeeksUtil', () => {
         });
     });
 
-    describe('recapAreas', () => {
-        it('rounds planned percentages from the points and sorts by the absolute gap', () => {
-            const areas = util.recapAreas(
+    it('recaps the plan areas in plan order, then the areas outside the plan', () => {
+        expect(
+            util.recapAreas(
                 [
                     { areaId: 'a1', points: 5 },
-                    { areaId: 'a2', points: 3 },
-                    { areaId: 'a3', points: 1 },
+                    { areaId: 'a2', points: 4 },
                 ],
                 [
                     { areaId: 'a1', minutes: 630 },
-                    { areaId: 'a2', minutes: 390 },
-                    { areaId: 'a3', minutes: 120 },
+                    { areaId: 'a2', minutes: 510 },
                 ],
                 [
-                    { areaId: 'a1', minutes: 60 },
+                    { areaId: 'out', minutes: 60 },
                     { areaId: 'a2', minutes: 120 },
                     { areaId: 'a2', minutes: 60 },
-                    { areaId: 'out', minutes: 60 },
                 ],
-            );
+            ),
+        ).toEqual([
+            { areaId: 'a1', points: 5, plannedMinutes: 630, loggedMinutes: 0 },
+            {
+                areaId: 'a2',
+                points: 4,
+                plannedMinutes: 510,
+                loggedMinutes: 180,
+            },
+            { areaId: 'out', points: 0, plannedMinutes: 0, loggedMinutes: 60 },
+        ]);
+    });
 
-            expect(areas).toEqual(
-                expect.arrayContaining([
-                    // 3 ÷ 9 = 33 %, 180 ÷ 300 = 60 %.
-                    {
-                        areaId: 'a2',
-                        points: 3,
-                        plannedMinutes: 390,
-                        loggedMinutes: 180,
-                        plannedPct: 33,
-                        actualPct: 60,
-                        gap: 27,
-                    },
-                    // 5 ÷ 9 = 56 %, 60 ÷ 300 = 20 %.
-                    {
-                        areaId: 'a1',
-                        points: 5,
-                        plannedMinutes: 630,
-                        loggedMinutes: 60,
-                        plannedPct: 56,
-                        actualPct: 20,
-                        gap: -36,
-                    },
-                    {
-                        areaId: 'out',
-                        points: 0,
-                        plannedMinutes: 0,
-                        loggedMinutes: 60,
-                        plannedPct: 0,
-                        actualPct: 20,
-                        gap: 20,
-                    },
-                    // 1 ÷ 9 = 11 %.
-                    {
-                        areaId: 'a3',
-                        points: 1,
-                        plannedMinutes: 120,
-                        loggedMinutes: 0,
-                        plannedPct: 11,
-                        actualPct: 0,
-                        gap: -11,
-                    },
-                ]),
-            );
-            // Largest |gap| first: 36, 27, 20, 11.
-            expect(areas.map(area => area.areaId)).toEqual([
-                'a1',
-                'a2',
-                'out',
-                'a3',
-            ]);
+    describe('keptHabit', () => {
+        const habit = (name: string, ...states: HabitWeekState[]) => ({
+            name,
+            week: states.map(state => ({ date: '', state })),
         });
 
-        it('gives every area 0 % actual without logged time; ties keep plan order', () => {
-            const areas = util.recapAreas(
-                [
-                    { areaId: 'a1', points: 6 },
-                    { areaId: 'a2', points: 3 },
-                    { areaId: 'a3', points: 0 },
-                ],
-                [],
-                [],
-            );
-
+        it('names the habit done on the largest part of its days, then on the most days', () => {
             expect(
-                areas.map(({ areaId, actualPct, gap }) => [
-                    areaId,
-                    actualPct,
-                    gap,
+                util.keptHabit([
+                    habit('read', 'done', 'rest', 'done', 'done'),
+                    habit('walk', 'none', 'none', 'done', 'late'),
+                    habit('quran', 'none', 'done', 'late', 'done'),
                 ]),
-            ).toEqual([
-                ['a1', 0, -67],
-                ['a2', 0, -33],
-                ['a3', 0, 0],
-            ]);
+            ).toEqual({ name: 'quran', done: 3, total: 3 });
+        });
+
+        it('leaves out the days before it, after today, and today while it is open', () => {
+            expect(
+                util.keptHabit([
+                    habit('read', 'none', 'missed', 'done', 'today', 'ahead'),
+                ]),
+            ).toEqual({ name: 'read', done: 1, total: 2 });
+        });
+
+        it('is null while none was kept', () => {
+            expect(util.keptHabit([habit('read', 'missed')])).toBeNull();
+            expect(util.keptHabit([])).toBeNull();
         });
     });
 
-    it('maps the recap: goal progress and open this-week tasks grouped by area, plan areas first', () => {
+    it('maps the recap: goal progress, the days with their line, and open this-week tasks grouped by area, plan areas first', () => {
         const task = (id: string, areaId: string, extra: object = {}) =>
             ({ id, areaId, thisWeek: true, doneAt: null, ...extra }) as never;
         const week = {
@@ -338,8 +303,16 @@ describe('WeeksUtil', () => {
                 ],
             },
             plannedMinutes: [],
-            sessions: [],
-        } as unknown as IWeeks;
+            days: [{ date: '2026-12-14' }, { date: '2026-12-15' }],
+            sessions: [
+                { areaId: 'a2', localDate: '2026-12-15', minutes: 30 },
+                { areaId: 'a1', localDate: '2026-12-15', minutes: 60 },
+                { areaId: 'a2', localDate: '2026-12-15', minutes: 15 },
+            ],
+            notes: new Map([['2026-12-15', 'A calm day']]),
+            best: { prayer: 'fajr', minutes: 60 },
+            habit: null,
+        } as unknown as IWeeksRecap;
 
         const recap = util.mapRecapDto(week, [
             task('t1', 'b'),
@@ -353,6 +326,21 @@ describe('WeeksUtil', () => {
             goalText: 'Ship the first version',
             doneCount: 2,
             totalCount: 3,
+        });
+        expect(recap.days).toEqual([
+            { date: '2026-12-14', note: null, areas: [] },
+            {
+                date: '2026-12-15',
+                note: 'A calm day',
+                areas: [
+                    { areaId: 'a2', minutes: 45 },
+                    { areaId: 'a1', minutes: 60 },
+                ],
+            },
+        ]);
+        expect(recap).toMatchObject({
+            best: { prayer: 'fajr', minutes: 60 },
+            habit: null,
         });
         expect(
             recap.carryOver.map(({ areaId, tasks }) => [

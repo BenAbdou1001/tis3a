@@ -86,6 +86,7 @@ async function renderAt(
         finishQuestion={<FinishQuestion />}
         habits={() => null}
         evening={() => null}
+        weekShare={() => null}
       />
       <AppToaster />
     </>,

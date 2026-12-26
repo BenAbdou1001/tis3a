@@ -1,7 +1,9 @@
 import { SHARE_FORMATS } from '@tis3a/contracts';
 import { sql } from 'drizzle-orm';
 import {
+    check,
     customType,
+    date,
     index,
     pgEnum,
     pgTable,
@@ -29,9 +31,12 @@ export const shareImagesTable = pgTable(
     'share_images',
     {
         id: uuid('id').primaryKey().defaultRandom(),
-        closeId: uuid('close_id')
-            .notNull()
-            .references(() => dailyClosesTable.id, { onDelete: 'cascade' }),
+        /** The closed day it shows, or else the week. */
+        closeId: uuid('close_id').references(() => dailyClosesTable.id, {
+            onDelete: 'cascade',
+        }),
+        weekStart: date('week_start'),
+        weekEnd: date('week_end'),
         userId: uuid('user_id')
             .notNull()
             .references(() => usersTable.id, { onDelete: 'cascade' }),
@@ -52,5 +57,9 @@ export const shareImagesTable = pgTable(
         index('share_images_pending_idx')
             .on(table.createdAt)
             .where(sql`${table.status} = 'pending'`),
+        check(
+            'share_images_subject_check',
+            sql`num_nonnulls(${table.closeId}, ${table.weekStart}) = 1 and (${table.weekStart} is null) = (${table.weekEnd} is null)`,
+        ),
     ],
 );

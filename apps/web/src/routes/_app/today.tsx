@@ -9,6 +9,7 @@ import {
   prefetchTimer,
 } from '@/features/sessions'
 import { TodayPage, TodaySkeleton, prefetchToday } from '@/features/today'
+import { WeekShareDialog } from '@/features/wrapup'
 import { loadPage } from '@/shared/lib/load-page'
 
 export const Route = createFileRoute('/_app/today')({
@@ -42,6 +43,9 @@ function TodayRoute() {
           guide={guide}
           habitCheck={(habit, date) => <HabitCheck habit={habit} date={date} />}
         />
+      )}
+      weekShare={(weekStart, onClose) => (
+        <WeekShareDialog weekStart={weekStart} onClose={onClose} />
       )}
     />
   )

@@ -1,7 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 import { loadPage } from '@/shared/lib/load-page'
 import { adjacentWeek, weekOf } from '@/shared/lib/week'
+import { hasSessionFlag, weekReviewedFlag } from '@/shared/lib/session-flags'
 import { useFirstWeek } from '@/shared/stores/first-week-store'
 import { todayKeys } from './keys'
 import { toToday, toTodayArea, toTodayTask } from './mappers'
@@ -76,30 +78,62 @@ export const prefetchToday = (queryClient: QueryClient) =>
     queryClient.ensureQueryData(tasksOptions()),
   )
 
+const never = () => () => {}
+
 /**
- * Which wrap-up Today offers: `lastWeek` while last week's plan is still open (never wrapped up), `thisWeek` on the
- * last day of the week until its plan is wrapped, else `null`.
+ * Where the end of the week stands on Today. `due`: `lastWeek` while last week's plan is still open (never wrapped up),
+ * `thisWeek` on the last day of the week until its plan is wrapped, else `null`. `done`: the week wrapped up tonight, or
+ * last week when this tab just did it; its minutes, for its image.
  */
-export function useWrapUpDue(date: string): 'lastWeek' | 'thisWeek' | null {
-  const me = useQuery(meOptions())
-  const settings = me.data?.settings
-  const week = settings === undefined ? undefined : weekOf(date, settings)
-  const thisWeek = week?.start ?? date
+export function useWrapUp(date: string | undefined): {
+  /** The week that is due. */
+  weekStart: string
+  due: 'lastWeek' | 'thisWeek' | null
+  done: { weekStart: string; minutes: number; late: boolean } | null
+} {
+  const settings = useQuery(meOptions()).data?.settings
+  const week = settings && date ? weekOf(date, settings) : undefined
+  const thisWeek = week?.start ?? ''
   const lastWeek =
-    settings === undefined ? date : adjacentWeek(thisWeek, settings, -1).start
-  const lastDay = week?.end === date
+    settings && week ? adjacentWeek(week.start, settings, -1).start : 'last'
+  const lastDay = week !== undefined && week.end === date
   const lastPlan = useQuery({
     ...planOptions(lastWeek),
     enabled: week !== undefined,
   })
-  const thisPlan = useQuery({
-    ...planOptions(thisWeek),
-    enabled: lastDay,
+  const thisPlan = useQuery({ ...planOptions(thisWeek), enabled: lastDay })
+  const justReviewed = useSyncExternalStore(
+    never,
+    () => hasSessionFlag(weekReviewedFlag(lastWeek)),
+    () => false,
+  )
+  const isLate = justReviewed && lastPlan.data?.status === 'wrapped'
+  const reviewed =
+    lastDay && thisPlan.data?.status === 'wrapped'
+      ? thisWeek
+      : isLate
+        ? lastWeek
+        : null
+  const recap = useQuery({
+    queryKey: todayKeys.recap(reviewed ?? ''),
+    queryFn: () => todayService.recap(reviewed ?? ''),
+    enabled: reviewed !== null,
   })
-  if (lastPlan.data?.status === 'active') {
-    return 'lastWeek'
+  const minutes =
+    recap.data?.areas.reduce((sum, area) => sum + area.loggedMinutes, 0) ?? 0
+  return {
+    weekStart: lastPlan.data?.status === 'active' ? lastWeek : thisWeek,
+    due:
+      lastPlan.data?.status === 'active'
+        ? 'lastWeek'
+        : lastDay && thisPlan.data?.status === 'active'
+          ? 'thisWeek'
+          : null,
+    done:
+      reviewed && minutes
+        ? { weekStart: reviewed, minutes, late: reviewed === lastWeek }
+        : null,
   }
-  return lastDay && thisPlan.data?.status === 'active' ? 'thisWeek' : null
 }
 
 /**

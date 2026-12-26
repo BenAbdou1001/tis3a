@@ -23,6 +23,12 @@ export const ClosesShareStuckSeconds = 60;
 export const ClosesShareKeepHours = 24;
 
 /**
+ * An image of a week is taken again only this long after its creation: the week still fills up.
+ * @public
+ */
+export const ClosesShareWeekReuseSeconds = 60;
+
+/**
  * Seconds between two runs of the render queue.
  * @public
  */

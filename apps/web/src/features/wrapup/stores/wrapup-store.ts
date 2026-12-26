@@ -5,18 +5,19 @@ import type { WrapUpStep } from '../types'
 
 /** What the user chose so far in one week's wrap-up. Kept in memory, so leaving the page and coming back keeps it. */
 export interface WrapUpChoices {
-  step: WrapUpStep
+  /** `null` until the film of the week has played: it plays once. */
+  step: WrapUpStep | null
   verdict: Verdict | null
-  /** Open tasks unticked on the carry-over step; every other open task stays in the week. */
+  /** Open tasks unticked by the user; every other open task stays in the week. */
   dropped: string[]
-  /** The last send failed on the carry-over step. */
+  /** The last send failed on these tasks. */
   carryFailed: boolean
   /** Next week's plan form as last edited; `null` until it first renders. */
   draft: PlanFormValues | null
 }
 
 const START: WrapUpChoices = {
-  step: 'recap',
+  step: null,
   verdict: null,
   dropped: [],
   carryFailed: false,
