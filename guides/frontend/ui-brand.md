@@ -62,7 +62,8 @@ is the week in nine slices. The product is calm: few colours, much paper, one ac
 | Token                          | Light                                 | Dark                    | Use                                                            |
 | ------------------------------ | ------------------------------------- | ----------------------- | -------------------------------------------------------------- |
 | `background`                   | paper `#F3F1EC`                       | ink `#0E0E10`           | the page                                                       |
-| `card`, `popover`              | `#FFFFFF`                             | ink2 `#18181B`          | cards, dialogs, sheets                                         |
+| `card`                         | `#FFFFFF`                             | ink2 `#18181B`          | cards                                                          |
+| `popover`                      | `#FFFFFF`                             | `#232328`               | what floats: menus, panels, dialogs, sheets, the guide bar     |
 | `foreground`                   | ink                                   | paper                   | text                                                           |
 | `muted` / `muted-foreground`   | fog `#DAD7CF` / mute `#6B6A66`        | `#2A2A2F` / `#8C8B90`   | tracks, secondary text                                         |
 | `border`                       | line `#E3E0D8`                        | `#2A2A2F`               | separators                                                     |
@@ -71,6 +72,10 @@ is the week in nine slices. The product is calm: few colours, much paper, one ac
 | `sidebar`                      | ink                                   | `#050506`               | dark rails (when used)                                         |
 | `destructive`                  | `#C81E1E`                             | `#EF4444`               | delete buttons only                                            |
 
+- **Depth is a step of tone, not a shadow**: page, card, then what floats above the cards. What floats takes `popover`, never `card`;
+  in dark its lines and `muted` fills get one step lighter by themselves (`globals.css`). A panel inside a card goes back to
+  `background` or takes the area's tint.
+- **Blue text** is `text-primary`: lapis in light, lapis-g `#8D9BFF` in dark, where lapis is too dark to read. Fills stay lapis.
 - **Lapis is the only accent.** No second brand colour, no gradients, no glows, no coloured shadows.
 - **Swatches** (`--swatch-violet`, `slate`, `ochre`, `rose`, `forest`, `teal`, `brick`, `khaki`) colour **areas and habits only**: dots,
   bars, time-log blocks, heatmap ramps. Never text, never buttons, never page chrome. On Today an area's panel and row take its pale

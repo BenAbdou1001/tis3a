@@ -27,7 +27,7 @@ export function GuideBar({
       data-guide-bar
       aria-label={t('guide.label')}
       className={cn(
-        'z-30 flex animate-in flex-wrap items-center gap-x-6 gap-y-3 rounded-[22px] border border-foreground/20 bg-card p-3 text-card-foreground shadow-lg fade-in-0 slide-in-from-bottom-6 sm:ps-7',
+        'z-30 flex animate-in flex-wrap items-center gap-x-6 gap-y-3 rounded-[22px] border border-foreground/20 bg-popover p-3 text-popover-foreground shadow-lg fade-in-0 slide-in-from-bottom-6 sm:ps-7',
         className,
       )}
     >

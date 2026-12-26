@@ -26,7 +26,7 @@ export function ListSheet({ title, onClose, children }: ListSheetProps) {
         side={endSide()}
         showCloseButton={false}
         aria-describedby={undefined}
-        className="w-full gap-6 overflow-y-auto bg-card p-5 sm:max-w-[520px] sm:p-8"
+        className="w-full gap-6 overflow-y-auto p-5 sm:max-w-[520px] sm:p-8"
       >
         <div className="flex items-center justify-between gap-3">
           <SheetTitle className="flex min-w-0 items-center gap-2.5 text-xl font-medium">

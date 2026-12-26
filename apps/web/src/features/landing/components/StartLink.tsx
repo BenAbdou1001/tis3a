@@ -9,7 +9,7 @@ export function StartLink({ onLapis = false }: { onLapis?: boolean }) {
       size="lg"
       className={`h-11 px-8 text-base font-semibold motion-safe:active:scale-[0.97] ${
         onLapis
-          ? 'bg-primary-foreground text-primary hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/60'
+          ? 'bg-primary-foreground text-(--primary) hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/60'
           : ''
       }`}
     >

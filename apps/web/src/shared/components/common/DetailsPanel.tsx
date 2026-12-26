@@ -45,7 +45,7 @@ export function DetailsPanel({
         align="start"
         sideOffset={12}
         collisionPadding={16}
-        className="max-h-(--radix-popover-content-available-height) w-96 overflow-y-auto rounded-2xl bg-card p-2"
+        className="max-h-(--radix-popover-content-available-height) w-96 overflow-y-auto rounded-2xl p-2"
       >
         {children()}
       </PopoverContent>
@@ -57,7 +57,7 @@ export function DetailsPanel({
         side="bottom"
         showCloseButton={false}
         aria-describedby={undefined}
-        className="max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-card p-3"
+        className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-3"
       >
         <SheetTitle className="sr-only">{label}</SheetTitle>
         {children()}

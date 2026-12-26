@@ -538,7 +538,7 @@ function PlanFormBody({
           )}
         </form.Subscribe>
       ) : (
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] border border-foreground/20 bg-card p-3 ps-5 text-card-foreground shadow-lg sm:ps-7">
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] border border-foreground/20 bg-popover p-3 ps-5 text-popover-foreground shadow-lg sm:ps-7">
           <p aria-live="polite" className="min-w-40 flex-1 font-medium">
             {total !== FOCUS_POINTS
               ? t('plans.bar.points', { count: FOCUS_POINTS - total })
