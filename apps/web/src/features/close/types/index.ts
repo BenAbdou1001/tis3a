@@ -31,6 +31,23 @@ export interface CloseDay {
   openTasks: number
 }
 
+/** What the first morning reads from Today. */
+export interface MorningDay {
+  /** Local `YYYY-MM-DD`. */
+  date: string
+  /** The user's name. */
+  name: string
+  minute: number
+  prayers: { name: Prayer; minute: number }[]
+  /** The work ahead, each piece in its block. */
+  plan: { block: Block; areaId: string; start: number; minutes: number }[]
+  areas: CloseArea[]
+  /** The first week begins today; back after days away; else a day like the others. */
+  kind: 'week' | 'back' | 'day'
+  /** Of the week, today included. */
+  daysLeft: number
+}
+
 /** A closed day. */
 export interface Close {
   id: string

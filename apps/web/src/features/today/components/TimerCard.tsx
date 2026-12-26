@@ -259,7 +259,7 @@ export function TimerCard({
             className="m-0 grid rounded-xl list-none grid-cols-1 gap-2 p-0 @xs:grid-cols-2 @2xl:grid-cols-4"
           >
             {others.slice(0, OFFERED).map((area) => (
-              <li key={area.id} className="flex">
+              <li key={area.id} data-area={area.id} className="flex">
                 <AreaPanel
                   area={area}
                   switching={timer !== null}

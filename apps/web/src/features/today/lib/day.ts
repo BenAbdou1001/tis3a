@@ -1,6 +1,12 @@
-import type { DayDivision, TodayBlock, TodayPrayer, TodayView } from '../types'
+import type {
+  DayDivision,
+  TodayBlock,
+  TodayPlace,
+  TodayPrayer,
+  TodayView,
+} from '../types'
 import { nextPrayer, whereIsNow } from './now'
-import { openTime } from './parts'
+import { divisionOf, openTime, placedParts } from './parts'
 
 /** What a block holds, one line each: an area, rest, or open time. */
 export type DayLine =
@@ -114,6 +120,23 @@ function linesOf(view: TodayView, block: TodayBlock, past: boolean): DayLine[] {
       ]
     : [{ kind: 'open', minutes }]
 }
+
+/** The areas the day has a place for, in time order: as the user divided it, else as the plan suggests. */
+export const dayPlan = (view: TodayView): TodayPlace[] =>
+  view.blocks.flatMap((block) =>
+    placedParts(divisionOf(block, block.start)).flatMap(({ part, at }) =>
+      part.areaId === null
+        ? []
+        : [
+            {
+              block: block.name,
+              areaId: part.areaId,
+              start: at,
+              minutes: part.minutes,
+            },
+          ],
+    ),
+  )
 
 /** The day in time order: the prayers, and the blocks between them. A block over without any work is left out. */
 export function toDay(view: TodayView, minute: number): DayRow[] {

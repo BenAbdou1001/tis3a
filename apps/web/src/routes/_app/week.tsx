@@ -16,8 +16,11 @@ import { DayPeriodPanel, StartFocus } from '@/features/today'
 import { WeekPage, WeekSkeleton, prefetchWeek } from '@/features/week'
 import { loadPage } from '@/shared/lib/load-page'
 
-// A bad `?week=` falls back to this week instead of erroring.
-const weekSearch = z.object({ week: z.iso.date().optional().catch(undefined) })
+// A bad `?week=` falls back to this week instead of erroring. `?rebalance=true` opens on the rebalance.
+const weekSearch = z.object({
+  week: z.iso.date().optional().catch(undefined),
+  rebalance: z.boolean().optional().catch(undefined),
+})
 
 export const Route = createFileRoute('/_app/week')({
   validateSearch: weekSearch,
@@ -35,13 +38,14 @@ export const Route = createFileRoute('/_app/week')({
 })
 
 function WeekRoute() {
-  const { week } = Route.useSearch()
+  const { week, rebalance } = Route.useSearch()
   const timer = useQuery(timerOptions()).data
   return (
     <WeekPage
       // A new week remounts the page: the open tab and an open list do not carry over.
       key={week ?? 'current'}
       week={week}
+      opensRebalance={rebalance}
       rebalance={(input, actions) => <RebalancePanel {...input} {...actions} />}
       editArea={(areaId, { onClose, onSaved }) => (
         <AreaEditorDialog

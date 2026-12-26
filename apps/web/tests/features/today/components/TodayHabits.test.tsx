@@ -75,6 +75,7 @@ async function renderAt(time: string, status: HabitStatus) {
       finishQuestion={null}
       habits={(habits) => <HabitsCard habits={habits} />}
       evening={() => null}
+      morning={() => null}
       weekShare={() => null}
     />,
   )

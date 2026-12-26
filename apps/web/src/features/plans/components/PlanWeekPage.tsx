@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { dayRange } from '@/shared/lib/date'
+import { addDays } from '@/shared/lib/week'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { toast } from '@/shared/stores/toast-store'
 import type { PlanFormValues } from '../types'
@@ -113,6 +114,10 @@ export function PlanWeekPage({ habits }: PlanWeekPageProps) {
               // Planned in the last evening of a week, the new one starts tomorrow.
               today: first.from === week.start ? 'rest' : 'session',
               evening: day,
+              morning:
+                day && first.from !== week.start
+                  ? addDays(day, 1)
+                  : (day ?? null),
               review: day,
             })
           } else {

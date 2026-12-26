@@ -1,5 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { EveningReview, prefetchClosePreview } from '@/features/close'
+import {
+  EveningReview,
+  MorningSky,
+  prefetchClosePreview,
+} from '@/features/close'
 import { HabitCheck, HabitsCard } from '@/features/habits'
 import { NotesCard, notesListOptions } from '@/features/notes'
 import {
@@ -42,6 +46,13 @@ function TodayRoute() {
           day={day}
           guide={guide}
           habitCheck={(habit, date) => <HabitCheck habit={habit} date={date} />}
+        />
+      )}
+      morning={(day, onEnd) => (
+        <MorningSky
+          day={day}
+          habitCheck={(habit, date) => <HabitCheck habit={habit} date={date} />}
+          onEnd={onEnd}
         />
       )}
       weekShare={(weekStart, onClose) => (

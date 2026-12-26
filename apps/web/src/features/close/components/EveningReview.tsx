@@ -19,6 +19,8 @@ import type { EveningGuide } from '@/shared/stores/first-week-store'
 import { toast } from '@/shared/stores/toast-store'
 import { useUndoClose } from '../api/mutations'
 import { closableDate, useClosePreview } from '../api/queries'
+import { isOpenHabit } from '../lib/habits'
+import { laterFlag } from '../lib/later'
 import type { CloseDay, CloseHabit } from '../types'
 import { CloseSky } from './CloseSky'
 import { FirstCloseGuide } from './FirstCloseGuide'
@@ -32,10 +34,6 @@ interface EveningReviewProps {
   habitCheck: (habit: CloseHabit, date?: string) => ReactNode
 }
 
-const isDone = (habit: CloseHabit) =>
-  habit.status === 'done' || habit.status === 'late'
-
-const laterFlag = (date: string) => `close-guide-later:${date}`
 const leftFlag = (date: string) => `close-left:${date}`
 const never = () => () => {}
 
@@ -176,7 +174,7 @@ export function EveningReview({ day, guide, habitCheck }: EveningReviewProps) {
     const minutes = day.sessions.reduce((sum, s) => sum + s.minutes, 0)
     // One that begins tomorrow is not a habit of this day.
     const habits = day.habits.filter((habit) => habit.status !== 'tomorrow')
-    const openHabits = habits.filter((habit) => !isDone(habit)).length
+    const openHabits = habits.filter(isOpenHabit).length
     let footer: ReactNode
     if (yesterday) {
       footer = (

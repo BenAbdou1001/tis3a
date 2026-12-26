@@ -704,6 +704,44 @@ export const en: Catalogue = {
         title: 'Your first week is closed, and the new one has begun',
         text: 'On the last day of every week, its review waits for you here.',
       },
+      begin: {
+        title: 'Your day starts with {area}',
+        text: 'Its place is {block}. Press it to start the timer.',
+      },
+      small: {
+        title: 'Start with five minutes',
+        text: 'Press {area}. Five minutes are enough to put its colour in your day.',
+      },
+      week: {
+        title: 'The first session of your week',
+        text: 'It starts with {area}. Press it to start the timer.',
+      },
+      pause: { title: 'Now is your time to rest' },
+      ahead: {
+        title: 'Your day starts with {area}',
+        text: 'Next: {area}, {block} {time}. To start now, press an area.',
+      },
+      began: {
+        title: 'Your day has begun',
+        text: 'The timer runs, and your colour is in its place in the day.',
+      },
+      change: {
+        title: 'When your day changes, change its plan',
+        text: 'Press {area} {block}, then make it shorter or make it rest.',
+      },
+      changing: {
+        title: 'For today only',
+        text: 'Change what you like, then close the panel. The plan of your week stays as it is.',
+      },
+      tonight: {
+        title: 'You know the rest',
+        text: 'After Isha, the close of your day waits for you here.',
+      },
+      back: {
+        title: 'Start from today',
+        text: 'Press an area, or share your points again over the days left.',
+        action: 'Rebalance',
+      },
     },
     wrapUp: {
       tonight: {
@@ -1303,6 +1341,27 @@ export const en: Catalogue = {
         yesterday: 'And now, your new day',
         text: "Every evening after Isha, your day's close is here.",
       },
+    },
+    morning: {
+      title: 'Your morning',
+      description: 'Yesterday, then your new day from Fajr to Isha.',
+      hello: 'Good morning, {name}',
+      welcome: 'Hello, {name}',
+      back: 'Welcome back, {name}',
+      day: 'This is your day, as you planned it.',
+      fresh: 'A new day, and your plan as you left it.',
+      week: 'Your week starts today.',
+      left: {
+        one: 'This day is left of your week, and it is yours.',
+        two: '{count} days are left of your week, and they are yours.',
+        few: '{count} days are left of your week, and they are yours.',
+        many: '{count} days are left of your week, and they are yours.',
+        other: '{count} days are left of your week, and they are yours.',
+      },
+      open: 'Your day is still open',
+      seal: 'Close it and start your day',
+      notNow: 'Not now',
+      note: 'One line, or go on without it',
     },
     share: {
       title: "Share today's close",

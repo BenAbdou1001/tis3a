@@ -130,8 +130,9 @@ The mark is never recoloured except: ink on light, paper on dark, white on lapis
   add a press or an entrance per component. For the rest: `glide` on a row of choices (its chosen surface slides), `Collapse` for what a
   row opens under it, `useSmoothHeight` on a box whose content is replaced by something taller or shorter, `useListMotion` on a list
   whose rows come and go, `useReplay` on content that changes in place. Figures being read do not move.
-  Signing in and the pages of the first week fade into each other (`viewTransition: true` on those navigations only). Two films, about
-  4 s, skippable, with their own times: the closing sky (`use-day-film.ts`) and the first day (`use-first-day.ts`).
+  Signing in and the pages of the first week fade into each other (`viewTransition: true` on those navigations only). Films, about
+  4 s, skippable, with their own times, only for moments that happen once a day or less: the closing sky (`use-day-film.ts`), the
+  first morning and the return after days away (`use-morning-film.ts`) and the first day (`use-first-day.ts`).
 
 ## 8. Copy tone
 

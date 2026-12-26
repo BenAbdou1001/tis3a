@@ -131,6 +131,29 @@ export interface TodayLogBlock {
   areaId: string | null
 }
 
+/** An area's place in the day, in minutes since local midnight. */
+export interface TodayPlace {
+  block: Block
+  areaId: string
+  start: number
+  minutes: number
+}
+
+/** What the first morning (close feature) reads of today. */
+export interface TodayMorning {
+  date: string
+  /** The user's name. */
+  name: string
+  minute: number
+  prayers: TodayPrayer[]
+  plan: TodayPlace[]
+  areas: TodayArea[]
+  /** The first week begins today; back after days away; else a day like the others. */
+  kind: 'week' | 'back' | 'day'
+  /** Of the week, today included. */
+  daysLeft: number
+}
+
 /** What the evening review (close feature) reads of today. */
 export interface TodayEvening {
   date: string

@@ -42,7 +42,8 @@ export type { TodayView } from './types'
 - Cross-feature UI state (toast queue, quick-add open, finish-prompt queue, first week) lives in `src/shared/stores`.
 - The first week: onboarding, the planning page and Today share `first-week-store` (kept in the browser, per user). `GuideBar`
   says the next step and `GuideDot` waits beside its control, found by `data-guide="<name>"`. Moving or removing such a control
-  means moving the attribute with it; the dot stays hidden while there is none.
+  means moving the attribute with it; the dot stays hidden while there is none. The morning also reads `data-day`, `data-now`,
+  `data-block`, `data-prayer` and `data-area` on Today.
 - Copy belongs to the feature's section of `src/shared/i18n/ar.ts` (`today.*`, `habits.*`).
 
 ## 4. Tests

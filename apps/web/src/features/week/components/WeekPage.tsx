@@ -34,6 +34,8 @@ import { WrapUpStrip } from './WrapUpStrip'
 interface WeekPageProps {
   /** `?week=`; absent = this week, or the next while only that one is planned. */
   week?: string
+  /** It opens on the rebalance. */
+  opensRebalance?: boolean
   /** The rebalance, in the place of the page (plans feature). */
   rebalance: (
     input: WeekRebalanceInput,
@@ -97,6 +99,7 @@ const toRebalanceInput = (view: WeekView): WeekRebalanceInput => ({
 /** Week: the nine points with a page for the whole week and one for each area, the calendar, and the habits. */
 export function WeekPage({
   week,
+  opensRebalance = false,
   rebalance,
   editArea,
   editTask,
@@ -117,7 +120,7 @@ export function WeekPage({
   )
   const setDone = useSetTaskDone(weekStart ?? '')
   const [picked, setPicked] = useState(ALL)
-  const [rebalancing, setRebalancing] = useState(false)
+  const [rebalancing, setRebalancing] = useState(opensRebalance)
   const [opened, setOpened] = useState<Opened>(null)
   // Back from the rebalance: its buttons are gone, so the page takes the focus.
   const [isBack, setIsBack] = useState(false)
