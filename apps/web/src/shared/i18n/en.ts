@@ -1649,6 +1649,8 @@ export const en: Catalogue = {
         body: 'Pick a task and start the timer. When you stop it, the session appears in your week, so your calendar shows what you really did, not only what you meant to.',
         replay: 'Play again',
         today: 'Today',
+        planned: 'Planned',
+        off: 'No focus',
         start: 'Start',
       },
       adapt: {

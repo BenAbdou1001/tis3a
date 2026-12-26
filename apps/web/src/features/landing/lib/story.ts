@@ -92,5 +92,31 @@ export const DONE_DAYS: readonly (readonly RowBlock[])[] = [
   ],
 ]
 
+/**
+ * The week the recorded session lands in, day by day: [area, minutes done], or no minutes when it is only planned.
+ * Today's second one is the session the scene records.
+ */
+export const WEEK_SESSIONS: readonly (readonly (readonly [
+  StoryArea,
+  number?,
+])[])[] = [
+  [
+    ['work', 90],
+    ['study', 60],
+    ['sport', 45],
+  ],
+  [
+    ['work', 90],
+    ['study', 60],
+    ['work', 45],
+  ],
+  [['work', 90], ['study', 90], ['sport']],
+  [['work'], ['study']],
+  [['study'], ['work'], ['sport']],
+  [['work'], ['study']],
+  [],
+]
+export const SESSION_INDEX = 1
+
 /** The length of today's session, in seconds (1 h 30 min). */
 export const SESSION_SECONDS = 90 * 60

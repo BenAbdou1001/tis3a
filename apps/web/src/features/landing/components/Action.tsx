@@ -2,32 +2,36 @@ import { useRef } from 'react'
 import { MousePointer2, Play, RotateCcw, Square } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
-import { weekdayName } from '@/shared/lib/date'
+import { duration, weekdayName } from '@/shared/lib/date'
 import {
   EASE_OUT,
   ScrollTrigger,
   gsap,
+  inlineStartOrigin,
   prefersReducedMotion,
   useGSAP,
 } from '@/shared/lib/motion'
 import { cn } from '@/shared/lib/utils'
-import { SESSION_SECONDS, TODAY_INDEX, WEEK_DAYS } from '../lib/story'
+import {
+  SESSION_INDEX,
+  SESSION_SECONDS,
+  TODAY_INDEX,
+  WEEK_DAYS,
+  WEEK_SESSIONS,
+} from '../lib/story'
+import type { StoryArea } from '../lib/story'
 import { Container } from './Container'
 
-// Sessions already in the week, per day column: [top %, height %] of the day, in area colours.
-const EARLIER: readonly (readonly [number, number, string])[][] = [
-  [
-    [22, 14, 'bg-swatch-violet'],
-    [50, 8, 'bg-swatch-teal'],
-  ],
-  [
-    [18, 18, 'bg-swatch-violet'],
-    [58, 10, 'bg-swatch-ochre'],
-  ],
-]
-// Where today's session lands in its column.
-const SESSION = { top: 30, height: 18 }
-const RING = 2 * Math.PI * 26
+const DONE: Record<StoryArea, string> = {
+  work: 'bg-swatch-violet/25',
+  study: 'bg-swatch-teal/25',
+  sport: 'bg-swatch-ochre/25',
+}
+const PLANNED: Record<StoryArea, string> = {
+  work: 'border-swatch-violet/50',
+  study: 'border-swatch-teal/50',
+  sport: 'border-swatch-ochre/50',
+}
 
 const clock = (seconds: number) => {
   const whole = Math.round(seconds)
@@ -37,8 +41,8 @@ const clock = (seconds: number) => {
 
 /**
  * Action, shown as it happens: when the section comes into view a short scene plays by itself, like a screen
- * recording. A cursor picks the task and starts the timer, time runs, the timer stops, and the session drops into
- * today's column of the week. It can be played again.
+ * recording. A cursor picks the task and starts the timer, and the planned session of today fills in the week below as
+ * time runs. One panel: the timer is its top bar, the seven days its columns. It can be played again.
  */
 export function Action() {
   const scope = useRef<HTMLElement>(null)
@@ -48,7 +52,8 @@ export function Action() {
     () => {
       const root = scope.current
       const readout = root?.querySelector('[data-readout]')
-      if (!root || !readout) {
+      const length = root?.querySelector('[data-length]')
+      if (!root || !readout || !length) {
         return
       }
       if (prefersReducedMotion()) {
@@ -73,13 +78,14 @@ export function Action() {
       }
       const counter = { seconds: 0 }
       const tl = gsap.timeline({ paused: true, defaults: { ease: EASE_OUT } })
-      tl.set('[data-session]', { scaleY: 0, transformOrigin: '50% 0%' })
-        .set('[data-ring]', { strokeDashoffset: RING })
+      tl.set('[data-fill]', { scaleY: 0, transformOrigin: '50% 100%' })
+        .set('[data-line]', { scaleX: 0, transformOrigin: inlineStartOrigin() })
         .set('[data-icon-stop]', { opacity: 0 })
         .set('[data-icon-play]', { opacity: 1 })
         .set(counter, { seconds: 0 })
         .call(() => {
           readout.textContent = clock(0)
+          length.textContent = t('landing.story.action.planned')
         })
         .fromTo(
           '[data-cursor]',
@@ -111,11 +117,8 @@ export function Action() {
         .to('[data-icon-play]', { opacity: 0, duration: 0.15 }, '<')
         .to('[data-icon-stop]', { opacity: 1, duration: 0.15 }, '<')
         .to('[data-cursor]', { opacity: 0, duration: 0.3 })
-        .to(
-          '[data-ring]',
-          { strokeDashoffset: 0, duration: 2.6, ease: 'none' },
-          '<',
-        )
+        .to('[data-line]', { scaleX: 1, duration: 2.6, ease: 'none' }, '<')
+        .to('[data-fill]', { scaleY: 1, duration: 2.6, ease: 'none' }, '<')
         .to(
           counter,
           {
@@ -124,6 +127,10 @@ export function Action() {
             ease: 'none',
             onUpdate: () => {
               readout.textContent = clock(counter.seconds)
+              // Five minutes at a time, so the small text stays readable.
+              length.textContent = duration(
+                Math.ceil(counter.seconds / 300) * 5,
+              )
             },
           },
           '<',
@@ -137,11 +144,11 @@ export function Action() {
         .to('[data-icon-stop]', { opacity: 0, duration: 0.15 }, '<')
         .to('[data-icon-play]', { opacity: 1, duration: 0.15 }, '<')
         .to('[data-session]', {
-          scaleY: 1,
-          duration: 0.6,
-          ease: 'back.out(1.6)',
+          scale: 1.06,
+          duration: 0.2,
+          yoyo: true,
+          repeat: 1,
         })
-        .from('[data-saved]', { opacity: 0, y: 8, duration: 0.3 }, '-=0.2')
       scene.current = tl
       ScrollTrigger.create({
         trigger: root,
@@ -159,150 +166,145 @@ export function Action() {
       aria-labelledby="action-title"
       className="border-t border-border"
     >
-      <Container className="flex min-h-svh flex-col justify-center gap-12 py-24">
-        <div className="flex flex-col gap-4">
-          <h2
-            id="action-title"
-            className="text-[2.25rem] leading-[1.35] font-bold text-balance md:text-[4rem] md:leading-[1.3]"
-          >
-            {t('landing.story.action.title')}
-          </h2>
-          <p className="max-w-[40rem] text-lg leading-loose text-foreground/80 md:text-xl">
-            {t('landing.story.action.body')}
-          </p>
-        </div>
-        <div
-          aria-hidden="true"
-          className="relative grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
-        >
-          {/* Today's focus card. */}
-          <div className="relative flex flex-col gap-6 rounded-2xl border bg-card p-6">
-            <div
-              data-task
-              className="flex items-center gap-3 rounded-xl bg-background p-4"
+      <Container className="flex min-h-svh flex-col justify-center gap-10 py-24">
+        <div className="flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-4">
+            <h2
+              id="action-title"
+              className="text-[2.25rem] leading-[1.35] font-bold text-balance md:text-[4rem] md:leading-[1.3]"
             >
-              <span className="size-3 rounded-full bg-swatch-teal" />
-              <span className="flex flex-col">
-                <span className="text-xs text-muted-foreground">
-                  {t('landing.story.areas.study')}
-                </span>
-                <span className="font-medium">{t('landing.story.task')}</span>
-              </span>
-            </div>
-            <div className="flex items-center gap-5">
-              <span
-                data-play
-                className="relative grid size-16 place-items-center"
-              >
-                <svg
-                  viewBox="0 0 60 60"
-                  className="absolute inset-0 size-full -rotate-90"
-                >
-                  <circle
-                    cx={30}
-                    cy={30}
-                    r={26}
-                    fill="none"
-                    strokeWidth={4}
-                    className="stroke-muted"
-                  />
-                  <circle
-                    data-ring
-                    cx={30}
-                    cy={30}
-                    r={26}
-                    fill="none"
-                    strokeWidth={4}
-                    strokeLinecap="round"
-                    strokeDasharray={RING}
-                    strokeDashoffset={0}
-                    className="stroke-swatch-teal"
-                  />
-                </svg>
-                <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground">
-                  <Play
-                    data-icon-play
-                    className="col-start-1 row-start-1 size-5 fill-current"
-                  />
-                  <Square
-                    data-icon-stop
-                    className="col-start-1 row-start-1 size-4 fill-current opacity-0"
-                  />
-                </span>
-              </span>
-              <span
-                data-readout
-                className="font-num text-[2.75rem] leading-none font-medium"
-              >
-                {clock(SESSION_SECONDS)}
-              </span>
-            </div>
-            <MousePointer2
-              data-cursor
-              className="pointer-events-none absolute end-6 bottom-6 size-7 fill-foreground text-background opacity-0"
-            />
+              {t('landing.story.action.title')}
+            </h2>
+            <p className="max-w-[40rem] text-lg leading-loose text-foreground/80 md:text-xl">
+              {t('landing.story.action.body')}
+            </p>
           </div>
-          {/* The week as columns of days; today's session lands in its column. */}
-          <div className="grid grid-cols-7 gap-2 rounded-2xl border bg-card p-4">
-            {WEEK_DAYS.map((day, index) => (
-              <div key={day} className="flex flex-col gap-2">
-                <span
-                  className={cn(
-                    'truncate text-center text-xs',
-                    index === TODAY_INDEX
-                      ? 'font-semibold text-foreground'
-                      : 'text-muted-foreground',
-                  )}
-                >
-                  {index === TODAY_INDEX
-                    ? t('landing.story.action.today')
-                    : weekdayName(day)}
-                </span>
-                <span
-                  className={cn(
-                    'relative h-56 rounded-lg md:h-64',
-                    index === TODAY_INDEX ? 'bg-accent' : 'bg-muted/60',
-                  )}
-                >
-                  {(EARLIER[index] ?? []).map(([top, height, colour]) => (
-                    <span
-                      key={top}
-                      style={{ top: `${top}%`, height: `${height}%` }}
-                      className={cn('absolute inset-x-1 rounded-md', colour)}
-                    />
-                  ))}
-                  {index === TODAY_INDEX ? (
-                    <span
-                      data-session
-                      style={{
-                        top: `${SESSION.top}%`,
-                        height: `${SESSION.height}%`,
-                      }}
-                      className="absolute inset-x-1 flex items-start justify-center rounded-md bg-swatch-teal pt-1"
-                    >
-                      <span
-                        data-saved
-                        className="font-num text-[0.625rem] text-card"
-                      >
-                        1:30
-                      </span>
-                    </span>
-                  ) : null}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div>
           <Button
             type="button"
             variant="outline"
-            className="h-11 gap-2"
+            className="h-11 shrink-0 gap-2"
             onClick={() => void scene.current?.play(0)}
           >
             <RotateCcw aria-hidden="true" className="size-4" />
             {t('landing.story.action.replay')}
           </Button>
+        </div>
+        <div
+          aria-hidden="true"
+          className="relative overflow-hidden rounded-2xl border bg-card"
+        >
+          {/* The timer. */}
+          <div className="flex flex-col gap-3 p-4 sm:h-26 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-0">
+            <div data-task className="flex items-center gap-4">
+              <span className="size-3.5 rounded-full bg-swatch-teal" />
+              <span className="flex flex-col">
+                <span className="text-sm text-muted-foreground">
+                  {t('landing.story.areas.study')}
+                </span>
+                <span className="text-lg font-semibold md:text-xl">
+                  {t('landing.story.task')}
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span
+                data-readout
+                className="font-num text-4xl leading-none font-medium md:text-[2.75rem]"
+              >
+                {clock(SESSION_SECONDS)}
+              </span>
+              <span
+                data-play
+                className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+              >
+                <Play
+                  data-icon-play
+                  className="col-start-1 row-start-1 size-5 fill-current"
+                />
+                <Square
+                  data-icon-stop
+                  className="col-start-1 row-start-1 size-4 fill-current opacity-0"
+                />
+              </span>
+            </div>
+          </div>
+          <div className="h-[3px] bg-border">
+            <div data-line className="h-full bg-swatch-teal" />
+          </div>
+          {/* The week; below `lg` only the days around today, so the names keep their room. */}
+          <div className="grid grid-cols-3 lg:grid-cols-7">
+            {WEEK_DAYS.map((day, index) => {
+              const today = index === TODAY_INDEX
+              const sessions = WEEK_SESSIONS[index] ?? []
+              return (
+                <div
+                  key={day}
+                  className={cn(
+                    'grid grid-rows-[1.75rem_repeat(3,3.75rem)] gap-2 border-s px-1.5 pt-3 pb-4 first:border-s-0 sm:px-2.5 lg:pt-4 lg:pb-5',
+                    index === TODAY_INDEX - 1 && 'max-lg:border-s-0',
+                    Math.abs(index - TODAY_INDEX) > 1 && 'max-lg:hidden',
+                    today && 'bg-primary/5',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'truncate px-2.5 text-sm',
+                      today ? 'font-semibold' : 'text-muted-foreground',
+                    )}
+                  >
+                    {today ? t('landing.story.action.today') : weekdayName(day)}
+                  </span>
+                  {sessions.map(([area, minutes], at) => {
+                    const recorded = today && at === SESSION_INDEX
+                    return (
+                      <span
+                        key={`${area}-${minutes ?? 'planned'}`}
+                        data-session={recorded ? '' : undefined}
+                        className={cn(
+                          'relative flex flex-col justify-center overflow-hidden rounded-[0.625rem] border-[1.5px] px-2.5',
+                          minutes && !recorded
+                            ? ['border-transparent', DONE[area]]
+                            : ['bg-card', PLANNED[area]],
+                        )}
+                      >
+                        {recorded ? (
+                          <span
+                            data-fill
+                            className={cn('absolute inset-0', DONE[area])}
+                          />
+                        ) : null}
+                        <span className="relative truncate text-sm font-medium">
+                          {t(`landing.story.areas.${area}`)}
+                        </span>
+                        <span
+                          data-length={recorded ? '' : undefined}
+                          className={cn(
+                            'relative truncate text-xs',
+                            minutes
+                              ? 'text-foreground/80'
+                              : 'text-muted-foreground',
+                          )}
+                        >
+                          {minutes
+                            ? duration(minutes)
+                            : t('landing.story.action.planned')}
+                        </span>
+                      </span>
+                    )
+                  })}
+                  {sessions.length === 0 ? (
+                    <span className="row-span-3 grid place-items-center text-sm text-muted-foreground">
+                      {t('landing.story.action.off')}
+                    </span>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+          <MousePointer2
+            data-cursor
+            className="pointer-events-none absolute end-1/2 bottom-6 size-7 fill-foreground text-background opacity-0"
+          />
         </div>
       </Container>
     </section>
