@@ -137,6 +137,14 @@ export interface WeekRebalanceInput {
   })[]
 }
 
+/** What the rebalance tells the page. */
+export interface WeekRebalanceActions {
+  onClose: () => void
+  onNewArea: () => void
+  /** The first visit practises it: where its bar stands, and the way out. */
+  guide?: { slot: HTMLElement | null; onLater: () => void }
+}
+
 /** What the start button (today feature) needs from the page. */
 export interface WeekStartInput {
   areas: WeekAreaName[]

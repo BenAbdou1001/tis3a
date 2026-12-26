@@ -946,6 +946,24 @@ export const en: Catalogue = {
         other: 'Give the {count} points left to any area.',
       },
       moved: 'One point from {from} to {to}.',
+      // The first visit to Week practises it.
+      guide: {
+        take: {
+          title: 'Take a point from {area}',
+          text: 'As if this week had less room for it. Press the minus beside it.',
+        },
+        give: {
+          title: 'The point is with you now',
+          text: 'Give it to {area}, or to any area that needs it more.',
+          create: 'Add a new area to give it to.',
+        },
+        done: {
+          title: 'That is a balanced week',
+          text: '{to} gets about {toLength} and {from} about {fromLength}, from today. What you did stays as it is.',
+        },
+        apply: 'Apply it',
+        undo: 'Put it back',
+      },
       ready: 'The new split is ready to apply.',
       apply: 'Apply',
       applied: 'Week rebalanced',
@@ -1026,6 +1044,37 @@ export const en: Catalogue = {
       text: '{done} of {total} logged. Look back on it and plan the next one.',
       reached: 'Targets reached: {areas}.',
       action: 'Wrap up the week',
+    },
+    // The first visit: the nine points, their times, then a rebalance to practise.
+    guide: {
+      points: {
+        title: 'These are your nine points',
+        text: 'Each is about {length} and fills as you work. Press {area} to see its share.',
+      },
+      share: {
+        zero: '{area}: no points this week',
+        one: '{area}: one point, about {length}',
+        other: '{area}: {count} points, about {length}',
+      },
+      shareText:
+        'Its tasks and all that is about it are here. Every area has a page like this.',
+      times: {
+        title: 'And this is when they happen, between the prayers',
+        text: 'An outline is planned, a full colour is done. Press any time to change it.',
+        ahead: 'An outline is planned. It fills with colour once done.',
+      },
+      balance: {
+        title: 'What if your week changes?',
+        text: 'Keep your plan and move a point. Press Rebalance and try: nothing changes until you apply.',
+      },
+      ahead: {
+        title: 'Your week starts tomorrow',
+        text: 'Once it does, we show you here how to rebalance it.',
+      },
+      end: {
+        title: 'Always nine points, and you move them',
+        text: 'This button is here all week, whenever you need it.',
+      },
     },
     noPlan: {
       // Only next week is planned: `{day}` is its first day.

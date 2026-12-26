@@ -35,6 +35,9 @@ const planOptions = (weekStart: string) =>
     queryFn: () => weekService.plan(weekStart),
   })
 
+/** The signed-in user's id; `undefined` until known. */
+export const useWeekOwner = () => useQuery(meOptions()).data?.id
+
 /** Whether the week before `thisWeek` was planned and never wrapped up. */
 export function useIsLastWeekOpen(thisWeek: string | undefined): boolean {
   const settings = useQuery(meOptions()).data?.settings

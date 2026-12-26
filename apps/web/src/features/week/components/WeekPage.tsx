@@ -6,6 +6,9 @@ import { useReplay } from '@/shared/hooks/use-replay'
 import { errorMessage, t } from '@/shared/i18n/t'
 import { SWATCH_PAGE } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
+import { useWeekGuide } from '../hooks/use-week-guide'
+import { firstStage } from '../lib/guide'
+import type { WeekGuideStage } from '../lib/guide'
 import { useSetTaskDone } from '../api/mutations'
 import {
   useIsLastWeekOpen,
@@ -17,6 +20,7 @@ import {
 import type {
   WeekNotesInput,
   WeekPeriodInput,
+  WeekRebalanceActions,
   WeekRebalanceInput,
   WeekSession,
   WeekStartInput,
@@ -24,6 +28,7 @@ import type {
   WeekView,
 } from '../types'
 import { WeekCalendar } from './WeekCalendar'
+import { WeekGuide } from './WeekGuide'
 import { WeekHeader } from './WeekHeader'
 import { WeekOverview } from './WeekOverview'
 import { WeekSkeleton } from './WeekSkeleton'
@@ -39,7 +44,7 @@ interface WeekPageProps {
   /** The rebalance, in the place of the page (plans feature). */
   rebalance: (
     input: WeekRebalanceInput,
-    actions: { onClose: () => void; onNewArea: () => void },
+    actions: WeekRebalanceActions,
   ) => ReactNode
   /** The area editor (areas feature); without an id it creates one. */
   editArea: (
@@ -125,6 +130,8 @@ export function WeekPage({
   // Back from the rebalance: its buttons are gone, so the page takes the focus.
   const [isBack, setIsBack] = useState(false)
   const page = useReplay<HTMLDivElement>(`${picked}:${rebalancing}`)
+  const guide = useWeekGuide()
+  const [guideSlot, setGuideSlot] = useState<HTMLElement | null>(null)
   const close = () => setOpened(null)
 
   if (view.error) {
@@ -158,6 +165,19 @@ export function WeekPage({
   const isRebalancing = rebalancing && canRebalance
   const isWrapUpDue =
     isLastWeekOpen || (canRebalance && clock.today === weekEnd)
+  const stage = guide.stage ?? firstStage(guide.waits, data, isWrapUpDue)
+  const moveGuide = (next: WeekGuideStage) => {
+    if (next === 'balance' || next === 'ahead') {
+      setPicked(ALL)
+    }
+    if (next === 'home') {
+      guide.finish(data.isCurrent)
+    } else {
+      guide.setStage(next)
+    }
+  }
+  // Practised once: after it, the rebalance is the user's own.
+  const practises = stage !== null && stage !== 'end' && stage !== 'home'
   const openRebalance = () => {
     setPicked(ALL)
     setRebalancing(true)
@@ -223,8 +243,21 @@ export function WeekPage({
               onClose: () => {
                 setRebalancing(false)
                 setIsBack(true)
+                if (practises) {
+                  moveGuide('end')
+                }
               },
               onNewArea: () => setOpened({ kind: 'area', id: undefined }),
+              guide: practises
+                ? {
+                    slot: guideSlot,
+                    onLater: () => {
+                      setRebalancing(false)
+                      setIsBack(true)
+                      moveGuide('home')
+                    },
+                  }
+                : undefined,
             })
           ) : (
             <div className="flex flex-col gap-12">
@@ -233,6 +266,7 @@ export function WeekPage({
                 clock={clock}
                 area={area}
                 takesFocus={isBack}
+                arrives={stage === 'points'}
                 isWrapUpDue={isWrapUpDue}
                 plannedNext={plannedNext}
                 start={
@@ -290,6 +324,16 @@ export function WeekPage({
         {/* Habit days exist for this week only. */}
         {data.isCurrent ? habits(clock.today) : null}
       </div>
+      {stage && !isRebalancing ? (
+        <WeekGuide
+          view={data}
+          area={area}
+          stage={stage}
+          onStage={moveGuide}
+          onHome={guide.onHome}
+        />
+      ) : null}
+      <div ref={setGuideSlot} className="contents" />
       {opened?.kind === 'area'
         ? editArea(opened.id, {
             onClose: close,

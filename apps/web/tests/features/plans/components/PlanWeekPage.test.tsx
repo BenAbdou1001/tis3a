@@ -208,6 +208,7 @@ describe('PlanWeekPage', () => {
     expect(week()).toMatchObject({
       evening: '2026-12-28',
       morning: '2026-12-28',
+      weekGuide: 'all',
     })
     expect(creates[0]?.weekStart).toBe('2026-12-28')
   })

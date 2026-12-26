@@ -202,4 +202,87 @@ describe('RebalancePanel', () => {
     expect(screen.getByText('تجاهل التغييرات؟')).toBeVisible()
     expect(onClose).not.toHaveBeenCalled()
   })
+
+  describe('practised with the guide', () => {
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = () => {}
+    })
+
+    function Practice({
+      areas = props.areas,
+      ...actions
+    }: {
+      areas?: typeof props.areas
+      onClose: () => void
+      onLater: () => void
+    }) {
+      const [slot, setSlot] = useState<HTMLElement | null>(null)
+      return (
+        <>
+          <RebalancePanel
+            {...props}
+            areas={areas}
+            onClose={actions.onClose}
+            guide={{ slot, onLater: actions.onLater }}
+          />
+          <div ref={setSlot} />
+        </>
+      )
+    }
+    const open = async (areas?: typeof props.areas) => {
+      const actions = { onClose: vi.fn(), onLater: vi.fn() }
+      await renderWithRouter(<Practice areas={areas} {...actions} />)
+      return actions
+    }
+
+    it('follows the point from one area to another, then puts it back', async () => {
+      const user = userEvent.setup()
+      const { onClose } = await open()
+      expect(await screen.findByText('خذ نقطة من العمل')).toBeVisible()
+      await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
+      expect(screen.getByText('النقطة معك الآن')).toBeVisible()
+      expect(screen.getByText(/^أعطها إلى الدراسة/)).toBeVisible()
+      // Any other area is right too.
+      await user.click(stepper('الصحة').getByRole('button', { name: 'زيادة' }))
+      expect(screen.getByText('هكذا يتوازن أسبوعك')).toBeVisible()
+      expect(
+        screen.getByText(/^الصحة نحو 2 س، والعمل نحو 10 س 30 د/),
+      ).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'أرجعه كما كان' }))
+      expect(onClose).toHaveBeenCalledOnce()
+      // It closes at once: what was practised is not a change to lose.
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+    })
+
+    it('keeps the new split when asked to', async () => {
+      const user = userEvent.setup()
+      let body: unknown
+      server.use(
+        http.post(
+          `${apiUrl}/v1/plans/rebalance/:weekStart`,
+          async ({ request }) => {
+            body = await request.json()
+            return HttpResponse.json({ data: planFixture() })
+          },
+        ),
+      )
+      const { onClose } = await open()
+      await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
+      await user.click(
+        stepper('الدراسة').getByRole('button', { name: 'زيادة' }),
+      )
+      await user.click(screen.getByRole('button', { name: 'طبّقه' }))
+      await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+      expect(JSON.stringify(body)).toContain('5')
+    })
+
+    it('asks for a new area when there is only one', async () => {
+      const user = userEvent.setup()
+      const { onLater } = await open([{ ...props.areas[0]!, points: 9 }])
+      await user.click(stepper('العمل').getByRole('button', { name: 'إنقاص' }))
+      expect(screen.getByText('أضف مجالًا جديدًا لتعطيها له.')).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'أكمل لاحقًا' }))
+      expect(onLater).toHaveBeenCalledOnce()
+    })
+  })
 })

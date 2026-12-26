@@ -36,6 +36,11 @@ export interface FirstWeek {
   seen: string | null
   /** The first planned day, `YYYY-MM-DD`: the guide leads the first review of a week. `null` once one is done. */
   review: string | null
+  /**
+   * The guide of the first visit to Week waits: all of it, or only its rebalance (`balance`), when the rest was seen
+   * before the week began. `null` once it is over.
+   */
+  weekGuide: 'all' | 'balance' | null
 }
 
 /** What the evening review needs to lead the first close; Today holds it. */
@@ -56,6 +61,7 @@ const START: FirstWeek = {
   morning: null,
   seen: null,
   review: null,
+  weekGuide: null,
 }
 
 interface FirstWeekState {

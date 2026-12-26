@@ -7,11 +7,13 @@ import { WeekPage } from '@/features/week'
 import type {
   WeekNotesInput,
   WeekPeriodInput,
+  WeekRebalanceActions,
   WeekRebalanceInput,
   WeekSession,
   WeekStartInput,
   WeekTask,
 } from '@/features/week'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import {
@@ -68,11 +70,13 @@ function mockApi(week: WeekDto | (() => Response | Promise<Response>)) {
 /** Stand-ins for the other features: each says what it was given. */
 const slots = () => ({
   rebalance: vi.fn(
-    (
-      input: WeekRebalanceInput,
-      actions: { onClose: () => void; onNewArea: () => void },
-    ) => (
+    (input: WeekRebalanceInput, actions: WeekRebalanceActions) => (
       <div>
+        {actions.guide ? (
+          <button type="button" onClick={actions.guide.onLater}>
+            practise later
+          </button>
+        ) : null}
         <p>rebalance {input.areas.length}</p>
         <button type="button" onClick={actions.onClose}>
           close rebalance
@@ -612,5 +616,91 @@ describe('WeekPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'بقي 8 س' }),
     ).toBeVisible()
+  })
+
+  describe('on the first visit', () => {
+    const USER = meFixture().id
+    const waits = () => useFirstWeekStore.getState().week.weekGuide
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = () => {}
+      useFirstWeekStore.getState().update(USER, { weekGuide: 'all' })
+    })
+    afterEach(() => useFirstWeekStore.getState().reset())
+    const press = async (
+      user: ReturnType<typeof userEvent.setup>,
+      name: string,
+    ) => user.click(await screen.findByRole('button', { name }))
+
+    it('shows the points, their times and a rebalance to practise, once', async () => {
+      const user = userEvent.setup()
+      await renderPage(arrangedWeek())
+      expect(await screen.findByText('هذه نقاطك التسع')).toBeVisible()
+      expect(
+        screen.getByText(/^كل نقطة نحو 2 س.* اضغط على العمل/),
+      ).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'التالي' })).toBeNull()
+      await user.click(await tab(/^العمل/))
+      expect(await screen.findByText(/^العمل: 6 نقاط، نحو/)).toBeVisible()
+      await press(user, 'التالي')
+      expect(await screen.findByText('وهذا موعدها بين الصلوات')).toBeVisible()
+      await press(user, 'التالي')
+      expect(await screen.findByText('وإن تغيّر أسبوعك؟')).toBeVisible()
+      expect(await tab(/^كل الأسبوع/)).toHaveAttribute('aria-selected', 'true')
+      await user.click(
+        screen.getAllByRole('button', { name: 'إعادة التوازن' })[0]!,
+      )
+      expect(screen.getByText('practise later')).toBeVisible()
+      expect(screen.queryByText('وإن تغيّر أسبوعك؟')).toBeNull()
+      await press(user, 'close rebalance')
+      expect(
+        await screen.findByText('تسع نقاط دائمًا، وأنت تحرّكها'),
+      ).toBeVisible()
+      // The next one is the user's own.
+      await user.click(
+        screen.getAllByRole('button', { name: 'إعادة التوازن' })[0]!,
+      )
+      expect(screen.queryByText('practise later')).toBeNull()
+      await press(user, 'close rebalance')
+      await press(user, 'حسنًا')
+      expect(waits()).toBeNull()
+      expect(
+        screen.queryByRole('region', { name: 'الخطوة التالية' }),
+      ).toBeNull()
+    })
+
+    it('leaves at "later", from the page and from the practice', async () => {
+      const user = userEvent.setup()
+      await renderPage()
+      await screen.findByText('هذه نقاطك التسع')
+      await user.click(
+        screen.getAllByRole('button', { name: 'إعادة التوازن' })[0]!,
+      )
+      await press(user, 'practise later')
+      expect(waits()).toBeNull()
+      expect(screen.getByRole('heading', { name: 'بقي 8 س' })).toBeVisible()
+    })
+
+    it('keeps the rebalance for when a week ahead begins', async () => {
+      const user = userEvent.setup()
+      // The evening before the week.
+      at('2026-12-13T21:00:00')
+      await renderPage({ ...arrangedWeek(), isCurrent: false })
+      await screen.findByText('هذه نقاطك التسع')
+      await user.click(await tab(/^العمل/))
+      await press(user, 'التالي')
+      expect(await screen.findByText(/ويمتلئ باللون/)).toBeVisible()
+      await press(user, 'التالي')
+      expect(await screen.findByText('أسبوعك يبدأ غدًا')).toBeVisible()
+      await press(user, 'حسنًا')
+      expect(waits()).toBe('balance')
+    })
+
+    it('says nothing on the last day, when the wrap-up is asked for', async () => {
+      at('2026-12-20T10:00:00')
+      await renderPage()
+      await screen.findByRole('link', { name: 'مراجعة الأسبوع' })
+      expect(screen.queryByText('هذه نقاطك التسع')).toBeNull()
+      expect(waits()).toBe('all')
+    })
   })
 })
