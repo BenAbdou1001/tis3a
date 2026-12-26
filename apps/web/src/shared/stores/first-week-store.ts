@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { deviceStorage } from '@/shared/lib/session-flags'
+import { clearGuideLater, deviceStorage } from '@/shared/lib/session-flags'
 import type { PlanFormValues } from '@/shared/types'
 
 /** How far a new user is with the first week. Onboarding starts it, the planning page moves it, Today shows it. */
@@ -41,6 +41,8 @@ export interface FirstWeek {
    * before the week began. `null` once it is over.
    */
   weekGuide: 'all' | 'balance' | null
+  /** The week, by its first day, whose offer to rebalance was answered: at most one a week. */
+  offered: string | null
 }
 
 /** What the evening review needs to lead the first close; Today holds it. */
@@ -62,7 +64,11 @@ const START: FirstWeek = {
   seen: null,
   review: null,
   weekGuide: null,
+  offered: null,
 }
+
+/** Before anyone's first day: a guide led from it never calls the day or the week the first one. */
+const LONG_AGO = '2000-01-01'
 
 interface FirstWeekState {
   /** The user it belongs to: another one on this browser never reads it. */
@@ -70,17 +76,22 @@ interface FirstWeekState {
   week: FirstWeek
   /** Where the sun of the first screen stood, then the guide's dot: the dot of the next page leaves from there. */
   sun: { x: number; y: number; size: number } | null
+  /** Counts the replays, so that Today starts over. */
+  replays: number
   update: (owner: string, patch: Partial<FirstWeek>) => void
+  /** The guides play again, each at its own moment: Today now, then Week, the evening and the review of the week. */
+  replay: (owner: string) => void
   setSun: (sun: FirstWeekState['sun']) => void
   reset: () => void
 }
 
 export const useFirstWeekStore = create<FirstWeekState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       owner: null,
       week: START,
       sun: null,
+      replays: 0,
       update: (owner, patch) =>
         set((state) => ({
           owner,
@@ -91,6 +102,16 @@ export const useFirstWeekStore = create<FirstWeekState>()(
             ...patch,
           },
         })),
+      replay: (owner) => {
+        clearGuideLater()
+        get().update(owner, {
+          today: 'morning',
+          evening: LONG_AGO,
+          review: LONG_AGO,
+          weekGuide: 'all',
+        })
+        set(({ replays }) => ({ replays: replays + 1 }))
+      },
       setSun: (sun) => set({ sun }),
       reset: () => set({ owner: null, week: START, sun: null }),
     }),

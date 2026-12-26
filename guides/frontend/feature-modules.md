@@ -44,7 +44,8 @@ export type { TodayView } from './types'
   says the next step and `GuideDot` waits beside its control, found by `data-guide="<name>"`. Moving or removing such a control
   means moving the attribute with it; the dot stays hidden while there is none. The morning also reads `data-day`, `data-now`,
   `data-block`, `data-prayer` and `data-area` on Today; the first visit to Week reads `data-tab`, `data-ring`, `data-planned`
-  and `data-points`.
+  and `data-points`. "Show the guide again" (account menu) is `replay` of the store; a guide put off for the tab uses
+  `guideLaterFlag`, so that a replay clears it.
 - Copy belongs to the feature's section of `src/shared/i18n/ar.ts` (`today.*`, `habits.*`).
 
 ## 4. Tests

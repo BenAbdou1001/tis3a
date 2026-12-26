@@ -19,6 +19,23 @@ export function setSessionFlag(key: string): void {
   }
 }
 
+const GUIDE_LATER = 'guide-later:'
+
+/** Set once a guide was put off in this tab. */
+export const guideLaterFlag = (guide: string) => `${GUIDE_LATER}${guide}`
+
+export function clearGuideLater(): void {
+  try {
+    for (const key of Object.keys(window.sessionStorage)) {
+      if (key.startsWith(GUIDE_LATER)) {
+        window.sessionStorage.removeItem(key)
+      }
+    }
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 /** Set once the week was wrapped up in this tab: Today then offers its image, even when it was last week. */
 export const weekReviewedFlag = (weekStart: string) =>
   `week-reviewed:${weekStart}`

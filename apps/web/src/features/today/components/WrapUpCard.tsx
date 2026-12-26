@@ -5,7 +5,11 @@ import { GuideLater } from '@/shared/components/common/GuideLater'
 import { GuideStop } from '@/shared/components/common/GuideStop'
 import { WrapUpLink } from '@/shared/components/common/WrapUpLink'
 import { t } from '@/shared/i18n/t'
-import { hasSessionFlag, setSessionFlag } from '@/shared/lib/session-flags'
+import {
+  guideLaterFlag,
+  hasSessionFlag,
+  setSessionFlag,
+} from '@/shared/lib/session-flags'
 
 interface WrapUpCardProps {
   due: 'lastWeek' | 'thisWeek'
@@ -13,7 +17,7 @@ interface WrapUpCardProps {
   guide: { isFirst: boolean; slot: HTMLElement } | null
 }
 
-const LATER = 'review-guide-later'
+const LATER = guideLaterFlag('review')
 
 /** The way into the wrap-up: on the week's last day until it is wrapped up, or while last week is still open. */
 export function WrapUpCard({ due, guide }: WrapUpCardProps) {

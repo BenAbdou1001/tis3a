@@ -44,13 +44,16 @@ export function WrapUpPage({ nextWeek }: WrapUpPageProps) {
     weekStart: string
     ring: LastRing | null
     guided: boolean
+    isFirst: boolean
     hasImage: boolean
   } | null>(null)
 
-  const leave = (guided: boolean) => {
+  const leave = (guided: boolean, isFirst: boolean) => {
     if (guided && owner) {
-      update(owner, { review: null, today: 'reviewed' })
-    } else {
+      update(owner, { review: null, today: isFirst ? 'reviewed' : null })
+    }
+    // Today says it itself after a first week.
+    if (!isFirst) {
       toast(t('wrapup.ready'))
     }
     void navigate({ to: '/today' }).then(reset)
@@ -63,7 +66,7 @@ export function WrapUpPage({ nextWeek }: WrapUpPageProps) {
         weekStart={sent.weekStart}
         ring={sent.ring}
         guided={sent.guided}
-        onLeave={() => leave(sent.guided)}
+        onLeave={() => leave(sent.guided, sent.isFirst)}
       />
     ) : (
       <WrapUpSkeleton />
@@ -86,9 +89,15 @@ export function WrapUpPage({ nextWeek }: WrapUpPageProps) {
         nextWeek={nextWeek}
         onSent={(ring) => {
           setSessionFlag(weekReviewedFlag(weekStart))
-          setSent({ weekStart, ring, guided, hasImage: loggedMinutes > 0 })
+          setSent({
+            weekStart,
+            ring,
+            guided,
+            isFirst,
+            hasImage: loggedMinutes > 0,
+          })
           if (!loggedMinutes) {
-            leave(guided)
+            leave(guided, isFirst)
           }
         }}
       />

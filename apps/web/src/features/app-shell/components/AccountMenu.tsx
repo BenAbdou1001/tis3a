@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { LogOut, Settings2, User } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { Compass, LogOut, Settings2, User } from 'lucide-react'
 import { UserAvatar } from '@/shared/components/common/UserAvatar'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -10,6 +10,8 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu'
 import { t } from '@/shared/i18n/t'
+import { cn } from '@/shared/lib/utils'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { MENU_ROW } from '../lib/menu-row'
 import type { AccountSession } from '../types'
 import { LanguageMenu } from './LanguageMenu'
@@ -21,6 +23,8 @@ interface AccountMenuProps {
 
 // Settings and the theme are not tabs: they live here, with who is signed in and the way out.
 export function AccountMenu({ account }: AccountMenuProps) {
+  const navigate = useNavigate()
+  const replay = useFirstWeekStore((state) => state.replay)
   return (
     // Radix menus default to ltr; the app is Arabic-only (D-06).
     <DropdownMenu>
@@ -77,6 +81,23 @@ export function AccountMenu({ account }: AccountMenuProps) {
         </DropdownMenuItem>
         <ThemeMenu />
         <LanguageMenu />
+        {account ? (
+          <DropdownMenuItem
+            onSelect={() => {
+              replay(account.id)
+              void navigate({ to: '/today' })
+            }}
+            className={cn(MENU_ROW, 'py-2')}
+          >
+            <Compass className="size-5" aria-hidden="true" />
+            <span className="flex min-w-0 flex-col">
+              {t('shell.account.guide')}
+              <span className="text-xs text-muted-foreground">
+                {t('shell.account.guideText')}
+              </span>
+            </span>
+          </DropdownMenuItem>
+        ) : null}
         {account ? (
           <DropdownMenuItem
             disabled={account.signingOut}

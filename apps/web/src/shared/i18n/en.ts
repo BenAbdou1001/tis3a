@@ -1075,6 +1075,11 @@ export const en: Catalogue = {
         title: 'Always nine points, and you move them',
         text: 'This button is here all week, whenever you need it.',
       },
+      behind: {
+        title: 'Ease {area} this week?',
+        text: '{length} of its times went by without a session. Move a point to another area: what you did stays.',
+        leave: 'Leave it as it is',
+      },
     },
     noPlan: {
       // Only next week is planned: `{day}` is its first day.
@@ -1567,6 +1572,8 @@ export const en: Catalogue = {
     account: {
       label: 'Account menu',
       settings: 'Settings',
+      guide: 'Show the guide again',
+      guideText: 'On Today, in Week and at each close',
       signOut: 'Sign out',
     },
     theme: {
