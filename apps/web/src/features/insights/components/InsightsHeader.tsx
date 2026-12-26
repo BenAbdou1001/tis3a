@@ -109,7 +109,7 @@ export function InsightsHeader({
         align="end"
         sideOffset={12}
         aria-label={t('insights.period.custom')}
-        className="w-155 rounded-[24px] border-0 bg-card p-6"
+        className="w-155 rounded-[24px] border-0 p-6"
       >
         {picker}
       </PopoverContent>

@@ -45,6 +45,8 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  /* `text-primary` alone: lapis is too dark to read as text on ink. */
+  --text-color-primary: var(--link);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -93,6 +95,7 @@
   --background: #0e0e10;
   --foreground: #f3f1ec;
   --primary: #2f45e0;
+  --link: #8d9bff;
   --primary-foreground: #ffffff;
   --secondary: #18181b;
   --secondary-foreground: #f3f1ec;
@@ -100,7 +103,7 @@
   --accent-foreground: #0e0e10;
   --card: #18181b;
   --card-foreground: #f3f1ec;
-  --popover: #18181b;
+  --popover: #232328;
   --popover-foreground: #f3f1ec;
   --muted: #2a2a2f;
   --muted-foreground: #8c8b90;
@@ -155,17 +158,30 @@
   }
 }
 
-/* Dialogs, confirmations and sheets are cards (ui-brand §2 and §4): card surface, 16 px corners, close on the start side.
+/* Dialogs, confirmations and sheets float (ui-brand §2 and §4): popover surface, 16 px corners, close on the start side.
    The shadcn primitives are CLI-only, so the theme corrects them here; unlayered, so it beats their utility classes. */
 [data-slot='dialog-content'],
 [data-slot='alert-dialog-content'] {
-  background-color: var(--card);
-  color: var(--card-foreground);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
   border-radius: 1rem;
 }
 [data-slot='sheet-content'] {
-  background-color: var(--card);
-  color: var(--card-foreground);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+}
+/* On the raised tone of dark, the lines and fills made for cards would vanish. The full-screen films are transparent
+   dialogs over the page tone: they keep the usual ones. */
+:is(:root.dark, .theme-dark)
+  :is(
+    .bg-popover,
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='sheet-content']
+  ):not([class*='bg-transparent']) {
+  --border: #3a3a40;
+  --input: #3a3a40;
+  --muted: #303036;
 }
 [data-slot='dialog-content'] > [data-slot='dialog-close'],
 [data-slot='sheet-content'] > button[class*='right-4'] {
@@ -236,6 +252,7 @@
   --background: #f3f1ec;
   --foreground: #0e0e10;
   --primary: #2f45e0;
+  --link: #2f45e0;
   --primary-foreground: #ffffff;
   --secondary: #0e0e10;
   --secondary-foreground: #f3f1ec;

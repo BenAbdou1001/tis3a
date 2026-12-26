@@ -33,7 +33,7 @@ export function FormDialog({
         {...contentProps}
         ref={leaveOnScreen}
         showCloseButton={false}
-        className="max-h-[90dvh] gap-4 overflow-y-auto rounded-2xl bg-card p-5 sm:max-w-[620px] sm:p-6"
+        className="max-h-[90dvh] gap-4 overflow-y-auto rounded-2xl p-5 sm:max-w-[620px] sm:p-6"
       >
         <DialogHeader className="text-start">
           <DialogTitle className="flex items-center gap-2 text-base font-medium">
