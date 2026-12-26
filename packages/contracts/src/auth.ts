@@ -51,6 +51,17 @@ export interface AuthResetPasswordRequest {
   client: AuthClient
 }
 
+/**
+ * Body of PUT /v1/me/password. Answered like login: every session ends and this client gets a new one. 422
+ * `auth.passwordIncorrect` when `currentPassword` is wrong, 409 `auth.useGoogle` for an account without a password.
+ */
+export interface AuthChangePasswordRequest {
+  currentPassword: string
+  /** 10–128 characters. */
+  newPassword: string
+  client: AuthClient
+}
+
 /** Body of POST /v1/auth/email/verify. Answered 204. */
 export interface AuthVerifyEmailRequest {
   /** The `token` of the emailed link. */

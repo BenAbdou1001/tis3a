@@ -1,5 +1,6 @@
 import type {
   ApiResponse,
+  AuthChangePasswordRequest,
   AuthForgotPasswordRequest,
   AuthLoginRequest,
   AuthLogoutRequest,
@@ -26,6 +27,10 @@ export const authService = {
   resetPassword: (body: AuthResetPasswordRequest) =>
     apiClient
       .post<ApiResponse<AuthSessionResponse>>('/v1/auth/password/reset', body)
+      .then((res) => res.data.data),
+  changePassword: (body: AuthChangePasswordRequest) =>
+    apiClient
+      .put<ApiResponse<AuthSessionResponse>>('/v1/me/password', body)
       .then((res) => res.data.data),
   verifyEmail: (body: AuthVerifyEmailRequest) =>
     apiClient.post('/v1/auth/email/verify', body).then(() => undefined),

@@ -37,6 +37,8 @@ export class UsersUtil {
                 calcMethod: settings.calcMethod as CalcMethod,
                 madhab: settings.madhab as Madhab,
                 highLatRule: settings.highLatRule as HighLatRule,
+                prayerOffsets: settings.prayerOffsets,
+                daysOff: settings.daysOff as Weekday[],
                 weekStartDow: settings.weekStartDow as Weekday,
                 weekStartNext:
                     settings.weekStartDowNext !== null &&

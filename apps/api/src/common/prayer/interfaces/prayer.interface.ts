@@ -20,6 +20,8 @@ export interface IPrayerTimesInput {
     method: CalcMethod;
     madhab: Madhab;
     highLatRule: HighLatRule;
+    /** Minutes added to each computed time (the user's mosque); none without it. */
+    offsets?: IPrayerMap<number>;
 }
 
 export interface IPrayerTimes {

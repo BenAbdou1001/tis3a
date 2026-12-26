@@ -16,5 +16,6 @@ export const staleAfterSettings = [
   ['plans', 'schedule'],
 ] as const
 
-// A week-start change can move this week's bounds at once (no week planned from today on): every week read refreshes.
-export const staleAfterWeekStart = [['weeks'], ['plans'], ['habits']] as const
+// A week-start change can move this week's bounds at once (no week planned from today on), and a day off moves its
+// sessions: every week read refreshes.
+export const staleAfterWeekChange = [['weeks'], ['plans'], ['habits']] as const

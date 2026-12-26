@@ -26,6 +26,9 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
   calculation method (default ISNA; onboarding sets the one of the city's country, or the Muslim World League where it has
   none), Asr juristic method (default Shafi'i) and a high-latitude rule (default
   "middle of the night", angle-based where valid). Fixtures: Algiers, London, Oslo (summer and winter).
+- **Mosque minutes**: the user can move each prayer by up to **30** minutes, earlier or later. Everything reads the moved time:
+  blocks, gaps, reminders, the close. Minutes that would break a day (two prayers crossing, Isha past midnight) are left out
+  of that day.
 - A **prayer gap of 30 minutes** follows each adhan. No block runs inside it.
 - Ten named blocks per day, in order: `before_fajr`, `after_fajr`, `before_dhuhr`, `after_dhuhr`, `before_asr`,
   `after_asr`, `before_maghrib`, `after_maghrib`, `before_isha`, `after_isha`.
@@ -35,6 +38,8 @@ mobile only display their results. Source: the tis3a PRD (sections 4–6). Numbe
     `before_N` block that day and `after_P` takes the whole window.
 - Each block is **Focus** or **Rest** per user. Default Rest: `before_fajr`, `before_asr`, `before_maghrib`,
   `after_isha`; all others Focus. A change applies from today.
+- **Day without focus**: weekdays the user keeps free, six at most (none by default). Every block of them is Rest, so no session
+  is planned there; the weekly target does not change, the other days carry it. A timer or a divided block still works.
 - **Divided block**: the user can divide a block that is not over, of today or of a coming day of this week, between areas and rest, in parts
   (steps of 15 minutes in the apps). The parts follow each other from the block's start, or from the minute it was first
   divided when it was already running; what passes the block's end is cut and the time after the last part stays open. It counts **for that day only**

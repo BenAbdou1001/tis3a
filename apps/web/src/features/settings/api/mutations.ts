@@ -10,28 +10,31 @@ import { saveFile } from '@/shared/lib/save-file'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { toast } from '@/shared/stores/toast-store'
 import { toAvatarJpeg } from '../lib/avatar-image'
-import { settingsKeys, staleAfterSettings, staleAfterWeekStart } from './keys'
+import { settingsKeys, staleAfterSettings, staleAfterWeekChange } from './keys'
 import { settingsService } from './service'
 
 function useRefreshAfterSettings() {
   const queryClient = useQueryClient()
-  return (weekStartChanged = false) => {
+  return (weekChanged = false) => {
     for (const queryKey of [
       ...staleAfterSettings,
-      ...(weekStartChanged ? staleAfterWeekStart : []),
+      ...(weekChanged ? staleAfterWeekChange : []),
     ]) {
       void queryClient.invalidateQueries({ queryKey })
     }
   }
 }
 
-/** One or more fields of `PUT /v1/me/settings`: location, method, Asr method, week start, target, theme. */
+/** One or more fields of `PUT /v1/me/settings`: location, method, the mosque's minutes, week start, days off, target… */
 export const useSaveSettings = () => {
   const refresh = useRefreshAfterSettings()
   return useMutation({
     mutationFn: (body: MeSettingsUpdateRequest) =>
       settingsService.saveSettings(body),
-    onSuccess: (_data, body) => refresh(body.weekStartDow !== undefined),
+    // One at a time: two quick picks are saved in the order they were made.
+    scope: { id: 'settings' },
+    onSuccess: (_data, body) =>
+      refresh(body.weekStartDow !== undefined || body.daysOff !== undefined),
   })
 }
 

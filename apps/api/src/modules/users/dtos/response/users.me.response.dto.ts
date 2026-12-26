@@ -2,6 +2,7 @@ import {
     CALC_METHODS,
     HIGH_LAT_RULES,
     MADHABS,
+    PRAYERS,
     THEMES,
 } from '@tis3a/contracts';
 import { z } from 'zod';
@@ -29,6 +30,8 @@ export const UsersMeResponseSchema = z.object({
         calcMethod: z.enum(CALC_METHODS),
         madhab: z.enum(MADHABS),
         highLatRule: z.enum(HIGH_LAT_RULES),
+        prayerOffsets: z.record(z.enum(PRAYERS), z.number().int()),
+        daysOff: z.array(z.number().int().min(0).max(6)),
         weekStartDow: z.number().int().min(0).max(6),
         weekStartNext: z
             .object({ dow: z.number().int().min(0).max(6), from: z.iso.date() })

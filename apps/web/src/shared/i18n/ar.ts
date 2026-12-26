@@ -123,6 +123,7 @@ export const ar = {
       useGoogle: 'هذا الحساب مرتبط بـ Google، فسجّل الدخول بحساب Google.',
       tokenInvalid:
         'انتهت صلاحية هذا الرابط أو لم يعد صالحًا. اطلب رابطًا جديدًا.',
+      passwordIncorrect: 'كلمة المرور الحالية غير صحيحة.',
       // `{count}` is the minutes left before the next try.
       tooManyAttempts: {
         zero: 'محاولات كثيرة. حاول بعد قليل.',
@@ -205,6 +206,7 @@ export const ar = {
       name: 'الاسم',
       email: 'البريد الإلكتروني',
       password: 'كلمة المرور',
+      currentPassword: 'كلمة المرور الحالية',
       newPassword: 'كلمة المرور الجديدة',
       confirmPassword: 'تأكيد كلمة المرور',
       showPassword: 'إظهار كلمة المرور',
@@ -234,6 +236,11 @@ export const ar = {
       submit: 'حفظ كلمة المرور',
       invalidTitle: 'الرابط غير صالح',
       requestNew: 'اطلب رابطًا جديدًا',
+    },
+    change: {
+      open: 'تغيير كلمة المرور',
+      note: 'يبقى هذا الجهاز متصلًا، ويُسجَّل الخروج من أجهزتك الأخرى.',
+      done: 'حُفظت كلمة المرور الجديدة',
     },
     verify: {
       pendingTitle: 'جارٍ التحقق من بريدك…',
@@ -372,6 +379,13 @@ export const ar = {
       method: 'طريقة الحساب',
       madhab: 'طريقة حساب العصر',
       madhabs: { shafi: 'الشافعي', hanafi: 'الحنفي' },
+      mosque: 'مطابقة مسجدك',
+      mosqueNote: 'قدّم أو أخّر كل صلاة بالدقائق.',
+      mosqueNone: 'بلا تعديل',
+      mosqueChange: 'تعديل المواقيت',
+      // `{prayer}` is the prayer's name.
+      mosqueMinutes: 'دقائق {prayer}',
+      mosqueSave: 'حفظ المواقيت',
       highLat: 'قاعدة خطوط العرض العالية',
       highLatRules: {
         middle_of_the_night: 'منتصف الليل',
@@ -395,6 +409,8 @@ export const ar = {
       start: 'يبدأ الأسبوع يوم',
       startNote: 'إن كان أسبوعك مخطَّطًا، يُطبَّق بعد انتهائه',
       startFrom: 'تبدأ الأسابيع من {day} {date}؛ الأيام قبله أسبوع قصير',
+      daysOff: 'أيام بلا تركيز',
+      daysOffNote: 'فتراتها كلها راحة، ويُوزَّع هدفك على بقية الأيام.',
       target: 'الهدف الأسبوعي (ساعات)',
       // `{hours}` is the hours of focus one point is worth, e.g. "2.1".
       perPoint: '~{hours} س لكل نقطة',

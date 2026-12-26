@@ -33,7 +33,11 @@ export function planDays(
   now: PlanNow,
 ): PlanDay[] {
   // The settings win over the day's own types: they move first when a period is switched.
-  const isFocus = ({ name, type }: PreviewDay['blocks'][number]) =>
+  const isFocus = (
+    { off }: PreviewDay,
+    { name, type }: PreviewDay['blocks'][number],
+  ) =>
+    !off &&
     (settings.find(({ block }) => block === name)?.type ?? type) === 'focus'
   const ahead = days.filter(({ date }) => date >= now.date)
   // The night before Fajr is not planned here.
@@ -41,13 +45,18 @@ export function planDays(
     ahead.map(({ blocks }) => blocks.map(({ name }) => name)),
   ).filter((block) => block !== 'before_fajr')
   const slots = placeSessions(
-    ahead.map(({ date, blocks }) =>
-      blocks.filter(isFocus).map(({ name, start, end }) => ({
-        block: name,
-        minutes:
-          toMinute(end) -
-          Math.max(toMinute(start), date === now.date ? toMinute(now.time) : 0),
-      })),
+    ahead.map((day) =>
+      day.blocks
+        .filter((block) => isFocus(day, block))
+        .map(({ name, start, end }) => ({
+          block: name,
+          minutes:
+            toMinute(end) -
+            Math.max(
+              toMinute(start),
+              day.date === now.date ? toMinute(now.time) : 0,
+            ),
+        })),
     ),
     hours ?? [],
   )
@@ -62,7 +71,7 @@ export function planDays(
       if (day.date === now.date && block.end <= now.time) {
         return { block: name, kind: 'over', slot: null }
       }
-      return isFocus(block)
+      return isFocus(day, block)
         ? { block: name, kind: 'focus', slot: slots[index]?.get(name) ?? null }
         : { block: name, kind: 'rest', slot: null }
     }),

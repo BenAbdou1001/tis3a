@@ -78,20 +78,21 @@ export function useRebalance(weekStart: LocalDate) {
 - **Keys are hierarchical** and come from `keys.ts`; never inline arrays in components.
 - **Invalidate what changed**, using this table:
 
-| Mutation                               | Invalidates                                               |
-| -------------------------------------- | --------------------------------------------------------- |
-| timer start/pause/resume/stop          | `['sessions','timer']`, `['today']`, `['weeks']`          |
-| session create/delete/restore          | `['sessions']`, `['today']`, `['weeks']`, `['tasks']`     |
-| task create/update/delete              | `['tasks']`, `['today']`, `['weeks']`                     |
-| timer task                             | `['sessions','timer']`, `['today']`                       |
-| divide a block of today or this week   | `['today']`, `['weeks']`                                  |
-| note create/tick/undo/delete           | `['notes']`                                               |
-| note turned into a task                | `['notes']`, `['tasks']`, `['today']`, `['weeks']`        |
-| plan create/rebalance, review complete | `['plans']`, `['today']`, `['weeks']`                     |
-| area save                              | `['areas']`, `['tasks']`, `['plans']`, `['weeks']`        |
-| profile picture                        | `['me']`                                                  |
-| habit check/undo/save/delete           | `['habits']`, `['today']`                                 |
-| settings (location, method, blocks)    | `['me']`, `['days']`, `['today']`, `['plans','schedule']` |
+| Mutation                                            | Invalidates                                               |
+| --------------------------------------------------- | --------------------------------------------------------- |
+| timer start/pause/resume/stop                       | `['sessions','timer']`, `['today']`, `['weeks']`          |
+| session create/delete/restore                       | `['sessions']`, `['today']`, `['weeks']`, `['tasks']`     |
+| task create/update/delete                           | `['tasks']`, `['today']`, `['weeks']`                     |
+| timer task                                          | `['sessions','timer']`, `['today']`                       |
+| divide a block of today or this week                | `['today']`, `['weeks']`                                  |
+| note create/tick/undo/delete                        | `['notes']`                                               |
+| note turned into a task                             | `['notes']`, `['tasks']`, `['today']`, `['weeks']`        |
+| plan create/rebalance, review complete              | `['plans']`, `['today']`, `['weeks']`                     |
+| area save                                           | `['areas']`, `['tasks']`, `['plans']`, `['weeks']`        |
+| profile picture                                     | `['me']`                                                  |
+| habit check/undo/save/delete                        | `['habits']`, `['today']`                                 |
+| settings (location, method, mosque minutes, blocks) | `['me']`, `['days']`, `['today']`, `['plans','schedule']` |
+| settings (week start, days off)                     | the same, and `['weeks']`, `['plans']`, `['habits']`      |
 
 - **Optimistic updates** only for instant controls (habit check, task done, timer pause/resume, dividing a block), with an `onMutate` snapshot and an
   `onError` rollback.

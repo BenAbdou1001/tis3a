@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AuthUserController } from '@modules/auth/controllers/auth.user.controller';
+import { AuthHttpModule } from '@modules/auth/auth.http.module';
 import { DaypartsUserController } from '@modules/dayparts/controllers/dayparts.user.controller';
 import { DaypartsHttpModule } from '@modules/dayparts/dayparts.http.module';
 import { NotesUserController } from '@modules/notes/controllers/notes.user.controller';
@@ -57,6 +59,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         AccountUserController,
         NotesUserController,
         DaypartsUserController,
+        AuthUserController,
     ],
     imports: [
         UsersHttpModule,
@@ -77,6 +80,7 @@ import { UsersHttpModule } from '@modules/users/users.http.module';
         AccountHttpModule,
         NotesHttpModule,
         DaypartsHttpModule,
+        AuthHttpModule,
     ],
     providers: [],
     exports: [],

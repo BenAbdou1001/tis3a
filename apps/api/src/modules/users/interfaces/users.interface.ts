@@ -37,6 +37,8 @@ export type IUsersSettingsChange = Partial<
         | 'calcMethod'
         | 'madhab'
         | 'highLatRule'
+        | 'prayerOffsets'
+        | 'daysOff'
         | 'weekStartDow'
         | 'weeklyTargetMinutes'
         | 'theme'
@@ -79,7 +81,7 @@ export interface IUsersGoogleProfile {
     avatarUrl: string | null;
 }
 
-/** Told, after the change is saved, that a user's prayer times changed (location, method, madhab, high-latitude rule). */
+/** Told, after the change is saved, that a user's prayer times changed (location, method, madhab, high-latitude rule, offsets). */
 export type IUsersPrayerTimesListener = (userId: string) => Promise<void>;
 
 /** The week start of the user's latest plan, or `null` (registered by the plans module). */

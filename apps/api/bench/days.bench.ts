@@ -20,6 +20,7 @@ const users = {
             calcMethod: 'isna',
             madhab: 'shafi',
             highLatRule: 'seventh_of_the_night',
+            daysOff: [],
         },
     }),
 };
