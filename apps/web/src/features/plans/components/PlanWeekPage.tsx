@@ -119,6 +119,7 @@ export function PlanWeekPage({ habits }: PlanWeekPageProps) {
                   ? addDays(day, 1)
                   : (day ?? null),
               review: day,
+              weekGuide: 'all',
             })
           } else {
             toast(t('plans.page.ready'))

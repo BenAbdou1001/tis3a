@@ -1006,6 +1006,24 @@ export const ar = {
         other: 'أعطِ النقاط المتبقية ({count}) لأي مجال.',
       },
       moved: 'نقطة من {from} إلى {to}.',
+      // The first visit to Week practises it.
+      guide: {
+        take: {
+          title: 'خذ نقطة من {area}',
+          text: 'كأن هذا الأسبوع ضاق به. اضغط على ناقص بجانبه.',
+        },
+        give: {
+          title: 'النقطة معك الآن',
+          text: 'أعطها إلى {area}، أو إلى أي مجال يحتاجها أكثر.',
+          create: 'أضف مجالًا جديدًا لتعطيها له.',
+        },
+        done: {
+          title: 'هكذا يتوازن أسبوعك',
+          text: '{to} نحو {toLength}، و{from} نحو {fromLength}، من اليوم. وما أنجزته يبقى كما هو.',
+        },
+        apply: 'طبّقه',
+        undo: 'أرجعه كما كان',
+      },
       ready: 'التوزيع جاهز للتطبيق.',
       apply: 'تطبيق التوازن',
       applied: 'أُعيد التوازن',
@@ -1089,6 +1107,39 @@ export const ar = {
       text: 'سجّلت {done} من {total}. راجعه وخطّط للقادم.',
       reached: 'بلغت هدفك في: {areas}.',
       action: 'مراجعة الأسبوع',
+    },
+    // The first visit: the nine points, their times, then a rebalance to practise.
+    guide: {
+      points: {
+        title: 'هذه نقاطك التسع',
+        text: 'كل نقطة نحو {length}، وتمتلئ كلما عملت. اضغط على {area} لترى نصيبه.',
+      },
+      share: {
+        zero: '{area}: بلا نقاط هذا الأسبوع',
+        one: '{area}: نقطة واحدة، نحو {length}',
+        two: '{area}: نقطتان، نحو {length}',
+        few: '{area}: {count} نقاط، نحو {length}',
+        many: '{area}: {count} نقطة، نحو {length}',
+        other: '{area}: {count} نقطة، نحو {length}',
+      },
+      shareText: 'مهامه وما يخصّه هنا، ولكل مجال صفحة مثلها.',
+      times: {
+        title: 'وهذا موعدها بين الصلوات',
+        text: 'الإطار ما خططت له، واللون ما أنجزته. اضغط على أي وقت لتغيّره.',
+        ahead: 'الإطار ما خططت له، ويمتلئ باللون حين تنجزه.',
+      },
+      balance: {
+        title: 'وإن تغيّر أسبوعك؟',
+        text: 'لا تلغِ خطتك، انقل نقطة. اضغط على إعادة التوازن وجرّب، ولن يتغيّر شيء حتى تطبّق.',
+      },
+      ahead: {
+        title: 'أسبوعك يبدأ غدًا',
+        text: 'وحين يبدأ، نريك هنا كيف توازنه إن تغيّر.',
+      },
+      end: {
+        title: 'تسع نقاط دائمًا، وأنت تحرّكها',
+        text: 'هذا الزر هنا طوال الأسبوع، متى احتجته.',
+      },
     },
     noPlan: {
       // Only next week is planned: `{day}` is its first day.

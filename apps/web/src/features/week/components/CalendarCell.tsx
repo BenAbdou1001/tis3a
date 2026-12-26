@@ -105,9 +105,17 @@ export function CalendarCell({
       </span>
     )
   })
+  // Where the guide's dot waits: planned time of the area in view.
+  const isPlanned = cell.lines.some(
+    (line) => line.kind === 'planned' && areaOf(line)?.id === activeAreaId,
+  )
   const look = 'flex w-full flex-col gap-1.5 text-start'
   if (!canOpen) {
-    return <div className={look}>{lines}</div>
+    return (
+      <div data-planned={isPlanned || undefined} className={look}>
+        {lines}
+      </div>
+    )
   }
   const label = t('week.calendar.cell', {
     day: weekdayName(date),
@@ -131,6 +139,7 @@ export function CalendarCell({
       trigger={
         <button
           type="button"
+          data-planned={isPlanned || undefined}
           aria-label={label}
           className={cn(
             look,

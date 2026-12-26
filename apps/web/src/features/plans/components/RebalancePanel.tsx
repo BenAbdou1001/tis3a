@@ -3,6 +3,7 @@ import { FOCUS_POINTS } from '@tis3a/contracts'
 import { useForm, useStore } from '@tanstack/react-form'
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog'
 import { Dot } from '@/shared/components/common/Dot'
 import { PointsRing } from '@/shared/components/common/PointsRing'
@@ -17,6 +18,7 @@ import { toast } from '@/shared/stores/toast-store'
 import { useRebalance } from '../api/mutations'
 import { plannedMinutes, totalPoints } from '../lib/allocation'
 import { givenRing } from '../lib/ring'
+import { RebalanceGuide } from './RebalanceGuide'
 
 interface RebalanceArea {
   id: string
@@ -37,6 +39,8 @@ interface RebalancePanelProps {
   areas: readonly RebalanceArea[]
   onNewArea: () => void
   onClose: () => void
+  /** The first time, it is practised: where the guide's bar stands, and the way out. */
+  guide?: { slot: HTMLElement | null; onLater: () => void }
 }
 
 /** "إعادة توازن الأسبوع", in the place of the week's page: new points from today to its end; applied only at 9. */
@@ -47,6 +51,7 @@ export function RebalancePanel({
   areas,
   onNewArea,
   onClose,
+  guide,
 }: RebalancePanelProps) {
   const rebalance = useRebalance(weekStart)
   // Read once: a form whose defaults change resets itself, and a refetch must not undo the user's steps.
@@ -157,6 +162,7 @@ export function RebalancePanel({
           {inPlan.map((area) => (
             <li
               key={area.id}
+              data-points={area.id}
               className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-1 py-3"
             >
               <Dot swatch={area.swatch} className="size-3" />
@@ -197,6 +203,7 @@ export function RebalancePanel({
                 return (
                   <li
                     key={area.id}
+                    data-points={area.id}
                     className="flex min-h-14 items-center gap-3"
                   >
                     <Dot swatch={area.swatch} className="size-3" />
@@ -222,6 +229,7 @@ export function RebalancePanel({
           ) : null}
           <Button
             variant="ghost"
+            data-guide="rebalance-area"
             className="-ms-3 min-h-11 self-start text-primary"
             onClick={onNewArea}
           >
@@ -229,8 +237,13 @@ export function RebalancePanel({
             {t('plans.rebalance.newArea')}
           </Button>
         </section>
-        {/* On phones the actions stay in reach under a long list. */}
-        <div className="flex flex-wrap items-center gap-3 max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:border-t max-lg:bg-card max-lg:px-5 max-lg:py-4">
+        {/* On phones the actions stay in reach under a long list, unless the guide's bar is there. */}
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-3 max-lg:-mx-5 max-lg:border-t max-lg:bg-card max-lg:px-5 max-lg:py-4',
+            !guide && 'max-lg:sticky max-lg:bottom-0',
+          )}
+        >
           <p
             aria-live="polite"
             className="min-w-52 flex-1 text-sm text-muted-foreground max-sm:basis-full"
@@ -254,6 +267,24 @@ export function RebalancePanel({
         </div>
       </div>
       <ConfirmDialog {...guard.confirmProps} />
+      {guide?.slot
+        ? createPortal(
+            <RebalanceGuide
+              areas={areas.map(({ id, name }) => ({
+                id,
+                name,
+                was: initial[id] ?? 0,
+                now: points[id] ?? 0,
+              }))}
+              targetMinutes={targetMinutes}
+              isPending={rebalance.isPending}
+              onLater={guide.onLater}
+              onUndo={onClose}
+              onApply={() => void form.handleSubmit()}
+            />,
+            guide.slot,
+          )
+        : null}
     </div>
   )
 }

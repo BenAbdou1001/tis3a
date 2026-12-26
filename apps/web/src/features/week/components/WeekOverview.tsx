@@ -18,6 +18,8 @@ interface WeekOverviewProps {
   area: WeekArea | undefined
   /** Mounted in the place of what held the focus. */
   takesFocus: boolean
+  /** The guide begins: the points come in one by one. */
+  arrives: boolean
   /** The wrap-up is asked for: it holds the one loud button. */
   isWrapUpDue: boolean
   /** The first day of next week, when only that one is planned. */
@@ -38,6 +40,7 @@ export function WeekOverview({
   clock,
   area,
   takesFocus,
+  arrives,
   isWrapUpDue,
   plannedNext,
   start,
@@ -55,10 +58,11 @@ export function WeekOverview({
   }, [])
   const total = duration(view.targetMinutes)
   const done = duration(view.loggedMinutes)
-  const rebalance = (className: string) =>
+  const rebalance = (className: string, guide: string) =>
     onRebalance ? (
       <Button
         variant="ghost"
+        data-guide={guide}
         className={cn(
           'min-h-12 rounded-full px-6 has-[>svg]:px-6',
           area ? 'bg-card' : 'bg-background',
@@ -79,6 +83,7 @@ export function WeekOverview({
         <PointsRing
           points={weekRing(view.areas, area?.id ?? null)}
           label={t('week.ring.label', { done, total })}
+          arrives={arrives}
           className="w-61 lg:w-75 xl:w-90"
         >
           <span className="text-4xl font-medium xl:text-[50px] xl:leading-14">
@@ -89,7 +94,7 @@ export function WeekOverview({
           </span>
         </PointsRing>
         {/* Beside "start" on phones, under the ring from `lg` on. */}
-        {rebalance('mt-3 hidden lg:inline-flex')}
+        {rebalance('mt-3 hidden lg:inline-flex', 'rebalance')}
         {history('hidden lg:block')}
       </div>
       <div className="flex min-w-0 flex-col gap-8">
@@ -124,7 +129,7 @@ export function WeekOverview({
               </Button>
             ) : null}
             {start}
-            {rebalance('max-sm:flex-1 lg:hidden')}
+            {rebalance('max-sm:flex-1 lg:hidden', 'rebalance-phone')}
           </div>
           {history('w-full text-center lg:hidden')}
         </div>

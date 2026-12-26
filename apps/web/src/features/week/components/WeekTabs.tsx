@@ -112,6 +112,7 @@ function Tab({ value, surface, dot, name, hours, disabled }: TabProps) {
     // The surface is on the inner box: the trigger's own open and dark styles would win over it.
     <TabsTrigger
       value={value}
+      data-tab={value}
       disabled={disabled}
       className="h-auto flex-none rounded-t-[20px] rounded-b-none border-0 p-0 bg-transparent! text-foreground! group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none after:hidden focus-visible:ring-inset disabled:opacity-100"
     >

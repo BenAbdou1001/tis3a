@@ -5,6 +5,7 @@ export { prefetchWeek } from './api/queries'
 export type {
   WeekNotesInput,
   WeekPeriodInput,
+  WeekRebalanceActions,
   WeekRebalanceInput,
   WeekSession,
   WeekStartInput,

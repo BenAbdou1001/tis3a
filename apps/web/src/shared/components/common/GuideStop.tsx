@@ -13,6 +13,11 @@ interface GuideStopProps {
   target: string
   title: string
   text: string
+  /** Its place among the steps, from 1; left out for a single message. */
+  step?: number
+  total?: number
+  /** The dot goes onto the target, not beside it. */
+  onto?: boolean
   /** It is over: the bar leaves and the dot goes back into the logo, then `onHome`. */
   home: boolean
   onHome: () => void
@@ -25,6 +30,9 @@ export function GuideStop({
   target,
   title,
   text,
+  step,
+  total,
+  onto,
   home,
   onHome,
   children,
@@ -55,9 +63,15 @@ export function GuideStop({
 
   return (
     <>
-      <GuideDot home={home} target={target} />
+      <GuideDot home={home} target={target} onto={onto} />
       {home ? null : (
-        <GuideBar title={title} text={text} className="sticky bottom-3">
+        <GuideBar
+          title={title}
+          text={text}
+          step={step}
+          total={total}
+          className="sticky bottom-3"
+        >
           {children}
         </GuideBar>
       )}

@@ -100,6 +100,7 @@ export function WeekCalendar({
   const log = view.isCurrent ? onLog : undefined
   return (
     <section
+      data-guide="times"
       aria-label={t('week.calendar.label')}
       className="rounded-[24px] bg-card p-5 lg:px-7 lg:py-6"
     >
