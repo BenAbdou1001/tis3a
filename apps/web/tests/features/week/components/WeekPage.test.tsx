@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { WeekDto } from '@tis3a/contracts'
 import { http, HttpResponse } from 'msw'
@@ -616,6 +616,60 @@ describe('WeekPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'بقي 8 س' }),
     ).toBeVisible()
+  })
+
+  describe('when an area falls behind', () => {
+    const USER = meFixture().id
+    const offered = () => useFirstWeekStore.getState().week.offered
+    const offer = 'هل نخفّف عن الدراسة هذا الأسبوع؟'
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = () => {}
+    })
+    afterEach(() => useFirstWeekStore.getState().reset())
+    /** Study had 4 hours on Monday and Tuesday, and got none. */
+    const missedWeek = () =>
+      weekDtoFixture({
+        days: weekDtoFixture().days.map((day) => ({
+          ...day,
+          blocks: [weekBlockFixture({ areaId: STUDY_ID, plannedMinutes: 120 })],
+        })),
+      })
+
+    it('offers the rebalance, and leaves it for the week when asked to', async () => {
+      const user = userEvent.setup()
+      await renderPage(missedWeek())
+      expect(await screen.findByText(offer)).toBeVisible()
+      expect(screen.getByText(/^مرّ من مواعيده 4 س بلا جلسة/)).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'اتركه كما هو' }))
+      expect(screen.queryByText(offer)).toBeNull()
+      expect(offered()).toBe(WEEK)
+    })
+
+    it('is answered by a look at the rebalance, which is not practised', async () => {
+      const user = userEvent.setup()
+      await renderPage(missedWeek())
+      await screen.findByText(offer)
+      await user.click(
+        screen.getAllByRole('button', { name: 'إعادة التوازن' })[0]!,
+      )
+      expect(screen.queryByText('practise later')).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'close rebalance' }))
+      expect(screen.queryByText(offer)).toBeNull()
+      expect(offered()).toBe(WEEK)
+    })
+
+    it('says nothing once answered, nor on the last day', async () => {
+      useFirstWeekStore.getState().update(USER, { offered: WEEK })
+      await renderPage(missedWeek())
+      await screen.findByRole('heading', { name: 'بقي 8 س' })
+      expect(screen.queryByText(offer)).toBeNull()
+      cleanup()
+      useFirstWeekStore.getState().reset()
+      at('2026-12-20T10:00:00')
+      await renderPage(missedWeek())
+      await screen.findByRole('link', { name: 'مراجعة الأسبوع' })
+      expect(screen.queryByText(offer)).toBeNull()
+    })
   })
 
   describe('on the first visit', () => {

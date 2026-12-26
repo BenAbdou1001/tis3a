@@ -7,6 +7,7 @@ import { useIsDesktop } from '@/shared/hooks/use-is-desktop'
 import { t } from '@/shared/i18n/t'
 import { canAnimate } from '@/shared/lib/animate'
 import { duration } from '@/shared/lib/date'
+import type { Behind } from '../lib/behind'
 import type { WeekGuideStage } from '../lib/guide'
 import type { WeekArea, WeekView } from '../types'
 
@@ -19,16 +20,19 @@ interface WeekGuideProps {
   view: WeekView
   /** The area in view. */
   area: WeekArea | undefined
+  /** The area that fell behind, for its stage. */
+  behind: Behind | null
   stage: WeekGuideStage
   onStage: (stage: WeekGuideStage) => void
   /** The dot is back in the logo. */
   onHome: () => void
 }
 
-/** The guide of the first visit to Week, on the page itself; the rebalance practises its own part. */
+/** The guide of the first visit to Week, on the page itself, then the offer to rebalance; the practice is in its panel. */
 export function WeekGuide({
   view,
   area,
+  behind,
   stage,
   onStage,
   onHome,
@@ -97,6 +101,14 @@ export function WeekGuide({
       text: t('week.guide.end.text'),
       step: undefined,
     },
+    behind: {
+      target: button,
+      title: t('week.guide.behind.title', { area: behind?.area.name ?? '' }),
+      text: t('week.guide.behind.text', {
+        length: duration(behind?.minutes ?? 0),
+      }),
+      step: undefined,
+    },
     home: { target: button, title: '', text: '', step: undefined },
   }[stage]
   const next: WeekGuideStage | null =
@@ -112,8 +124,11 @@ export function WeekGuide({
 
   return (
     <GuideStop {...says} total={STEPS} home={stage === 'home'} onHome={onHome}>
-      {says.step ? (
-        <GuideLater onClick={() => onStage('home')} />
+      {says.step || stage === 'behind' ? (
+        <GuideLater
+          label={stage === 'behind' ? t('week.guide.behind.leave') : undefined}
+          onClick={() => onStage('home')}
+        />
       ) : (
         <Button onClick={() => onStage('home')}>{t('guide.ok')}</Button>
       )}

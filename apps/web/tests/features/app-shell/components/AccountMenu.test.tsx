@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authKeys } from '@/features/auth'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 import { useToastStore } from '@/shared/stores/toast-store'
 import { useFetchAdapter } from '../../../mocks/api-adapter'
 import { meFixture } from '../../../mocks/fixtures/auth'
@@ -137,6 +138,28 @@ describe('account menu: signed-in user', () => {
     expect(screen.getByText('salma@example.com')).toBeVisible()
     expect(screen.getByRole('menuitem', { name: 'الإعدادات' })).toBeVisible()
     expect(screen.getByRole('menuitem', { name: 'تسجيل الخروج' })).toBeVisible()
+  })
+
+  it('shows the guide again: every guide waits, from Today on', async () => {
+    signedIn()
+    window.sessionStorage.setItem('guide-later:review', '1')
+    const user = userEvent.setup()
+    const { router } = await renderGuardedApp('/week')
+    await open(user)
+    await user.click(
+      await screen.findByRole('menuitem', { name: /^عرض الإرشاد من جديد/ }),
+    )
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/today'))
+    const { owner, week, replays, reset } = useFirstWeekStore.getState()
+    expect(owner).toBe(meFixture().id)
+    expect(week).toMatchObject({ today: 'morning', weekGuide: 'all' })
+    // Never the first day or week again.
+    expect(week.evening! < '2026').toBe(true)
+    expect(week.review! < '2026').toBe(true)
+    expect(replays).toBe(1)
+    expect(window.sessionStorage.getItem('guide-later:review')).toBeNull()
+    reset()
   })
 
   it('signs out: posts logout, empties the cache and goes to the landing page', async () => {

@@ -9,6 +9,7 @@ export function useAccount() {
     return undefined
   }
   return {
+    id: me.id,
     name: me.displayName,
     email: me.email,
     avatarUrl: me.avatarUrl,

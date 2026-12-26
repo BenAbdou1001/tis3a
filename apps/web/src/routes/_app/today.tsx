@@ -15,6 +15,7 @@ import {
 import { TodayPage, TodaySkeleton, prefetchToday } from '@/features/today'
 import { WeekShareDialog } from '@/features/wrapup'
 import { loadPage } from '@/shared/lib/load-page'
+import { useFirstWeekStore } from '@/shared/stores/first-week-store'
 
 export const Route = createFileRoute('/_app/today')({
   // Every query of the page: its skeleton stays until all of it can show.
@@ -32,6 +33,8 @@ export const Route = createFileRoute('/_app/today')({
 function TodayRoute() {
   return (
     <TodayPage
+      // A replay of the guides starts the page over.
+      key={useFirstWeekStore((state) => state.replays)}
       logWork={(block, onClose) => (
         <LogWorkDialog block={block} onClose={onClose} />
       )}

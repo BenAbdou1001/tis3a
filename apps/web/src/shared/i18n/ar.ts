@@ -1140,6 +1140,11 @@ export const ar = {
         title: 'تسع نقاط دائمًا، وأنت تحرّكها',
         text: 'هذا الزر هنا طوال الأسبوع، متى احتجته.',
       },
+      behind: {
+        title: 'هل نخفّف عن {area} هذا الأسبوع؟',
+        text: 'مرّ من مواعيده {length} بلا جلسة. انقل نقطة منه إلى مجال آخر، وما أنجزته يبقى كما هو.',
+        leave: 'اتركه كما هو',
+      },
     },
     noPlan: {
       // Only next week is planned: `{day}` is its first day.
@@ -1685,6 +1690,8 @@ export const ar = {
     account: {
       label: 'قائمة الحساب',
       settings: 'الإعدادات',
+      guide: 'عرض الإرشاد من جديد',
+      guideText: 'في اليوم والأسبوع، وعند الختام',
       signOut: 'تسجيل الخروج',
     },
     theme: {

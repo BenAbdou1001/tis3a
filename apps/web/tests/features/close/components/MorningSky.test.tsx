@@ -147,7 +147,7 @@ describe('MorningSky', () => {
     await press('تخطَّ العرض')
     expect(onEnd).toHaveBeenCalledExactlyOnceWith(false)
     expect(
-      window.sessionStorage.getItem('close-guide-later:2026-06-18'),
+      window.sessionStorage.getItem('guide-later:close:2026-06-18'),
     ).not.toBeNull()
   })
 

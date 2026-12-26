@@ -7,6 +7,7 @@ import { errorMessage, t } from '@/shared/i18n/t'
 import { SWATCH_PAGE } from '@/shared/lib/swatch'
 import { cn } from '@/shared/lib/utils'
 import { useWeekGuide } from '../hooks/use-week-guide'
+import { behindArea } from '../lib/behind'
 import { firstStage } from '../lib/guide'
 import type { WeekGuideStage } from '../lib/guide'
 import { useSetTaskDone } from '../api/mutations'
@@ -165,19 +166,27 @@ export function WeekPage({
   const isRebalancing = rebalancing && canRebalance
   const isWrapUpDue =
     isLastWeekOpen || (canRebalance && clock.today === weekEnd)
-  const stage = guide.stage ?? firstStage(guide.waits, data, isWrapUpDue)
+  const behind =
+    canRebalance && !isWrapUpDue && guide.offered !== data.weekStart
+      ? behindArea(data, clock)
+      : null
+  const stage =
+    guide.stage ??
+    firstStage(guide.waits, data, isWrapUpDue) ??
+    (behind && 'behind')
   const moveGuide = (next: WeekGuideStage) => {
     if (next === 'balance' || next === 'ahead') {
       setPicked(ALL)
     }
     if (next === 'home') {
-      guide.finish(data.isCurrent)
+      guide.finish(data)
     } else {
       guide.setStage(next)
     }
   }
   // Practised once: after it, the rebalance is the user's own.
-  const practises = stage !== null && stage !== 'end' && stage !== 'home'
+  const practises =
+    stage !== null && stage !== 'end' && stage !== 'behind' && stage !== 'home'
   const openRebalance = () => {
     setPicked(ALL)
     setRebalancing(true)
@@ -245,6 +254,8 @@ export function WeekPage({
                 setIsBack(true)
                 if (practises) {
                   moveGuide('end')
+                } else if (stage === 'behind') {
+                  moveGuide('home')
                 }
               },
               onNewArea: () => setOpened({ kind: 'area', id: undefined }),
@@ -328,6 +339,7 @@ export function WeekPage({
         <WeekGuide
           view={data}
           area={area}
+          behind={behind}
           stage={stage}
           onStage={moveGuide}
           onHome={guide.onHome}
