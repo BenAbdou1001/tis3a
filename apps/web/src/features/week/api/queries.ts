@@ -152,7 +152,8 @@ export function useWeekView(weekStart: string | undefined) {
 
 /** Now at the user's place, moving on with the device clock; `undefined` until the user is known. */
 export const useWeekClock = (): WeekClock | undefined => {
-  const now = useNow()
-  const settings = useQuery(meOptions()).data?.settings
+  const me = useQuery(meOptions())
+  const now = useNow(me.dataUpdatedAt)
+  const settings = me.data?.settings
   return settings && toWeekClock(settings.timezone, new Date(now))
 }

@@ -73,7 +73,7 @@ worker, `visibilitychange`. Then the effect has complete dependencies, cleans up
 ```ts
 // features/sessions/hooks/use-timer-display.ts
 export function useTimerDisplay(timer: Timer | null): TimerDisplay | null {
-  const now = useNow(1000) // one shared ticking clock from src/shared/hooks
+  const now = useNow(timer?.receivedAt ?? 0, 1000) // one shared ticking clock from src/shared/hooks
   return timer ? timerReadout(timer, now) : null // pure: elapsed = now − startedAt − pausedSeconds
 }
 ```
