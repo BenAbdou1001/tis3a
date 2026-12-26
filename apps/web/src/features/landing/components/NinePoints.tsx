@@ -50,7 +50,8 @@ export function NinePoints() {
         defaults: { ease: 'power3.out' },
         scrollTrigger: {
           trigger: root,
-          start: 'top top',
+          // The first pieces are already flying in while the section arrives, so it never arrives blank.
+          start: 'top 60%',
           end: 'bottom bottom',
           scrub: 0.6,
         },
@@ -163,7 +164,7 @@ export function NinePoints() {
                   </span>
                   <span
                     data-area-hours
-                    className="w-24 shrink-0 text-end tabular-nums"
+                    className="w-28 shrink-0 text-end whitespace-nowrap tabular-nums"
                   >
                     {duration(weeklyMinutes(POINTS_BEFORE[index] ?? 0))}
                   </span>

@@ -18,9 +18,11 @@ export function Realize() {
       }
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: scope.current,
-          start: 'top 70%',
-          end: 'bottom 60%',
+          // Measured on the text, not the section: all of it is lit by the time it stands mid-screen.
+          trigger: '#realize-title',
+          start: 'top 85%',
+          endTrigger: '[data-realize-body]',
+          end: 'bottom 75%',
           scrub: 0.5,
         },
       })
@@ -45,7 +47,7 @@ export function Realize() {
       aria-labelledby="realize-title"
       className="border-t border-border bg-background text-foreground"
     >
-      <Container className="flex min-h-[120svh] flex-col justify-center gap-10 py-24">
+      <Container className="flex flex-col gap-10 pt-32 pb-16 md:pt-48 md:pb-20">
         <h2
           id="realize-title"
           className="max-w-[60rem] text-[2.75rem] leading-[1.35] font-extrabold text-balance md:text-[5.5rem] md:leading-[1.25]"

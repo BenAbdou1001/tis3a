@@ -185,7 +185,7 @@ export function Adapt() {
                   <span className="font-num text-muted-foreground">
                     {points[index]}
                   </span>
-                  <span className="w-24 text-end tabular-nums">
+                  <span className="w-28 shrink-0 text-end whitespace-nowrap tabular-nums">
                     {duration(weeklyMinutes(points[index] ?? 0))}
                   </span>
                 </li>
