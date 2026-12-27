@@ -183,6 +183,22 @@
   --input: #3a3a40;
   --muted: #303036;
 }
+/* Dark's accent is a light lapis that takes ink text. The primitives' dark hover lays it, or `input`, half through over
+   ink and keeps the ink text, which vanishes: paper text there. A chosen button keeps the full accent under its ink. */
+:is(:root.dark, .theme-dark)
+  [data-slot='button']:is([data-variant='outline'], [data-variant='ghost']):not(
+    [aria-pressed='true'],
+    [data-range-middle='true']
+  ):hover {
+  --accent-foreground: var(--foreground);
+}
+:is(:root.dark, .theme-dark)
+  [data-slot='button']:is([data-variant='outline'], [data-variant='ghost']):is(
+    [aria-pressed='true'],
+    [data-range-middle='true']
+  ):hover {
+  background-color: var(--accent);
+}
 [data-slot='dialog-content'] > [data-slot='dialog-close'],
 [data-slot='sheet-content'] > button[class*='right-4'] {
   right: auto;
