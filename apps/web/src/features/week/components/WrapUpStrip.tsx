@@ -1,5 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
-import { WrapUpLink } from '@/shared/components/common/WrapUpLink'
+import { WrapUpBanner } from '@/shared/components/common/WrapUpBanner'
 import { t } from '@/shared/i18n/t'
 import { duration } from '@/shared/lib/date'
 import type { WeekView } from '../types'
@@ -19,15 +18,13 @@ export function WrapUpStrip({ view, isOverdue }: WrapUpStripProps) {
     )
     .map(({ name }) => name)
   return (
-    <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-[20px] bg-primary/8 px-5 py-6 sm:px-8 sm:py-7">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-xl font-medium">
-          {t(isOverdue ? 'week.wrapUp.overdueTitle' : 'week.wrapUp.title')}
-        </h2>
-        {isOverdue ? (
-          <p>{t('week.wrapUp.overdueText')}</p>
+    <WrapUpBanner
+      title={t(isOverdue ? 'today.wrapUp.late.title' : 'week.wrapUp.title')}
+      text={
+        isOverdue ? (
+          t('today.wrapUp.late.text')
         ) : (
-          <p>
+          <>
             {t('week.wrapUp.text', {
               done: duration(view.loggedMinutes),
               total: duration(view.targetMinutes),
@@ -37,13 +34,9 @@ export function WrapUpStrip({ view, isOverdue }: WrapUpStripProps) {
                   areas: reached.join(t('common.listSeparator')),
                 })}`
               : null}
-          </p>
-        )}
-      </div>
-      <WrapUpLink className="min-h-12 rounded-full px-6 text-base max-sm:w-full has-[>svg]:px-6">
-        {t('week.wrapUp.action')}
-        <ArrowLeft aria-hidden="true" className="ltr:rotate-180" />
-      </WrapUpLink>
-    </section>
+          </>
+        )
+      }
+    />
   )
 }

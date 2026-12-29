@@ -38,12 +38,12 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      onClick={() => setThemeMode(next)}
+      onClick={(event) => setThemeMode(next, event.currentTarget)}
       title={label}
       aria-label={label}
       className="min-h-11 min-w-11"
     >
-      <Icon aria-hidden="true" />
+      <Icon key={mode} aria-hidden="true" className="icon-swap" />
     </Button>
   )
 }

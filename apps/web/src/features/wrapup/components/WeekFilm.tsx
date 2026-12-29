@@ -214,7 +214,7 @@ export function WeekFilm({ recap, title, fast, onLand, onEnd }: WeekFilmProps) {
                       })}
               </p>
               {current?.note ? (
-                <p className="text-lg text-balance opacity-85">
+                <p className="hang-quotes text-lg text-balance opacity-85">
                   «{current.note}»
                 </p>
               ) : null}

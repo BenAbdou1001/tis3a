@@ -388,7 +388,7 @@ export function CloseSky({
                               </>
                             ) : current === 'seal' &&
                               field.state.value.trim() ? (
-                              <p className="max-w-full break-words">
+                              <p className="hang-quotes max-w-full break-words">
                                 «{field.state.value.trim()}»
                               </p>
                             ) : null

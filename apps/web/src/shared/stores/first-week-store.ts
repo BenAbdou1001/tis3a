@@ -1,5 +1,12 @@
+import { useEffect } from 'react'
+import { useHydrated } from '@tanstack/react-router'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import {
+  parseFirstWeekHint,
+  requestCookies,
+  writeFirstWeekHint,
+} from '@/shared/lib/first-week-cookie'
 import { clearGuideLater, deviceStorage } from '@/shared/lib/session-flags'
 import type { PlanFormValues } from '@/shared/types'
 
@@ -126,3 +133,18 @@ export const useFirstWeekStore = create<FirstWeekState>()(
 /** The first week of the signed-in user, or none. */
 export const useFirstWeek = (owner: string | undefined): FirstWeek =>
   useFirstWeekStore((state) => (state.owner === owner ? state.week : START))
+
+/** `useFirstWeek` for what the server paints too: until hydrated, the step comes from the cookie. */
+export function usePaintedFirstWeek(owner: string | undefined): FirstWeek {
+  const stored = useFirstWeek(owner)
+  const isHydrated = useHydrated()
+  const { step, from } = stored
+  useEffect(() => {
+    if (owner && isHydrated) {
+      writeFirstWeekHint(owner, { step, from })
+    }
+  }, [owner, isHydrated, step, from])
+  return isHydrated
+    ? stored
+    : { ...stored, ...parseFirstWeekHint(requestCookies(), owner) }
+}

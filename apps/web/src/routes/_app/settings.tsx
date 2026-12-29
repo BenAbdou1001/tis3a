@@ -16,6 +16,7 @@ import {
   prefetchSettings,
 } from '@/features/settings'
 import { loadPage } from '@/shared/lib/load-page'
+import { pageHead } from '@/shared/lib/head'
 
 // A bad `?section=` falls back to the first tab instead of erroring.
 const settingsSearch = z.object({
@@ -23,6 +24,7 @@ const settingsSearch = z.object({
 })
 
 export const Route = createFileRoute('/_app/settings')({
+  head: pageHead('settings.title'),
   validateSearch: settingsSearch,
   // Every query of the three tabs: the skeleton stays until all of it can show, and a tab opens at once.
   loader: ({ context: { queryClient } }) =>

@@ -41,11 +41,17 @@ export function GuideBar({
               <span
                 key={index}
                 aria-hidden="true"
-                className={cn(
-                  'h-1 w-6 rounded-full transition-colors duration-(--motion-large)',
-                  index < step ? 'bg-primary' : 'bg-border',
-                )}
-              />
+                className="h-1 w-6 overflow-hidden rounded-full bg-border"
+              >
+                {/* Fills from where reading starts; the step just reached also on a bar that just came. */}
+                <span
+                  className={cn(
+                    'block h-full origin-left rounded-full bg-primary transition-transform duration-(--motion-leave) rtl:origin-right',
+                    index < step ? 'scale-x-100' : 'scale-x-0',
+                    index === step - 1 && 'starting:scale-x-0',
+                  )}
+                />
+              </span>
             ))}
           </div>
         ) : null}

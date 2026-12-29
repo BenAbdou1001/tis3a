@@ -101,7 +101,7 @@ function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
               <PasswordField
                 label={t('auth.fields.newPassword')}
                 autoComplete="new-password"
-                hint={t('auth.register.passwordHint')}
+                meter
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}

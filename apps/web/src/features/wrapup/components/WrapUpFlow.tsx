@@ -6,6 +6,7 @@ import type { PlanCreateRequest, PlanDto, Swatch } from '@tis3a/contracts'
 import { PointsRing } from '@/shared/components/common/PointsRing'
 import { Button } from '@/shared/components/ui/button'
 import { useProgress } from '@/shared/hooks/use-progress'
+import { useReplay } from '@/shared/hooks/use-replay'
 import { t } from '@/shared/i18n/t'
 import { dayRange, duration } from '@/shared/lib/date'
 import { prefersReducedMotion } from '@/shared/lib/motion'
@@ -81,6 +82,10 @@ export function WrapUpFlow({
   const step = choices.step ?? 'sum'
   const setStep = (next: WrapUpStep) => update(storeKey, { step: next })
   const [planStep, setPlanStep] = useState(1)
+  const stepPage = useReplay<HTMLDivElement>(
+    step,
+    ['sum', 'goal', 'tasks'].indexOf(step),
+  )
   const [day, setDay] = useState(() =>
     recap.days.reduce(
       (last, { note, minutes }, index) => (note || minutes ? index : last),
@@ -290,7 +295,9 @@ export function WrapUpFlow({
                   className="flex min-h-14 animate-in flex-col text-center fade-in-0"
                 >
                   {shown.note ? (
-                    <span className="break-words">«{shown.note}»</span>
+                    <span className="hang-quotes break-words">
+                      «{shown.note}»
+                    </span>
                   ) : (
                     <span className="text-muted-foreground">
                       {t('wrapup.day.noNote')}
@@ -304,16 +311,12 @@ export function WrapUpFlow({
                 </p>
               ) : null}
             </div>
-            <div
-              key={step}
-              className={cn(
-                'min-w-0 animate-in fade-in-0 slide-in-from-bottom-2',
-                turning && 'opacity-0 transition-opacity',
-              )}
-            >
-              {step === 'sum' ? <RecapSummary recap={recap} /> : null}
-              {step === 'goal' ? goal : null}
-              {step === 'tasks' ? carry : null}
+            <div ref={stepPage} className="min-w-0">
+              <div className={cn(turning && 'opacity-0 transition-opacity')}>
+                {step === 'sum' ? <RecapSummary recap={recap} /> : null}
+                {step === 'goal' ? goal : null}
+                {step === 'tasks' ? carry : null}
+              </div>
             </div>
           </div>
           {guide ? null : (

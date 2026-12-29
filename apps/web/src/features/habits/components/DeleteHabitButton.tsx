@@ -45,6 +45,7 @@ export function DeleteHabitButton({
         isPending={remove.isPending}
         error={remove.isError ? errorMessage(remove.error) : undefined}
         onConfirm={() => remove.mutate()}
+        hold
       />
     </>
   )

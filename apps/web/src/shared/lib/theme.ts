@@ -1,3 +1,5 @@
+import { canAnimate, EASE_OUT, LARGE_MS } from './animate'
+
 export type ThemeMode = 'light' | 'dark' | 'auto'
 
 export function isThemeMode(value: unknown): value is ThemeMode {
@@ -18,17 +20,70 @@ export function getServerMode(): ThemeMode {
   return 'auto'
 }
 
+const isDark = (mode: ThemeMode) =>
+  mode === 'dark' ||
+  (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+
 export function applyThemeMode(mode: ThemeMode) {
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-  const resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode
-  document.documentElement.classList.toggle('dark', resolved === 'dark')
-  document.documentElement.style.colorScheme = resolved
+  const dark = isDark(mode)
+  document.documentElement.classList.toggle('dark', dark)
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
 }
 
-export function setThemeMode(mode: ThemeMode) {
+/** A change of colours opens in a circle from the control pressed; where it cannot, it is there at once. */
+function reveal(change: () => void, from: Element | null) {
+  const root = document.documentElement
+  if (typeof document.startViewTransition !== 'function' || !canAnimate()) {
+    change()
+    return
+  }
+  const box = from && from !== document.body ? from : null
+  const rect = box?.getBoundingClientRect()
+  const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2
+  const y = rect ? rect.top + rect.height / 2 : 0
+  const radius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y),
+  )
+  // Keeps the sign-in fade of motion.css off this transition.
+  root.classList.add('theme-reveal')
+  const transition = document.startViewTransition(change)
+  void transition.ready
+    .then(() =>
+      root.animate(
+        {
+          clipPath: [
+            `circle(0 at ${x}px ${y}px)`,
+            `circle(${radius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: LARGE_MS,
+          easing: EASE_OUT,
+          pseudoElement: '::view-transition-new(root)',
+        },
+      ),
+    )
+    // Skipped (a hidden tab, a second press): the theme is applied all the same.
+    .catch(() => undefined)
+  void transition.finished.finally(() => root.classList.remove('theme-reveal'))
+}
+
+/** `from` is the control the circle opens from; the focused one by default. */
+export function setThemeMode(
+  mode: ThemeMode,
+  from: Element | null = document.activeElement,
+) {
   window.localStorage.setItem(STORAGE_KEY, mode)
-  applyThemeMode(mode)
-  listeners.forEach((listener) => listener())
+  const change = () => {
+    applyThemeMode(mode)
+    listeners.forEach((listener) => listener())
+  }
+  if (isDark(mode) === document.documentElement.classList.contains('dark')) {
+    change()
+    return
+  }
+  reveal(change, from)
 }
 
 export function subscribeToThemeMode(listener: () => void) {

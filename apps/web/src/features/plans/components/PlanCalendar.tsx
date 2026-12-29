@@ -82,7 +82,7 @@ export function PlanCalendar({
           {t(`blocks.${block}`)}
         </span>{' '}
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          <Icon aria-hidden="true" className="icon-swap size-3.5 shrink-0" />
           {t(focus ? 'settings.day.focus' : 'settings.day.rest')}
         </span>
       </button>

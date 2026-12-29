@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
 import { RowsSkeleton } from '@/shared/components/common/RowsSkeleton'
+import { DragGrip } from '@/shared/components/common/DragGrip'
 import { Dot } from '@/shared/components/common/Dot'
 import { EmptyState } from '@/shared/components/common/EmptyState'
 import { Button } from '@/shared/components/ui/button'
@@ -66,6 +67,14 @@ export function AreasSettingsList() {
           >
             {areas.data.map((area, index) => (
               <li key={area.id} className="flex min-h-14 items-center">
+                <DragGrip
+                  onMove={(from, to) => {
+                    const moved = areas.data[from]
+                    if (moved) {
+                      move.mutate({ id: moved.id, position: to })
+                    }
+                  }}
+                />
                 <Dot swatch={area.swatch} className="me-3" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm wrap-anywhere font-medium">

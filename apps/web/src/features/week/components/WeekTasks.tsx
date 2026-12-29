@@ -79,7 +79,7 @@ export function WeekTasks({
       >
         {/* A row too, so the last task is seen leaving. */}
         {shown.length === 0 ? (
-          <li className="py-2 text-muted-foreground">
+          <li data-empty className="py-2 text-muted-foreground">
             {t(
               view.isPast
                 ? 'week.tasks.emptyPast'

@@ -58,6 +58,7 @@ export const ar = {
   },
   common: {
     cancel: 'إلغاء',
+    hold: 'اضغط مطوّلًا على الزر للتأكيد.',
     close: 'إغلاق',
     retry: 'إعادة المحاولة',
     pending: 'جارٍ التنفيذ…',
@@ -92,6 +93,11 @@ export const ar = {
       teal: 'أخضر مزرق',
       brick: 'قرميدي',
       khaki: 'كاكي',
+    },
+    notFound: {
+      title: 'هذه الصفحة غير موجودة',
+      description: 'ربما تغيّر الرابط أو كُتب خطأً.',
+      action: 'العودة إلى البداية',
     },
     unexpected: {
       title: 'حدث خطأ غير متوقع',
@@ -1117,12 +1123,9 @@ export const ar = {
       archived: 'مجال مؤرشف',
     },
     wrapUp: {
-      overdueTitle: 'لم تراجع الأسبوع الماضي بعد',
-      overdueText: 'دقيقتان لمراجعته وبدء هذا الأسبوع.',
       title: 'ينتهي أسبوعك اليوم',
       text: 'سجّلت {done} من {total}. راجعه وخطّط للقادم.',
       reached: 'بلغت هدفك في: {areas}.',
-      action: 'مراجعة الأسبوع',
     },
     // The first visit: the nine points, their times, then a rebalance to practise.
     guide: {

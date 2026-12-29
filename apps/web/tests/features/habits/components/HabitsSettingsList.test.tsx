@@ -1,3 +1,4 @@
+import { HOLD_MS } from '@/shared/components/common/HoldButton'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
@@ -131,8 +132,14 @@ describe('HabitsSettingsList', () => {
       name: 'حذف قراءة القرآن؟',
     })
     expect(habits).toHaveLength(1)
-    await user.click(within(confirm).getByRole('button', { name: 'حذف' }))
-    expect(await screen.findByText('لا عادات بعد')).toBeVisible()
+    // Held, not clicked (HoldButton).
+    await user.pointer({
+      keys: '[MouseLeft>]',
+      target: within(confirm).getByRole('button', { name: 'حذف' }),
+    })
+    expect(
+      await screen.findByText('لا عادات بعد', {}, { timeout: HOLD_MS * 2 }),
+    ).toBeVisible()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

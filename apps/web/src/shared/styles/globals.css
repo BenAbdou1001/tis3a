@@ -47,6 +47,8 @@
   --color-primary: var(--primary);
   /* `text-primary` alone: lapis is too dark to read as text on ink. */
   --text-color-primary: var(--link);
+  /* The same for red words: the dark red of fills is under 4.5:1 on a dialog. */
+  --text-color-destructive: var(--destructive-text);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -114,6 +116,7 @@
   --warning: #f59e0b;
   --warning-foreground: #0e0e10;
   --destructive: #ef4444;
+  --destructive-text: #f26060;
   --destructive-foreground: #0e0e10;
   --error: #ef4444;
   --error-foreground: #0e0e10;
@@ -210,6 +213,13 @@
   font-family: var(--font-mono);
   direction: ltr;
   unicode-bidi: isolate;
+  /* Digits of one width, and a zero that cannot be read as an O. */
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* A quoted line keeps its text edge: the « hangs outside it (where the browser can). */
+@utility hang-quotes {
+  hanging-punctuation: first allow-end;
 }
 
 @utility header-lg {
@@ -287,6 +297,7 @@
   --warning: #b45309;
   --warning-foreground: #ffffff;
   --destructive: #c81e1e;
+  --destructive-text: #c81e1e;
   --destructive-foreground: #ffffff;
   --error: #c81e1e;
   --error-foreground: #ffffff;

@@ -35,6 +35,7 @@ export const en: Catalogue = {
   },
   common: {
     cancel: 'Cancel',
+    hold: 'Press and hold the button to confirm.',
     close: 'Close',
     retry: 'Try again',
     pending: 'Working…',
@@ -68,6 +69,11 @@ export const en: Catalogue = {
       teal: 'Teal',
       brick: 'Brick',
       khaki: 'Khaki',
+    },
+    notFound: {
+      title: "This page doesn't exist",
+      description: 'The link may have changed or been mistyped.',
+      action: 'Back to the start',
     },
     unexpected: {
       title: 'Something unexpected happened',
@@ -1054,12 +1060,9 @@ export const en: Catalogue = {
       archived: 'Archived area',
     },
     wrapUp: {
-      overdueTitle: "Last week isn't wrapped up yet",
-      overdueText: 'Take 2 minutes to wrap it up and start this week.',
       title: 'Your week ends today',
       text: '{done} of {total} logged. Look back on it and plan the next one.',
       reached: 'Targets reached: {areas}.',
-      action: 'Wrap up the week',
     },
     // The first visit: the nine points, their times, then a rebalance to practise.
     guide: {

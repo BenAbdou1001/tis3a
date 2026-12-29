@@ -209,7 +209,9 @@ export function EveningReview({ day, guide, habitCheck }: EveningReviewProps) {
       footer = (
         <>
           {closed.note ? (
-            <p className="text-sm text-muted-foreground">«{closed.note}»</p>
+            <p className="hang-quotes text-sm text-muted-foreground">
+              «{closed.note}»
+            </p>
           ) : null}
           {tomorrow ? (
             <p

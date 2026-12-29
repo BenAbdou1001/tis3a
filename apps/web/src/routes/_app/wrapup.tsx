@@ -4,8 +4,10 @@ import { PlanForm, prefetchPlanForm } from '@/features/plans'
 import { prefetchTimer } from '@/features/sessions'
 import { WrapUpPage, WrapUpSkeleton, prefetchWrapUp } from '@/features/wrapup'
 import { loadPage } from '@/shared/lib/load-page'
+import { pageHead } from '@/shared/lib/head'
 
 export const Route = createFileRoute('/_app/wrapup')({
+  head: pageHead('wrapup.title.now'),
   // Every query of the page: its skeleton stays until all of it can show.
   loader: ({ context: { queryClient } }) =>
     loadPage(
