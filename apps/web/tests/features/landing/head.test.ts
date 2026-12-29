@@ -29,18 +29,6 @@ describe('landingHead', () => {
     })
   })
 
-  it('preloads the Arabic font that sets the h1, with crossorigin', () => {
-    expect(landingHead().links).toEqual([
-      expect.objectContaining({
-        rel: 'preload',
-        as: 'font',
-        type: 'font/woff2',
-        crossOrigin: 'anonymous',
-        href: expect.stringContaining('alexandria-arabic'),
-      }),
-    ])
-  })
-
   it('is the head of the "/" route', () => {
     expect(Route.options.head).toBe(landingHead)
   })

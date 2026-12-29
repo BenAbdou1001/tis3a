@@ -145,6 +145,7 @@ export function AreaForm({ area, areas, onSaved, onClose }: AreaFormProps) {
                         isFirst={index === 0}
                         isLast={index === list.state.value.length - 1}
                         onMove={(step) => list.moveValue(index, index + step)}
+                        onDrag={list.moveValue}
                         onRemove={() => {
                           list.removeValue(index)
                           // The focused X is gone with its row; keep focus in the list.

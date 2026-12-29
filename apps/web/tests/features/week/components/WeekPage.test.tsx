@@ -486,7 +486,7 @@ describe('WeekPage', () => {
     await renderWithRouter(<WeekPage week={WEEK} {...slots()} />)
     expect(
       await screen.findByRole('heading', {
-        name: 'لم تراجع الأسبوع الماضي بعد',
+        name: 'أسبوعك الماضي ما زال مفتوحًا',
       }),
     ).toBeVisible()
     expect(asked).toContain('2026-12-07')

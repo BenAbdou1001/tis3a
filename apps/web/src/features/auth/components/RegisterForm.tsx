@@ -4,23 +4,13 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { toDestination, toFormFailure } from '../api/mappers'
 import { useRegister } from '../api/mutations'
 import { fieldError } from '@/shared/lib/field-error'
-import { PASSWORD_MIN, registerSchema } from '../lib/schemas'
+import { registerSchema } from '../lib/schemas'
 import type { FormFailure } from '../types'
 import { Button } from '@/shared/components/ui/button'
 import { TextField } from '@/shared/components/common/TextField'
 import { t } from '@/shared/i18n/t'
 import { FormAlert } from './FormAlert'
 import { PasswordField } from './PasswordField'
-
-// Live while typing: how many characters are still missing, then a quiet "fine".
-function passwordHint(length: number): string {
-  if (length === 0) {
-    return t('auth.register.passwordHint')
-  }
-  return length >= PASSWORD_MIN
-    ? t('auth.register.passwordOk')
-    : t('auth.register.passwordRemaining', { count: PASSWORD_MIN - length })
-}
 
 export function RegisterForm() {
   const register = useRegister()
@@ -105,11 +95,7 @@ export function RegisterForm() {
             onBlur={field.handleBlur}
             onChange={(event) => field.handleChange(event.target.value)}
             error={fieldError(field)}
-            hint={
-              <span aria-live="polite">
-                {passwordHint(field.state.value.length)}
-              </span>
-            }
+            meter
           />
         )}
       </form.Field>

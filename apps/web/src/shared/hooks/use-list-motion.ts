@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { canAnimate, play } from '@/shared/lib/animate'
+import { canAnimate, play, shiftOf } from '@/shared/lib/animate'
 
 /** Long enough to see the tick before the row goes. */
 const LEAVE_MS = 340
@@ -35,13 +35,27 @@ export function useListMotion<Node extends HTMLElement>() {
     for (const row of rows) {
       const from = previous.get(row)
       if (!from) {
-        play(row, [{ opacity: 0, transform: 'translateY(-10px)' }, {}], delay)
+        // A note that the list is empty rises into the space the last row left.
+        const drop = row.hasAttribute('data-empty') ? 10 : -10
+        play(
+          row,
+          [{ opacity: 0, transform: `translateY(${drop}px)` }, {}],
+          delay,
+        )
         continue
       }
       const x = from.x - row.offsetLeft
       const y = from.y - row.offsetTop
       if (x || y) {
-        play(row, [{ transform: `translate(${x}px, ${y}px)` }, {}], delay)
+        // Still moving, or let go of by a drag: it goes on from where it shows, with no jump back.
+        const held = shiftOf(row)
+        row.getAnimations?.().forEach((animation) => animation.cancel())
+        row.style.transform = ''
+        play(
+          row,
+          [{ transform: `translate(${x + held.x}px, ${y + held.y}px)` }, {}],
+          delay,
+        )
       }
     }
     for (const [row, { x, y }] of gone) {

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlertDialog,
@@ -15,6 +16,7 @@ import {
 } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
+import { HoldButton } from './HoldButton'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -34,6 +36,8 @@ interface ConfirmDialogProps {
   children?: ReactNode
   /** Keeps the action button disabled, e.g. until the phrase matches. */
   confirmDisabled?: boolean
+  /** The action runs only after its button is held: for what cannot be brought back and asks nothing else. */
+  hold?: boolean
 }
 
 // The confirmation every destructive action goes through.
@@ -49,7 +53,15 @@ export function ConfirmDialog({
   error,
   children,
   confirmDisabled = false,
+  hold = false,
 }: ConfirmDialogProps) {
+  const holdId = useId()
+  const action = {
+    variant: tone === 'destructive' ? 'destructive' : 'default',
+    disabled: isPending || confirmDisabled,
+    className: 'min-h-11',
+    children: isPending ? t('common.pending') : confirmLabel,
+  } as const
   return (
     // No closing while the action runs: the caller's success handling (toast, focus) would be lost.
     <AlertDialog
@@ -72,18 +84,24 @@ export function ConfirmDialog({
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
+        {hold ? (
+          <p id={holdId} className="text-sm text-muted-foreground">
+            {t('common.hold')}
+          </p>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending} className="min-h-11">
             {t('common.cancel')}
           </AlertDialogCancel>
-          <Button
-            variant={tone === 'destructive' ? 'destructive' : 'default'}
-            disabled={isPending || confirmDisabled}
-            onClick={onConfirm}
-            className="min-h-11"
-          >
-            {isPending ? t('common.pending') : confirmLabel}
-          </Button>
+          {hold ? (
+            <HoldButton
+              {...action}
+              aria-describedby={holdId}
+              onHold={onConfirm}
+            />
+          ) : (
+            <Button {...action} onClick={onConfirm} />
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

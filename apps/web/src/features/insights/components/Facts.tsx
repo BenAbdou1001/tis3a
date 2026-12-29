@@ -12,7 +12,9 @@ export function Facts({ facts }: FactsProps) {
           className="flex min-w-0 items-baseline justify-between gap-4 lg:flex-col lg:items-start lg:gap-0"
         >
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="text-[17px] font-medium lg:text-xl">{value}</dd>
+          <dd className="text-[17px] font-medium tabular-nums lg:text-xl">
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

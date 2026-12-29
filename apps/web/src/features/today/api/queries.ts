@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { loadPage } from '@/shared/lib/load-page'
 import { adjacentWeek, weekOf } from '@/shared/lib/week'
 import { hasSessionFlag, weekReviewedFlag } from '@/shared/lib/session-flags'
-import { useFirstWeek } from '@/shared/stores/first-week-store'
+import { usePaintedFirstWeek } from '@/shared/stores/first-week-store'
 import { todayKeys } from './keys'
 import { toToday, toTodayArea, toTodayTask } from './mappers'
 import { todayService } from './service'
@@ -62,10 +62,14 @@ async function prefetchPlans(queryClient: QueryClient) {
     week.end === date
       ? queryClient.ensureQueryData(planOptions(week.start))
       : Promise.resolve(),
+    // Without a plan the first-week card asks for this week's and the next: both must be there when the page paints.
     plan
       ? Promise.resolve()
-      : queryClient.ensureQueryData(
-          planOptions(adjacentWeek(week.start, settings, 1).start),
+      : loadPage(
+          queryClient.ensureQueryData(planOptions(week.start)),
+          queryClient.ensureQueryData(
+            planOptions(adjacentWeek(week.start, settings, 1).start),
+          ),
         ),
   )
 }
@@ -163,7 +167,7 @@ export function usePlannedNext(date: string | undefined, hasPlan: boolean) {
 export function useFirstWeekGuide(date: string | undefined) {
   const me = useQuery(meOptions())
   const areas = useQuery(areasOptions())
-  const first = useFirstWeek(me.data?.id)
+  const first = usePaintedFirstWeek(me.data?.id)
   const open = first.step !== null || areas.data?.length === 0
   // Tonight belongs to nothing planned yet: the plan to look for is the one that starts after it.
   const from =

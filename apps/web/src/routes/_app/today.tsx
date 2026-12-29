@@ -16,8 +16,10 @@ import { TodayPage, TodaySkeleton, prefetchToday } from '@/features/today'
 import { WeekShareDialog } from '@/features/wrapup'
 import { loadPage } from '@/shared/lib/load-page'
 import { useFirstWeekStore } from '@/shared/stores/first-week-store'
+import { pageHead } from '@/shared/lib/head'
 
 export const Route = createFileRoute('/_app/today')({
+  head: pageHead('shell.nav.today'),
   // Every query of the page: its skeleton stays until all of it can show.
   loader: ({ context: { queryClient } }) =>
     loadPage(

@@ -7,8 +7,10 @@ import {
 } from '@/features/plans'
 import { prefetchTimer } from '@/features/sessions'
 import { loadPage } from '@/shared/lib/load-page'
+import { pageHead } from '@/shared/lib/head'
 
 export const Route = createFileRoute('/_app/plan')({
+  head: pageHead('plans.page.title'),
   // Every query of the page: its skeleton stays until all of it can show.
   loader: ({ context: { queryClient } }) =>
     loadPage(

@@ -27,10 +27,7 @@ export function BlockToggle({ row, onChange }: BlockToggleProps) {
       )}
     >
       <span className="flex items-center gap-2 text-sm font-medium">
-        <Icon
-          aria-hidden="true"
-          className="size-4.5 shrink-0 animate-in fade-in-0 zoom-in-50"
-        />
+        <Icon aria-hidden="true" className="icon-swap size-4.5 shrink-0" />
         <span className="sr-only">{t(`blocks.${row.block}`)}:</span>{' '}
         {t(focus ? 'settings.day.focus' : 'settings.day.rest')}
       </span>{' '}

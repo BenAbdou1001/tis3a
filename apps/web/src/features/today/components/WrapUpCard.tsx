@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { ArrowRight } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { GuideLater } from '@/shared/components/common/GuideLater'
 import { GuideStop } from '@/shared/components/common/GuideStop'
-import { WrapUpLink } from '@/shared/components/common/WrapUpLink'
+import { WrapUpBanner } from '@/shared/components/common/WrapUpBanner'
 import { t } from '@/shared/i18n/t'
 import {
   guideLaterFlag,
@@ -24,19 +23,10 @@ export function WrapUpCard({ due, guide }: WrapUpCardProps) {
   const late = due === 'lastWeek' ? 'late' : 'tonight'
   const [later, setLater] = useState<'home' | 'gone' | null>(null)
   return (
-    <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-2xl border bg-card p-5 ring-1 ring-primary/35 sm:p-7">
-      <div className="flex min-w-44 flex-1 flex-col gap-1">
-        <h2 className="text-xl font-medium">
-          {t(`today.wrapUp.${late}.title`)}
-        </h2>
-        <p className="text-muted-foreground">
-          {t(`today.wrapUp.${late}.text`)}
-        </p>
-      </div>
-      <WrapUpLink className="min-h-12 px-6 text-base max-sm:w-full has-[>svg]:px-6">
-        {t('today.wrapUp.action')}
-        <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
-      </WrapUpLink>
+    <WrapUpBanner
+      title={t(`today.wrapUp.${late}.title`)}
+      text={t(`today.wrapUp.${late}.text`)}
+    >
       {guide && later !== 'gone' && (later || !hasSessionFlag(LATER))
         ? createPortal(
             <GuideStop
@@ -56,6 +46,6 @@ export function WrapUpCard({ due, guide }: WrapUpCardProps) {
             guide.slot,
           )
         : null}
-    </section>
+    </WrapUpBanner>
   )
 }

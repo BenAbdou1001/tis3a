@@ -2,6 +2,7 @@ import type { Swatch } from '@tis3a/contracts'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Dot } from '@/shared/components/common/Dot'
+import { DragGrip } from '@/shared/components/common/DragGrip'
 import { Button } from '@/shared/components/ui/button'
 import { t } from '@/shared/i18n/t'
 
@@ -12,6 +13,7 @@ interface SubCategoryRowProps {
   isFirst: boolean
   isLast: boolean
   onMove: (step: -1 | 1) => void
+  onDrag: (from: number, to: number) => void
   onRemove: () => void
   /** The inline name input. */
   children: ReactNode
@@ -27,6 +29,7 @@ export function SubCategoryRow({
   isFirst,
   isLast,
   onMove,
+  onDrag,
   onRemove,
   children,
   error,
@@ -34,7 +37,8 @@ export function SubCategoryRow({
 }: SubCategoryRowProps) {
   return (
     <li className="flex flex-col gap-1">
-      <div className="flex items-center gap-1 rounded-lg border border-border bg-background ps-3">
+      <div className="flex items-center gap-1 rounded-lg border border-border bg-background ps-1">
+        <DragGrip onMove={onDrag} />
         <Dot swatch={swatch} />
         <div className="min-w-0 flex-1">{children}</div>
         <Button

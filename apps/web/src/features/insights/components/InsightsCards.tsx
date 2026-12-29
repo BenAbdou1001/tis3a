@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import { Tabs, TabsContent } from '@/shared/components/ui/tabs'
 import { useReplay } from '@/shared/hooks/use-replay'
+import { canAnimate } from '@/shared/lib/animate'
 import { insightsCards, leadingArea } from '../lib/cards'
 import type { Insights, InsightsPeriod } from '../types'
 import { CardPicker } from './CardPicker'
@@ -20,7 +21,6 @@ const SWIPE_PX = 48
 export function InsightsCards({ insights, period }: InsightsCardsProps) {
   const [cardId, setCardId] = useState('total')
   const [areaId, setAreaId] = useState<string | null>(null)
-  const page = useReplay<HTMLDivElement>(cardId)
   const openCard = useRef<HTMLElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const area =
@@ -30,12 +30,42 @@ export function InsightsCards({ insights, period }: InsightsCardsProps) {
     0,
     cards.findIndex(({ id }) => id === cardId),
   )
+  const page = useReplay<HTMLDivElement>(cardId, index)
   const card = cards[index]
   if (!card) {
     return null
   }
 
-  const handleTouchEnd = (event: TouchEvent) => {
+  // The next card waits at the end side: a swipe toward the start brings it in.
+  const cardToward = (x: number, element: Element) =>
+    cards[
+      index +
+        (x > 0 === (getComputedStyle(element).direction === 'rtl') ? 1 : -1)
+    ]
+
+  // The card follows a sideways finger, heavily; past the first or last card it barely gives.
+  const handleTouchMove = (event: TouchEvent<HTMLElement>) => {
+    const start = touch.current
+    const finger = event.touches[0]
+    if (!start || !finger || !canAnimate()) {
+      return
+    }
+    const x = finger.clientX - start.x
+    if (Math.abs(x) < 2 * Math.abs(finger.clientY - start.y)) {
+      return
+    }
+    const card = event.currentTarget
+    card.style.transition = 'none'
+    card.style.translate = `${x * (cardToward(x, card) ? 0.3 : 0.08)}px 0`
+  }
+
+  const settle = (element: HTMLElement) => {
+    element.style.transition = 'translate var(--motion-move) var(--ease-out)'
+    element.style.translate = ''
+  }
+
+  const handleTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    settle(event.currentTarget)
     const start = touch.current
     const end = event.changedTouches[0]
     touch.current = null
@@ -49,9 +79,7 @@ export function InsightsCards({ insights, period }: InsightsCardsProps) {
     ) {
       return
     }
-    // The next card waits at the end side: a swipe toward the start brings it in.
-    const isRtl = getComputedStyle(event.currentTarget).direction === 'rtl'
-    const next = cards[index + (x > 0 === isRtl ? 1 : -1)]
+    const next = cardToward(x, event.currentTarget)
     if (next) {
       setCardId(next.id)
     }
@@ -74,13 +102,19 @@ export function InsightsCards({ insights, period }: InsightsCardsProps) {
           card={card}
           insights={insights}
           area={area}
+          className="touch-pan-y"
           onTouchStart={(event) => {
             const finger = event.touches[0]
             touch.current = finger
               ? { x: finger.clientX, y: finger.clientY }
               : null
           }}
+          onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={(event) => {
+            touch.current = null
+            settle(event.currentTarget)
+          }}
         />
         <DetailsPanel
           card={card}

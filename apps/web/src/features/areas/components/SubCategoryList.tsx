@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { useListMotion } from '@/shared/hooks/use-list-motion'
 import { t } from '@/shared/i18n/t'
 
 interface SubCategoryListProps {
@@ -24,6 +25,7 @@ export function SubCategoryList({
   onAdd,
   children,
 }: SubCategoryListProps) {
+  const rows = useListMotion<HTMLOListElement>()
   const add = () => {
     const name = newName.trim()
     if (name) {
@@ -47,7 +49,9 @@ export function SubCategoryList({
           </p>
         </div>
       ) : (
-        <ol className="flex flex-col gap-2">{children}</ol>
+        <ol ref={rows} className="relative flex flex-col gap-2">
+          {children}
+        </ol>
       )}
       <div className="flex gap-2">
         <Input

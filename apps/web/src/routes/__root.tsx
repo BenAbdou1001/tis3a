@@ -10,6 +10,8 @@ import type { ReactNode } from 'react'
 import { Direction } from 'radix-ui'
 import { AppToaster } from '@/shared/components/common/AppToaster'
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary'
+import { NotFound } from '@/shared/components/common/NotFound'
+import { arabicFontPreload, ogImage } from '@/shared/lib/head'
 import { DIRECTION, getLocale } from '@/shared/lib/locale'
 import { t } from '@/shared/i18n/t'
 import { THEME_INIT_SCRIPT } from '@/shared/lib/theme'
@@ -21,13 +23,22 @@ interface RouterContext {
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  notFoundComponent: NotFound,
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: t('brand.title') },
+      // What a shared link shows; a public page overrides what it says about itself.
+      { name: 'description', content: t('landing.meta.description') },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:title', content: t('brand.title') },
+      { property: 'og:description', content: t('landing.meta.description') },
+      { property: 'og:image', content: ogImage() },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
+      ...(getLocale() === 'ar' ? [arabicFontPreload()] : []),
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
       // Installable app: prayer reminders on iOS reach only an app added to the Home Screen.

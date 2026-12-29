@@ -216,7 +216,9 @@ function Sky({
                       </p>
                     ) : null}
                     {words ? (
-                      <p className="max-w-full text-lg break-words">{words}</p>
+                      <p className="hang-quotes max-w-full text-lg break-words">
+                        {words}
+                      </p>
                     ) : null}
                     {part === 'open' ? (
                       <div className="flex flex-wrap justify-center gap-2">

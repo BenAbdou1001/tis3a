@@ -33,7 +33,10 @@ export function HabitStreaks({ range, records }: HabitStreaksProps) {
   const [chosen, setChosen] = useState<string | null>(null)
   // `null` creates a habit.
   const [editing, setEditing] = useState<{ habitId?: string } | null>(null)
-  const page = useReplay<HTMLDivElement>(chosen)
+  const page = useReplay<HTMLDivElement>(
+    chosen,
+    habits.data?.findIndex(({ id }) => id === chosen),
+  )
   const editor = editing ? (
     <HabitEditorDialog {...editing} onClose={() => setEditing(null)} />
   ) : null

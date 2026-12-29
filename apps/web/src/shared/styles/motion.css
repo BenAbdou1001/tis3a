@@ -141,12 +141,12 @@ button:not(
     [aria-disabled='true']
   ):active,
 a[class*='rounded']:active {
-  scale: 0.96;
+  scale: 0.98;
   transition-duration: 80ms;
 }
-/* The same 0.96 moves the ends of a wide control much further. */
+/* The same 0.98 moves the ends of a wide control much further. */
 button[class~='w-full']:active {
-  scale: 0.985;
+  scale: 0.99;
 }
 /* A folder tab stays on its page. */
 [role='tab'] {
@@ -193,6 +193,22 @@ button > .lucide {
   }
   button:hover > .lucide-pencil {
     rotate: -10deg;
+  }
+}
+
+/* An icon that takes another's place turns into it (give the two different keys). */
+.lucide.icon-swap {
+  transition:
+    rotate var(--motion-move) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out);
+}
+/* Only under the pointer or the focus that pressed it, so no icon spins when a page opens. */
+button:is(:hover, :focus) .lucide.icon-swap {
+  @starting-style {
+    opacity: 0;
+    scale: 0.6;
+    rotate: -90deg;
   }
 }
 
@@ -326,6 +342,43 @@ button > .lucide {
   from {
     opacity: 0;
     scale: 1.015;
+  }
+}
+
+/* 11. A row lifted by its grip floats over the others. */
+[data-dragging] {
+  position: relative;
+  z-index: 1;
+  border-radius: 8px;
+  background-color: var(--popover);
+  box-shadow: var(--shadow-md);
+}
+
+/* 12. A new theme opens in a circle from the control that asked for it (theme.ts drives the circle). */
+.theme-reveal::view-transition-old(root),
+.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* 13. A held button fills while it is held, and empties at once when let go. 1.2 s is HoldButton's wait. */
+.hold-fill {
+  scale: 0 1;
+  transition: scale var(--motion-leave) var(--ease-out);
+}
+[data-holding] > .hold-fill {
+  scale: 1 1;
+  transition: scale 1200ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing moves: the shade only deepens over the wait. */
+  .hold-fill {
+    scale: 1 1;
+    opacity: 0;
+  }
+  [data-holding] > .hold-fill {
+    opacity: 1;
+    transition: opacity 1200ms linear !important;
   }
 }
 

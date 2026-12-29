@@ -15,6 +15,7 @@ import { TaskEditorDialog } from '@/features/tasks'
 import { DayPeriodPanel, StartFocus } from '@/features/today'
 import { WeekPage, WeekSkeleton, prefetchWeek } from '@/features/week'
 import { loadPage } from '@/shared/lib/load-page'
+import { pageHead } from '@/shared/lib/head'
 
 // A bad `?week=` falls back to this week instead of erroring. `?rebalance=true` opens on the rebalance.
 const weekSearch = z.object({
@@ -23,6 +24,7 @@ const weekSearch = z.object({
 })
 
 export const Route = createFileRoute('/_app/week')({
+  head: pageHead('shell.nav.week'),
   validateSearch: weekSearch,
   loaderDeps: ({ search }) => ({ week: search.week }),
   // Every query of the page: its skeleton stays until all of it can show.

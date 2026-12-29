@@ -50,7 +50,7 @@ export function CardPicker({ cards, active }: CardPickerProps) {
               {card.title}
             </span>
             {card.id === active ? null : (
-              <span className="hidden max-w-full truncate text-[19px] font-medium lg:block">
+              <span className="hidden max-w-full truncate text-[19px] font-medium tabular-nums lg:block">
                 {card.figure}
               </span>
             )}

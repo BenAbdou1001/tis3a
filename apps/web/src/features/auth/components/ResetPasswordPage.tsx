@@ -81,6 +81,7 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
             <PasswordField
               label={t('auth.fields.newPassword')}
               autoComplete="new-password"
+              meter
               value={field.state.value}
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}

@@ -9,6 +9,7 @@ import {
 } from '@/features/insights'
 import { prefetchTimer } from '@/features/sessions'
 import { loadPage } from '@/shared/lib/load-page'
+import { pageHead } from '@/shared/lib/head'
 
 // A bad value falls back to the default (the last 30 days, or the last 14 for a custom range) instead of erroring.
 const insightsSearch = z.object({
@@ -18,6 +19,7 @@ const insightsSearch = z.object({
 })
 
 export const Route = createFileRoute('/_app/insights')({
+  head: pageHead('shell.nav.insights'),
   validateSearch: insightsSearch,
   loaderDeps: ({ search }) => search,
   // Every query of the page: its skeleton stays until all of it can show.

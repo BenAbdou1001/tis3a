@@ -47,7 +47,7 @@ export function OpenCard({
           <div className="flex flex-1 flex-col justify-center py-2.5">
             <CardPicture id={card.id} insights={insights} area={area} />
           </div>
-          <p className="text-[38px] leading-normal font-semibold lg:text-[42px]">
+          <p className="text-[38px] leading-normal font-semibold tabular-nums lg:text-[42px]">
             {card.figure}
           </p>
         </>

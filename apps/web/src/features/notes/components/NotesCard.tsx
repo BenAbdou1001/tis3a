@@ -70,7 +70,10 @@ export function NotesCard({ areas, areaId }: NotesCardProps) {
         >
           {/* A row too, so the last note is seen leaving. */}
           {list.length === 0 ? (
-            <li className="flex min-h-14 items-center text-sm text-balance text-muted-foreground">
+            <li
+              data-empty
+              className="flex min-h-14 items-center text-sm text-balance text-muted-foreground"
+            >
               {t(active ? 'notes.emptyArea' : 'notes.empty')}
             </li>
           ) : null}

@@ -49,7 +49,10 @@ export function SettingsPage({
   signingOut,
 }: SettingsPageProps) {
   const me = useSettingsMe()
-  const page = useReplay<HTMLDivElement>(section)
+  const page = useReplay<HTMLDivElement>(
+    section,
+    SETTINGS_SECTIONS.indexOf(section),
+  )
 
   if (me.isError) {
     return (

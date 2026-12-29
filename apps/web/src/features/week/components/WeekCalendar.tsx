@@ -263,7 +263,10 @@ function DayByDay({
     rows.find(({ day }) => day.date === picked) ??
     rows.find(({ isToday }) => isToday) ??
     rows[0]
-  const chosen = useReplay<HTMLDivElement>(row?.day.date)
+  const chosen = useReplay<HTMLDivElement>(
+    row?.day.date,
+    row ? rows.indexOf(row) : undefined,
+  )
   if (!row) {
     return null
   }

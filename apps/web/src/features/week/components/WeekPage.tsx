@@ -130,7 +130,11 @@ export function WeekPage({
   const [opened, setOpened] = useState<Opened>(null)
   // Back from the rebalance: its buttons are gone, so the page takes the focus.
   const [isBack, setIsBack] = useState(false)
-  const page = useReplay<HTMLDivElement>(`${picked}:${rebalancing}`)
+  // The whole week is first (-1), then the areas in their order: a later tab comes from the end.
+  const page = useReplay<HTMLDivElement>(
+    `${picked}:${rebalancing}`,
+    view.data?.areas.findIndex(({ id }) => id === picked) ?? -1,
+  )
   const guide = useWeekGuide()
   const [guideSlot, setGuideSlot] = useState<HTMLElement | null>(null)
   const close = () => setOpened(null)
